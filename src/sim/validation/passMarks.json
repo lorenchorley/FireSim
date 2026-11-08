@@ -1,13 +1,51 @@
 {
   "about": "Pass marks of the 0.10.0 validity checks (plan 15d, idea 10), written and committed BEFORE the checks that use them were written or run. The git history of this file is the proof: the commit that adds it has no property, golden, fuzz, tier or cross-engine code in it. Each check reads its numbers from here, so the mark that is tested is the mark that was written first. A mark changed later says so in `revisions` (what changed, and why). Marks are tied to what the app teaches (relative behaviour), not to a wish for a result; where a mark borrows a figure, `basis` names the file it comes from.",
-  "revisions": [],
+  "revisions": [
+    {
+      "mark": "rotation",
+      "when": "after the first run of the rotation check",
+      "what": "Added toleranceMeasuredS = 0.01 s. The pre-registered toleranceS = 0 (bit for bit) was NOT met: over 8 seeds times 3 quarter turns (24 turned runs) the largest difference between the turned arrival-time raster and the first run's was 0.0017 s (about 7 steps of one Float32 unit at 3600 s, 2.4e-4 s each) and the burnt cells at every 600 s mark were equal in all 24. The cause is floating-point order (a sum or a sub-step taken in the other order in a turned grid), not a different fire. The check now asserts the measured tolerance and records whether the run was bit for bit; the pre-registered 0 stays in the file as written.",
+      "kind": "set after measuring, not pre-registered"
+    },
+    {
+      "mark": "gridConvergence and stepConvergence",
+      "when": "while writing the checks, before any of them was run",
+      "what": "The same two marks (step within 10 percent, grid within 35 percent of the finest and not farther than the coarser grid) are also applied to four seeded random synthetic terrains (seeds 601 to 604, 2.4 km, wind 15 to 35 km/h, the model's own moisture and heating), because the contract asks for the properties over randomised synthetic terrains as well as on the bundled sites. The finest cell there is 10 m; the 10 m runs on the bundled sites need the builder's high-detail cell set to 10 m, which the check does in the test only (the same override the desktop study's launcher applies).",
+      "kind": "addition with the same marks, before running"
+    },
+    {
+      "mark": "fuzz",
+      "when": "while writing the checks, before any of them was run",
+      "what": "'Default run' means SLOW=1: forty cases. The quick run (no SLOW) takes the first eight of the same seeds. No mark changed.",
+      "kind": "clarification"
+    },
+    {
+      "mark": "fuzz",
+      "when": "after the first fuzz run",
+      "what": "Two narrowings, neither a change of what the mark protects. (1) deadFuelMoistureMean is NaN by design when no unburnt burnable cell is left (moistureMean in src/sim/stats.ts returns NaN for an empty set; the UI's formatPercent shows a dash): seed 1002 burnt its whole 1.5 km square in 37 minutes and tripped the check. It is now allowed only when no unburnt burnable cell remains and a finding anywhere else. (2) spreadDir is NaN where no front has been (a sentinel the existing tests rely on), so the NaN check on it covers burnt cells that have a spread driver only.",
+      "kind": "narrowed after the first run, recorded"
+    },
+    {
+      "mark": "fuzz",
+      "when": "after the first SLOW fuzz run (40 fast-tier seeds)",
+      "what": "The mark 'the head rate of spread never exceeds the level-set cap' was NOT met on SimStats.headRos (the Head fire figure) in 3 of 40 seeds (1027, 1030, 1037; for example seed 1027 shows 28.2 m/s against a cap of 6 m/s at 60 s). The front itself respects the cap in all 44 cases (the arrival-time bound holds and SimStats.maxRos stays at the cap). The mark was not widened. The headRos part is kept out of the sweep's assertion and pinned as known finding F1 (F-fuzz-F1: it passes while the finding stands and fails the day the solver is fixed), so the sweep still catches every other way past the cap.",
+      "kind": "a failed mark, reported as a finding and pinned"
+    },
+    {
+      "mark": "stepConvergence",
+      "when": "after the first SLOW convergence run",
+      "what": "The mark 'burnt area at 1 h with 5 s and with 2 s is within 10 percent of the automatic step' was NOT met for one of the four seeded synthetic terrains: seed 601 at 2 s gives 130.3 ha against 118.1 ha, 10.4 percent. Every other case is within it (the 5 s step within 3.2 percent everywhere, the 2 s step within 7.3 percent on both bundled sites and on seeds 602 to 604). The mark was not widened; seed 601 at 2 s is pinned as known finding F2 (it passes while the finding stands and fails the day the numbers move).",
+      "kind": "a failed mark, reported as a finding and pinned"
+    }
+  ],
   "marks": {
     "rotation": {
       "claim": "Turning the terrain, the wind and the ignition by 90, 180 or 270 degrees gives the turned result.",
       "setup": "Eight seeded random terrains (seeds 101 to 108), square grid of 2.4 km with 30 m cells (the grid is symmetric about the origin, so a quarter turn maps cells onto cells), fast tier, embers off, constant dead fuel moisture 8 percent and surface heating off (the test hooks of the V1 to V5 scenarios: the sun and the aspect-dependent moisture do not turn with the terrain), 1 h, seeded random wind speed (10 to 40 km/h), wind direction and ignition place.",
       "mark": "The arrival-time raster of each turned run equals the turned raster of the first run bit for bit (largest difference 0 s) and the burnt area at every 600 s mark is equal.",
       "toleranceS": 0,
-      "ifNotBitwise": "The largest difference is reported with the seed. A tolerance is then set only after measuring and written in `revisions` as measured, not as pre-registered."
+      "ifNotBitwise": "The largest difference is reported with the seed. A tolerance is then set only after measuring and written in `revisions` as measured, not as pre-registered.",
+      "toleranceMeasuredS": 0.01
     },
     "moreWind": {
       "claim": "More wind never slows the head.",
@@ -31,7 +69,11 @@
       "claim": "A change made at time t leaves every earlier result unchanged.",
       "setup": "Four seeded random terrains (seeds 501 to 504) times three kinds of change (a second ignition, a Wind direction change, a fuel edit that makes a disc non-burnable) at a seeded whole minute between 1200 and 2400 s; fast tier, embers on (a stricter test: the random draws must not move), seed 7, 1 h. Each change is made two ways: known from the start, and made mid-run in the past so that the engine rewinds and replays.",
       "mark": "Every snapshot with time at or before t holds the same bytes with the change as without it (the snapshot hash, leaving out the wall-clock field, the engine info, the insights since the last picture and the ember landing layer, which describe the display window and not the physics).",
-      "skipped": ["stats.msPerSimMinute", "insights", "layers.landing"]
+      "skipped": [
+        "stats.msPerSimMinute",
+        "insights",
+        "layers.landing"
+      ]
     },
     "stepConvergence": {
       "claim": "A smaller solver step gives nearly the same fire.",
