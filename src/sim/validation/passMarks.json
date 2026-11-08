@@ -1,0 +1,76 @@
+{
+  "about": "Pass marks of the 0.10.0 validity checks (plan 15d, idea 10), written and committed BEFORE the checks that use them were written or run. The git history of this file is the proof: the commit that adds it has no property, golden, fuzz, tier or cross-engine code in it. Each check reads its numbers from here, so the mark that is tested is the mark that was written first. A mark changed later says so in `revisions` (what changed, and why). Marks are tied to what the app teaches (relative behaviour), not to a wish for a result; where a mark borrows a figure, `basis` names the file it comes from.",
+  "revisions": [],
+  "marks": {
+    "rotation": {
+      "claim": "Turning the terrain, the wind and the ignition by 90, 180 or 270 degrees gives the turned result.",
+      "setup": "Eight seeded random terrains (seeds 101 to 108), square grid of 2.4 km with 30 m cells (the grid is symmetric about the origin, so a quarter turn maps cells onto cells), fast tier, embers off, constant dead fuel moisture 8 percent and surface heating off (the test hooks of the V1 to V5 scenarios: the sun and the aspect-dependent moisture do not turn with the terrain), 1 h, seeded random wind speed (10 to 40 km/h), wind direction and ignition place.",
+      "mark": "The arrival-time raster of each turned run equals the turned raster of the first run bit for bit (largest difference 0 s) and the burnt area at every 600 s mark is equal.",
+      "toleranceS": 0,
+      "ifNotBitwise": "The largest difference is reported with the seed. A tolerance is then set only after measuring and written in `revisions` as measured, not as pre-registered."
+    },
+    "moreWind": {
+      "claim": "More wind never slows the head.",
+      "setup": "Eight seeded random terrains (seeds 201 to 208), 2.4 km, 30 m cells, fast tier, embers off, constant moisture 8 percent and surface heating off, point ignition at the centre, wind from a seeded direction at 10, 20 and 30 km/h, 1 h. A second set of four terrains (seeds 211 to 214) runs with the model's own moisture and heating (no hooks).",
+      "mark": "The farthest burnt cell along the wind-to direction at 1 h is not nearer with the stronger wind, to within one cell (30 m). On flat ground with uniform fuel the app's head rate of spread (SimStats.headRos) at 1 h is not lower with the stronger wind (no slack).",
+      "slackM": 30
+    },
+    "moreMoisture": {
+      "claim": "More moisture never speeds it.",
+      "setup": "Eight seeded random terrains (seeds 301 to 308), 2.4 km, 30 m cells, fast tier, embers off, surface heating off, constant dead fuel moisture 6, 10 and 14 percent, seeded wind 20 to 40 km/h, point ignition at the centre, 1 h.",
+      "mark": "No cell is burnt by 1 h in the wetter run that is not burnt in the drier one, and every cell burnt in both arrives no earlier in the wetter run (a difference of at most 1 s is rounding).",
+      "slackS": 1
+    },
+    "firebreak": {
+      "claim": "A firebreak never raises the burnt area.",
+      "setup": "Eight seeded random terrains (seeds 401 to 408), 2.4 km, 30 m cells, fast tier, embers off (an ember jumping the break is a different random draw, so it is not comparable), model's own moisture and heating, seeded wind 15 to 40 km/h, point ignition 300 to 500 m upwind of a two-cell-wide strip of non-burnable ground across the whole domain, perpendicular to the wind, 1 h.",
+      "mark": "The burnt area with the strip is not larger than without it at any 600 s mark, to within one cell (0.09 ha).",
+      "slackHa": 0.09
+    },
+    "laterChange": {
+      "claim": "A change made at time t leaves every earlier result unchanged.",
+      "setup": "Four seeded random terrains (seeds 501 to 504) times three kinds of change (a second ignition, a Wind direction change, a fuel edit that makes a disc non-burnable) at a seeded whole minute between 1200 and 2400 s; fast tier, embers on (a stricter test: the random draws must not move), seed 7, 1 h. Each change is made two ways: known from the start, and made mid-run in the past so that the engine rewinds and replays.",
+      "mark": "Every snapshot with time at or before t holds the same bytes with the change as without it (the snapshot hash, leaving out the wall-clock field, the engine info, the insights since the last picture and the ember landing layer, which describe the display window and not the physics).",
+      "skipped": ["stats.msPerSimMinute", "insights", "layers.landing"]
+    },
+    "stepConvergence": {
+      "claim": "A smaller solver step gives nearly the same fire.",
+      "setup": "Bundled sites Katoomba and Warrumbungles, 6 km, 30 m cells, fast tier, embers off, the V20 preset and ignition of the desktop study, seed 1, solver step automatic (10 s) against 5 s and 2 s, 1 h.",
+      "mark": "Burnt area at 1 h with 5 s and with 2 s is within 10 percent of the automatic step.",
+      "bandFraction": 0.1,
+      "basis": "studies/desktop-simulation/01-cost-vs-detail/data/convergence-diff.json (stepNoEmbers): the earlier study saw the area within about 9 percent at every 10-minute mark of 4 h; the band was set knowing that, so it is a statement of what the app can bear, not a blind prediction."
+    },
+    "gridConvergence": {
+      "claim": "Finer cells converge on the same fire, within a stated band.",
+      "setup": "Bundled sites Katoomba and Warrumbungles, 6 km, fast tier, embers off, the V20 preset and ignition of the desktop study, seed 1, cells of 30, 20 and 10 m, 1 h.",
+      "mark": "The burnt area at 1 h of the 30 m and of the 20 m run is within 35 percent of the 10 m run, and the 20 m run is not farther from the 10 m run than the 30 m run is.",
+      "bandFraction": 0.35,
+      "basis": "studies/simulation-validity/README.md, Desk research A, row 'What error is normal': a plus or minus 35 percent interval proposed in the literature as a standard of model adequacy (quoted from a search summary, the paper was not read). A grid should not use up the whole adequacy band by itself, so this mark asks only that the coarse grids sit inside it."
+    },
+    "fuzz": {
+      "claim": "Random terrains, weather and ignitions, extremes included, never give a NaN, a negative or impossible area, runaway growth or a burnt cell that un-burns.",
+      "setup": "Forty seeded cases (seeds 1001 to 1040) in the default run and a longer sweep in the background; each case draws a domain of 900 to 3000 m with a cell of 20, 30 or 40 m, a terrain of seeded hills and a plane (0 to about 60 degrees locally), fuel type, wind 0 to 120 km/h, temperature minus 5 to 48 C, relative humidity 2 to 100 percent, cloud, drought factor 0 to 10, one to three ignitions (points, lines, at the edge and at the corner, some starting later than 0), embers on or off, fast tier (the standard tier under SLOW on a smaller domain), 20 to 60 minutes.",
+      "mark": "In every snapshot: no NaN anywhere in the fire, moisture, wind-felt and embers arrays or in the stats (an unburnt cell's arrival time is Infinity, which is allowed); burnt area at least 0 and at most the domain's area; burnt area never decreases; the arrival time of a cell never changes once set and a burnt cell stays burnt; the head rate of spread never exceeds the level-set cap; with embers off no cell is reached sooner than its distance from the nearest ignition divided by the cap, to within two cells; time never goes back.",
+      "capSource": "SPREAD_PARAMS.levelSet.rosMaxMs in src/fire/spread/params.ts"
+    },
+    "golden": {
+      "claim": "A change in results is measured and explained, not discovered (decision D23).",
+      "setup": "Six fixed scenarios: flat uniform fuel, a 15 degree uniform slope, a symmetric ridge, the Katoomba V20 preset at 6 km for 1 h in the fast and in the standard tier, and a flat run with a Wind direction change; the summaries are burnt area at set times, head rate of spread, arrival-time percentiles, ember landing percentiles and the snapshot hash.",
+      "mark": "On the machine and Node version that wrote them the snapshot hash is identical and every summary is identical (relative tolerance 0). A number outside its stated tolerance fails the test; the file is regenerated only by npm run golden:update, and the commit that changes a golden value says why.",
+      "toleranceSameEngine": 0
+    },
+    "crossEngine": {
+      "claim": "The same scenario gives the same snapshot in Node and in a browser worker.",
+      "setup": "The golden scenarios built in Node, handed to the engine in a Web Worker of the production build in Chromium (the app's own SimClient), run to the golden marks.",
+      "mark": "The snapshot hash is identical at every mark. If it is not, the e2e fails, says by how much (which parts of the snapshot differ and the largest difference in the arrival-time raster, in seconds, and in the burnt area), and the goldens get a stated cross-engine tolerance from that measurement."
+    },
+    "tiers": {
+      "claim": "The Fast, Standard and High tiers give about the same fire on real terrain.",
+      "setup": "Katoomba (3 h, with the south-west change 2 h in) and the Warrumbungles (2 h), 6 km, the V20 preset and ignitions of the desktop study, seed 1, fire cells of 30 m with the Fast, the Standard and the High air, and the High tier as the app builds it (20 m cells), with embers on and with embers off; one realisation per row.",
+      "mark": "At each hour the burnt area of a 3-D tier is within 35 percent of the Fast tier's, and at the end at least 80 percent of the 60 m blocks that either run burnt are burnt in both.",
+      "bandFraction": 0.35,
+      "jaccardMin": 0.8,
+      "basis": "The 35 percent band is the literature interval named under gridConvergence. The 0.8 block overlap is a choice, not from a source."
+    }
+  }
+}
