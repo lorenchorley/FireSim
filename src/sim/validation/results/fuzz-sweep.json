@@ -1,0 +1,23 @@
+{
+  "about": "The long fuzz sweep of 2026-11-08 (contract 0.10.0 item 3): 500 fast-tier cases and 20 standard-tier cases beyond the 40 and 4 of the SLOW run, from seeds named here. Counts are read from the run's own log lines (one per case: seed, snapshots, problems, known finding). The standard-tier seeds 2001 to 2020 include the four of the SLOW run, so those four are counted once.",
+  "command": "SLOW=1 FUZZ_FROM=3001 FUZZ_N=500 FUZZ_STD_N=20 npx vitest run src/sim/validation/fuzz.test.ts",
+  "ranAt": "2026-11-08",
+  "node": "v22.22.0",
+  "invariants": "no NaN in the fire, moisture, wind-felt and ember arrays or the stats; burnt area within [0, domain]; burnt area never decreases; the arrival time of a burnt cell never changes; the largest ROS stat at most the cap; with embers off no cell reached sooner than its distance from the nearest ignition over the cap (2 cells of slack); time never goes back (src/sim/validation/fuzzCases.ts FuzzStream)",
+  "fast": {
+    "from": 3001,
+    "cases": 500,
+    "snapshots": 19748,
+    "casesWithProblems": 0,
+    "f1Count": 22,
+    "f1Seeds": [3011, 3014, 3049, 3120, 3121, 3167, 3207, 3216, 3240, 3242, 3251, 3271, 3281, 3302, 3366, 3401, 3405, 3441, 3451, 3462, 3463, 3479]
+  },
+  "standard": {
+    "from": 2001,
+    "cases": 20,
+    "snapshots": 455,
+    "casesWithProblems": 0,
+    "f1Count": 1,
+    "f1Seeds": [2009]
+  }
+}

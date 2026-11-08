@@ -3,8 +3,13 @@
  * in Node and run there with the real `Simulation`; the same scenarios, as bytes, are handed to the production build's own SimClient, which runs the engine
  * in a Web Worker of Chromium. The snapshot fingerprint (the golden hash: every typed array and value of the snapshot but the wall-clock field, the insights since
  * the last picture and the ember landing layer) is taken at every golden mark in both places, with the very same code (the source text of engines.ts).
- * The test fails if any differ, and says by how much: which marks, which parts of the snapshot, the burnt area and the largest difference of the arrival-time
- * raster in seconds. If they differ it is a finding, and the goldens need a stated cross-engine tolerance (passMarks.json `crossEngine`).
+ * The spec always says by how much they differ: which marks, which parts of the snapshot, the burnt area and head rate, the arrival-time percentiles and the
+ * largest difference of the arrival-time raster, the spot fires, the moisture, the 3-D air.
+ * What it fails on (passMarks.json `crossEngine`, with its revision): a synthetic golden whose hash is not identical in the two places (the first measurement found all four
+ * identical), or a real-terrain golden whose summary numbers (burnt area and head rate at the marks, arrival-time percentiles) differ by more than the stated cross-engine
+ * tolerance of its file (`tolerance.crossEngine` in src/sim/validation/golden/*.json; none stated means identical). The first measurement found the Katoomba hashes
+ * differing at the last mark: that is the recorded finding. src/sim/validation/golden/golden.test.ts holds the control: the same worker message loop in Node gives
+ * the stored hashes, so a difference here is the JavaScript engine's or the worker's, not the host's.
  * With FIRESIM_WRITE_CROSS_ENGINE=1 the outcome is written to src/sim/validation/results/cross-engine.json (the card and the register read it).
  * One Node, one Chromium, one machine; no phone engine.
  */
@@ -20,20 +25,28 @@ import { acceptNotice } from './helpers';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-interface NodeRow {
+interface MarkRow {
   hash: number;
   parts: Record<string, number>;
   burntAreaHa: number;
+  headRosKmh: number;
+}
+interface Final {
+  spotFires: Record<string, unknown>[];
+  moisture: string | null;
+  atm: { u: string | null; v: string | null; w: string | null } | null;
+  fireWind: { u: string | null; v: string | null } | null;
 }
 interface IndexEntry {
   id: string;
   tier: string;
   until: number;
   marks: number[];
-  node: { at: Record<string, NodeRow>; arrivalB64: string };
+  node: { at: Record<string, MarkRow>; final: Final | null; arrivalB64: string };
 }
 interface BrowserOut {
-  at: Record<string, NodeRow>;
+  at: Record<string, MarkRow>;
+  final: Final | null;
   arrivalB64: string;
   workerKind: string;
 }
@@ -55,10 +68,33 @@ async function openWithHandle(page: Page): Promise<void> {
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 180_000 });
 }
 
-const decode = (b64: string): Float32Array => {
-  const b = Buffer.from(b64, 'base64');
+const bytes = (b64: string): Buffer => Buffer.from(b64, 'base64');
+const f32 = (b64: string): Float32Array => {
+  const b = bytes(b64);
   return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
 };
+const i16 = (b64: string): Int16Array => {
+  const b = bytes(b64);
+  return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+};
+/** Largest absolute difference of two decoded arrays (Infinity entries must agree). */
+const maxAbs = (a: ArrayLike<number>, b: ArrayLike<number>): number => {
+  let m = 0;
+  for (let k = 0; k < Math.max(a.length, b.length); k++) {
+    const x = a[k]!;
+    const y = b[k]!;
+    if (Object.is(x, y)) continue;
+    m = Math.max(m, Number.isFinite(x) && Number.isFinite(y) ? Math.abs(x - y) : Infinity);
+  }
+  return m;
+};
+const rel = (a: number, b: number): number => (a === b ? 0 : Math.abs(a - b) / Math.max(Math.abs(a), 1e-12));
+/** The percentile rule of the golden summaries (harness `quantile`). */
+const quantile = (v: number[], q: number): number => {
+  const s = [...v].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.max(0, Math.floor(q * (s.length - 1))))]!;
+};
+const roundUp1 = (x: number): number => (x <= 0 ? 0 : Number(`1e${Math.floor(Math.log10(x))}`) * Math.ceil(x / Number(`1e${Math.floor(Math.log10(x))}`)));
 
 test('the golden scenarios give the same snapshot hashes in Node and in a browser worker', async ({ page }, testInfo) => {
   test.setTimeout(1_800_000);
@@ -76,9 +112,12 @@ test('the golden scenarios give the same snapshot hashes in Node and in a browse
   await openWithHandle(page);
   const browser = `Chromium ${page.context().browser()?.version() ?? '?'}`;
 
-  const differences: string[] = [];
+  const failures: string[] = [];
   const perScenario: Record<string, unknown>[] = [];
+  const notes: string[] = [];
   let marksCompared = 0;
+  let identicalScenarios = 0;
+  let worstRelative = 0;
   for (const sc of index.scenarios) {
     const out = (await page.evaluate(
       async ({ id, marks, hashSrc, reviveSrc, skip }) => {
@@ -89,16 +128,26 @@ test('the golden scenarios give the same snapshot hashes in Node and in a browse
         const buf = await (await fetch(`__validity/${id}.bin`)).arrayBuffer();
         const scenario = revive(json, buf);
         const c = fs.services.createLocalController();
-        const res: { at: Record<string, { hash: number; parts: Record<string, number>; burntAreaHa: number }>; arrivalB64: string; workerKind: string } = { at: {}, arrivalB64: '', workerKind: typeof Worker === 'function' ? 'Web Worker' : 'in-thread' };
+        const b64 = (a: ArrayBufferView | undefined | null): string | null => {
+          if (!a) return null;
+          const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+          let bin = '';
+          for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode(...u.subarray(i, i + 8192));
+          return btoa(bin);
+        };
+        const res: { at: Record<string, unknown>; final: unknown; arrivalB64: string; workerKind: string } = { at: {}, final: null, arrivalB64: '', workerKind: typeof Worker === 'function' ? 'Web Worker' : 'in-thread' };
         const last = marks[marks.length - 1]!;
         c.on('snapshot', (s: any) => {
           if (!marks.includes(s.time) || String(s.time) in res.at) return;
-          res.at[String(s.time)] = { hash: hasher.hash(s, skip), parts: hasher.parts(s, skip), burntAreaHa: s.stats.burntAreaHa };
+          res.at[String(s.time)] = { hash: hasher.hash(s, skip), parts: hasher.parts(s, skip), burntAreaHa: s.stats.burntAreaHa, headRosKmh: s.stats.headRos * 3.6 };
           if (s.time === last) {
-            const a = new Uint8Array(s.fire.arrivalTime.buffer, s.fire.arrivalTime.byteOffset, s.fire.arrivalTime.byteLength);
-            let bin = '';
-            for (let i = 0; i < a.length; i += 8192) bin += String.fromCharCode(...a.subarray(i, i + 8192));
-            res.arrivalB64 = btoa(bin);
+            res.arrivalB64 = b64(s.fire.arrivalTime)!;
+            res.final = {
+              spotFires: JSON.parse(JSON.stringify(s.spotFires)),
+              moisture: b64(s.moisture),
+              atm: s.atmosphere ? { u: b64(s.atmosphere.u), v: b64(s.atmosphere.v), w: b64(s.atmosphere.w) } : null,
+              fireWind: s.fireWind ? { u: b64(s.fireWind.u), v: b64(s.fireWind.v) } : null,
+            };
           }
         });
         await c.init(scenario);
@@ -119,7 +168,10 @@ test('the golden scenarios give the same snapshot hashes in Node and in a browse
       { id: sc.id, marks: sc.marks, hashSrc: PAGE_HASH_SOURCE, reviveSrc: REVIVE_SOURCE, skip: index.skip },
     )) as BrowserOut;
     expect(out.workerKind, 'the engine ran in a Web Worker').toBe('Web Worker');
+
+    // 1. The hashes, mark by mark.
     const diffs: string[] = [];
+    const differingMarks: number[] = [];
     for (const m of sc.marks) {
       marksCompared++;
       const n = sc.node.at[String(m)]!;
@@ -129,38 +181,84 @@ test('the golden scenarios give the same snapshot hashes in Node and in a browse
         continue;
       }
       if (n.hash === b.hash) continue;
+      differingMarks.push(m);
       const parts = Object.keys(n.parts).filter((k) => n.parts[k] !== b.parts[k]);
-      diffs.push(`at ${m} s the hashes differ (Node ${n.hash}, browser ${b.hash}); parts that differ: ${parts.join(', ') || 'none found'}; burnt area ${n.burntAreaHa} ha in Node, ${b.burntAreaHa} ha in the browser`);
+      diffs.push(`at ${m} s the hashes differ (Node ${n.hash}, browser ${b.hash}); parts that differ: ${parts.join(', ') || 'none found'}`);
     }
-    let maxArrival = 0;
-    let finiteMismatch = 0;
-    let cells = 0;
-    if (out.arrivalB64) {
-      const a = decode(sc.node.arrivalB64);
-      const b = decode(out.arrivalB64);
-      for (let k = 0; k < a.length; k++) {
-        const fa = Number.isFinite(a[k]!);
-        const fb = Number.isFinite(b[k]!);
-        if (fa !== fb) finiteMismatch++;
-        else if (fa) {
-          cells++;
-          maxArrival = Math.max(maxArrival, Math.abs(a[k]! - b[k]!));
+    // 2. By how much: the golden summary numbers, then the parts of the last mark.
+    const nodeArr = f32(sc.node.arrivalB64);
+    const brArr = f32(out.arrivalB64);
+    const burnt = (a: Float32Array): number[] => Array.from(a).filter((t) => t <= sc.until);
+    const rels: Record<string, number> = {};
+    for (const m of sc.marks) {
+      const n = sc.node.at[String(m)]!;
+      const b = out.at[String(m)]!;
+      rels[`burntAreaHa@${m}s`] = rel(n.burntAreaHa, b.burntAreaHa);
+      rels[`headRosKmh@${m}s`] = rel(n.headRosKmh, b.headRosKmh);
+    }
+    for (const [name, q] of [['p10', 0.1], ['p25', 0.25], ['p50', 0.5], ['p75', 0.75], ['p90', 0.9]] as const) rels[`arrival.${name}`] = rel(quantile(burnt(nodeArr), q), quantile(burnt(brArr), q));
+    const maxRelative = Math.max(...Object.values(rels));
+    let cellsOnlyOne = 0;
+    for (let k = 0; k < nodeArr.length; k++) if (Number.isFinite(nodeArr[k]!) !== Number.isFinite(brArr[k]!)) cellsOnlyOne++;
+    const detail: Record<string, unknown> = { arrivalMaxDifferenceS: maxAbs(nodeArr, brArr), cellsBurntInOneOnly: cellsOnlyOne, cellsBurnt: burnt(nodeArr).length, maxRelativeSummary: maxRelative };
+    const nf = sc.node.final;
+    const bf = out.final;
+    if (nf && bf) {
+      const sa = nf.spotFires;
+      const sb = bf.spotFires;
+      let spotAbs = 0;
+      let spotRel = 0;
+      let spotFields = 0;
+      for (let i = 0; i < Math.min(sa.length, sb.length); i++)
+        for (const key of Object.keys(sa[i]!)) {
+          const x = sa[i]![key];
+          const y = sb[i]![key];
+          if (typeof x === 'number' && typeof y === 'number' && x !== y) {
+            spotFields++;
+            spotAbs = Math.max(spotAbs, Math.abs(x - y));
+            spotRel = Math.max(spotRel, rel(x, y));
+          }
         }
-      }
+      Object.assign(detail, {
+        spotFires: { node: sa.length, browser: sb.length, fieldsDifferent: spotFields, largestAbsoluteDifference: spotAbs, largestRelativeDifference: spotRel },
+        moistureMaxAbsDifferencePct: nf.moisture && bf.moisture ? maxAbs(f32(nf.moisture), f32(bf.moisture)) : null,
+        airMaxAbsDifferenceMs: nf.atm?.u && bf.atm?.u ? Math.max(maxAbs(f32(nf.atm.u), f32(bf.atm.u)), maxAbs(f32(nf.atm.v!), f32(bf.atm.v!)), maxAbs(f32(nf.atm.w!), f32(bf.atm.w!))) : null,
+        fireWindMaxAbsDifference001Ms: nf.fireWind?.u && bf.fireWind?.u ? Math.max(maxAbs(i16(nf.fireWind.u), i16(bf.fireWind.u)), maxAbs(i16(nf.fireWind.v!), i16(bf.fireWind.v!))) : null,
+      });
     }
-    if (diffs.length) diffs.push(`final arrival-time raster: largest difference ${maxArrival} s over ${cells} burnt cells, ${finiteMismatch} cells burnt in one and not the other`);
-    perScenario.push({ id: sc.id, tier: sc.tier, marks: sc.marks, identical: diffs.length === 0, arrivalMaxDifferenceS: maxArrival, cellsBurnt: cells });
-    differences.push(...diffs.map((d) => `${sc.id}: ${d}`));
-    console.log(`[validity-engines] ${sc.id}: ${diffs.length ? diffs.join(' | ') : `identical at all ${sc.marks.length} marks`}`);
+    if (!diffs.length) identicalScenarios++;
+    worstRelative = Math.max(worstRelative, maxRelative);
+
+    // 3. The verdict: a synthetic golden must be identical; a real-terrain one within the tolerance its file states (none stated: identical).
+    const stated = (JSON.parse(readFileSync(resolve(root, `src/sim/validation/golden/${sc.id}.json`), 'utf8')) as { tolerance: { crossEngine: number | null } }).tolerance.crossEngine;
+    const realTerrain = sc.id.startsWith('katoomba');
+    if (diffs.length && !realTerrain) failures.push(`${sc.id}: ${diffs.join('; ')}`);
+    if (diffs.length && realTerrain && (stated === null || maxRelative > stated)) failures.push(`${sc.id}: ${diffs.join('; ')}; the summary numbers differ by up to ${maxRelative} (relative) against a stated cross-engine tolerance of ${stated}`);
+    perScenario.push({ id: sc.id, tier: sc.tier, marks: sc.marks, identical: diffs.length === 0, differingMarks, ...detail, largestRelativeByNumber: rels });
+    const line = `${sc.id}: ${diffs.length ? `${diffs.join(' | ')} | by how much: ${JSON.stringify(detail)}` : `identical at all ${sc.marks.length} marks (arrival raster difference ${detail['arrivalMaxDifferenceS']} s)`}`;
+    notes.push(line);
+    console.log(`[validity-engines] ${line}`);
   }
-  const same = differences.length === 0;
+  const same = identicalScenarios === index.scenarios.length;
   const summary = same
     ? `The ${index.scenarios.length} golden scenarios gave the same snapshot hash at all ${marksCompared} marks in Node (${process.version}) and in a Web Worker of ${browser}.`
-    : `The golden scenarios gave different snapshots in Node (${process.version}) and in a Web Worker of ${browser}: ${differences.join('; ')}`;
-  const result = { same, marks: marksCompared, scenarios: index.scenarios.length, browser, node: process.version, ranAt: new Date().toISOString(), summary, perScenario, differences };
+    : `${identicalScenarios} of the ${index.scenarios.length} golden scenarios gave the same snapshot hash at every mark in Node (${process.version}) and in a Web Worker of ${browser}; the others differed at ${perScenario.filter((p) => !p['identical']).map((p) => `${p['id']} (mark${(p['differingMarks'] as number[]).length === 1 ? '' : 's'} ${(p['differingMarks'] as number[]).join(', ')} s)`).join(' and ')}, by up to ${worstRelative} in relative terms in burnt area, head rate and arrival-time percentiles.`;
+  const result = {
+    same,
+    scenarios: index.scenarios.length,
+    scenariosIdentical: identicalScenarios,
+    marks: marksCompared,
+    maxRelative: worstRelative,
+    suggestedTolerance: roundUp1(worstRelative),
+    browser,
+    node: process.version,
+    ranAt: new Date().toISOString(),
+    summary,
+    perScenario,
+  };
   if (process.env['FIRESIM_WRITE_CROSS_ENGINE']) {
     mkdirSync(resolve(root, 'src/sim/validation/results'), { recursive: true });
     writeFileSync(resolve(root, 'src/sim/validation/results/cross-engine.json'), `${JSON.stringify(result, null, 2)}\n`);
   }
-  expect(differences, `Node and the browser worker disagree (a finding: the goldens need a cross-engine tolerance):\n${differences.join('\n')}`).toEqual([]);
+  expect(failures, `Node and the browser worker disagree beyond what is stated (a finding: see passMarks.json crossEngine):\n${failures.join('\n')}`).toEqual([]);
 });

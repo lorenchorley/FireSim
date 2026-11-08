@@ -44,11 +44,23 @@ try {
     writeFileSync(resolve(outDir, `${spec.id}.bin`), blob);
     const marks = new Set(spec.marks);
     const at = {};
+    let final = null;
+    const b64 = (a) => (a ? Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64') : null);
+    const last = spec.marks[spec.marks.length - 1];
     const sim = new Simulation(scenario, {
       tier: spec.tier,
       hooks: {
         snapshot: (s) => {
-          if (marks.has(s.time)) at[s.time] = { hash: hasher.hash(s, GOLDEN_HASH_SKIP), parts: hasher.parts(s, GOLDEN_HASH_SKIP), burntAreaHa: s.stats.burntAreaHa };
+          if (!marks.has(s.time)) return;
+          at[s.time] = { hash: hasher.hash(s, GOLDEN_HASH_SKIP), parts: hasher.parts(s, GOLDEN_HASH_SKIP), burntAreaHa: s.stats.burntAreaHa, headRosKmh: s.stats.headRos * 3.6 };
+          // What the last mark holds, to say by how much a browser differs when it does (the same fields the page captures).
+          if (s.time === last)
+            final = {
+              spotFires: JSON.parse(JSON.stringify(s.spotFires)),
+              moisture: b64(s.moisture),
+              atm: s.atmosphere ? { u: b64(s.atmosphere.u), v: b64(s.atmosphere.v), w: b64(s.atmosphere.w) } : null,
+              fireWind: s.fireWind ? { u: b64(s.fireWind.u), v: b64(s.fireWind.v) } : null,
+            };
         },
       },
     });
@@ -60,7 +72,7 @@ try {
       tier: spec.tier,
       until: spec.until,
       marks: spec.marks,
-      node: { at, arrivalB64: Buffer.from(arrival.buffer, arrival.byteOffset, arrival.byteLength).toString('base64') },
+      node: { at, final, arrivalB64: Buffer.from(arrival.buffer, arrival.byteOffset, arrival.byteLength).toString('base64') },
     });
     console.log(`${spec.id}: ${(blob.byteLength / 1e6).toFixed(1)} MB scenario, ${((Date.now() - c0) / 1000).toFixed(1)} s`);
   }

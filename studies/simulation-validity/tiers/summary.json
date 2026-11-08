@@ -1,0 +1,919 @@
+{
+  "about": "How far the Fast, Standard and High tiers differ on real terrain with a fire (plan 15d idea 21). Node runs of the real Simulation on the bundled sites with the V20 preset and the ignitions of the desktop study (studies/desktop-simulation/01-cost-vs-detail), seed 1, 6 km, ONE REALISATION PER ROW, one 4 vCPU shared machine, no phone, no browser. Embers on and off: with embers the random draws change with every setting, so differences mix the air, the cell and chance; without embers they are the air and the cell only. A difference between tiers is a difference between model settings: nothing here says which is closer to a real fire.",
+  "passMark": {
+    "claim": "The Fast, Standard and High tiers give about the same fire on real terrain.",
+    "setup": "Katoomba (3 h, with the south-west change 2 h in) and the Warrumbungles (2 h), 6 km, the V20 preset and ignitions of the desktop study, seed 1, fire cells of 30 m with the Fast, the Standard and the High air, and the High tier as the app builds it (20 m cells), with embers on and with embers off; one realisation per row.",
+    "mark": "At each hour the burnt area of a 3-D tier is within 35 percent of the Fast tier's, and at the end at least 80 percent of the 60 m blocks that either run burnt are burnt in both.",
+    "bandFraction": 0.35,
+    "jaccardMin": 0.8,
+    "basis": "The 35 percent band is the literature interval named under gridConvergence. The 0.8 block overlap is a choice, not from a source."
+  },
+  "commit": "a51000d",
+  "sites": {
+    "katoomba": {
+      "label": "Katoomba",
+      "hours": 3,
+      "noembers": {
+        "rows": {
+          "F30": {
+            "tier": "fast",
+            "cellM": 30,
+            "simulatedH": 3,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 156.1,
+              "2": 542.5,
+              "3": 917.9
+            },
+            "perimeterKmAtEnd": 21.7,
+            "wallPerSimHourS": 2.9,
+            "peakRssMB": 481.9
+          },
+          "S30": {
+            "tier": "standard",
+            "cellM": 30,
+            "simulatedH": 3,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 185,
+              "2": 598.8,
+              "3": 946.4
+            },
+            "perimeterKmAtEnd": 21.4,
+            "wallPerSimHourS": 19.5,
+            "peakRssMB": 506.7
+          },
+          "H30": {
+            "tier": "high",
+            "cellM": 30,
+            "simulatedH": 3,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 157.5,
+              "2": 571.1,
+              "3": 930.2
+            },
+            "perimeterKmAtEnd": 21.2,
+            "wallPerSimHourS": 42.9,
+            "peakRssMB": 572.8
+          },
+          "F20": {
+            "tier": "fast",
+            "cellM": 20,
+            "simulatedH": 3,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 213.3,
+              "2": 619.4,
+              "3": 1664.4
+            },
+            "perimeterKmAtEnd": 36.8,
+            "wallPerSimHourS": 7.2,
+            "peakRssMB": 618.9
+          },
+          "H20": {
+            "tier": "high",
+            "cellM": 20,
+            "simulatedH": 3,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 228.1,
+              "2": 738.8,
+              "3": 1876.3
+            },
+            "perimeterKmAtEnd": 36.7,
+            "wallPerSimHourS": 53.9,
+            "peakRssMB": 669.6
+          }
+        },
+        "pairs": [
+          {
+            "a": "F30",
+            "b": "S30",
+            "label": "Standard against Fast (both 30 m cells)",
+            "areaRatioBoverA": {
+              "1": 1.186,
+              "2": 1.104,
+              "3": 1.031
+            },
+            "blocksBurntInBoth": 2588,
+            "blocksOnlyA": 12,
+            "blocksOnlyB": 88,
+            "jaccardAtEnd": 0.963,
+            "arrivalErrorMinAbs": {
+              "p50": 4.2,
+              "p90": 9.8
+            },
+            "meetsMark": {
+              "areaWithinBandAtEveryHour": true,
+              "blockOverlapAtLeastMin": true,
+              "both": true
+            }
+          },
+          {
+            "a": "F30",
+            "b": "H30",
+            "label": "High air against Fast (both 30 m cells)",
+            "areaRatioBoverA": {
+              "1": 1.009,
+              "2": 1.053,
+              "3": 1.013
+            },
+            "blocksBurntInBoth": 2576,
+            "blocksOnlyA": 24,
+            "blocksOnlyB": 53,
+            "jaccardAtEnd": 0.971,
+            "arrivalErrorMinAbs": {
+              "p50": 3.4,
+              "p90": 8.6
+            },
+            "meetsMark": {
+              "areaWithinBandAtEveryHour": true,
+              "blockOverlapAtLeastMin": true,
+              "both": true
+            }
+          },
+          {
+            "a": "F30",
+            "b": "H20",
+            "label": "High as the app builds it (20 m cells) against Fast",
+            "areaRatioBoverA": {
+              "1": 1.462,
+              "2": 1.362,
+              "3": 2.044
+            },
+            "blocksBurntInBoth": 2572,
+            "blocksOnlyA": 28,
+            "blocksOnlyB": 2638,
+            "jaccardAtEnd": 0.491,
+            "arrivalErrorMinAbs": {
+              "p50": 7.8,
+              "p90": 15.7
+            },
+            "meetsMark": {
+              "areaWithinBandAtEveryHour": false,
+              "blockOverlapAtLeastMin": false,
+              "both": false
+            }
+          },
+          {
+            "a": "F30",
+            "b": "F20",
+            "label": "Fast at 20 m cells against Fast at 30 m (the cell alone)",
+            "areaRatioBoverA": {
+              "1": 1.367,
+              "2": 1.142,
+              "3": 1.813
+            },
+            "blocksBurntInBoth": 2556,
+            "blocksOnlyA": 44,
+            "blocksOnlyB": 2067,
+            "jaccardAtEnd": 0.548,
+            "arrivalErrorMinAbs": {
+              "p50": 4.5,
+              "p90": 11
+            }
+          },
+          {
+            "a": "F20",
+            "b": "H20",
+            "label": "High against Fast, both 20 m cells (the air alone)",
+            "areaRatioBoverA": {
+              "1": 1.069,
+              "2": 1.193,
+              "3": 1.127
+            },
+            "blocksBurntInBoth": 4617,
+            "blocksOnlyA": 6,
+            "blocksOnlyB": 593,
+            "jaccardAtEnd": 0.885,
+            "arrivalErrorMinAbs": {
+              "p50": 3.6,
+              "p90": 15.2
+            }
+          },
+          {
+            "a": "S30",
+            "b": "H30",
+            "label": "High air against Standard (both 30 m cells)",
+            "areaRatioBoverA": {
+              "1": 0.851,
+              "2": 0.954,
+              "3": 0.983
+            },
+            "blocksBurntInBoth": 2621,
+            "blocksOnlyA": 55,
+            "blocksOnlyB": 8,
+            "jaccardAtEnd": 0.977,
+            "arrivalErrorMinAbs": {
+              "p50": 1.2,
+              "p90": 11.3
+            }
+          }
+        ]
+      },
+      "embers": {
+        "rows": {
+          "F30": {
+            "tier": "fast",
+            "cellM": 30,
+            "simulatedH": 3,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 168.5,
+              "2": 639,
+              "3": 1968.8
+            },
+            "perimeterKmAtEnd": 45.1,
+            "wallPerSimHourS": 4.8,
+            "peakRssMB": 506.8
+          },
+          "S30": {
+            "tier": "standard",
+            "cellM": 30,
+            "simulatedH": 3,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 231.6,
+              "2": 1006.4,
+              "3": 2791
+            },
+            "perimeterKmAtEnd": 50.1,
+            "wallPerSimHourS": 21.4,
+            "peakRssMB": 519.5
+          },
+          "H30": {
+            "tier": "high",
+            "cellM": 30,
+            "simulatedH": 3,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 266.7,
+              "2": 989.3,
+              "3": 2642.5
+            },
+            "perimeterKmAtEnd": 48.5,
+            "wallPerSimHourS": 51.4,
+            "peakRssMB": 559
+          },
+          "F20": {
+            "tier": "fast",
+            "cellM": 20,
+            "simulatedH": 3,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 346.8,
+              "2": 1009.6,
+              "3": 2790.2
+            },
+            "perimeterKmAtEnd": 54.1,
+            "wallPerSimHourS": 10.7,
+            "peakRssMB": 625.7
+          },
+          "H20": {
+            "tier": "high",
+            "cellM": 20,
+            "simulatedH": 3,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 315,
+              "2": 1213.3,
+              "3": 2710
+            },
+            "perimeterKmAtEnd": 53.5,
+            "wallPerSimHourS": 58,
+            "peakRssMB": 701.9
+          }
+        },
+        "pairs": [
+          {
+            "a": "F30",
+            "b": "S30",
+            "label": "Standard against Fast (both 30 m cells)",
+            "areaRatioBoverA": {
+              "1": 1.374,
+              "2": 1.575,
+              "3": 1.418
+            },
+            "blocksBurntInBoth": 5554,
+            "blocksOnlyA": 16,
+            "blocksOnlyB": 2312,
+            "jaccardAtEnd": 0.705,
+            "arrivalErrorMinAbs": {
+              "p50": 8.6,
+              "p90": 34
+            },
+            "meetsMark": {
+              "areaWithinBandAtEveryHour": false,
+              "blockOverlapAtLeastMin": false,
+              "both": false
+            }
+          },
+          {
+            "a": "F30",
+            "b": "H30",
+            "label": "High air against Fast (both 30 m cells)",
+            "areaRatioBoverA": {
+              "1": 1.583,
+              "2": 1.548,
+              "3": 1.342
+            },
+            "blocksBurntInBoth": 5182,
+            "blocksOnlyA": 388,
+            "blocksOnlyB": 2269,
+            "jaccardAtEnd": 0.661,
+            "arrivalErrorMinAbs": {
+              "p50": 14.8,
+              "p90": 32
+            },
+            "meetsMark": {
+              "areaWithinBandAtEveryHour": false,
+              "blockOverlapAtLeastMin": false,
+              "both": false
+            }
+          },
+          {
+            "a": "F30",
+            "b": "H20",
+            "label": "High as the app builds it (20 m cells) against Fast",
+            "areaRatioBoverA": {
+              "1": 1.87,
+              "2": 1.899,
+              "3": 1.377
+            },
+            "blocksBurntInBoth": 5067,
+            "blocksOnlyA": 503,
+            "blocksOnlyB": 2473,
+            "jaccardAtEnd": 0.63,
+            "arrivalErrorMinAbs": {
+              "p50": 20,
+              "p90": 43.7
+            },
+            "meetsMark": {
+              "areaWithinBandAtEveryHour": false,
+              "blockOverlapAtLeastMin": false,
+              "both": false
+            }
+          },
+          {
+            "a": "F30",
+            "b": "F20",
+            "label": "Fast at 20 m cells against Fast at 30 m (the cell alone)",
+            "areaRatioBoverA": {
+              "1": 2.058,
+              "2": 1.58,
+              "3": 1.417
+            },
+            "blocksBurntInBoth": 5514,
+            "blocksOnlyA": 56,
+            "blocksOnlyB": 2240,
+            "jaccardAtEnd": 0.706,
+            "arrivalErrorMinAbs": {
+              "p50": 12.5,
+              "p90": 36.5
+            }
+          },
+          {
+            "a": "F20",
+            "b": "H20",
+            "label": "High against Fast, both 20 m cells (the air alone)",
+            "areaRatioBoverA": {
+              "1": 0.908,
+              "2": 1.202,
+              "3": 0.971
+            },
+            "blocksBurntInBoth": 7173,
+            "blocksOnlyA": 581,
+            "blocksOnlyB": 367,
+            "jaccardAtEnd": 0.883,
+            "arrivalErrorMinAbs": {
+              "p50": 6.7,
+              "p90": 21.2
+            }
+          },
+          {
+            "a": "S30",
+            "b": "H30",
+            "label": "High air against Standard (both 30 m cells)",
+            "areaRatioBoverA": {
+              "1": 1.152,
+              "2": 0.983,
+              "3": 0.947
+            },
+            "blocksBurntInBoth": 7255,
+            "blocksOnlyA": 611,
+            "blocksOnlyB": 196,
+            "jaccardAtEnd": 0.9,
+            "arrivalErrorMinAbs": {
+              "p50": 5,
+              "p90": 25
+            }
+          }
+        ]
+      }
+    },
+    "warrumbungles": {
+      "label": "the Warrumbungles",
+      "hours": 2,
+      "noembers": {
+        "rows": {
+          "F30": {
+            "tier": "fast",
+            "cellM": 30,
+            "simulatedH": 2,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 599.1,
+              "2": 1826.3
+            },
+            "perimeterKmAtEnd": 16,
+            "wallPerSimHourS": 3.3,
+            "peakRssMB": 473.9
+          },
+          "S30": {
+            "tier": "standard",
+            "cellM": 30,
+            "simulatedH": 2,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 759.5,
+              "2": 2015.5
+            },
+            "perimeterKmAtEnd": 14.6,
+            "wallPerSimHourS": 18.3,
+            "peakRssMB": 490.6
+          },
+          "H30": {
+            "tier": "high",
+            "cellM": 30,
+            "simulatedH": 2,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 760.3,
+              "2": 2026.2
+            },
+            "perimeterKmAtEnd": 14.3,
+            "wallPerSimHourS": 45.5,
+            "peakRssMB": 532.9
+          },
+          "F20": {
+            "tier": "fast",
+            "cellM": 20,
+            "simulatedH": 2,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 595.1,
+              "2": 1823.8
+            },
+            "perimeterKmAtEnd": 18.1,
+            "wallPerSimHourS": 6.1,
+            "peakRssMB": 591.8
+          },
+          "H20": {
+            "tier": "high",
+            "cellM": 20,
+            "simulatedH": 2,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 731.2,
+              "2": 2005.9
+            },
+            "perimeterKmAtEnd": 16.1,
+            "wallPerSimHourS": 51.1,
+            "peakRssMB": 657.7
+          }
+        },
+        "pairs": [
+          {
+            "a": "F30",
+            "b": "S30",
+            "label": "Standard against Fast (both 30 m cells)",
+            "areaRatioBoverA": {
+              "1": 1.268,
+              "2": 1.104
+            },
+            "blocksBurntInBoth": 5112,
+            "blocksOnlyA": 0,
+            "blocksOnlyB": 522,
+            "jaccardAtEnd": 0.907,
+            "arrivalErrorMinAbs": {
+              "p50": 5.2,
+              "p90": 17.9
+            },
+            "meetsMark": {
+              "areaWithinBandAtEveryHour": true,
+              "blockOverlapAtLeastMin": true,
+              "both": true
+            }
+          },
+          {
+            "a": "F30",
+            "b": "H30",
+            "label": "High air against Fast (both 30 m cells)",
+            "areaRatioBoverA": {
+              "1": 1.269,
+              "2": 1.109
+            },
+            "blocksBurntInBoth": 5112,
+            "blocksOnlyA": 0,
+            "blocksOnlyB": 555,
+            "jaccardAtEnd": 0.902,
+            "arrivalErrorMinAbs": {
+              "p50": 4.3,
+              "p90": 18.5
+            },
+            "meetsMark": {
+              "areaWithinBandAtEveryHour": true,
+              "blockOverlapAtLeastMin": true,
+              "both": true
+            }
+          },
+          {
+            "a": "F30",
+            "b": "H20",
+            "label": "High as the app builds it (20 m cells) against Fast",
+            "areaRatioBoverA": {
+              "1": 1.22,
+              "2": 1.098
+            },
+            "blocksBurntInBoth": 5102,
+            "blocksOnlyA": 10,
+            "blocksOnlyB": 478,
+            "jaccardAtEnd": 0.913,
+            "arrivalErrorMinAbs": {
+              "p50": 4.4,
+              "p90": 18.8
+            },
+            "meetsMark": {
+              "areaWithinBandAtEveryHour": true,
+              "blockOverlapAtLeastMin": true,
+              "both": true
+            }
+          },
+          {
+            "a": "F30",
+            "b": "F20",
+            "label": "Fast at 20 m cells against Fast at 30 m (the cell alone)",
+            "areaRatioBoverA": {
+              "1": 0.993,
+              "2": 0.999
+            },
+            "blocksBurntInBoth": 5029,
+            "blocksOnlyA": 83,
+            "blocksOnlyB": 44,
+            "jaccardAtEnd": 0.975,
+            "arrivalErrorMinAbs": {
+              "p50": 1.4,
+              "p90": 3.8
+            }
+          },
+          {
+            "a": "F20",
+            "b": "H20",
+            "label": "High against Fast, both 20 m cells (the air alone)",
+            "areaRatioBoverA": {
+              "1": 1.229,
+              "2": 1.1
+            },
+            "blocksBurntInBoth": 5071,
+            "blocksOnlyA": 2,
+            "blocksOnlyB": 509,
+            "jaccardAtEnd": 0.908,
+            "arrivalErrorMinAbs": {
+              "p50": 4.1,
+              "p90": 18.5
+            }
+          },
+          {
+            "a": "S30",
+            "b": "H30",
+            "label": "High air against Standard (both 30 m cells)",
+            "areaRatioBoverA": {
+              "1": 1.001,
+              "2": 1.005
+            },
+            "blocksBurntInBoth": 5596,
+            "blocksOnlyA": 38,
+            "blocksOnlyB": 71,
+            "jaccardAtEnd": 0.981,
+            "arrivalErrorMinAbs": {
+              "p50": 2.1,
+              "p90": 5.5
+            }
+          }
+        ]
+      },
+      "embers": {
+        "rows": {
+          "F30": {
+            "tier": "fast",
+            "cellM": 30,
+            "simulatedH": 2,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 831.6,
+              "2": 1810.8
+            },
+            "perimeterKmAtEnd": 14.9,
+            "wallPerSimHourS": 3.8,
+            "peakRssMB": 473.3
+          },
+          "S30": {
+            "tier": "standard",
+            "cellM": 30,
+            "simulatedH": 2,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 851.4,
+              "2": 2005.3
+            },
+            "perimeterKmAtEnd": 14.2,
+            "wallPerSimHourS": 18.8,
+            "peakRssMB": 517.4
+          },
+          "H30": {
+            "tier": "high",
+            "cellM": 30,
+            "simulatedH": 2,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 760.3,
+              "2": 2026.2
+            },
+            "perimeterKmAtEnd": 14.3,
+            "wallPerSimHourS": 50.6,
+            "peakRssMB": 534.3
+          },
+          "F20": {
+            "tier": "fast",
+            "cellM": 20,
+            "simulatedH": 2,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 595.1,
+              "2": 1821.8
+            },
+            "perimeterKmAtEnd": 18.3,
+            "wallPerSimHourS": 7.2,
+            "peakRssMB": 596.6
+          },
+          "H20": {
+            "tier": "high",
+            "cellM": 20,
+            "simulatedH": 2,
+            "truncatedAtS": null,
+            "areaHaAtHours": {
+              "1": 731.4,
+              "2": 2009.5
+            },
+            "perimeterKmAtEnd": 16.1,
+            "wallPerSimHourS": 55.1,
+            "peakRssMB": 680.6
+          }
+        },
+        "pairs": [
+          {
+            "a": "F30",
+            "b": "S30",
+            "label": "Standard against Fast (both 30 m cells)",
+            "areaRatioBoverA": {
+              "1": 1.024,
+              "2": 1.107
+            },
+            "blocksBurntInBoth": 5061,
+            "blocksOnlyA": 2,
+            "blocksOnlyB": 544,
+            "jaccardAtEnd": 0.903,
+            "arrivalErrorMinAbs": {
+              "p50": 4.8,
+              "p90": 19
+            },
+            "meetsMark": {
+              "areaWithinBandAtEveryHour": true,
+              "blockOverlapAtLeastMin": true,
+              "both": true
+            }
+          },
+          {
+            "a": "F30",
+            "b": "H30",
+            "label": "High air against Fast (both 30 m cells)",
+            "areaRatioBoverA": {
+              "1": 0.914,
+              "2": 1.119
+            },
+            "blocksBurntInBoth": 5062,
+            "blocksOnlyA": 1,
+            "blocksOnlyB": 605,
+            "jaccardAtEnd": 0.893,
+            "arrivalErrorMinAbs": {
+              "p50": 7.6,
+              "p90": 20.7
+            },
+            "meetsMark": {
+              "areaWithinBandAtEveryHour": true,
+              "blockOverlapAtLeastMin": true,
+              "both": true
+            }
+          },
+          {
+            "a": "F30",
+            "b": "H20",
+            "label": "High as the app builds it (20 m cells) against Fast",
+            "areaRatioBoverA": {
+              "1": 0.88,
+              "2": 1.11
+            },
+            "blocksBurntInBoth": 5049,
+            "blocksOnlyA": 14,
+            "blocksOnlyB": 543,
+            "jaccardAtEnd": 0.901,
+            "arrivalErrorMinAbs": {
+              "p50": 7.7,
+              "p90": 20.9
+            },
+            "meetsMark": {
+              "areaWithinBandAtEveryHour": true,
+              "blockOverlapAtLeastMin": true,
+              "both": true
+            }
+          },
+          {
+            "a": "F30",
+            "b": "F20",
+            "label": "Fast at 20 m cells against Fast at 30 m (the cell alone)",
+            "areaRatioBoverA": {
+              "1": 0.716,
+              "2": 1.006
+            },
+            "blocksBurntInBoth": 5002,
+            "blocksOnlyA": 61,
+            "blocksOnlyB": 66,
+            "jaccardAtEnd": 0.975,
+            "arrivalErrorMinAbs": {
+              "p50": 3.2,
+              "p90": 26.8
+            }
+          },
+          {
+            "a": "F20",
+            "b": "H20",
+            "label": "High against Fast, both 20 m cells (the air alone)",
+            "areaRatioBoverA": {
+              "1": 1.229,
+              "2": 1.103
+            },
+            "blocksBurntInBoth": 5066,
+            "blocksOnlyA": 2,
+            "blocksOnlyB": 526,
+            "jaccardAtEnd": 0.906,
+            "arrivalErrorMinAbs": {
+              "p50": 4.1,
+              "p90": 18.4
+            }
+          },
+          {
+            "a": "S30",
+            "b": "H30",
+            "label": "High air against Standard (both 30 m cells)",
+            "areaRatioBoverA": {
+              "1": 0.893,
+              "2": 1.01
+            },
+            "blocksBurntInBoth": 5580,
+            "blocksOnlyA": 25,
+            "blocksOnlyB": 87,
+            "jaccardAtEnd": 0.98,
+            "arrivalErrorMinAbs": {
+              "p50": 3.1,
+              "p90": 14
+            }
+          }
+        ]
+      }
+    }
+  },
+  "verdicts": [
+    {
+      "site": "katoomba",
+      "embers": "noembers",
+      "tier": "S30",
+      "areaWithinBandAtEveryHour": true,
+      "blockOverlapAtLeastMin": true,
+      "both": true,
+      "finalRatio": 1.031,
+      "jaccard": 0.963
+    },
+    {
+      "site": "katoomba",
+      "embers": "noembers",
+      "tier": "H30",
+      "areaWithinBandAtEveryHour": true,
+      "blockOverlapAtLeastMin": true,
+      "both": true,
+      "finalRatio": 1.013,
+      "jaccard": 0.971
+    },
+    {
+      "site": "katoomba",
+      "embers": "noembers",
+      "tier": "H20",
+      "areaWithinBandAtEveryHour": false,
+      "blockOverlapAtLeastMin": false,
+      "both": false,
+      "finalRatio": 2.044,
+      "jaccard": 0.491
+    },
+    {
+      "site": "katoomba",
+      "embers": "embers",
+      "tier": "S30",
+      "areaWithinBandAtEveryHour": false,
+      "blockOverlapAtLeastMin": false,
+      "both": false,
+      "finalRatio": 1.418,
+      "jaccard": 0.705
+    },
+    {
+      "site": "katoomba",
+      "embers": "embers",
+      "tier": "H30",
+      "areaWithinBandAtEveryHour": false,
+      "blockOverlapAtLeastMin": false,
+      "both": false,
+      "finalRatio": 1.342,
+      "jaccard": 0.661
+    },
+    {
+      "site": "katoomba",
+      "embers": "embers",
+      "tier": "H20",
+      "areaWithinBandAtEveryHour": false,
+      "blockOverlapAtLeastMin": false,
+      "both": false,
+      "finalRatio": 1.377,
+      "jaccard": 0.63
+    },
+    {
+      "site": "warrumbungles",
+      "embers": "noembers",
+      "tier": "S30",
+      "areaWithinBandAtEveryHour": true,
+      "blockOverlapAtLeastMin": true,
+      "both": true,
+      "finalRatio": 1.104,
+      "jaccard": 0.907
+    },
+    {
+      "site": "warrumbungles",
+      "embers": "noembers",
+      "tier": "H30",
+      "areaWithinBandAtEveryHour": true,
+      "blockOverlapAtLeastMin": true,
+      "both": true,
+      "finalRatio": 1.109,
+      "jaccard": 0.902
+    },
+    {
+      "site": "warrumbungles",
+      "embers": "noembers",
+      "tier": "H20",
+      "areaWithinBandAtEveryHour": true,
+      "blockOverlapAtLeastMin": true,
+      "both": true,
+      "finalRatio": 1.098,
+      "jaccard": 0.913
+    },
+    {
+      "site": "warrumbungles",
+      "embers": "embers",
+      "tier": "S30",
+      "areaWithinBandAtEveryHour": true,
+      "blockOverlapAtLeastMin": true,
+      "both": true,
+      "finalRatio": 1.107,
+      "jaccard": 0.903
+    },
+    {
+      "site": "warrumbungles",
+      "embers": "embers",
+      "tier": "H30",
+      "areaWithinBandAtEveryHour": true,
+      "blockOverlapAtLeastMin": true,
+      "both": true,
+      "finalRatio": 1.119,
+      "jaccard": 0.893
+    },
+    {
+      "site": "warrumbungles",
+      "embers": "embers",
+      "tier": "H20",
+      "areaWithinBandAtEveryHour": true,
+      "blockOverlapAtLeastMin": true,
+      "both": true,
+      "finalRatio": 1.11,
+      "jaccard": 0.901
+    }
+  ],
+  "headline": "Without embers, the Standard air and the High air on the same 30 m cells changed the burnt area at the end of the run by 1 to 11 percent against the Fast tier, with 90 to 97 percent of the 60 m blocks burnt in both, on Katoomba and the Warrumbungles; the finer 20 m cell alone changed it by 0 to 81 percent, and the High tier as the app builds it (20 m cells) by 10 to 104 percent. With embers the random draws change with every setting and the differences grow: the 3-D tiers at 30 m by 11 to 42 percent and the High tier as built by 11 to 38 percent. 8 of 12 comparisons with the Fast tier met the pass mark written beforehand (burnt area within 35 percent at every hour and at least 80 percent of the blocks burnt in both). One realisation per row; these are differences between settings of the same model, and none is shown to be closer to a real fire."
+}

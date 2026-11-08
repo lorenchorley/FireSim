@@ -2,6 +2,13 @@
 
 **Since 2026-12-23 (decision D41) this topic is the content of release 0.10.0** ([contract](../../docs/plans/0.10.0/CONTRACT-0.10.0.md)); the status below is the record from before.
 
+**Update 2026-11-08 (0.10.0, lane V): started.** The cheap, no-outside-data part was built: properties that must hold, golden scenarios, stress and fuzz, the
+claims register, the per-release card in *How sure are we?*, a tier comparison on real terrain, and a cross-engine check. **Nothing here compares the simulation
+with a recorded fire, with another model or with measured wind over hills; the register says so.** What was built and what it found is in
+[`docs/validity/README.md`](../../docs/validity/README.md); the register is [`docs/validity/claims.md`](../../docs/validity/claims.md); the tier comparison is
+[`tiers/`](tiers/README.md); the one external dataset that could be looked at is in [`annaburroo/`](annaburroo/README.md). The sections below are the desk work
+that came before and are kept as written (the *Status* paragraph just below is the 2026-10-31 one).
+
 A topic that had **not started** when this page was written. **Question:** how can we verify that the simulation is valid, perhaps against a precomputed high-quality
 simulation, and what other checks are there?
 
@@ -224,7 +231,15 @@ Suggested order; none is started.
 
 ## Log
 
-No studies yet. Rules for adding one are in [`../README.md`](../README.md).
+Rules for adding a study are in [`../README.md`](../README.md). Studies so far: [`tiers/`](tiers/README.md) (idea 21, 2026-11-08) and the look at
+[`annaburroo/`](annaburroo/README.md) (idea 11, metadata only).
+
+- 2026-11-08 (0.10.0, lane V): built the properties (ideas 1 and 17), golden scenarios (3), stress and fuzz (20), the claims register (2) and the
+  per-release card (23) in `src/sim/validation/`, `docs/validity/` and the model card; measured the tiers on two bundled sites (21,
+  [`tiers/`](tiers/README.md)); added the cross-engine check Node against a Chromium worker (19, `e2e/validity-engines.spec.ts`). Pass marks were written before
+  the checks ran (`src/sim/validation/passMarks.json`, its git history and its `revisions`). Two findings were reported and not fixed, F1 and F2 (see
+  `docs/validity/README.md`). Annaburroo (11): the dataset's public record was read once (CC BY 4.0, public, 2 files); the files were not fetched.
+  Hindcasts (13) and a peer model (18) were not tried: they need data and tools that the sandbox cannot reach.
 
 - 2026-10-31: desk research: published evaluation practice, open datasets, peer simulators and 14 further proposals, recorded in *Desk research*
   above. Search summaries only; nothing run.

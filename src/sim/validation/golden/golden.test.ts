@@ -10,9 +10,11 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { LocalSimController } from '../../client';
 import { SLOW, log } from '../harness';
 import { GOLDEN_SPECS } from './specs';
-import { differences, runGolden, sameEngineAs, type GoldenRecord } from './run';
+import { pageHasher } from './engines';
+import { GOLDEN_HASH_SKIP, differences, runGolden, sameEngineAs, type GoldenRecord } from './run';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const load = (id: string): GoldenRecord => JSON.parse(readFileSync(resolve(dir, `${id}.json`), 'utf8')) as GoldenRecord;
@@ -73,6 +75,40 @@ describe('golden scenarios: a run gives the stored summary and snapshot hash', (
       const diff = differences(stored, fresh, same ? stored.tolerance.sameEngine : (stored.tolerance.crossEngine ?? stored.tolerance.sameEngine));
       log(`golden ${spec.id}: ${same ? 'same engine as the file (Node ' + stored.recordedWith.node + ')' : `another engine (file: Node ${stored.recordedWith.node} ${stored.recordedWith.platform} ${stored.recordedWith.arch})`}; burnt ${fresh.burntAreaHa.map((a) => a.toFixed(1)).join(' / ')} ha at ${fresh.marks.join(' / ')} s; hash ${fresh.hash}; ${diff.length ? `${diff.length} differences` : 'identical'}`);
       expect(diff, `${spec.id}: a change in results (decision D23). Run npm run golden:update, read the diff, and say in the commit why it changed:\n${diff.join('\n')}`).toEqual([]);
+    }, 900000);
+  }
+});
+
+// The control of the cross-engine check (e2e/validity-engines.spec.ts): the browser runs the engine through the worker's message loop (SimHost), run to each
+// mark in turn, not through one direct `advance`. Here the same loop runs in Node (LocalSimController, the in-thread host). If it gives the stored hashes, a
+// difference in the browser is the engine's (the JavaScript engine or the worker), not the host's chunking, and the e2e can say so.
+describe('golden scenarios: the worker\'s message loop gives the stored hashes in Node too (the control of the cross-engine check)', () => {
+  const hasher = pageHasher();
+  for (const spec of GOLDEN_SPECS) {
+    it.skipIf(spec.slow && !SLOW)(`${spec.id}: run to each mark through the host, the snapshot hashes are the stored ones`, async () => {
+      const stored = load(spec.id);
+      const scenario = await spec.build();
+      const c = new LocalSimController();
+      const seen = new Map<number, number>();
+      c.on('snapshot', (s) => {
+        if (spec.marks.includes(s.time) && !seen.has(s.time)) seen.set(s.time, hasher.hash(s, GOLDEN_HASH_SKIP));
+      });
+      await c.init(scenario);
+      for (const m of spec.marks) {
+        await new Promise<void>((done) => {
+          const off = c.on('snapshot', (s) => {
+            if (s.time >= m - 1e-6) {
+              off();
+              done();
+            }
+          });
+          c.run(m);
+        });
+      }
+      c.dispose();
+      const got = spec.marks.map((m) => seen.get(m));
+      log(`golden ${spec.id} through the host: ${got.every((h, i) => h === stored.hashes[i]) ? 'the stored hashes' : `DIFFERENT: ${got.join(' ')} against ${stored.hashes.join(' ')}`}`);
+      expect(got, `${spec.id}: through the worker's message loop in Node`).toEqual(stored.hashes);
     }, 900000);
   }
 });

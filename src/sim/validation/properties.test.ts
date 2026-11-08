@@ -68,25 +68,23 @@ describe('P-rotation: turning the terrain, the wind and the ignition by a quarte
 describe('P-moreWind: more wind never slows the head', () => {
   const slack = M.moreWind.slackM;
   const speeds = [10, 20, 30];
-  const sweep = (label: string, first: number, count: number, quick: number, withHooks: boolean): void => {
-    it(`P-moreWind: ${label}: the farthest burnt cell downwind at 1 h is not nearer with a stronger wind (${slack} m of slack)`, () => {
-      const failures: string[] = [];
-      let worstDrop = 0;
-      for (const seed of seeds(first, count, quick)) {
-        const c = drawCase(seed, { extent: EXTENT });
-        const reach = speeds.map((u) => farthest(fire({ elevation: elevationOf(c.terrain), ignition: c.ignition, windKmh: u, windFromDeg: c.windFromDeg, ...(withHooks ? { hooks } : {}) }), c));
-        log(`P-moreWind ${label} seed ${seed}: wind from ${c.windFromDeg} deg, farthest downwind at 1 h ${reach.map((v, i) => `${speeds[i]} km/h ${v.toFixed(0)} m`).join(', ')}`);
-        for (let i = 1; i < speeds.length; i++) {
-          worstDrop = Math.max(worstDrop, reach[i - 1]! - reach[i]!);
-          if (reach[i]! < reach[i - 1]! - slack) failures.push(`seed ${seed}: ${speeds[i]} km/h reaches ${reach[i]!.toFixed(0)} m, ${speeds[i - 1]} km/h reaches ${reach[i - 1]!.toFixed(0)} m`);
-        }
+  const sweep = (first: number, count: number, quick: number, withHooks: boolean): void => {
+    const failures: string[] = [];
+    let worstDrop = 0;
+    for (const seed of seeds(first, count, quick)) {
+      const c = drawCase(seed, { extent: EXTENT });
+      const reach = speeds.map((u) => farthest(fire({ elevation: elevationOf(c.terrain), ignition: c.ignition, windKmh: u, windFromDeg: c.windFromDeg, ...(withHooks ? { hooks } : {}) }), c));
+      log(`P-moreWind ${withHooks ? 'hooks' : 'free'} seed ${seed}: wind from ${c.windFromDeg} deg, farthest downwind at 1 h ${reach.map((v, i) => `${speeds[i]} km/h ${v.toFixed(0)} m`).join(', ')}`);
+      for (let i = 1; i < speeds.length; i++) {
+        worstDrop = Math.max(worstDrop, reach[i - 1]! - reach[i]!);
+        if (reach[i]! < reach[i - 1]! - slack) failures.push(`seed ${seed}: ${speeds[i]} km/h reaches ${reach[i]!.toFixed(0)} m, ${speeds[i - 1]} km/h reaches ${reach[i - 1]!.toFixed(0)} m`);
       }
-      record(`P-moreWind-${withHooks ? 'hooks' : 'free'}`, { cases: seeds(first, count, quick).length, largestDropM: Math.max(0, worstDrop), slackM: slack, failures: failures.length });
-      expect(failures, `more wind slowed the head (a finding, not to be fixed in the solver): ${failures.join('; ')}`).toEqual([]);
-    }, 600000);
+    }
+    record(`P-moreWind-${withHooks ? 'hooks' : 'free'}`, { cases: seeds(first, count, quick).length, largestDropM: Math.max(0, worstDrop), slackM: slack, failures: failures.length });
+    expect(failures, `more wind slowed the head (a finding, not to be fixed in the solver): ${failures.join('; ')}`).toEqual([]);
   };
-  sweep('random terrains, constant moisture and no surface heating', 201, 8, 2, true);
-  sweep("random terrains, the model's own moisture and heating", 211, 4, 1, false);
+  it('P-moreWind: random terrains, constant moisture and no surface heating: the farthest burnt cell downwind at 1 h is not nearer with a stronger wind', () => sweep(201, 8, 2, true), 600000);
+  it("P-moreWind: random terrains, the model's own moisture and heating: the farthest burnt cell downwind at 1 h is not nearer with a stronger wind", () => sweep(211, 4, 1, false), 600000);
 
   it('P-moreWind: flat ground, uniform fuel: SimStats.headRos at 1 h is not lower with a stronger wind', () => {
     const flat = (): number => 500;
