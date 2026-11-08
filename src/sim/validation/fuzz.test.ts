@@ -82,10 +82,10 @@ describe('F-fuzz: random terrains, weather and ignitions never break the invaria
 
 /**
  * Finding F1 (known gap, reported and not fixed here): `SimStats.headRos`, which the "Head fire" tile shows, is read from the stored rate of the
- * freshest front cell, and an ignition cell keeps the model's own rate, which is not held to the level-set cap (SPREAD_PARAMS.levelSet.rosMaxMs, 6 m/s,
- * 21.6 km/h, the cap the model card quotes). So a line ignition on steep ground shows a head rate far above the cap for the first minutes (seed 1027:
+ * freshest front cell, and in the probes the cell holding the large value was an ignition cell (its stored rate is the model's own, not held to the level-set cap SPREAD_PARAMS.levelSet.rosMaxMs, 6 m/s,
+ * 21.6 km/h, the cap the model card quotes; the cause was read from the probes, not fixed or proven). So a line ignition on steep ground shows a head rate far above the cap for the first minutes (seed 1027:
  * 28.2 m/s, about 101 km/h; the front itself never outruns the cap: the sweep's arrival-time bound holds), and the last value is held after the front has
- * died (seed 1030: 7.49 m/s with no cell burning). The same with embers off. This test pins it: it passes while the finding stands, and it fails the day the
+ * died (seed 1030, held at 12 percent moisture: 6.14 m/s from 60 s to 600 s, through minutes with no cell burning, and 37.6 m/s at 900 s with three cells burning after a later line ignition; seed 1037: 26.2 m/s held for ten minutes of a growing fire). Seed 1027 gives the same with embers off. This test pins it: it passes while the finding stands, and it fails the day the
  * solver is fixed, so that the known gap in claims.json is closed in the same commit.
  */
 describe('F-fuzz: known gap F1, the Head fire figure above the cap (pinned)', () => {

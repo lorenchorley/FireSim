@@ -49,10 +49,13 @@ import { FAST_TIER_STEP_S } from '../sim/engineInfo';
 import { SIM_PARAMS } from '../sim/params';
 import { modelCardWords } from './desktopDetail';
 import { levelOf } from './desktopDetailChoice';
+import type { CardData } from '../sim/validation/cardData';
+import validityData from '../sim/validation/card.json';
 import { formatDuration, formatNumber, formatPlaybackSpeed, formatSpeedHint, formatStepLabel } from './format';
 import type { IconName } from './icons';
 import type { Tone } from './primitives';
 import type { Settings } from './settings';
+import { validityBlocks } from './validityCard';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -1074,6 +1077,7 @@ export function describeModel(input: ModelCardInput): ModelCard {
         bullets: SPEC_OPEN_ISSUES.map((i) => ({ kind: 'issue' as const, text: `${i.plain} Affects: ${i.affects}.`, ref: `§16 item ${i.item}` })),
       },
       { type: 'text', text: VALIDATION_SUMMARY },
+      ...validityBlocks(validityData as CardData),
     ],
     live: false,
   });

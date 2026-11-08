@@ -260,5 +260,20 @@ test('the golden scenarios give the same snapshot hashes in Node and in a browse
     mkdirSync(resolve(root, 'src/sim/validation/results'), { recursive: true });
     writeFileSync(resolve(root, 'src/sim/validation/results/cross-engine.json'), `${JSON.stringify(result, null, 2)}\n`);
   }
+
+  // The validation card in the model card ("How sure are we?", the lazy chunk): it opens on the running app, shows the figures of card.json and nothing broken.
+  const data = JSON.parse(readFileSync(resolve(root, 'src/sim/validation/card.json'), 'utf8')) as { properties: { hold: number; total: number }; goldens: { hold: number; total: number }; claims: { total: number } };
+  await page.getByTestId('tab-stats').click();
+  await page.getByTestId('stats-model-card').click();
+  await expect(page.getByTestId('model-card')).toBeVisible();
+  const sure = page.getByTestId('model-section-sure');
+  if ((await sure.getAttribute('aria-expanded')) !== 'true') await sure.click();
+  const text = (await page.getByTestId('model-section-sure-body').innerText()).replace(/[\u00a0\u2009\u202f]/g, ' ').replace(/\s+/g, ' ');
+  expect(text).toContain('Checked for each release');
+  expect(text).toContain(`${data.properties.hold} of ${data.properties.total} hold`);
+  expect(text).toContain(`${data.goldens.hold} of ${data.goldens.total} unchanged`);
+  expect(text).toContain('How far a finer grid changes the answer');
+  expect(text).toContain('None of it compares it with a recorded fire.');
+  expect(text).not.toMatch(/\b(undefined|NaN|Infinity|\[object)\b/);
   expect(failures, `Node and the browser worker disagree beyond what is stated (a finding: see passMarks.json crossEngine):\n${failures.join('\n')}`).toEqual([]);
 });
