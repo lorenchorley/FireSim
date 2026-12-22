@@ -1,6 +1,6 @@
 # Option B prototype: the solver in C# on .NET 11
 
-Plan: `docs/plans/dotnet-option-b-prototype.md` (read it first: stages, gates, rules). Decision D34 stays in force: this folder is a prototype and
+Plan: `docs/plans/dotnet-option-b-plan.md` (read it first: state, gates, rules, task cards; `dotnet-option-b-prototype.md` is the older record). Decision D34 stays in force: this folder is a prototype and
 changes nothing in the app.
 
 ## Layout (each agent owns its own folder)

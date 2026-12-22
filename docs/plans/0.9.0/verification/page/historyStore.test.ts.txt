@@ -1,0 +1,10 @@
+import { it } from 'vitest';import { writeFileSync } from 'node:fs';
+import { Simulation } from '../sim/simulation';import { demoScenario, pointIgnition, withIgnitions } from '../sim/testing/scenarios';import { SnapshotStore } from './snapshotStore';import { pictureBytes } from './desktopDetail';
+it('bound', async () => {
+ const o={ desktopDetail:'finest', fireCellSize:10, maxEmbers:8000 } as any;
+ const base=await demoScenario({startCivil:[2025,12,20,14],extent:6000,tier:'fast',duration:7200,options:o});
+ const sc=withIgnitions(base,[pointIgnition('a',-2170,900,0,60)],{snapshotInterval:60,tier:'fast',seed:11,...o});
+ const stores=[48,123,160,384].map(m=>({m,s:new SnapshotStore({maxBytes:m*1048576,minInterval:60}),peak:0}));
+ const t0=Date.now();const sim=new Simulation(sc,{hooks:{snapshot:(x)=>{for(const q of stores){q.s.push(x);q.s.at(x.time/2);q.peak=Math.max(q.peak,q.s.totalBytes)}}}});sim.spinUp();sim.advance(5400);
+ writeFileSync(process.env.OUT!,`model picture ${pictureBytes(6000,10)} newest ${stores[0]!.s.newestBytes} wall ${Date.now()-t0}\n`+stores.map(q=>`${q.m} MiB=${q.m*1048576} peak=${q.peak} ${q.peak<=q.m*1048576?'ok':'OVER'} keys=${q.s.keyframeCount} frames=${q.s.size}`).join('\n')+'\n');
+},900000);

@@ -1,5 +1,7 @@
 # Toolchain (option B prototype)
 
+> **2026-12-22: the container this describes was replaced, so none of it is installed now.** Reinstall from the versions, URLs and hashes below and set `FIRESIM_SCRATCH` to the new location (the default in `env.sh` is the old one).
+
 Written by card T0.4, 2026-11-16, from what is installed in this container (Linux x64, 4 shared cores, 16 GB, no `/dev/kvm`). Everything sits under the
 session scratchpad (`FIRESIM_SCRATCH`, default in `env.sh`); nothing is system-wide. `source prototypes/dotnet-b/env.sh` selects all of it.
 Rules kept: SDK and JDK from checksummed official archives (never a downloaded install script), workloads only with an explicit `--version`, never

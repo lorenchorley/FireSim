@@ -1,5 +1,7 @@
 # 0.9.0: the desktop detail setting, the Android app's desktop link, the loose ends of 0.8.0 (decisions D35 to D39)
 
+**All lanes are merged (2026-11-10); what was built is plan section 24 and the current state is `STATE-2026-12-22.md` beside this file.**
+
 Status: contract for the build lanes (written 2026-11-08 by the orchestrator, committed before the lanes start). Read with plan sections 4 (ground rules), 15e, 23 (0.8.0 as built, its limits in 23.4, the verifier's findings in 23.6) and `docs/plans/0.8.0/J-CONTRACT-desktop-host.md`, which still describes the host and the page's link; this file amends it where it says so.
 
 ## 1. What the owner decided (2026-11-08, "Go for all the decisions (desktop detail, app connection and js budget). Go for next steps. Then go for not started")

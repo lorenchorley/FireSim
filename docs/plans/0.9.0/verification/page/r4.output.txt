@@ -1,0 +1,7 @@
+[ 360, 640 ] run {"readable":"63%","over":{"engine-banner":86},"detail":[12,120,264,44],"engine":[12,120,174,24],"order":"detail BEFORE engine"}
+[ 360, 640 ] stats tab {"readable":"63%","over":{"engine-banner":86},"detail":[12,120,264,44],"engine":[12,120,174,24],"order":"detail BEFORE engine"} text has label false
+[ 412, 915 ] run {"readable":"68%","over":{"engine-banner":86},"detail":[12,120,316,44],"engine":[12,120,174,24],"order":"detail BEFORE engine"}
+[ 412, 915 ] stats tab {"readable":"68%","over":{"engine-banner":86},"detail":[12,120,316,44],"engine":[12,120,174,24],"order":"detail BEFORE engine"} text has label false
+[ 844, 390 ] run {"readable":"49%","over":{"engine-banner":86,"?":2},"detail":[12,88,343,24],"engine":[12,88,174,24],"order":"detail BEFORE engine"}
+[ 844, 390 ] stats tab {"readable":"49%","over":{"engine-banner":86,"?":2},"detail":[12,88,343,24],"engine":[12,88,174,24],"order":"detail BEFORE engine"} text has label false
+[ 844, 390 ] after continue {"readable":"9%","over":{"engine-banner":154,"?":2},"detail":[12,88,343,24],"engine":[12,88,311,24],"order":"detail BEFORE engine"}

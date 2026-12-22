@@ -1,0 +1,42 @@
+== 1 killed during build
+killed on building screen
+  [console] TypeError: Failed to fetch dynamically imported module: http://localhost:4512/assets/desktopDetailRun-omuwQX6V.js
+fail text [
+  'Could not start the simulation: Failed to fetch dynamically imported module: http://localhost:4512/assets/desktopDetailRun-omuwQX6V.js'
+]
+level finest
+[
+  'Could not reach the desktop. Check that it is still running, then try again.\n' +
+    'Continue on this device'
+]
+run 30 undefined {"e":[],"d":[],"dv":false}
+== 2 killed mid-run (finest 3 km, 8 GB): edits, rewind, continue
+after rewind+edit {"e":["Running on the desktop"],"d":["Finer grid, results differ, not validated · 10 m cells"],"dv":true}
+dead The desktop connection closed. false 1020 Continue on this device
+here 10 finest 1 1 null {"e":["Running on this device again, from the start."],"d":["Finer grid, results differ, not validated · 10 m cells"],"dv":true}
+computed here head 420 engine cell 10 emb 8000 {"e":["Running on this device again, from the start."],"d":["Finer grid, results differ, not validated · 10 m cells"],"dv":true}
+== 3 killed while paused, 0.25 GB: refusal, exit
+[
+  'The desktop connection closed. This device cannot run the 10 m grid of this run.\n' +
+    'Set up at the standard detail\n' +
+    'Details'
+]
+details panel: [
+  'The desktop connection closed. This device cannot run the 10 m grid of this run.',
+  'Set up at the standard detail',
+  'The desktop connection closed.',
+  'Tap “Continue on this device” to run this scenario again here, from the start, with the fires and changes you marked. Until then the view keeps what the desktop had computed. Or open the menu (top left) and start a new scenario.',
+  'Running on the desktop',
+  'Simulation error: The desktop connection closed.'
+]
+setup [
+  '30 m cells, 100 × 100 = 10,000 cells, simple 2-D surface wind. Finer cells show gullies and cliffs better but run slower.'
+]
+built 30 undefined ign 0
+== 4 host session memory refusal
+  [console] Error: This scenario is too big for the desktop's free memory.
+    at E.receive (http://localhost:4515/assets/client-DqPesBw0.js:3:1054)
+    at E.receive (http://localhost:4515/assets/remote-D_xfh2uC.
+sim 0 setup 0 [
+  "Could not start the simulation: This scenario is too big for the desktop's free memory."
+] [] go visible false
