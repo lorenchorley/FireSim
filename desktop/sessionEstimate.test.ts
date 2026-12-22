@@ -87,22 +87,143 @@ describe('the estimate of a session', () => {
 
   it('reads the claims of a decoded scenario: the larger of the terrain and the fuel grid, the extent, the ember budget (at least the tier default)', () => {
     const s = { extent: 9000, terrain: { grid: { nx: 300, ny: 300 } }, fuel: { grid: { nx: 600, ny: 600 } }, options: { maxEmbers: 32_000 } };
-    expect(sizeOfScenario(5 * MIB, s)).toEqual({ frameBytes: 5 * MIB, fireCells: 360_000, extentM: 9000, maxEmbers: 32_000 });
+    expect(sizeOfScenario(5 * MIB, s)).toEqual({ frameBytes: 5 * MIB, fireCells: 360_000, extentM: 9000, maxEmbers: 32_000, hiResCells: 0 });
     expect(sizeOfScenario(1, { ...s, options: { maxEmbers: 10 } }).maxEmbers).toBe(4000);
     expect(sizeOfScenario(1, { ...s, options: {} }).maxEmbers).toBe(4000);
   });
 
-  it('counts anything that is not a positive finite number as nothing, and never throws on what is not a scenario (the engine says what is wrong with it)', () => {
-    const junk: unknown[] = [undefined, null, 5, 'x', [], [1, 2], {}, { terrain: 5 }, { terrain: null }, { terrain: { grid: 'g' } }, { terrain: { grid: { nx: 'a', ny: -3 } } }, { terrain: { grid: { nx: NaN, ny: Infinity } } }, { extent: -1 }, { extent: NaN }, { extent: '9000' }, { options: null }, { options: { maxEmbers: NaN } }, { options: { maxEmbers: -5 } }];
+  it('counts a field that is absent as nothing, and what is not a scenario at all as nothing (the engine says what is wrong with it); the host\'s own frame size is never a claim', () => {
+    const junk: unknown[] = [undefined, null, 5, 'x', [], [1, 2], {}, { terrain: 5 }, { terrain: null }, { terrain: { grid: 'g' } }, { terrain: { grid: null } }, { options: null }, { options: {} }, { terrainHiRes: null }];
     for (const j of junk) {
       const claimed = sizeOfScenario(1000, j);
       expect(claimed.fireCells, String(JSON.stringify(j))).toBe(0);
       expect(claimed.extentM).toBe(0);
       expect(claimed.maxEmbers).toBe(4000);
+      expect(claimed.hiResCells).toBe(0);
       expect(Number.isFinite(estimateSessionBytes(claimed))).toBe(true);
     }
     expect(sizeOfScenario(NaN, {}).frameBytes).toBe(0);
     expect(sizeOfScenario(-1, {}).frameBytes).toBe(0);
+  });
+
+  // The engine takes these fields with arithmetic, which coerces: '120000' is 120000, [6e6] is 6e6, null is 0. A claim that is there but is not a
+  // positive finite number cannot be trusted to be small, so it is the largest size there is (0.9.0 verifier, finding 1).
+  const VALID = (): Record<string, any> => ({ extent: 6000, terrain: { grid: { nx: 200, ny: 200, cellSize: 30 } }, fuel: { grid: { nx: 200, ny: 200, cellSize: 30 } }, options: { maxEmbers: 4000 } });
+  const LIMIT = 3 * 1024 * MIB;
+
+  it('accepts the valid scenario that the cases below spoil', () => {
+    expect(checkSession(7 * MIB, VALID(), LIMIT).ok).toBe(true);
+  });
+
+  it('counts a size that is present and is not a positive finite number as too big: a string, 0, a negative, null, NaN, Infinity, an array, an object, a boolean', () => {
+    const bad: unknown[] = ['120000', '2000000', '6000', '', 0, -6000, null, NaN, Infinity, -Infinity, [120000], { n: 1 }, true];
+    const where: [string, (s: Record<string, any>, v: unknown) => void][] = [
+      ['extent', (s, v) => (s.extent = v)],
+      ['terrain nx', (s, v) => (s.terrain.grid.nx = v)],
+      ['terrain ny', (s, v) => (s.terrain.grid.ny = v)],
+      ['terrain cellSize', (s, v) => (s.terrain.grid.cellSize = v)],
+      ['fuel nx', (s, v) => (s.fuel.grid.nx = v)],
+      ['fuel cellSize', (s, v) => (s.fuel.grid.cellSize = v)],
+      ['maxEmbers', (s, v) => (s.options.maxEmbers = v)],
+    ];
+    for (const [name, put] of where) {
+      for (const v of bad) {
+        const s = VALID();
+        put(s, v);
+        expect(checkSession(7 * MIB, s, LIMIT).ok, `${name} = ${JSON.stringify(v)}`).toBe(false);
+      }
+    }
+  });
+
+  it('keeps "no limit" as always fits, even for a size that is too big', () => {
+    const s = VALID();
+    s.extent = '120000';
+    expect(checkSession(7 * MIB, s, undefined).ok).toBe(true);
+  });
+
+  it('refuses the verifier\'s reproductions: extent "120000" (was 49 MiB), "2000000" (took the host to 10.6 GB), a cell size of 3e4, a hi-res grid of 20000 x 20000 with 4 elevations', () => {
+    const asString = VALID();
+    asString.extent = '120000';
+    expect(mib(checkSession(7 * MIB, asString, LIMIT).estimate)).toBe(Infinity);
+    // what the same extent as a number says: the figure the string must not be allowed to hide
+    const asNumber = VALID();
+    asNumber.extent = 120_000;
+    expect(mib(checkSession(7 * MIB, asNumber, undefined).estimate)).toBeGreaterThan(5900);
+
+    const wide = VALID();
+    wide.extent = '2000000';
+    expect(checkSession(7 * MIB, wide, LIMIT).ok).toBe(false);
+
+    const coarse = VALID();
+    coarse.terrain.grid.cellSize = 3e4;
+    coarse.fuel.grid.cellSize = 3e4;
+    expect(checkSession(7 * MIB, coarse, LIMIT).ok).toBe(false);
+
+    const hi = VALID();
+    hi.terrainHiRes = { grid: { nx: 20_000, ny: 20_000, cellSize: 10 }, elevation: new Float32Array(4) };
+    expect(checkSession(7 * MIB, hi, LIMIT).ok).toBe(false);
+  });
+
+  it('sizes the air by the larger of the extent and the fire grid\'s span (the ember model\'s own air table follows max(nx, ny) x cellSize)', () => {
+    const s = VALID();
+    expect(sizeOfScenario(1, s).extentM).toBe(6000); // 200 x 30 = 6000: the same
+    s.terrain.grid.cellSize = 60;
+    expect(sizeOfScenario(1, s).extentM).toBe(12_000);
+    s.extent = 20_000;
+    expect(sizeOfScenario(1, s).extentM).toBe(20_000);
+    s.terrain.grid.nx = 400; // not square: the larger side
+    s.terrain.grid.ny = 100;
+    s.terrain.grid.cellSize = 100;
+    expect(sizeOfScenario(1, s).extentM).toBe(40_000);
+  });
+
+  it('counts the 10 m terrain and refuses one whose grid does not match its array', () => {
+    const s = VALID();
+    const base = estimateSessionBytes(sizeOfScenario(7 * MIB, s));
+    s.terrainHiRes = { grid: { nx: 600, ny: 600, cellSize: 10 }, elevation: new Float32Array(360_000) };
+    const claimed = sizeOfScenario(7 * MIB, s);
+    expect(claimed.hiResCells).toBe(360_000);
+    expect(estimateSessionBytes(claimed)).toBeGreaterThan(base);
+    expect(estimateSessionBytes(claimed)).toBe(base + MODEL_MARGIN * 12 * 360_000);
+    expect(checkSession(7 * MIB, s, LIMIT).ok).toBe(true);
+    for (const wrong of [new Float32Array(359_999), new Float32Array(360_001), new Float32Array(0), [1, 2, 3], 'x', null, undefined, 5]) {
+      const t = VALID();
+      t.terrainHiRes = { grid: { nx: 600, ny: 600, cellSize: 10 }, elevation: wrong };
+      expect(checkSession(7 * MIB, t, LIMIT).ok, String(wrong)).toBe(false);
+    }
+    const noGrid = VALID();
+    noGrid.terrainHiRes = { elevation: new Float32Array(4) };
+    expect(checkSession(7 * MIB, noGrid, LIMIT).ok).toBe(false);
+    const stringGrid = VALID();
+    stringGrid.terrainHiRes = { grid: { nx: '600', ny: 600, cellSize: 10 }, elevation: new Float32Array(360_000) };
+    expect(checkSession(7 * MIB, stringGrid, LIMIT).ok).toBe(false);
+    expect(sizeOfScenario(1, { ...VALID(), terrainHiRes: undefined }).hiResCells).toBe(0);
+    expect(sizeOfScenario(1, { ...VALID(), terrainHiRes: null }).hiResCells).toBe(0); // the engine treats null as none
+  });
+
+  it('takes the scenarios of the app exactly as before: the same estimates for the shapes of the plan (30 m, 20 m and 10 m cells over 3 to 9 km), and Finest over 9 km still fits a 16 GB computer with 3 sessions', () => {
+    // figures from the code of 0.9.0 before this fix, for a scenario of this shape (a square, extent = n x cell) and no 10 m terrain array
+    const before: [number, number, number, number][] = [
+      [3000, 30, 1.7, 97_191_956],
+      [6000, 30, 6.5, 364_965_786],
+      [9000, 30, 14.5, 547_291_242],
+      [6000, 10, 46.5, 1_348_638_106],
+      [9000, 10, 104.8, 2_694_632_068],
+      [6000, 20, 12.8, 543_726_084],
+    ];
+    for (const [ext, cell, frameMiB, estimate] of before) {
+      const n = Math.round(ext / cell);
+      const grid = { nx: n, ny: n, cellSize: cell };
+      const s = { extent: ext, terrain: { grid }, fuel: { grid }, options: { maxEmbers: 1000 } };
+      expect(checkSession(frameMiB * MIB, s, undefined).estimate, `${ext} m at ${cell} m`).toBe(estimate);
+    }
+    // with the 10 m terrain the real builder sends (src/scenario/build.ts), over 9 km at 10 m: the 12 bytes a cell make it 18.5 MiB more
+    const n = 900;
+    const grid = { nx: n, ny: n, cellSize: 10 };
+    const nine = { extent: 9000, terrain: { grid }, fuel: { grid }, terrainHiRes: { grid, elevation: new Float32Array(n * n) }, options: { maxEmbers: 32_000 } };
+    const verdict = checkSession(104.8 * MIB, nine, defaultMaxSessionMib(16 * 1024 * MIB, 3) * MIB);
+    expect(verdict.ok).toBe(true);
+    expect(mib(verdict.estimate)).toBeLessThan(3000);
   });
 
   it('checks a scenario against a limit: fits, does not fit, and always fits when there is no limit', () => {

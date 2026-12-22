@@ -490,6 +490,21 @@ describe('the memory bound of a session (--max-session-mib) with the real engine
     expect(told).toEqual([]);
   }, 180_000);
 
+  it('refuses a scenario whose size is a string, or whose 10 m terrain does not match its array, however small it claims to be (what the engine would coerce into 6 GB)', async () => {
+    const small = syntheticScenario({ extent: 2400, ignitions: [pointIgnition('a', -300, 0, 0, 60)], options: { snapshotInterval: 300 } });
+    const limit = 3 * estimateSessionBytes(sizeOfScenario(encodeMessage({ type: 'init', scenario: withoutContext(small) }).byteLength, small));
+    const logs: string[] = [];
+    const h = await realHost({ maxSessionBytes: limit, logs });
+    const remote = await connect(h);
+    const asString = { ...small, extent: '120000' } as unknown as ScenarioData;
+    const lying = { ...small, terrainHiRes: { grid: { ...small.terrain.grid, nx: 20_000, ny: 20_000, cellSize: 10 }, elevation: new Float32Array(4) } };
+    for (const bad of [asString, lying]) await expect(remote.controller.init(bad)).rejects.toThrow(TOO_BIG_MESSAGE);
+    await waitFor(() => logs.filter((l) => l.includes('refused a scenario')).length === 2, 5000, 'two refusals');
+    expect(logs.filter((l) => l.includes('refused a scenario')).every((l) => l.includes('not a number to trust') && !l.includes('Infinity') && !l.includes('∞'))).toBe(true);
+    // the session is still open and takes the honest scenario
+    expect(Array.isArray(await remote.controller.init(small))).toBe(true);
+  }, 60_000);
+
   it('takes every scenario when no limit is set (the host started without --max-session-mib in tests only: the command line always sets one)', async () => {
     const h = await realHost();
     const remote = await connect(h);

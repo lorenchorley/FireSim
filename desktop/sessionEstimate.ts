@@ -8,9 +8,9 @@
  * `Simulation.memoryReport()` by its test), for the heaviest tier (a page can raise the tier after the start), with the ring of
  * checkpoints full, times {@link MODEL_MARGIN}, plus the scenario twice (the frame as it arrived and the arrays decoded from it, which
  * are alive together while it is decoded). It is an estimate that is meant to be above the truth, not a meter: it is made from what the
- * scenario says (the size of the message, the fire grid, the extent, the ember budget), once, at the start.
+ * scenario says (the size of the message, the fire grid, the extent, the ember budget, the 10 m terrain), once, at the start. A size that is there and is
+ * not a positive finite number, and a 10 m terrain whose grid is not the length of its array, are "too big": an estimate of `Infinity`.
  */
-import type { ScenarioData } from '../src/core/types';
 import { atmosphereGrid, ENGINE_BYTES, RING_CHECKPOINT_GROWTH_BYTES } from '../src/scenario/memoryModel';
 import { SIM_PARAMS } from '../src/sim/params';
 
@@ -22,42 +22,79 @@ import { SIM_PARAMS } from '../src/sim/params';
  */
 export const MODEL_MARGIN = 2;
 
-/** What a scenario says about its size. All of these are claims of the page: a number that is not a positive finite one counts as 0. */
+/**
+ * What a scenario says about its size. All of these are claims of the page, and the engine reads them with arithmetic that coerces (`'120000'` is
+ * 120000, `[6e6]` is 6e6): so a claim that is there and is not a positive finite number is `Infinity`, "more than any limit", and only a claim that is
+ * absent is 0. The sizes that cannot be told from the message's length (a grid says how many cells the engine allocates, whatever the arrays hold)
+ * are the ones that matter.
+ */
 export interface SessionSize {
-  /** Bytes of the message that carried the scenario. */
+  /** Bytes of the message that carried the scenario (the host's own figure, not a claim). */
   frameBytes: number;
   /** Fire cells: the larger of the terrain grid and the fuel grid (the engine's arrays follow the grid, not the length of the message). */
   fireCells: number;
-  /** Side of the domain (m): the air grid follows it (the claim, not the arrays: a short message cannot ask for a big air). */
+  /**
+   * Side of the domain (m): the air grid follows it (the claim, not the arrays: a short message cannot ask for a big air). The larger of the scenario's
+   * `extent` and the span of its fire grid, max(nx, ny) x cellSize: the ember model builds an air-column table of its own from that span
+   * (src/embers/EmberModel.ts), whatever `extent` says.
+   */
   extentM: number;
   /** The ember budget (at least the tier default). */
   maxEmbers: number;
+  /** Cells of the 10 m terrain (`terrainHiRes`), 0 when there is none; `Infinity` when its grid does not match the array that came with it. Absent: 0. */
+  hiResCells?: number;
 }
 
-const count = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : 0);
-const cellsOf = (grid: unknown): number => {
-  const g = (grid ?? {}) as { nx?: unknown; ny?: unknown };
-  return count(g.nx) * count(g.ny);
-};
+/** Bytes the engine allocates for each cell of the 10 m terrain while it is built (src/fire/terrainFeatures.ts `subCellSlopeStats`: the Horn slope, the owner of each cell and the values, 4 bytes each). */
+export const HIRES_BYTES_PER_CELL = 12;
+
+/** A number the scenario claims: absent (`undefined`) is 0, a positive finite number is itself, anything else that is there is `Infinity` (too big to believe). */
+const claim = (x: unknown): number => (x === undefined ? 0 : typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : Infinity);
+/** A product in which a claim that is `Infinity` stays so (0 x Infinity is NaN). */
+const times = (a: number, b: number): number => (a === Infinity || b === Infinity ? Infinity : a * b);
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
+
+/** The cells and the span (m) of a grid: nothing for what is not a grid, `Infinity` for a number of it that is there and is not a size. */
+function gridClaim(grid: unknown): { cells: number; span: number } {
+  if (!isObject(grid)) return { cells: 0, span: 0 };
+  const nx = claim(grid.nx);
+  const ny = claim(grid.ny);
+  return { cells: times(nx, ny), span: times(Math.max(nx, ny), claim(grid.cellSize)) };
+}
+
+/** Cells of the 10 m terrain: its grid's, and `Infinity` (refused) when that is not the length of its elevation array. */
+function hiResClaim(hi: unknown): number {
+  if (hi === undefined || hi === null) return 0; // the engine takes null as none
+  if (!isObject(hi)) return Infinity;
+  const { cells } = gridClaim(hi.grid);
+  const e = hi.elevation;
+  const length = ArrayBuffer.isView(e) && !(e instanceof DataView) ? (e as unknown as { length: number }).length : -1;
+  return cells > 0 && cells === length ? cells : Infinity;
+}
 
 /** The size a decoded `init` scenario claims (never throws: whatever is not a scenario counts as nothing, and the engine will say what is wrong with it). */
 export function sizeOfScenario(frameBytes: number, scenario: unknown): SessionSize {
-  const s = (typeof scenario === 'object' && scenario !== null ? scenario : {}) as Partial<ScenarioData>;
-  const claimed = count((s.options as { maxEmbers?: unknown } | undefined)?.maxEmbers);
+  const s = isObject(scenario) ? scenario : {};
+  const terrain = gridClaim(isObject(s.terrain) ? s.terrain.grid : undefined);
+  const fuel = gridClaim(isObject(s.fuel) ? s.fuel.grid : undefined);
+  const claimed = claim(isObject(s.options) ? s.options.maxEmbers : undefined);
   return {
-    frameBytes: count(frameBytes),
-    fireCells: Math.max(cellsOf(s.terrain?.grid), cellsOf(s.fuel?.grid)),
-    extentM: count(s.extent),
+    frameBytes: Number.isFinite(frameBytes) && frameBytes > 0 ? frameBytes : 0,
+    fireCells: Math.max(terrain.cells, fuel.cells),
+    extentM: Math.max(claim(s.extent), terrain.span, fuel.span),
     maxEmbers: Math.max(SIM_PARAMS.maxEmbersByTier.high, Math.floor(claimed)),
+    hiResCells: hiResClaim(s.terrainHiRes),
   };
 }
 
-/** Bytes a session with this size is expected to need at most (see the file header). */
+/** Bytes a session with this size is expected to need at most (see the file header). `Infinity` for a size that is not one. */
 export function estimateSessionBytes(size: SessionSize): number {
+  const hiResCells = size.hiResCells ?? 0;
+  if (![size.frameBytes, size.fireCells, size.extentM, size.maxEmbers, hiResCells].every(Number.isFinite)) return Infinity;
   const E = ENGINE_BYTES.high;
   const atm = atmosphereGrid(size.extentM, 'high');
   const part = (c: { perCell: number; perColumn: number; perEmber: number; fixed: number }): number => c.perCell * size.fireCells + c.perColumn * atm.columns + c.perEmber * size.maxEmbers + c.fixed;
-  const engine = part(E.fire) + part(E.explain) + part(E.moisture) + part(E.fuel) + part(E.rasters) + part(E.atmosphere) + part(E.embers);
+  const engine = part(E.fire) + part(E.explain) + part(E.moisture) + part(E.fuel) + part(E.rasters) + part(E.atmosphere) + part(E.embers) + HIRES_BYTES_PER_CELL * hiResCells;
   const cp0 = part(E.checkpoint);
   const ring = Math.min(SIM_PARAMS.checkpointMaxBytes, SIM_PARAMS.checkpointRing * (cp0 + RING_CHECKPOINT_GROWTH_BYTES));
   return Math.round(MODEL_MARGIN * (engine + cp0 + ring) + 2 * size.frameBytes);

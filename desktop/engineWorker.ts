@@ -66,7 +66,8 @@ port.on('message', (m: unknown) => {
       // can word (its init rejects with the sentence), and the session stays open for a smaller scenario.
       const verdict = checkSession(m.byteLength, msg.scenario, options.maxSessionBytes);
       if (!verdict.ok) {
-        port.postMessage({ note: `refused a scenario: about ${Math.round(verdict.estimate / MIB).toLocaleString('en-US')} MiB expected, ${Math.round(verdict.limit / MIB).toLocaleString('en-US')} MiB allowed for a session (--max-session-mib)` } satisfies NoteMessage);
+        const expected = Number.isFinite(verdict.estimate) ? `about ${Math.round(verdict.estimate / MIB).toLocaleString('en-US')} MiB expected` : 'a size in it that is not a number to trust (not a positive number, or a 10 m terrain that does not match its array)';
+        port.postMessage({ note: `refused a scenario: ${expected}, ${Math.round(verdict.limit / MIB).toLocaleString('en-US')} MiB allowed for a session (--max-session-mib)` } satisfies NoteMessage);
         post({ type: 'error', message: TOO_BIG_MESSAGE });
         return;
       }
