@@ -72,10 +72,14 @@ import {
   type CrossSection,
 } from './screens/sim/sliceToolModel';
 import { WIND_TURN_S, windDirectionTime } from '../scenario/windDirection';
+import { ADDRESS_PREF, DEFAULT_PORT, parseDesktopAddress } from './desktopAddress';
+import { DESKTOP_HISTORY_BUDGET, DETAIL_LABEL, deviceRefusal, historyBudgetFor, levelEmbers, levelCellM, modelCardWords, pageClassOf, snapshotRefusal } from './desktopDetail';
+import { applyDetail } from './desktopDetailChoice';
+import { SCENARIO_PARAMS } from '../scenario/params';
 import { CodeRefused, codeFromHash, hashWithoutCode, startDesktopHost, type HostEnv } from './desktopHost';
 import type { DesktopLink, HostInfo } from './desktopTypes';
 import type { SimController } from '../sim/protocol';
-import { CLOSED_LINK, CODE_LABEL, CONTINUE_BUSY, CONTINUE_FAILED, CONTINUE_HERE, ENGINE_LABEL, ENGINE_PROBLEM, ENGINE_THIS_DEVICE, RESTARTED_HERE, RUNNING_ON_DESKTOP } from './desktopWords';
+import { ADDRESS_LABEL, ENGINE_ANOTHER_COMPUTER, CLOSED_LINK, CODE_LABEL, CONTINUE_BUSY, CONTINUE_FAILED, CONTINUE_HERE, ENGINE_LABEL, ENGINE_PROBLEM, ENGINE_THIS_DEVICE, RESTARTED_HERE, RUNNING_ON_DESKTOP } from './desktopWords';
 import { EDDIES_LINE, ESTIMATED_LINE, MOST_DETAILED_LINE, PAUSED_LINE, SHEET_TITLE, STILL_LINE, levelLine, windDetailWords } from './screens/sim/windDetailWords';
 import { chipLabel, windDetailState, type WindDetailInput } from './screens/sim/windDetailState';
 import { BACK_TO_FORECAST_HINT, BACK_TO_FORECAST_LABEL, LIST_TITLE, READINGS_NOTE, READINGS_TITLE, WHEN_OPTIONS, WIND_HINT, applyLabel, dialStart, holdsDirection, problemText, reviewingText } from './screens/sim/windPanelModel';
@@ -1188,7 +1192,9 @@ describe('Help and glossary: the 0.8.0 entry says what the desktop engine says',
     // Without a host nothing is drawn, and the Capacitor app never asks one.
     expect(read('screens/engineRow.ts')).toContain('drawn only when the page was served by a desktop host');
     expect(read('desktop.ts')).toContain('native: Capacitor.isNativePlatform()');
-    expect(body()).toContain('The Android app does not connect to a desktop in this release: open the desktop’s link in the phone’s browser.');
+    // 0.9.0: the Android app connects, to the address the person types (the 0.8.0 sentence "does not connect in this release" is gone).
+    expect(body()).not.toContain('does not connect to a desktop');
+    expect(body()).toContain('The Android app has no desktop page to open.');
   });
 
   it('Desktop is opt in and is chosen only when the link brought a code; the choice is not remembered', async () => {
@@ -1199,7 +1205,7 @@ describe('Help and glossary: the 0.8.0 entry says what the desktop engine says',
     const withCode = await startDesktopHost(env({ hash: '#code=ABCD2345' }));
     expect(withCode?.state.get().engine).toBe('desktop');
     // Never stored: the pairing code and the choice live in the page's memory only.
-    for (const f of ['desktopHost.ts', 'desktop.ts', 'screens/engineRow.ts', 'desktopRestart.ts']) expect(read(f), f).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie/);
+    for (const f of ['desktopHost.ts', 'desktop.ts', 'screens/engineRow.ts', 'desktopRestart.ts', 'desktopDetailChoice.ts', 'screens/desktopDetailRow.ts']) expect(read(f), f).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie/);
     expect(prose('desktopHost.ts')).toContain('the code lives in this object\'s memory for the page load and nowhere else');
   });
 
@@ -1310,5 +1316,86 @@ describe('Help and glossary: the 0.8.0 entry says what the desktop engine says',
     });
     expect(await wrong!.beforeBuild()).toBe(false);
     expect(wrong!.state.get()).toMatchObject({ problem: 'refused', hasCode: false });
+  });
+});
+
+describe('Help and glossary: the 0.9.0 entries say what the Desktop detail setting and the typed address say', () => {
+  const body = (): string => squash(entry('Desktop engine').body);
+  const detail = (): string => squash(entry('Desktop detail').body);
+  const read = (file: string): string => readFileSync(resolve(__dirname, file), 'utf8');
+
+  it('Desktop detail: Standard, Finer at 20 m and Finest at 10 m, up to 8,000 embers, at any area up to 9 km; the 3-D air stays the person’s choice', () => {
+    expect(SCENARIO_PARAMS.desktopDetailCellM).toEqual({ finer: 20, finest: 10 });
+    expect(levelCellM('standard')).toBeNull();
+    expect([levelCellM('finer'), levelCellM('finest'), levelEmbers('finer'), levelEmbers('finest')]).toEqual([20, 10, 8000, 8000]);
+    expect(SCENARIO_PARAMS.desktopDetailMaxExtentM).toBe(9000);
+    for (const w of ['Finer uses 20 m cells and Finest uses 10 m cells, at any area up to 9 km, and both allow up to 8,000 embers.', 'The 3-D air stays your choice in Settings.', 'fire cells of 30 m (20 m with Detailed, up to 6 km)']) expect(detail(), w).toContain(w);
+    // The setting changes the request's cell and ember cap and records the level; with none, the request is the one given.
+    const req = { options: { tier: 'auto' } } as unknown as Parameters<typeof applyDetail>[0];
+    expect(applyDetail(req, null)).toBe(req);
+    expect(applyDetail(req, 'finer').options).toMatchObject({ fireCellSize: 20, maxEmbers: 8000, desktopDetail: 'finer', tier: 'auto' });
+    expect(applyDetail(req, 'finest').options).toMatchObject({ fireCellSize: 10, maxEmbers: 8000, desktopDetail: 'finest', tier: 'auto' });
+  });
+
+  it('every result with it says “Finer grid, results differ, not validated”, and Help gives the numbers the model card gives', () => {
+    expect(DETAIL_LABEL).toBe('Finer grid, results differ, not validated');
+    expect(detail()).toContain(`“${DETAIL_LABEL}”`);
+    for (const where of ['the label on the map', 'the statistics', 'How sure are we?', 'the copied text']) expect(detail(), where).toContain(where);
+    const card = modelCardWords('finest', 10, 8000);
+    for (const n of ['2,483 ha at 30 m and 2,738 ha at 10 m', '1,002 and 1,520 ha with embers off']) {
+      expect(card, n).toContain(n);
+      expect(detail(), n).toContain(n);
+    }
+    expect(card).toContain('Katoomba, 4 hours');
+    expect(detail()).toContain('(Katoomba, 4 hours)');
+    expect(detail()).toContain('about 2 times the work at 20 m and about 9 times at 10 m');
+  });
+
+  it('it is offered only with the desktop engine, is for this page load, and is never lowered for the person', () => {
+    expect(detail()).toContain('there only when Desktop is the engine');
+    expect(read('screens/desktopDetailRow.ts')).toContain('show(row, onDesktop);');
+    expect(detail()).toContain('The choice is for this page load only, and a run keeps the detail it was built with.');
+    expect(read('desktopDetailChoice.ts')).toContain('desktopSlot.get().host?.state.get().engine === \'desktop\'');
+    // A page that cannot keep the pictures says so and builds nothing; a device that cannot run the grid is offered the standard detail and chooses.
+    const phone = pageClassOf({ userAgent: 'Mozilla/5.0 (Linux; Android 14) Mobile', userAgentData: { mobile: true }, deviceMemory: 4 });
+    const refused = snapshotRefusal({ level: 'finest', extentM: 9000, page: phone, baseBudget: 96 * 1024 * 1024 });
+    expect(refused?.sentence).toContain('This device cannot keep the pictures of');
+    expect(detail()).toContain('Build says so and builds nothing; it never lowers the detail for you.');
+    const cannot = deviceRefusal({ level: 'finest', extentM: 9000, durationS: 4 * 3600, tier: 'auto', maxEmbers: 8000, page: phone, baseBudget: 96 * 1024 * 1024 });
+    expect(cannot?.action).toBe('Set up at the standard detail');
+    expect(cannot?.sentence).toContain('It would not be switched to a coarser grid for you.');
+    expect(detail()).toContain('“Set up at the standard detail” in place of “Continue on this device”');
+    // A phone's page never gets a bigger history; a desktop-class page does, with a finer level only.
+    expect(historyBudgetFor('finest', 96 * 1024 * 1024, phone)).toBe(96 * 1024 * 1024);
+    expect(historyBudgetFor('finest', 96 * 1024 * 1024, { mobile: false, memoryGb: 8 })).toBe(DESKTOP_HISTORY_BUDGET);
+    expect(historyBudgetFor(null, 96 * 1024 * 1024, { mobile: false, memoryGb: 8 })).toBe(96 * 1024 * 1024);
+  });
+
+  it('the Android app: Desktop (another computer), an address box and the code box; port 4300; the address is remembered and the code never; --lan and --allow-app', () => {
+    expect(ENGINE_ANOTHER_COMPUTER).toBe('Desktop (another computer)');
+    expect(ADDRESS_LABEL).toBe('Desktop address');
+    for (const w of ['“Desktop (another computer)” with two boxes', 'for example 192.168.1.20 (the port is 4300 unless the desktop was started with another)', 'The desktop must be started with --lan and --allow-app', 'The app remembers the address and never the code']) expect(body(), w).toContain(w);
+    expect(DEFAULT_PORT).toBe(4300);
+    expect(parseDesktopAddress('192.168.1.20')).toMatchObject({ ok: true, base: 'http://192.168.1.20:4300' });
+    expect(parseDesktopAddress('192.168.1.20:4400')).toMatchObject({ ok: true, base: 'http://192.168.1.20:4400' });
+    expect(parseDesktopAddress('192.168.1.20/path')).toEqual({ ok: false, problem: 'path' });
+    expect(parseDesktopAddress('ftp://192.168.1.20')).toEqual({ ok: false, problem: 'scheme' });
+    // Only the address is stored (one preference), never the code; the flags it names are the host's own.
+    expect(ADDRESS_PREF).toBe('desktopAddress');
+    expect(read('desktopAddress.ts')).not.toMatch(/setPref\([^)]*code/i);
+    expect(ENGINE_PROBLEM.noAnswer).toContain('--lan and --allow-app');
+    const cli = read('../../desktop/cli.ts');
+    for (const flag of ['--lan', '--allow-app']) expect(cli, flag).toContain(`${flag} `);
+    // The app reaches the address through its own settings: plain http and ws are permitted for every host, and the page's origin does not change.
+    expect(read('../../android/app/src/main/res/xml/network_security_config.xml')).toContain('<base-config cleartextTrafficPermitted="true">');
+    expect(read('../../capacitor.config.ts')).toContain('allowMixedContent: true');
+    expect(body()).toContain('the Android app permits unencrypted connections to any address, though it opens only the one you typed');
+  });
+
+  it('the Help step names both new things and keeps its old promise', () => {
+    const t = squash(step('Desktop engine'));
+    expect(t).toContain('In the Android app there is no page to open: type the desktop’s address and the code instead.');
+    expect(t).toContain('a Desktop detail row offers finer fire cells, labelled “Finer grid, results differ, not validated”.');
+    expect(t).toContain('The Glossary has the rest, under Desktop engine.');
   });
 });
