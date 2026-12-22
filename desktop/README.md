@@ -63,7 +63,7 @@ Open one of these on this computer or on a phone on the same network:
   http://192.168.1.20:4300/#code=ABCD2345
 ```
 
-With `--lan` the last line of the banner also says "There is no TLS: use this only on a network you trust."
+With `--lan` (or `--lan6`, or a `--bind` that is not this computer's own address) the last line of the banner also says "There is no TLS: use this only on a network you trust."
 
 Open it in the phone's browser. The phone shows the app that the computer serves and the computer runs the simulation. The
 phone and the computer must be on the same network, and the computer's firewall must let the port through.
@@ -127,23 +127,23 @@ IPv6 sockets when the computer has them (`desktop/main.test.ts`).
 
 | Flag | Meaning |
 |---|---|
-| `--port N` | Port to listen on. Default 4300; `0` picks a free one. |
+| `--port N` | Port to listen on, 0 to 65535. Default 4300; `0` picks a free one. |
 | `--lan` | Listen on every network interface over IPv4 (`0.0.0.0`) and print every non-internal IPv4 address. Default: `127.0.0.1` only. |
 | `--lan6` | Listen on every interface over IPv6 (`::`; on most computers IPv4 too) and print every IPv4 and IPv6 address (not the link-local `fe80::` ones). |
 | `--bind ADDRESS` | Listen on this one IPv4 or IPv6 address (`192.168.1.20`, `::1`, `::`, `0.0.0.0`) and print it. Give one of `--lan`, `--lan6` and `--bind`. |
 | `--code CODE` | The pairing code: 8 to 32 letters and digits (any case; it is kept in capitals). Default: a random one of 8 characters. Arguments are visible to other users of the computer (`ps`): prefer the random code. |
-| `--max-sessions N` | Simulations that may run at once, one worker thread each. Default `max(1, min(4, cores - 1))`. |
+| `--max-sessions N` | Simulations that may run at once, one worker thread each, 1 to 256. Default `max(1, min(4, cores - 1))`. |
 | `--open` | Start the default browser with a one-use link (valid 60 s) that redirects to `/#code=CODE`: the code is not in the launcher's arguments. See "Start it". |
-| `--name TEXT` | The name users see (default: the computer's name). It is what the welcome says the host is called, once the code was right. |
+| `--name TEXT` | The name users see (default: the computer's name; control characters are replaced and it is cut to 64 characters). It is what the welcome says the host is called, once the code was right. |
 | `--allow-host NAME` | A name a browser may use to reach this computer, besides an IP address, `localhost`, this computer's own name and its `.local` name (see "Host names" below). Repeat it for more. |
 | `--allow-origin ORIGIN` | A page of this origin (`scheme://host` or `scheme://host:port`, exactly, the scheme `http`, `https` or `capacitor`) may open the engine link and read `/__firesim/host` besides the page the host serves. The code is still needed and the `Host` check still comes first. Repeat it for more. |
 | `--allow-app` | Shorthand for `--allow-origin https://localhost` and `--allow-origin capacitor://localhost`, the origins of the Android and iOS apps. Any app with that origin can then try the code. Add `--lan` for another device to reach the host. |
-| `--max-frame-mib N` | The largest message a page may send, in MiB. Default 128 (a 6 km scenario is 6.5 MB at 30 m and 46.5 MiB at 10 m, a 9 km one 14.5 MiB at 30 m, 28.6 MiB at 20 m and 104.8 MiB at 10 m, 82% of the default: lane K's figures for the Katoomba demo site); above it the host closes the connection with 1009. A 12 km domain at 10 m would not fit. |
-| `--max-session-mib N` | The most memory one simulation may be estimated to need, in MiB (at least 64): a scenario whose estimate is above it is refused with an engine error, before anything is built. Default: 60% of the computer's memory (`os.totalmem()`, or the limit of the container it runs in when that is lower: `process.constrainedMemory()`) divided by `--max-sessions`, at least 256. See "What it costs". |
-| `--worker-heap-mib N` | The JavaScript heap of one simulation's worker thread, in MiB. Default 4096. See "What it costs": it does not bound the arrays, and a `--max-old-space-size` of Node itself replaces it (the host says so when it starts). |
-| `--help` | The usage text. |
+| `--max-frame-mib N` | The largest message a page may send, in MiB, 1 to 1024. Default 128 (a 6 km scenario is 6.5 MB at 30 m and 46.5 MiB at 10 m, a 9 km one 14.5 MiB at 30 m, 28.6 MiB at 20 m and 104.8 MiB at 10 m, 82% of the default: lane K's figures for the Katoomba demo site); above it the host closes the connection with 1009. A 12 km domain at 10 m would not fit. |
+| `--max-session-mib N` | The most memory one simulation may be estimated to need, in MiB (64 or more): a scenario whose estimate is above it is refused with an engine error, before anything is built. Default: 60% of the computer's memory (`os.totalmem()`, or the limit of the container it runs in when that is lower: `process.constrainedMemory()`) divided by `--max-sessions`, at least 256. See "What it costs". |
+| `--worker-heap-mib N` | The JavaScript heap of one simulation's worker thread, in MiB (64 or more). Default 4096. See "What it costs": it does not bound the arrays, and a `--max-old-space-size` of Node itself replaces it (the host says so when it starts). |
+| `--help`, `-h` | The usage text; the host exits with 0. |
 
-Exit codes: 0 after a clean stop (Ctrl+C or `SIGTERM` closes the sockets, ends the workers and exits), 1 when it could not
+A flag may be written `--flag value` or `--flag=value`. Exit codes: 0 after a clean stop (Ctrl+C or `SIGTERM` closes the sockets, ends the workers and exits), 1 when it could not
 start (the port is in use or not allowed, or the host could not be built), 2 for a wrong flag or no built app.
 
 ## The pairing code
