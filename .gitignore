@@ -15,3 +15,6 @@ playwright-report/
 # Signing keys are never committed (the owner keeps the copy)
 *.keystore
 *.jks
+
+# Working copies of agent sessions (git worktrees of this repository)
+/.claude/worktrees/
