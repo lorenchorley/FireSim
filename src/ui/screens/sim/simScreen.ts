@@ -142,6 +142,7 @@ export async function createSimScreen(o: SimScreenOptions): Promise<SimScreen> {
 
   const ctx: SimContext = {
     scenario,
+    resultLabel: detail?.labelOf(scenario) ?? null,
     session,
     view,
     layers,

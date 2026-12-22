@@ -3,9 +3,9 @@
  * opens ws:// and fetches http:// to a computer on the local network. Two switches carry it and both are pinned here, with the
  * things that must NOT change next to them. `scripts/check-android-apk.mjs` reads the same facts back out of a built APK.
  *
- *   - `res/xml/network_security_config.xml` permits cleartext (Android cannot say "private addresses only": a domain-config
- *     matches a name or a domain, never an address range, and the address is typed at run time), trusts only the system's CAs,
- *     and names no host, no user certificate and no debug override;
+ *   - `res/xml/network_security_config.xml` permits cleartext by default (Android cannot say "private addresses only": a
+ *     domain-config matches a name or a domain, never an address range, and the address is typed at run time), refuses it to the
+ *     public services that the app calls, trusts only the system's CAs, and has no user certificate and no debug override;
  *   - the manifest names that file and does not also set `usesCleartextTraffic` (one source of truth);
  *   - `capacitor.config.ts` sets `android.allowMixedContent` (the WebView's mixed-content mode, which blocks ws:// from an https
  *     page), keeps `server.androidScheme` at `https` (the page's origin: changing it loses every saved site and run) and keeps
@@ -15,6 +15,9 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import config from '../../capacitor.config';
+import { SERVICES } from '../../src/data/http';
+import { DEA_WFS } from '../../src/scenario/feeds';
+import { OM_HISTORICAL_BASE } from '../../src/scenario/openMeteo';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const read = (rel: string): string => fs.readFileSync(`${ROOT}${rel}`, 'utf8');
@@ -24,12 +27,35 @@ const xml = (rel: string): string => read(rel).replace(/<!--[\s\S]*?-->/g, '');
 describe('the Android network security config', () => {
   const NSC = 'android/app/src/main/res/xml/network_security_config.xml';
 
-  it('permits cleartext for every host, in the one base-config, and sets nothing else that loosens trust', () => {
+  /**
+   * What:  the one base-config of the file and the absence of overrides and pins.
+   * Why:   a typed desktop address would stop working, or the app would trust more than it did.
+   * ELI18: The phone can use a plain link to the computer at home. Nothing else makes the app less safe.
+   */
+  it('the config permits cleartext by default when the address is typed, with no override and no pin', () => {
+    // Arrange
     const nsc = xml(NSC);
-    expect(nsc.match(/<base-config\b[^>]*>/g)).toEqual(['<base-config cleartextTrafficPermitted="true">']);
-    expect(nsc).not.toMatch(/<domain-config\b/); // a host list cannot hold a typed address, and it would only look narrow
-    expect(nsc).not.toMatch(/<debug-overrides\b/);
-    expect(nsc).not.toMatch(/<pin-set\b/);
+    // Act
+    const base = nsc.match(/<base-config\b[^>]*>/g);
+    // Assert
+    expect(base).toEqual(['<base-config cleartextTrafficPermitted="true">']);
+    expect(nsc).not.toMatch(/<debug-overrides\b|<pin-set\b/);
+  });
+
+  /**
+   * What:  the hosts that are refused cleartext, against the services the app calls.
+   * Why:   a new service, or a redirect to http://, could send a request with the user's place in clear text.
+   * ELI18: The app talks to some services on the internet. It always uses a safe link for them.
+   */
+  it('the config refuses cleartext to every public service when the app calls it', () => {
+    // Arrange
+    const called = [...Object.values(SERVICES).map((s) => s.base), DEA_WFS, OM_HISTORICAL_BASE].filter((u) => /^https?:/.test(u)).map((u) => new URL(u).hostname);
+    // Act
+    const blocks = [...xml(NSC).matchAll(/<domain-config\b([^>]*)>([\s\S]*?)<\/domain-config>/g)];
+    const named = [...blocks[0]![2]!.matchAll(/<domain includeSubdomains="false">([^<]+)<\/domain>/g)].map((m) => m[1]);
+    // Assert
+    expect(blocks.map((b) => b[1]!.trim())).toEqual(['cleartextTrafficPermitted="false"']);
+    expect([...named].sort()).toEqual([...new Set(called)].sort());
   });
 
   it('trusts the system certificate authorities only (no user or inline certificates)', () => {

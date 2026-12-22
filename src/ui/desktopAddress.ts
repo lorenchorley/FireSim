@@ -4,7 +4,9 @@
  * as pure functions, plus the one place it is remembered:
  *   - `parseDesktopAddress` turns what was typed into the base address of the link (`http://192.168.1.20:4300`) or says which part is
  *     wrong. It accepts an IPv4 address, a name, a bracketed IPv6 address, each with or without a port (4300 when none is typed) and with
- *     or without `http://` or `https://`; it refuses a path, a query, a fragment, credentials, any other scheme and a port that is not one.
+ *     or without `http://`; it refuses a path, a query, a fragment, credentials, `https://` (the desktop has no certificate), any other
+ *     scheme, a port that is not one, an IPv6 address that a browser cannot reach (fe80: it needs the name of a network card), and a name
+ *     that a browser would not read as a name (its last part is a number, or it has an `xn--` part, which may not be one).
  *   - `loadAddress` and `saveAddress` keep the address (and nothing else: never the code) in the app's preferences, so the box is filled
  *     in the next time. The code is typed again every time and lives in memory only (desktopHost.ts).
  * Nothing here asks the network.
@@ -15,14 +17,14 @@ import { getPref, setPref } from './prefs';
 export const DEFAULT_PORT = 4300;
 
 /** Which part of the typed text is wrong. */
-export type AddressProblem = 'empty' | 'scheme' | 'credentials' | 'path' | 'host' | 'ipv6' | 'port';
+export type AddressProblem = 'empty' | 'scheme' | 'https' | 'linklocal' | 'credentials' | 'path' | 'host' | 'ipv6' | 'port';
 
 export type ParsedAddress =
   | {
       ok: true;
       /** `scheme://host:port`, no slash: what `connectRemote({ base })` and `detectHost({ base })` take. */
       base: string;
-      scheme: 'http' | 'https';
+      scheme: 'http';
       /** The host as the address bar writes it (lower case; an IPv6 address in square brackets). */
       host: string;
       port: number;
@@ -43,6 +45,12 @@ function validIpv4(host: string): boolean {
   return !!m && m.slice(1).every((part) => (part === '0' || !part.startsWith('0')) && Number(part) <= 255);
 }
 
+/** A DNS name that a browser takes for a name: one whose last part is a number (`example.1`, `0x7f.1`) is read as an IPv4 address. */
+function validName(host: string): boolean {
+  const labels = host.split('.');
+  return NAME.test(host) && !/^(\d+|0x[0-9a-f]*)$/.test(labels[labels.length - 1]!) && !labels.some((l) => l.startsWith('xn--'));
+}
+
 /** `[...]` as typed (brackets included) is an IPv6 address the URL parser accepts. */
 function validIpv6(bracketed: string): boolean {
   const inner = bracketed.slice(1, -1);
@@ -61,12 +69,12 @@ export function parseDesktopAddress(input: string): ParsedAddress {
   if (/\s/.test(text)) return fail('host');
   if (text.includes('@')) return fail('credentials');
   let rest = text;
-  let scheme: 'http' | 'https' = 'http';
+  const scheme = 'http';
   const given = /^([a-z][a-z0-9+.-]*):\/\//i.exec(rest);
   if (given) {
     const s = given[1]!.toLowerCase();
-    if (s !== 'http' && s !== 'https') return fail('scheme');
-    scheme = s;
+    if (s === 'https') return fail('https');
+    if (s !== 'http') return fail('scheme');
     rest = rest.slice(given[0].length);
   }
   // The authority ends at the first / ? or #. Only one slash after it is let through (a pasted address often has it).
@@ -87,6 +95,7 @@ export function parseDesktopAddress(input: string): ParsedAddress {
       portText = after.slice(1);
     }
     if (!validIpv6(host)) return fail('host');
+    if (/^\[fe[89ab][0-9a-f]:/i.test(host)) return fail('linklocal');
   } else {
     const colons = authority.split(':').length - 1;
     if (colons > 1) return fail('ipv6'); // an IPv6 address without its brackets cannot be told from a host and a port
@@ -96,7 +105,7 @@ export function parseDesktopAddress(input: string): ParsedAddress {
     if (!host) return fail('host');
     if (/^[0-9.]+$/.test(host)) {
       if (!validIpv4(host)) return fail('host');
-    } else if (!NAME.test(host.toLowerCase())) return fail('host');
+    } else if (!validName(host.toLowerCase())) return fail('host');
   }
   host = host.toLowerCase();
 

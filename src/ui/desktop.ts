@@ -57,13 +57,14 @@ async function loadRemote(): Promise<RemoteModule> {
 }
 
 /**
- * What a running screen, and the statistics, can still ask the host for: the lazy chunks they open on first use (the run's own label and chip, the
+ * What a running screen, and the statistics, can still ask the host for: the lazy chunks they open on first use (the run's own label and chip, its finer detail, the
  * statistics, the model card, the Air slice panel, the two top-bar sheets, the storage report of the Data sets screen, and since 0.9.0 the data plan
  * of Setup, which a Setup shown again after the host died would ask for). A page the host serves cannot fetch any of them once the host is gone, so
  * they are loaded once, one at a time and when the page is idle, as soon as Desktop is chosen.
  */
 const WARM: (() => Promise<unknown>)[] = [
   () => import('./screens/desktopBar'),
+  () => import('./desktopDetailRun'), // a finer run imports it as it starts, and the host may be gone by then
   () => import('./screens/debugStats'),
   () => import('./screens/modelCard'),
   () => loadSlicePanel(),

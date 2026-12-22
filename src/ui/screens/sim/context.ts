@@ -70,6 +70,8 @@ export interface SimContext {
   tz: string;
   /** The element that hosts the scene (for crosshair picking). */
   mapEl: HTMLElement;
+  /** A run with a finer Desktop detail (0.9.0): its label, for the places that show a result while the map's own label is hidden. */
+  resultLabel?: string | null;
   /** User position in local metres, if known. */
   user: [number, number] | null;
   /** Screen-reader announcement. */

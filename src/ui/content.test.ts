@@ -1180,11 +1180,16 @@ describe('Help and glossary: the 0.8.0 entry says what the desktop engine says',
     expect(prose('../../desktop/engine.ts')).toContain('The host never decodes a simulation message');
   });
 
+  /**
+   * What:  what the Help says about the Engine row and about this device.
+   * Why:   the Help could say that the Android app has no Engine row.
+   * ELI18: The Help tells when the Engine row is there. The Android app always has it.
+   */
   it('This device needs no network and changes nothing; a page that no desktop serves has no Engine row; the Engine row sits under Run on Setup', () => {
     expect(ENGINE_LABEL).toBe('Engine');
     expect(ENGINE_THIS_DEVICE).toBe('This device');
     expect(body()).toContain('On Setup, under Run, the Engine row then offers This device or Desktop.');
-    expect(body()).toContain('This device is the default. It runs the simulation on the device itself, needs no network and works as it always did; a page that no desktop serves has no Engine row at all, and nothing about this device changes.');
+    expect(body()).toContain('This device is the default. It runs the simulation on the device itself, needs no network and works as it always did; in the browser, a page that no desktop serves has no Engine row at all, and nothing about this device changes. The Android app is served by no desktop and always has the row: you type the desktop’s address there.');
     expect(squash(step('Desktop engine'))).toContain('Setup has an Engine row under Run: This device or Desktop. This device is the default and needs no network.');
     const setup = read('screens/setup.ts');
     expect(setup).toContain("section('Run', [durChips.el");

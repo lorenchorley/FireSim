@@ -49,8 +49,13 @@ check(!/usesCleartextTraffic/.test(manifest), 'the manifest does not also set us
 
 const nsc = tree('res/xml/network_security_config.xml');
 const elements = [...nsc.matchAll(/^\s*E: (\S+)/gm)].map((m) => m[1]);
-check(elements.join(' ') === 'network-security-config base-config trust-anchors certificates', 'the config has one base-config, one trust anchor list and no host, pin or override', elements.join(' '));
-check(/cleartextTrafficPermitted=true/.test(nsc) && !/cleartextTrafficPermitted=false/.test(nsc), 'the base-config permits cleartext');
+check(/^network-security-config base-config trust-anchors certificates domain-config( domain)+$/.test(elements.join(' ')), 'the config has one base-config, one trust anchor list, one list of hosts and no pin or override', elements.join(' '));
+check([...nsc.matchAll(/cleartextTrafficPermitted=(true|false)/g)].map((m) => m[1]).join() === 'true,false', 'cleartext is permitted by default and refused to the listed hosts');
+// The hosts themselves, against the source file that tests/build/androidNetwork.test.ts holds to the services the app calls.
+const source = fs.readFileSync(new URL('../android/app/src/main/res/xml/network_security_config.xml', import.meta.url), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+const wanted = [...source.matchAll(/<domain [^>]*>([^<]+)<\/domain>/g)].map((m) => m[1]).sort();
+const listed = [...nsc.matchAll(/^\s*T: '([^']*)'/gm)].map((m) => m[1].trim()).filter(Boolean).sort();
+check(listed.join() === wanted.join(), 'the hosts refused cleartext are the ones in the source', listed.join(' '));
 check([...nsc.matchAll(/\bsrc="([^"]*)"/g)].map((m) => m[1]).join() === 'system', 'the only certificates trusted are the system\'s');
 
 const cap = JSON.parse(run('unzip', ['-p', apk, 'assets/capacitor.config.json']));

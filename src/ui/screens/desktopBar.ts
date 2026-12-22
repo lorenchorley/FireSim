@@ -19,7 +19,9 @@ export function decorateSim(host: DesktopApi, o: DecorateOptions): () => void {
   const run = desktopSlot.get().run;
   // The label: the demo engine's slot, taken over (the desktop, not the demo engine, computes this run); a 2-D map still says so.
   const map2d = o.notice?.textContent === '2-D map';
-  const banner = o.notice ?? o.root.appendChild(h('p', { class: 'mock-banner' }));
+  const banner = o.notice ?? h('p', { class: 'mock-banner' });
+  // This chunk is loaded late, so the label of a finer detail may be there already: the engine's label goes before it, which is what stacks the two.
+  if (!o.notice) o.root.insertBefore(banner, o.root.querySelector('.detail-banner'));
   banner.classList.add('engine-banner');
   banner.dataset.testid = 'engine-banner';
   text(banner, `${run?.label ?? ''}${map2d ? ' · 2-D map' : ''}`);

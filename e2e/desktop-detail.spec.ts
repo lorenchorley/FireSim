@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import type { Locator, Page } from '@playwright/test';
 import { failLink, installDesktopStub, remoteCalls, type DesktopStubOptions } from './desktopStub';
 import { expect, test } from './fixtures';
-import { acceptNotice, armPopupWatch, popups, session, watchPopups } from './helpers';
+import { acceptNotice, armPopupWatch, openMenu, popups, session, watchPopups } from './helpers';
 
 const SHOTS = process.env.AUDIT_SHOTS ?? 'test-results/desktop-detail';
 mkdirSync(SHOTS, { recursive: true });
@@ -372,6 +372,114 @@ test.describe('the stand-in host', () => {
     expect('desktopDetail' in b.options).toBe(false);
     expect(b.cellM).toBe(30);
     await expect(page.getByTestId('detail-banner')).toHaveCount(0);
+  });
+
+  /**
+   * What:  the offer on Setup when Finest is chosen and the desktop cannot be reached.
+   * Why:   a tap on "Continue on this device" built the run at 30 m cells and nothing said that the detail changed.
+   * ELI18: The desktop does not answer. The app says that this device uses the standard detail. Then the user decides.
+   */
+  test('Setup offers the standard detail by name when a finer level is chosen and the desktop cannot be reached', async ({ page }) => {
+    // Arrange
+    await openSetup(page, { hash: `#code=${CODE}`, memoryGb: 8, stub: { unreachable: true } });
+    await sizeChip(page, 3).check({ force: true });
+    await levelChip(page, 'finest').click();
+    // Act
+    await page.getByTestId('build').click();
+    // Assert
+    await expect(page.getByTestId('continue-here-setup')).toHaveText('Continue at the standard detail');
+    await expect(page.getByTestId('engine-problem')).toContainText('This device would not build the Finest level');
+  });
+
+  /**
+   * What:  a Finest run built after the chunk of the finer detail can no longer be fetched.
+   * Why:   a desktop that stops while the model is built left a raw "Failed to fetch dynamically imported module" message.
+   * ELI18: The app loads all it needs while the desktop is on. Then the desktop can stop and the app still works.
+   */
+  test('a finer run is still built when its own chunk can no longer be fetched after Desktop was chosen', async ({ page }) => {
+    // Arrange: the last of the warmed chunks has arrived; from then on the chunk of the finer detail cannot be fetched.
+    const warmed = page.waitForResponse(/\/assets\/speedTest-[^/]*\.js$/, { timeout: 30_000 });
+    await openSetup(page, { hash: `#code=${CODE}`, memoryGb: 8 });
+    await warmed;
+    await page.waitForTimeout(1000);
+    await page.route('**/assets/desktopDetailRun-*', (route) => route.abort());
+    // Act
+    await buildOnDesktop(page, { km: 3, level: 'finest' });
+    // Assert
+    await expect(page.getByTestId('detail-banner')).toContainText(LABEL);
+  });
+
+  /**
+   * What:  the two labels on the map of a finer run on the desktop.
+   * Why:   the engine label covered up to half of the finer-grid label, so the warning could not be read.
+   * ELI18: Two labels are on the map. One is below the other. A person can read both.
+   */
+  test('the finer-grid label is below the engine label on a run that computes on the desktop', async ({ page }) => {
+    // Arrange: without the demo engine, whose own label would be there before either of the two.
+    await openSetup(page, { query: 'debug=1', hash: `#code=${CODE}`, memoryGb: 8 });
+    // Act
+    await buildOnDesktop(page, { km: 3, level: 'finest' });
+    await expect(page.getByTestId('engine-banner')).toHaveText('Running on the desktop');
+    // Assert
+    const [e, l] = await Promise.all([page.getByTestId('engine-banner').boundingBox(), page.getByTestId('detail-banner').boundingBox()]);
+    expect(l!.y).toBeGreaterThanOrEqual(e!.y + e!.height - 0.5);
+  });
+
+  /**
+   * What:  the Stats tab of a finer run.
+   * Why:   numbers of a finer grid would be read as numbers of a standard run.
+   * ELI18: The tab with the numbers says that the grid is finer.
+   */
+  test('the Stats tab says the finer-grid label when the run has a finer detail', async ({ page }) => {
+    // Arrange
+    await openSetup(page, { hash: `#code=${CODE}`, memoryGb: 8 });
+    await buildOnDesktop(page, { km: 3, level: 'finest' });
+    // Act
+    await page.getByTestId('tab-stats').click();
+    // Assert
+    await expect(page.locator('#panel-stats')).toContainText(LABEL);
+  });
+
+  /**
+   * What:  the Air slice tool of a finer run, which hides the labels of the map.
+   * Why:   a slice of a finer run would be shown with no warning on the screen.
+   * ELI18: A tool covers the labels on the map. The tool then shows the warning itself.
+   */
+  test('the Air slice tool says the finer-grid label when the run has a finer detail', async ({ page }) => {
+    // Arrange
+    await openSetup(page, { hash: `#code=${CODE}`, memoryGb: 8 });
+    await buildOnDesktop(page, { km: 3, level: 'finest' });
+    // Act
+    await openMenu(page, 'tools');
+    await page.getByTestId('tool-air').click();
+    // Assert
+    await expect(page.getByTestId('air-panel')).toContainText(LABEL);
+  });
+
+  /**
+   * What:  a change of the detail level while Setup says that the desktop cannot be reached.
+   * Why:   each tap on a level threw the screen back to the Engine row, and in the app opened the keyboard.
+   * ELI18: The app shows a problem one time. Then the user can change the detail. The screen does not move.
+   */
+  test('the screen stays where it is when the level changes while Setup says the desktop cannot be reached', async ({ page }) => {
+    // Arrange
+    await openSetup(page, { hash: `#code=${CODE}`, memoryGb: 8, stub: { unreachable: true } });
+    await page.getByTestId('build').click();
+    await expect(page.getByTestId('engine-problem')).toBeVisible();
+    await page.evaluate(() => {
+      const w = window as unknown as { __scrolls: number };
+      w.__scrolls = 0;
+      const real = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (this: Element, arg?: boolean | ScrollIntoViewOptions) {
+        if ((this as HTMLElement).dataset.testid === 'engine-row') w.__scrolls++;
+        real.call(this, arg);
+      };
+    });
+    // Act
+    await levelChip(page, 'finest').click();
+    await expect(page.getByTestId('continue-here-setup')).toHaveText('Continue at the standard detail');
+    // Assert
+    expect(await page.evaluate(() => (window as unknown as { __scrolls: number }).__scrolls)).toBe(0);
   });
 
   test('a level this page cannot keep the pictures of is refused on Setup with a sentence, before anything is built or any link opened', async ({ page }) => {

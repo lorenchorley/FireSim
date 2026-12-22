@@ -85,7 +85,7 @@ test('a page that is not typed has no address box, and a typed one asks nobody b
   await expect(page.locator('label[for]').filter({ hasText: 'Desktop address' })).toBeVisible();
   await expect(addressBox(page)).toHaveAttribute('placeholder', '192.168.1.20');
   await expect(addressBox(page)).toHaveAttribute('inputmode', 'url');
-  await expect(page.getByTestId('engine-hint')).toHaveText('The simulation runs on another computer on this network. Type the address and the code the desktop shows.');
+  await expect(page.getByTestId('engine-hint')).toHaveText('The simulation runs on another computer on this network. Type the address and the code the desktop shows. The link is not encrypted: use a network you trust.');
   // the address box sits above the code box, in the Run card
   const a = (await addressBox(page).boundingBox())!;
   const c = (await codeBox(page).boundingBox())!;
@@ -100,7 +100,7 @@ test('a page that is not typed has no address box, and a typed one asks nobody b
   await expect(problem(page)).toHaveCount(0); // typing takes the words away
   await codeBox(page).fill(CODE);
   await page.getByTestId('build').click();
-  await expect(problem(page)).toContainText('The address can start with http:// or https:// or with nothing at all.');
+  await expect(problem(page)).toContainText('The address can start with http:// or with nothing at all.');
   await addressBox(page).fill('192.168.1.20/app');
   await page.getByTestId('build').click();
   await expect(problem(page)).toContainText('Leave out anything after it.');

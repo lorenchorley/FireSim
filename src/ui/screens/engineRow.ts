@@ -10,8 +10,9 @@
  * before its code. In the Android app (and, for tests, with `?desktopaddr=1`) no host serves the page, so the row is drawn there too, with
  * an address box above the code box: the person types where the desktop is (src/ui/desktopAddress.ts), and the chip says "Desktop (another computer)".
  */
+import { chosenDetail, detailChoice } from '../desktopDetailChoice';
 import type { DesktopHost, DesktopView, EngineChoice } from '../desktopHost';
-import { ADDRESS_LABEL, ADDRESS_PLACEHOLDER, CODE_LABEL, CODE_PLACEHOLDER, CONTINUE_HERE, desktopChoiceLabel, ENGINE_HINT, ENGINE_LABEL, ENGINE_PROBLEM, ENGINE_THIS_DEVICE } from '../desktopWords';
+import { ADDRESS_LABEL, ADDRESS_PLACEHOLDER, CODE_LABEL, CODE_PLACEHOLDER, CONTINUE_HERE, CONTINUE_STANDARD, continueStandardNote, desktopChoiceLabel, ENGINE_HINT, ENGINE_LABEL, ENGINE_PROBLEM, ENGINE_THIS_DEVICE } from '../desktopWords';
 import { h, setChildren, show, uniqueId } from '../dom';
 import { icon } from '../icons';
 import { button, chipChoice } from '../widgets';
@@ -32,7 +33,8 @@ const PROBLEM_WORDS = {
  * Adds the row to `card` and keeps it in step with `host`. `build` presses Setup's Build button; `siteOf` is the bundled demo site Setup would
  * build now (null: none), told to the page so it can keep the site's files while Desktop is chosen. Returns the function that takes it out again.
  * When the desktop cannot be reached the note offers "Continue on this device": a tap chooses This device and presses Build (the model is
- * built, and the run starts on this device from its start); nothing of it is automatic.
+ * built, and the run starts on this device from its start); nothing of it is automatic. A finer Desktop detail is the desktop's alone, so while
+ * one is chosen the button and a sentence say that this device builds the standard detail.
  */
 export function mountEngineRow(host: DesktopHost, card: HTMLElement, build: () => void, siteOf: () => string | null = () => null): () => void {
   // A Setup shown again forgets the run that ended (and closes a link nobody used).
@@ -99,6 +101,7 @@ export function mountEngineRow(host: DesktopHost, card: HTMLElement, build: () =
 
   let shown = '';
   let shownOptions = '';
+  let pointedAt: string | null = null; // the problem the screen was last scrolled to
   const draw = (s: Readonly<DesktopView>): void => {
     // The chip names the desktop once it has said who it is (the options are replaced only when their words change).
     const options = optionsOf(s);
@@ -116,7 +119,8 @@ export function mountEngineRow(host: DesktopHost, card: HTMLElement, build: () =
     addressInput.disabled = s.busy;
     input.disabled = s.busy;
     // The note is rebuilt only when what it says changes (a live region must not be rewritten with the same words).
-    const says = `${s.engine}|${wantsAddress}|${wantsCode}|${s.hasCode}|${s.busy ? 'busy' : `${s.problem}|${s.note}`}`;
+    const level = chosenDetail();
+    const says = `${level}|${s.engine}|${wantsAddress}|${wantsCode}|${s.hasCode}|${s.busy ? 'busy' : `${s.problem}|${s.note}`}`;
     if (says === shown) return;
     shown = says;
     if (!s.busy && s.problem) {
@@ -124,7 +128,7 @@ export function mountEngineRow(host: DesktopHost, card: HTMLElement, build: () =
       const act =
         s.problem === 'unreachable' || s.problem === 'no-answer' || s.problem === 'not-allowed' || s.problem === 'no-session' || s.problem === 'version'
           ? button({
-              label: CONTINUE_HERE,
+              label: level ? CONTINUE_STANDARD : CONTINUE_HERE,
               variant: 'secondary',
               testId: 'continue-here-setup',
               onClick: () => {
@@ -134,20 +138,26 @@ export function mountEngineRow(host: DesktopHost, card: HTMLElement, build: () =
             })
           : null;
       const words = s.problem === 'bad-address' || s.problem === 'version' ? (s.note ?? ENGINE_PROBLEM.needsAddress) : PROBLEM_WORDS[s.problem];
-      setChildren(note, h('div', { class: 'callout callout-warn', dataset: { testid: 'engine-problem' } }, [icon('warning'), h('div', null, [words, act && h('div', { class: 'engine-act' }, act)])]));
-      // Build is pressed at the bottom of the screen: the words must not be left out of sight above it.
+      setChildren(note, h('div', { class: 'callout callout-warn', dataset: { testid: 'engine-problem' } }, [icon('warning'), h('div', null, [words, act && level && h('p', null, continueStandardNote(level)), act && h('div', { class: 'engine-act' }, act)])]));
+      // Build is pressed at the bottom of the screen: the words must not be left out of sight above it. Once for each problem: a change of the
+      // detail level rewrites the note and must leave the screen and the keyboard where they are.
+      if (pointedAt === s.problem) return;
+      pointedAt = s.problem;
       row.scrollIntoView({ block: 'center' });
       if (wantsAddress && (s.problem === 'needs-address' || s.problem === 'bad-address' || s.problem === 'no-answer' || s.problem === 'not-allowed')) addressInput.focus({ preventScroll: true });
       else if ((s.problem === 'needs-code' || s.problem === 'refused') && wantsCode) input.focus({ preventScroll: true });
       return;
     }
+    pointedAt = null;
     const hint = s.busy ? ENGINE_HINT.connecting : s.engine === 'device' ? ENGINE_HINT.device : s.typed ? ENGINE_HINT.desktopAddress : s.hasCode && s.fromLink ? ENGINE_HINT.desktopLink : ENGINE_HINT.desktopCode;
     setChildren(note, h('p', { class: 'hint', dataset: { testid: 'engine-hint' } }, hint));
   };
   draw(host.state.get());
   const unsub = host.state.subscribe(draw);
+  const unsubLevel = detailChoice.subscribe(() => draw(host.state.get()), ['level']);
   return () => {
     unsub();
+    unsubLevel();
     unmountDetail();
     row.remove();
   };

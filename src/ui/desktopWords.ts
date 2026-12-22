@@ -24,6 +24,9 @@ export const CLOSED_LINK = 'The desktop connection closed.';
 
 /** The action in the error chip (and in the note on Setup) when the desktop is gone: start the same scenario again on this device. Never automatic. */
 export const CONTINUE_HERE = 'Continue on this device';
+/** The same action on Setup while a finer Desktop detail is chosen: it says what this device would build, so the detail is never lowered without a word. */
+export const CONTINUE_STANDARD = 'Continue at the standard detail';
+export const continueStandardNote = (level: 'finer' | 'finest'): string => `This device would not build the ${level === 'finer' ? 'Finer' : 'Finest'} level: it runs the standard detail.`;
 /** What is said when it was tapped: the label on the map for the rest of that run, and the announcement. */
 export const RESTARTED_HERE = 'Running on this device again, from the start.';
 /** On the button while this device starts the run (the model is set up again: a few seconds). */
@@ -32,7 +35,7 @@ export const CONTINUE_BUSY = 'Starting on this device…';
 export const CONTINUE_FAILED = 'This device could not start the run. Tap to try again.';
 /** The help line of the Insights tab's error note on a run whose desktop went away (the note itself keeps the link's sentence). It leads with the action. */
 export const CLOSED_LINK_HELP =
-  'Tap “Continue on this device” to run this scenario again here, from the start, with the fires and changes you marked. Until then the view keeps what the desktop had computed. Or open the menu (top left) and start a new scenario.';
+  'Tap “Continue on this device” to run this scenario again here, from the start, with the fires and changes you marked. If this device cannot run the finer grid of this run, the button offers the standard detail instead. Until then the view keeps what the desktop had computed. Or open the menu (top left) and start a new scenario.';
 
 /** The sentence under the Engine chips, by what is chosen and what is known. */
 export const ENGINE_HINT = {
@@ -40,7 +43,7 @@ export const ENGINE_HINT = {
   desktopLink: 'The simulation runs on the desktop computer. The code came with the link you opened.',
   desktopCode: 'The simulation runs on the desktop computer. Type the code the desktop shows.',
   /** The app (or the test seam): the desktop is another computer on this network, found by the address typed. */
-  desktopAddress: 'The simulation runs on another computer on this network. Type the address and the code the desktop shows.',
+  desktopAddress: 'The simulation runs on another computer on this network. Type the address and the code the desktop shows. The link is not encrypted: use a network you trust.',
   connecting: 'Connecting to the desktop…',
 } as const;
 
@@ -65,11 +68,13 @@ export const ENGINE_PROBLEM = {
 /** What is wrong with a typed address, said next to the box (the voice of the rest: plain words, an example, no jargon). */
 export const ADDRESS_PROBLEM: Record<AddressProblem, string> = {
   empty: ENGINE_PROBLEM.needsAddress,
-  scheme: 'The address can start with http:// or https:// or with nothing at all. Other kinds of address do not work here.',
+  scheme: 'The address can start with http:// or with nothing at all. Other kinds of address do not work here.',
+  https: 'The desktop does not take an https:// address. Leave that part out, for example 192.168.1.20.',
+  linklocal: 'An address that starts with fe80 cannot be used here. Use an address like 192.168.1.20, or the computer’s name.',
   credentials: 'Leave out any user name and password. Type only the address, for example 192.168.1.20.',
   path: 'Type only the address and, if it has one, the port, for example 192.168.1.20:4300. Leave out anything after it.',
   host: 'That does not look like a computer’s address. Use numbers like 192.168.1.20, or the computer’s name.',
-  ipv6: 'Put an IPv6 address in square brackets, for example [fe80::1].',
+  ipv6: 'Put an IPv6 address in square brackets, for example [fd00::20].',
   port: 'The port must be a number from 1 to 65535. The desktop uses 4300 unless it was started with another.',
 };
 

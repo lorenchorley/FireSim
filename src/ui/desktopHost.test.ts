@@ -596,6 +596,11 @@ describe('a typed address (the Android app, and the test seam)', () => {
     expect(host.state.get()).toMatchObject({ engine: 'device', hasCode: false, fromLink: false });
   });
 
+  /**
+   * What:  Build with no address, then with a bad one.
+   * Why:   the app would contact a wrong address, or give no reason.
+   * ELI18: The app asks for the address. It says which part is wrong. It contacts nothing.
+   */
   it('Build on Desktop with no address asks for it, with a bad address says which part is wrong; nothing is probed or opened', async () => {
     const { host, r } = await startTyped();
     host.choose('desktop');
@@ -606,7 +611,7 @@ describe('a typed address (the Android app, and the test seam)', () => {
     expect(host.state.get().problem).toBeNull(); // typing takes the words away
     expect(await host.beforeBuild()).toBe(false);
     expect(host.state.get()).toMatchObject({ problem: 'bad-address' });
-    expect(host.state.get().note).toMatch(/^The address can start with http:\/\/ or https:\/\//);
+    expect(host.state.get().note).toMatch(/^The address can start with http:\/\/ or with nothing/);
     host.typeAddress('192.168.1.20/app');
     await host.beforeBuild();
     expect(host.state.get().note).toMatch(/Leave out anything after it/);
