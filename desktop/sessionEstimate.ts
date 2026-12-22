@@ -31,7 +31,11 @@ export const MODEL_MARGIN = 2;
 export interface SessionSize {
   /** Bytes of the message that carried the scenario (the host's own figure, not a claim). */
   frameBytes: number;
-  /** Fire cells: the larger of the terrain grid and the fuel grid (the engine's arrays follow the grid, not the length of the message). */
+  /**
+   * Fire cells: the larger of the terrain grid and the fuel grid (the engine's arrays follow the grid, not the length of the message). A domain is a
+   * square, and a grid that is not is counted as the square of its longer side: the fire-induced wind keeps matrices of that size
+   * (src/atmosphere/pyrogenic.ts), so a grid of 40,000 x 1 cells is not a small one.
+   */
   fireCells: number;
   /**
    * Side of the domain (m): the air grid follows it (the claim, not the arrays: a short message cannot ask for a big air). The larger of the scenario's
@@ -54,19 +58,22 @@ const claim = (x: unknown): number => (x === undefined ? 0 : typeof x === 'numbe
 const times = (a: number, b: number): number => (a === Infinity || b === Infinity ? Infinity : a * b);
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
 
-/** The cells and the span (m) of a grid: nothing for what is not a grid, `Infinity` for a number of it that is there and is not a size. */
+/** The smallest cell (m) that is believed: the finest grid the app builds has 10 m cells, and smaller ones make a short message span many of the engine's look-ups. */
+export const MIN_CELL_M = 1;
+
+/** The cells and the span (m) of a fire grid: nothing for what is not a grid, `Infinity` for a number of it that is there and is not a size. */
 function gridClaim(grid: unknown): { cells: number; span: number } {
   if (!isObject(grid)) return { cells: 0, span: 0 };
-  const nx = claim(grid.nx);
-  const ny = claim(grid.ny);
-  return { cells: times(nx, ny), span: times(Math.max(nx, ny), claim(grid.cellSize)) };
+  const side = Math.max(claim(grid.nx), claim(grid.ny));
+  const cell = claim(grid.cellSize);
+  return { cells: times(side, side), span: grid.cellSize !== undefined && cell < MIN_CELL_M ? Infinity : times(side, cell) };
 }
 
 /** Cells of the 10 m terrain: its grid's, and `Infinity` (refused) when that is not the length of its elevation array. */
 function hiResClaim(hi: unknown): number {
   if (hi === undefined || hi === null) return 0; // the engine takes null as none
   if (!isObject(hi)) return Infinity;
-  const { cells } = gridClaim(hi.grid);
+  const cells = isObject(hi.grid) ? times(claim(hi.grid.nx), claim(hi.grid.ny)) : 0;
   const e = hi.elevation;
   const length = ArrayBuffer.isView(e) && !(e instanceof DataView) ? (e as unknown as { length: number }).length : -1;
   return cells > 0 && cells === length ? cells : Infinity;
@@ -108,9 +115,15 @@ export interface SessionVerdict {
   limit: number;
 }
 
-/** Whether a scenario of this message size fits in `limitBytes` (no limit, or Infinity: always). */
-export function checkSession(frameBytes: number, scenario: unknown, limitBytes: number | undefined): SessionVerdict {
-  const estimate = estimateSessionBytes(sizeOfScenario(frameBytes, scenario));
+/** Whether a session of this size fits in `limitBytes` (no limit, or Infinity: always). */
+export function checkSize(size: SessionSize, limitBytes: number | undefined): SessionVerdict {
+  const estimate = estimateSessionBytes(size);
   const limit = limitBytes ?? Infinity;
   return { ok: estimate <= limit, estimate, limit };
 }
+
+/** Whether a scenario of this message size fits in `limitBytes`. */
+export const checkSession = (frameBytes: number, scenario: unknown, limitBytes: number | undefined): SessionVerdict => checkSize(sizeOfScenario(frameBytes, scenario), limitBytes);
+
+/** The size of a running session after `setOption('maxEmbers', value)`: the engine allocates the new budget at once, so it is a claim like the scenario's own. */
+export const withMaxEmbers = (size: SessionSize, value: unknown): SessionSize => ({ ...size, maxEmbers: Math.max(SIM_PARAMS.maxEmbersByTier.high, Math.floor(value === undefined ? Infinity : claim(value))) });

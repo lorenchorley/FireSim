@@ -9,7 +9,7 @@ import { syntheticScenario } from '../src/sim/testing/scenarios';
 import { encodeMessage } from '../src/sim/remote/codec';
 import { withoutContext } from '../src/sim/client';
 import { availableMemory, defaultMaxSessionMib, MIB } from './memoryBound';
-import { checkSession, estimateSessionBytes, MODEL_MARGIN, sizeOfScenario } from './sessionEstimate';
+import { checkSession, checkSize, estimateSessionBytes, MODEL_MARGIN, sizeOfScenario, withMaxEmbers } from './sessionEstimate';
 
 const size = (frameMiB: number, fireCells: number, extentM: number, maxEmbers = 4000) => ({ frameBytes: frameMiB * MIB, fireCells, extentM, maxEmbers });
 const mib = (bytes: number): number => bytes / MIB;
@@ -266,5 +266,55 @@ describe('the default of --max-session-mib', () => {
 
   it('lets every session use its share at once without the sessions together passing 60% of the memory', () => {
     for (const [total, sessions] of [[16, 3], [8, 4], [32, 4], [4, 1]] as const) expect(defaultMaxSessionMib(total * 1024 * MIB, sessions) * sessions).toBeLessThanOrEqual(0.6 * total * 1024 + 1);
+  });
+});
+
+describe('sizes that are not what they look like', () => {
+  const grid = (nx: number, ny: number, cellSize: number): unknown => ({ extent: 3000, terrain: { grid: { nx, ny, cellSize } }, fuel: { grid: { nx, ny, cellSize } } });
+
+  /**
+   * What:  the fire cells counted for grids of 40,000 x 1, 1 x 40,000 and 100 x 100.
+   * Why:   a grid of few cells but one very long side would pass the limit and then take gigabytes for the fire-induced wind.
+   * ELI18: A grid is very long and very thin. The engine needs memory for a full square. The host counts the full square.
+   */
+  it('sizeOfScenario counts the square of the longer side when a grid is long and thin', () => {
+    // Arrange
+    const shapes = [grid(40_000, 1, 1), grid(1, 40_000, 1), grid(100, 100, 30)];
+    // Act
+    const cells = shapes.map((x) => sizeOfScenario(0, x).fireCells);
+    // Assert
+    expect(cells).toEqual([1.6e9, 1.6e9, 10_000]);
+  });
+
+  /**
+   * What:  the estimate for cells of a millimetre and for the 10 m cells of the Finest level.
+   * Why:   a tiny cell makes each look-up of the engine cover a huge number of cells, whatever the grid holds.
+   * ELI18: No real map has cells of one millimetre. The host refuses such a map. It accepts the finest map of the app.
+   */
+  it('estimateSessionBytes believes no size when the cells are smaller than a metre', () => {
+    // Arrange
+    const tiny = sizeOfScenario(0, grid(100, 100, 0.001));
+    const finest = sizeOfScenario(0, grid(600, 600, 10));
+    // Act
+    const bytes = [estimateSessionBytes(tiny), estimateSessionBytes(finest)];
+    // Assert
+    expect(bytes[0]).toBe(Infinity);
+    expect(bytes[1]).toBeLessThan(2 ** 31);
+  });
+
+  /**
+   * What:  ember budgets asked for during a run, against a limit of one and a half times the scenario.
+   * Why:   one small message during a run could allocate the memory that the scenario itself was refused.
+   * ELI18: A run is in progress. A client asks for a very large number of embers. The host refuses the request.
+   */
+  it('withMaxEmbers fits the limit only when the budget is a number that fits', () => {
+    // Arrange
+    const size = sizeOfScenario(0, grid(100, 100, 30));
+    const limit = 1.5 * estimateSessionBytes(size);
+    const refused = [4e6, '4000000', [4e6], NaN, Infinity, -1, null, undefined, true];
+    // Act
+    const fits = [8000, ...refused].map((v) => checkSize(withMaxEmbers(size, v), limit).ok);
+    // Assert
+    expect(fits).toEqual([true, ...refused.map(() => false)]);
   });
 });

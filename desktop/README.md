@@ -150,7 +150,9 @@ start (the port is in use or not allowed, or the host could not be built), 2 for
 
 8 characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no I, O, 0 or 1), drawn from the operating system's random source at every
 start, printed once at start and never written to a file or a log line. It is compared in constant time. After 5 wrong codes
-from one address, that address is refused for 60 seconds (close code 4429), also with the right code. A browser page must
+from one address, that address is refused for 60 seconds (close code 4429), also with the right code. An IPv6 /64 counts as one
+address (a computer can use any address in its own). At most 20 refusals a minute are written to the log, then one line says how
+many more there were. A browser page must
 also have been served by this host, or be of an origin the owner listed (`--allow-origin`, `--allow-app`): the handshake of a page
 from any other origin is refused with HTTP 403 (the Origin check; a client with no Origin header, such as a script, is accepted and
 still needs the code). A hello of another version of the link than this one (2) is closed with 4426 and says the host's own, in the reason
@@ -333,14 +335,17 @@ A `--max-old-space-size` in `NODE_OPTIONS` or on the command line is a V8 flag o
    placeholder, then the arrays' bytes, each on a multiple of 8. The two link messages `ping` and `pong` (the page measures the
    round trip with them) are answered by the host itself.
 4. Limits: a frame may be 4 KB before the welcome and 128 MiB (`--max-frame-mib`) after it (above that the host closes with
-   1009); the host pings every 20 s and closes a connection that has been silent for 60 s; a connection that has not said hello
+   1009); the host pings every 20 s and closes a connection that has been silent for 60 s (bytes that come in at 16 KiB/s or more
+   are not silence: one large frame on a slow link can take longer than that); a connection that has not said hello
    is dropped after 5 s (its slot is free at once) and counts against a limit of 4 from one address and 16 in all (further ones
    get HTTP 503). A session is closed with **1008** when it sends more than 20 pings or 1000 messages of any kind in one second,
    or when more than 64 MiB have waited to be sent to it for over 10 s. The decoder takes a header of at most 8 MiB and at most
    4096 typed arrays in a message, and refuses an array that lies outside the message or claims more bytes than the message has
    left (so it never makes more than the message is long), and, once all are read, arrays that share bytes (a real 6 km scenario
    is a 123 kB header and 42 arrays). A header with its own `__proto__` field is refused by the decoder and by the encoder. Until the first `init` the engine takes nothing else: any other message is
-   dropped, with one log line.
+   dropped, with one log line. While more than one largest frame (`--max-frame-mib`) waits for the engine, the host reads nothing
+   more from that client; one scenario is kept at most 32 MiB of fires, changes and options, after which they are refused with an
+   engine error (the run goes on), and an ember budget asked for during a run is held to `--max-session-mib` like the scenario's own.
 5. When the link is behind (more than **8 MiB** waiting to be sent; 0.8.0 had 16), the host holds the engine back (the run waits between chunks of
    40 ms: the worker reads the hold within one of them) until the link has caught up (below 4 MiB): the run gets slower and nothing changes in
    its results. A frame is held back whole: one snapshot of a 9 km domain at 10 m is about 34 to 39 MiB, so the queue can be the 8 MiB and one such

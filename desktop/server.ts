@@ -13,13 +13,14 @@
 import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { availableParallelism, cpus } from 'node:os';
+import type { Socket } from 'node:net';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { decodeMessage, encodeMessage } from '../src/sim/remote/codec';
 import { CLOSE, LINK_PROTOCOL } from '../src/sim/remote/wire';
 import type { Engine, EngineFactory } from './engine';
 import { OPEN_PATH, type OpenTokens } from './openToken';
-import { addressKey, codesMatch, FixedWindowCounter, hostAllowed, listedOrigin, normaliseCode, originAllowed, RateLimiter, type RateLimitOptions } from './security';
+import { addressKey, codesMatch, FixedWindowCounter, hostAllowed, limitKey, listedOrigin, LogLimiter, normaliseCode, originAllowed, RateLimiter, type RateLimitOptions } from './security';
 import { serveStatic } from './staticFiles';
 
 export const PROTOCOL = LINK_PROTOCOL;
@@ -69,6 +70,11 @@ export interface HostOptions {
   /** A ping to every session this often (ms, default 20 000), and a session silent for `deadAfterMs` (default 60 000) is closed. */
   pingIntervalMs?: number;
   deadAfterMs?: number;
+  /**
+   * A session whose bytes come in at this rate or faster (bytes per second between two pings, default 16 KiB: 131 kbit/s) is not silent: a page that sends a
+   * scenario of tens of MB over a slow link can answer no ping until its one frame is through. A slower trickle does not count, so it holds no session open.
+   */
+  minUploadBytesPerSecond?: number;
   /** The largest frame after the welcome (bytes, default 128 MiB) and before it (default 4096). */
   maxFrameBytes?: number;
   maxHelloBytes?: number;
@@ -102,6 +108,9 @@ export interface HostHandle {
 interface Session {
   id: string;
   ws: WebSocket;
+  /** The connection under the WebSocket (its count of bytes is the only sign of life in the middle of a frame), and that count at the last ping. */
+  socket: Socket;
+  bytesRead: number;
   address: string;
   engine: Engine;
   lastSeen: number;
@@ -110,6 +119,8 @@ interface Session {
   wasHeld: boolean;
   /** Since when more than `maxBufferedBytes` have been waiting to be sent (null: not now). */
   overSince: number | null;
+  /** The engine is behind with this client's frames, and no more are read from it. */
+  paused: boolean;
   readonly pings: FixedWindowCounter;
   readonly messages: FixedWindowCounter;
   notes: number;
@@ -153,6 +164,7 @@ export async function startHost(o: HostOptions): Promise<HostHandle> {
   const helloTimeoutMs = o.helloTimeoutMs ?? 5000;
   const pingIntervalMs = o.pingIntervalMs ?? 20_000;
   const deadAfterMs = o.deadAfterMs ?? 60_000;
+  const minUploadPerPing = ((o.minUploadBytesPerSecond ?? 16 * 1024) * pingIntervalMs) / 1000;
   const maxFrameBytes = o.maxFrameBytes ?? 128 * 1024 * 1024;
   const maxHelloBytes = o.maxHelloBytes ?? 4096;
   const maxPending = o.maxPending ?? 16;
@@ -166,6 +178,17 @@ export async function startHost(o: HostOptions): Promise<HostHandle> {
   const highWater = o.highWaterBytes ?? DEFAULT_HIGH_WATER_BYTES;
   const lowWater = o.lowWaterBytes ?? DEFAULT_LOW_WATER_BYTES;
   const limiter = new RateLimiter(o.rateLimit);
+  const refusals = new LogLimiter();
+  /** A line about a refused connection: anyone who can reach the port can cause one, so only so many are written. */
+  const logRefusal = (line: string): void => {
+    const t = now();
+    sayLeftOut(t);
+    if (refusals.allow(t)) log(line);
+  };
+  const sayLeftOut = (t: number): void => {
+    const n = refusals.leftOut(t);
+    if (n > 0) log(`refused ${n} more connection${n === 1 ? '' : 's'} (not listed)`);
+  };
   const probe = JSON.stringify({ app: 'firesim-desktop-host', protocol: PROTOCOL, requiresCode: true });
   const code = normaliseCode(o.code);
   if (!code) throw new Error('The pairing code must be 8 to 32 letters and digits.');
@@ -256,21 +279,22 @@ export async function startHost(o: HostOptions): Promise<HostHandle> {
     if (pathname !== ENGINE_PATH) return refuse(socket, 404, 'Not Found');
     const address = addressKey(req.socket.remoteAddress);
     if (!originAllowed(req.headers.origin, req.headers.host, allowedOrigins)) {
-      log(`refused ${address}: a page from another origin`);
+      logRefusal(`refused ${address}: a page from another origin`);
       return refuse(socket, 403, 'Forbidden');
     }
-    if (closed || pending.size >= maxPending || (pendingBy.get(address) ?? 0) >= maxPendingPerAddress) return refuse(socket, 503, 'Service Unavailable');
-    wss.handleUpgrade(req, socket, head, (ws) => meet(ws, address));
+    if (closed || pending.size >= maxPending || (pendingBy.get(limitKey(address)) ?? 0) >= maxPendingPerAddress) return refuse(socket, 503, 'Service Unavailable');
+    wss.handleUpgrade(req, socket, head, (ws) => meet(ws, address, req.socket));
   });
 
   /** A connection that has not said hello: it has `helloTimeoutMs` to send a good one. */
-  function meet(ws: WebSocket, address: string): void {
+  function meet(ws: WebSocket, address: string, socket: Socket): void {
+    const key = limitKey(address);
     pending.add(ws);
-    pendingBy.set(address, (pendingBy.get(address) ?? 0) + 1);
+    pendingBy.set(key, (pendingBy.get(key) ?? 0) + 1);
     ws.binaryType = 'arraybuffer';
     let forgotten = false;
     const timer = setTimeout(() => {
-      log(`refused ${address}: no hello in time`);
+      logRefusal(`refused ${address}: no hello in time`);
       // The slot is given back now, not when the peer answers the close (ws waits 30 s for that, and a silent peer would hold the slot all that time).
       forget();
       closeSoon(ws, CLOSE.badHello, 'no hello');
@@ -280,9 +304,9 @@ export async function startHost(o: HostOptions): Promise<HostHandle> {
       pending.delete(ws);
       if (forgotten) return;
       forgotten = true;
-      const n = (pendingBy.get(address) ?? 1) - 1;
-      if (n > 0) pendingBy.set(address, n);
-      else pendingBy.delete(address);
+      const n = (pendingBy.get(key) ?? 1) - 1;
+      if (n > 0) pendingBy.set(key, n);
+      else pendingBy.delete(key);
     };
     const gone = (): void => {
       forget();
@@ -293,17 +317,17 @@ export async function startHost(o: HostOptions): Promise<HostHandle> {
     ws.once('message', (data: Data, isBinary: boolean) => {
       ws.off('close', forget);
       forget();
-      const refusal = checkHello(data, isBinary, address);
+      const refusal = checkHello(data, isBinary, key);
       if (refusal) {
-        log(`refused ${address}: ${refusal.log}`);
+        logRefusal(`refused ${address}: ${refusal.log}`);
         closeSoon(ws, refusal.code, refusal.reason);
-      } else start(ws, address);
+      } else start(ws, address, socket);
     });
   }
 
-  function checkHello(data: Data, isBinary: boolean, address: string): Refusal | null {
+  function checkHello(data: Data, isBinary: boolean, key: string): Refusal | null {
     const t = now();
-    if (limiter.isBlocked(address, t)) return { code: CLOSE.rateLimited, reason: 'too many wrong codes', log: 'too many wrong codes, refused for a while' };
+    if (limiter.isBlocked(key, t)) return { code: CLOSE.rateLimited, reason: 'too many wrong codes', log: 'too many wrong codes, refused for a while' };
     let hello: { type?: unknown; protocol?: unknown; code?: unknown } | null = null;
     if (!isBinary) {
       try {
@@ -317,16 +341,16 @@ export async function startHost(o: HostOptions): Promise<HostHandle> {
     // A hello of another version of the link says nothing of the code, so it is not a wrong code: it gets its own close and the host's version.
     if (hello.protocol !== PROTOCOL) return { code: CLOSE.badProtocol, reason: `protocol ${PROTOCOL}`, log: `a hello of protocol ${String(hello.protocol).replace(/[^0-9-]/g, '').slice(0, 6)} (this host speaks ${PROTOCOL})` };
     if (!codesMatch(hello.code, code!)) {
-      const blocked = limiter.recordFailure(address, t);
+      const blocked = limiter.recordFailure(key, t);
       return { code: CLOSE.wrongCode, reason: 'wrong code', log: blocked ? 'wrong code (that address is now refused for a while)' : 'wrong code' };
     }
-    limiter.recordSuccess(address, t);
+    limiter.recordSuccess(key, t);
     if (sessions.size >= o.maxSessions) return { code: CLOSE.noSession, reason: 'no free session', log: 'no free session' };
     return null;
   }
 
   /** The code was right and there is a free slot: welcome, and start the session's engine. */
-  function start(ws: WebSocket, address: string): void {
+  function start(ws: WebSocket, address: string, socket: Socket): void {
     // Frames may be large from here on; if this version of ws no longer lets the limit be raised, say so and stop rather than run on the small one.
     const receiver = (ws as unknown as { _receiver?: { _maxPayload?: number } })._receiver;
     if (!receiver || typeof receiver._maxPayload !== 'number') {
@@ -336,7 +360,7 @@ export async function startHost(o: HostOptions): Promise<HostHandle> {
     }
     receiver._maxPayload = maxFrameBytes;
     const id = randomBytes(6).toString('hex');
-    const s: Session = { id, ws, address, engine: undefined as unknown as Engine, lastSeen: now(), held: false, wasHeld: false, overSince: null, pings: new FixedWindowCounter(pingsPerSecond), messages: new FixedWindowCounter(messagesPerSecond), notes: 0, closing: false };
+    const s: Session = { id, ws, socket, bytesRead: socket.bytesRead, paused: false, address, engine: undefined as unknown as Engine, lastSeen: now(), held: false, wasHeld: false, overSince: null, pings: new FixedWindowCounter(pingsPerSecond), messages: new FixedWindowCounter(messagesPerSecond), notes: 0, closing: false };
     sessions.set(id, s);
     // What the host is, said now that the code was right (not before: /__firesim/host does not say it).
     ws.send(JSON.stringify({ type: 'welcome', session: id, protocol: PROTOCOL, name: o.name, cores: cores(), node: process.versions.node, sessions: sessions.size, maxSessions: o.maxSessions }));
@@ -346,6 +370,16 @@ export async function startHost(o: HostOptions): Promise<HostHandle> {
         frame: (bytes) => sendFrame(s, bytes),
         note: (text) => {
           if (s.notes++ < 3) log(`session ${id}: ${text.replace(/[^\x20-\x7e]/g, '?').slice(0, 120)}`);
+        },
+        busy: (on) => {
+          if (s.closing || s.paused === on) return;
+          s.paused = on;
+          // Not read, the frames wait in the client: the connection itself holds it back, and nothing is lost.
+          if (on) ws.pause();
+          else {
+            s.lastSeen = now(); // it could not be heard
+            ws.resume();
+          }
         },
         failed: (message) => {
           if (s.closing) return;
@@ -427,6 +461,7 @@ export async function startHost(o: HostOptions): Promise<HostHandle> {
     log(`close ${s.address} session ${s.id} (${code})`);
     s.ws.removeAllListeners();
     s.ws.on('error', () => undefined);
+    if (s.paused) s.ws.resume(); // the closing handshake has to be read
     // A client that does not finish the closing handshake does not hold the socket for long.
     const kill = setTimeout(() => s.ws.terminate(), 2000);
     s.ws.once('close', () => clearTimeout(kill));
@@ -444,8 +479,12 @@ export async function startHost(o: HostOptions): Promise<HostHandle> {
 
   const heartbeat = setInterval(() => {
     const t = now();
+    sayLeftOut(t);
     for (const s of sessions.values()) {
       if (s.closing) continue;
+      const read = s.socket.bytesRead;
+      if (read - s.bytesRead >= minUploadPerPing) s.lastSeen = t;
+      s.bytesRead = read;
       if (t - s.lastSeen > deadAfterMs) s.ws.terminate();
       else if (s.ws.readyState === s.ws.OPEN) s.ws.ping();
     }
