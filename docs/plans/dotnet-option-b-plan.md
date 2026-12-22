@@ -154,7 +154,7 @@ Each card: **who** (builder = Sonnet 5.5 high agent in a worktree; orchestrator 
 
 #### T0.3 The signing key (O-5)
 
-**2026-12-22: option (a) below is no longer possible unless the owner has a copy, because the key was lost with its container.** What is left is a new key, kept by the owner outside the container.
+**2026-12-22: option (a) below is no longer possible unless the owner has a copy, because the key was lost with its container.** What is left is a new key, kept by the owner outside the container. **Done the same day with the owner's approval:** a new key (SHA-256 `0b75fb2a…aff5c3`, alias `androiddebugkey`) signs from 0.9.0 on; the owner was sent the file. A new container needs it back at `~/.android/debug.keystore` **before** the first Android build, or Gradle silently makes another one: ask the owner for it, and check the APK's fingerprint against this one before sending an APK.
 - **Who:** owner (5 minutes), then orchestrator.
 - **Steps:**
   1. **Owner:** choose (a) keep the debug key: the orchestrator sends `/root/.android/debug.keystore` to you as a file in this conversation (never committed) and you store it safely; or (b) a new release key for the real app, accepting that the next real release installs only after an uninstall (export your saved data first).

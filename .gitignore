@@ -11,3 +11,7 @@ playwright-report/
 /ios/App/Pods/
 # agent scratch files
 **/zz_*
+
+# Signing keys are never committed (the owner keeps the copy)
+*.keystore
+*.jks
