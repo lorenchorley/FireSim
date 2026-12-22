@@ -1,0 +1,40 @@
+== A setup continue when desktop unreachable, finest chosen
+hint before [
+  '10 m cells, 300 × 300 = 90,000 cells, a 3-D wind, or a simple 2-D surface wind if this phone is far too slow for it (decided when the run starts). Finer cells show gullies and cliffs better but run slower.'
+]
+problem: [
+  'Could not reach the desktop. Check that it is still running, then try again.\n' +
+    'Continue on this device'
+]
+built {"seed":1,"fireCellSize":30,"atmosCellSize":200,"atmosLevels":20,"atmosTop":3000,"atmosDz1":30,"tier":"auto","coupling":1,"embers":true,"maxEmbers":3000,"mountainPhenomena":true,"snapshotInterval":60,"maxStepS":0} cell 30 banner 0 text []
+== C history budget row, desktop-class
+[
+  'History budget (the time scrubber)',
+  '6 % of the 8 GB memory class, between 50.3 MB and 167.8 MB; older pictures are thinned beyond it, the fire front of any time is still rebuilt exactly'
+]
+== D level/area changed while connecting
+errors while busy This device cannot keep the pictures of 10 m cells over 9 km: each is about 35.8 MB and its history has room for about 1 (50.3 MB). Choose a smaller area or the Finer level.
+built 9km? 900 10 50331648
+== E engine changed to device while connecting
+built 100 30 undefined 0 detect,connect,info,probe
+== F mid-run close then menu/new: setup state
+engine device row visible false hint [
+  '30 m cells, 100 × 100 = 10,000 cells, a 3-D wind, or a simple 2-D surface wind if this phone is far too slow for it (decided when the run starts). Finer cells show gullies and cliffs better but run slower.'
+]
+level again finest
+== G continue on 0.25GB: refusal chip at sizes; and finer 20 m on normal phone, label after continue
+[ 360, 640 ] {"banner":[12,208,174,24],"detail":[12,236,264,44],"chip":[12,116,336,84,"CLIPPED"],"text":[56,120,288,40],"go":[24,164,214,32,"CLIPPED"]} [true,true,true,true] [
+  'The desktop connection closed. This device cannot run the 10 m grid of this run.\n' +
+    'Set up at the standard detail\n' +
+    'Details'
+]
+[ 412, 915 ] {"banner":[12,208,174,24],"detail":[12,236,316,44],"chip":[12,116,388,84,"CLIPPED"],"text":[56,120,340,40],"go":[24,164,214,32,"CLIPPED"]} [true,true,true,true] [
+  'The desktop connection closed. This device cannot run the 10 m grid of this run.\n' +
+    'Set up at the standard detail\n' +
+    'Details'
+]
+[ 844, 390 ] {"banner":[12,160,174,24],"detail":[12,188,343,24],"chip":[12,84,820,68,"CLIPPED"],"text":[56,90,772,20],"go":[24,116,214,32,"CLIPPED"]} [true,true,true,true] [
+  'The desktop connection closed. This device cannot run the 10 m grid of this run.\n' +
+    'Set up at the standard detail\n' +
+    'Details'
+]
