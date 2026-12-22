@@ -62,13 +62,21 @@ async function typeAndBuild(page: Page, address: string, code: string): Promise<
   await page.getByTestId('build').click();
 }
 
+/**
+ * What:  the address box of a page that no desktop serves, up to the tap on Build.
+ * Why:   the page could ask a desktop before the person says so, or give no words for a wrong address.
+ * ELI18: The page asks no computer until you tap Build. It says what is wrong with an address.
+ */
 test('a page that is not typed has no address box, and a typed one asks nobody before Build: the row, the words for an empty and a wrong address, and the two-step label', async ({ page, context, baseURL }) => {
+  // Arrange
   test.setTimeout(180_000);
   const origin = new URL(baseURL!).origin;
   const requests: string[] = [];
   context.on('request', (r) => requests.push(r.url()));
+  // Act
   await openTyped(page);
   await page.waitForTimeout(1500);
+  // Assert (further steps and checks follow, in the order a person meets them)
   // nothing asked at start-up, of the page's own origin or any other
   expect(await remoteCalls(page)).toEqual([]);
   expect(requests.filter((u) => /__firesim\/host/.test(u))).toEqual([]);

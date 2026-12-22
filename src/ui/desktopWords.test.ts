@@ -29,11 +29,14 @@ const ALL: string[] = [ADDRESS_LABEL, ADDRESS_PLACEHOLDER, ENGINE_DESKTOP, ENGIN
 
 describe('the words of the desktop engine are pinned (the Help entry and the README say the same in more words)', () => {
   /**
-   * What:  the exact words of the labels and of the help of a closed link.
-   * Why:   the help could tell the user to tap a button that is not there.
-   * ELI18: The texts have fixed words. The help also names the other button.
+   * What:  the words of the engine choice and of a closed link.
+   * Why:   a word could change on screen without anyone seeing it.
+   * ELI18: The buttons and messages say what we expect.
    */
   it('the labels', () => {
+    // Assert
+    // Act
+    // Arrange: the words are module constants.
     expect(ENGINE_LABEL).toBe('Engine');
     expect(ENGINE_THIS_DEVICE).toBe('This device');
     expect(CODE_LABEL).toBe('Desktop code');
@@ -101,11 +104,14 @@ describe('the words of the desktop engine are pinned (the Help entry and the REA
   });
 
   /**
-   * What:  the exact words of the typed address: its hint and its problems.
-   * Why:   the user would not know that the link is not encrypted, or why an address is refused.
-   * ELI18: Each wrong address has its own sentence. The hint says that the link is not safe on any network.
+   * What:  the label, the example and the sentence for each wrong address.
+   * Why:   two problems could share a sentence, or one could have none.
+   * ELI18: Each mistake in an address has its own message.
    */
   it('the typed address: a label, an example, and a sentence for each way it can be wrong', () => {
+    // Assert
+    // Act
+    // Arrange: the words are module constants.
     expect(ADDRESS_LABEL).toBe('Desktop address');
     expect(ADDRESS_PLACEHOLDER).toBe('192.168.1.20');
     expect(ENGINE_HINT.desktopAddress).toBe('The simulation runs on another computer on this network. Type the address and the code the desktop shows. The link is not encrypted: use a network you trust.');

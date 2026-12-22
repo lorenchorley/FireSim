@@ -270,11 +270,17 @@ describe('RemoteSimController against the real host', () => {
 });
 
 describe('flow control with the real engine', () => {
+  /**
+   * What:  a hold sent while a long run is being computed.
+   * Why:   without it the engine computes the whole run while the host waits for the link, and the memory fills.
+   * ELI18: When the host says stop, the engine stops soon.
+   */
   it('a hold takes effect within a few frames, however much of the run is still to come: the engine does not go on producing the whole run while the host waits for the link', async () => {
     // Measured on the throttled link of 0.9.0 (desktop/linkMeasure.ts): while the worker continued its run through a MessageChannel of its own, Node took the
     // messages of that port in one go (up to 1000 in a turn, those the handler posts to itself included), `parentPort` was not read in between, and a hold
     // reached the worker only when the run was over: 64 MiB of snapshots were produced after the host had said hold at 11 MiB. The worker now yields with an
     // immediate, between which the event loop turns.
+    // Arrange
     const frames: Uint8Array[] = [];
     const failures: string[] = [];
     const engine = workerEngines(workerFile, { simulation: { minSnapshotWallMs: 0 } })({ frame: (b) => void frames.push(b), note: () => undefined, busy: () => undefined, failed: (m) => void failures.push(m), exited: () => undefined });
@@ -282,12 +288,14 @@ describe('flow control with the real engine', () => {
     try {
       engine.receive(encodeMessage({ type: 'init', scenario: withoutContext(await katoomba()) }));
       await waitFor(() => frames.length >= 1, 60_000, 'ready');
+    // Act
       engine.receive(encodeMessage({ type: 'run', until: 3600 })); // 61 snapshots, 134 MB: some seconds of compute when nothing holds it back
       await waitFor(() => snapshots() >= 4, 60_000, 'the first snapshots');
       engine.hold(true);
       const atHold = snapshots();
       await new Promise((r) => setTimeout(r, 1500));
       const produced = snapshots() - atHold;
+    // Assert
       expect(produced, `${produced} snapshots were produced in the 1.5 s after the hold (of ${61 - atHold} still to come)`).toBeLessThanOrEqual(4);
       expect(snapshots()).toBeLessThan(61);
       engine.hold(false);
@@ -491,7 +499,13 @@ describe('the memory bound of a session (--max-session-mib) with the real engine
     expect(told).toEqual([]);
   }, 180_000);
 
+  /**
+   * What:  a scenario whose size is a string, or whose 10 m terrain does not match its array.
+   * Why:   the engine would coerce it and take gigabytes although the estimate says it is small.
+   * ELI18: A scenario cannot lie about its size. The host refuses it and stays open.
+   */
   it('refuses a scenario whose size is a string, or whose 10 m terrain does not match its array, however small it claims to be (what the engine would coerce into 6 GB)', async () => {
+    // Arrange
     const small = syntheticScenario({ extent: 2400, ignitions: [pointIgnition('a', -300, 0, 0, 60)], options: { snapshotInterval: 300 } });
     const limit = 3 * estimateSessionBytes(sizeOfScenario(encodeMessage({ type: 'init', scenario: withoutContext(small) }).byteLength, small));
     const logs: string[] = [];
@@ -499,7 +513,9 @@ describe('the memory bound of a session (--max-session-mib) with the real engine
     const remote = await connect(h);
     const asString = { ...small, extent: '120000' } as unknown as ScenarioData;
     const lying = { ...small, terrainHiRes: { grid: { ...small.terrain.grid, nx: 20_000, ny: 20_000, cellSize: 10 }, elevation: new Float32Array(4) } };
+    // Act
     for (const bad of [asString, lying]) await expect(remote.controller.init(bad)).rejects.toThrow(TOO_BIG_MESSAGE);
+    // Assert
     await waitFor(() => logs.filter((l) => l.includes('refused a scenario')).length === 2, 5000, 'two refusals');
     expect(logs.filter((l) => l.includes('refused a scenario')).every((l) => l.includes('not a number to trust') && !l.includes('Infinity') && !l.includes('∞'))).toBe(true);
     // the session is still open and takes the honest scenario

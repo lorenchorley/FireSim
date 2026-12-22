@@ -462,9 +462,17 @@ describe('/__firesim/host and the static routes of the host', () => {
     expect(logs.some((l) => l.includes('hello of protocol 1 (this host speaks 2)'))).toBe(true);
   });
 
+  /**
+   * What:  the page served by the host, and paths that try to leave the app's folder.
+   * Why:   any device on the network could read files of the computer.
+   * ELI18: The host gives out the app and no other file.
+   */
   it('serves the app and refuses traversal through its own routes', async () => {
+    // Arrange
     const { h } = await host();
+    // Act
     const index = await get(h.port, '/');
+    // Assert
     expect(index.status).toBe(200);
     expect(index.body).toContain('FireSim');
     expect(index.headers['cache-control']).toBe('no-store');

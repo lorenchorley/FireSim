@@ -275,15 +275,18 @@ describe('engine info: 3-D tiers and tier changes', () => {
   }, 240000);
 
   /**
-   * What:  the sentence behind the tier that Auto chose, on a slow and on a fast engine.
-   * Why:   the user would not know why the model is the simple one, or the sentence would name the wrong computer.
-   * ELI18: The app tells why it chose a model. The text does not name a computer.
+   * What:  the reason given when auto chooses a model, on a slow and on a fast device.
+   * Why:   the person would not know why the detailed air was left out.
+   * ELI18: The app says why it chose a model, with the measured time.
    */
   it('auto: the reason carries the auto-tune measurement (a very slow device → fast tier; a fast device → 3-D kept)', () => {
+    // Arrange
     let now = 0;
     const slow = new Simulation(syntheticScenario({ extent: 2400, options: { tier: 'auto' } }), { clock: () => (now += 1000) });
     expect(slow.snapshot().engine!.tierCause).toBe('auto-pending');
+    // Act
     expect(slow.spinUp()).toBe(true);
+    // Assert
     const es = slow.snapshot().engine!;
     expect(es.tier).toBe('fast');
     expect(es.tierCause).toBe('auto-tune');
@@ -294,8 +297,11 @@ describe('engine info: 3-D tiers and tier changes', () => {
     expect(es.perf!.events[0]!.text).toMatch(/^Auto chose the fast model: the 3-D air would take about/);
     expect(es.perf!.quality.spinUpWallS).toBeCloseTo(SIM_PARAMS.autoTuneSteps, 0); // the timing steps cost 1 s each on this clock
     expect(es.perf!.reruns.tierSwitches).toBe(0); // the choice at the start is not a switch
+    // Arrange: a fast device
     const quick = new Simulation(syntheticScenario({ extent: 2400, duration: 3600, options: { tier: 'auto' } }), { clock: () => 0 });
+    // Act
     expect(quick.spinUp()).toBe(true);
+    // Assert
     const eq = quick.snapshot().engine!;
     expect(eq.tier).toBe('standard');
     expect(eq.tierCause).toBe('auto-tune');
@@ -331,12 +337,15 @@ describe('Auto policy (plan §6.2): detailed unless hopeless, decided once at th
   }
 
   /**
-   * What:  the sentence when the first steps are slow and the others are fast.
-   * Why:   a slow start would turn the 3-D air off for a computer that is fast enough.
-   * ELI18: The first steps are slow. The app does not count them. It keeps the 3-D air.
+   * What:  auto-tune when the first steps are slow and the others fast.
+   * Why:   the warm-up would push a fast device to the simple model.
+   * ELI18: The app does not count the slow first steps.
    */
   it('skips the warm-up: a slow first ten steps and a fast rest give the detailed 3-D air, with both numbers reported', () => {
+    // Act
+    // Arrange
     const { engine } = timed((i) => (i < SIM_PARAMS.autoTuneWarmupSteps ? 800 : 5));
+    // Assert
     expect(engine.tier).toBe('standard');
     expect(engine.autoTune).toMatchObject({ chosen: 'standard', stepMs: 5, warmupMeanMs: 800, steps: 30, warmupSteps: 10 });
     expect(engine.autoTune!.predictedS).toBeCloseTo((1.4 * 5 * (scenario.duration / 10)) / 1000, 9);
@@ -447,15 +456,18 @@ describe('Auto policy (plan §6.2): detailed unless hopeless, decided once at th
     });
 
     /**
-     * What:  the two sentences of the Auto decision, with their numbers.
-     * Why:   the text could show wrong numbers or words that a user does not know.
-     * ELI18: The app explains its choice with the numbers that it measured.
+     * What:  the two reason sentences and their numbers.
+     * Why:   they could show a leaked value or a technical word.
+     * ELI18: The reason is a plain sentence with real numbers.
      */
     it('the reason sentences carry the measured numbers and no jargon', () => {
+      // Arrange
       const reason = (ms: number, durationS = SIX_H): string => {
         const d = autoTuneDecision(steps(ms), durationS);
         return tierReasonText({ tier: d.chosen, cause: 'auto-tune', autoTune: { ...d, steps: 30, warmupSteps: 10 }, changedAt: null, durationS });
       };
+      // Assert
+      // Act
       expect(reason(41.1)).toBe(
         'Detailed 3-D air: each air step takes about 41 ms, so this run should compute in about 2 min (about 174 times real time). It can fall behind when you play faster than that; the timeline will say so.',
       );

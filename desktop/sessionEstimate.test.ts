@@ -85,17 +85,33 @@ describe('the estimate of a session', () => {
     expect(estimateSessionBytes(size(1, 40_000, 6000))).toBeLessThan(limit);
   });
 
+  /**
+   * What:  the sizes read from a decoded scenario.
+   * Why:   a wrong grid or ember budget would make the memory estimate too low.
+   * ELI18: The host reads how large a scenario says it is.
+   */
   it('reads the claims of a decoded scenario: the larger of the terrain and the fuel grid, the extent, the ember budget (at least the tier default)', () => {
+    // Arrange
     const s = { extent: 9000, terrain: { grid: { nx: 300, ny: 300 } }, fuel: { grid: { nx: 600, ny: 600 } }, options: { maxEmbers: 32_000 } };
+    // Assert
+    // Act
     expect(sizeOfScenario(5 * MIB, s)).toEqual({ frameBytes: 5 * MIB, fireCells: 360_000, extentM: 9000, maxEmbers: 32_000, hiResCells: 0 });
     expect(sizeOfScenario(1, { ...s, options: { maxEmbers: 10 } }).maxEmbers).toBe(4000);
     expect(sizeOfScenario(1, { ...s, options: {} }).maxEmbers).toBe(4000);
   });
 
+  /**
+   * What:  absent fields, and values that are not a scenario.
+   * Why:   junk would give an estimate that is not a number, or stop the host.
+   * ELI18: A scenario with missing parts counts as nothing. The engine says what is wrong.
+   */
   it('counts a field that is absent as nothing, and what is not a scenario at all as nothing (the engine says what is wrong with it); the host\'s own frame size is never a claim', () => {
+    // Arrange
     const junk: unknown[] = [undefined, null, 5, 'x', [], [1, 2], {}, { terrain: 5 }, { terrain: null }, { terrain: { grid: 'g' } }, { terrain: { grid: null } }, { options: null }, { options: {} }, { terrainHiRes: null }];
+    // Act
     for (const j of junk) {
       const claimed = sizeOfScenario(1000, j);
+    // Assert
       expect(claimed.fireCells, String(JSON.stringify(j))).toBe(0);
       expect(claimed.extentM).toBe(0);
       expect(claimed.maxEmbers).toBe(4000);
@@ -111,11 +127,27 @@ describe('the estimate of a session', () => {
   const VALID = (): Record<string, any> => ({ extent: 6000, terrain: { grid: { nx: 200, ny: 200, cellSize: 30 } }, fuel: { grid: { nx: 200, ny: 200, cellSize: 30 } }, options: { maxEmbers: 4000 } });
   const LIMIT = 3 * 1024 * MIB;
 
+  /**
+   * What:  the valid scenario that the other cases spoil.
+   * Why:   those cases could pass because the base scenario is refused already.
+   * ELI18: The good example is accepted.
+   */
   it('accepts the valid scenario that the cases below spoil', () => {
-    expect(checkSession(7 * MIB, VALID(), LIMIT).ok).toBe(true);
+    // Arrange
+    const scenario = VALID();
+    // Act
+    const verdict = checkSession(7 * MIB, scenario, LIMIT);
+    // Assert
+    expect(verdict.ok).toBe(true);
   });
 
+  /**
+   * What:  each size field with each value that is not a positive finite number.
+   * Why:   the memory guard would accept a scenario that takes all the memory.
+   * ELI18: A size that makes no sense counts as too large.
+   */
   it('counts a size that is present and is not a positive finite number as too big: a string, 0, a negative, null, NaN, Infinity, an array, an object, a boolean', () => {
+    // Arrange
     const bad: unknown[] = ['120000', '2000000', '6000', '', 0, -6000, null, NaN, Infinity, -Infinity, [120000], { n: 1 }, true];
     const where: [string, (s: Record<string, any>, v: unknown) => void][] = [
       ['extent', (s, v) => (s.extent = v)],
@@ -126,24 +158,43 @@ describe('the estimate of a session', () => {
       ['fuel cellSize', (s, v) => (s.fuel.grid.cellSize = v)],
       ['maxEmbers', (s, v) => (s.options.maxEmbers = v)],
     ];
+    // Act
     for (const [name, put] of where) {
       for (const v of bad) {
         const s = VALID();
         put(s, v);
+    // Assert
         expect(checkSession(7 * MIB, s, LIMIT).ok, `${name} = ${JSON.stringify(v)}`).toBe(false);
       }
     }
   });
 
+  /**
+   * What:  a host with no memory limit.
+   * Why:   the guard would refuse scenarios although the owner set no limit.
+   * ELI18: With no limit, each scenario fits.
+   */
   it('keeps "no limit" as always fits, even for a size that is too big', () => {
+    // Arrange
     const s = VALID();
     s.extent = '120000';
-    expect(checkSession(7 * MIB, s, undefined).ok).toBe(true);
+    // Act
+    const verdict = checkSession(7 * MIB, s, undefined);
+    // Assert
+    expect(verdict.ok).toBe(true);
   });
 
+  /**
+   * What:  the scenarios that the verifier used to get past the memory guard.
+   * Why:   the same attacks would work again.
+   * ELI18: The host refuses the four inputs that filled its memory before.
+   */
   it('refuses the verifier\'s reproductions: extent "120000" (was 49 MiB), "2000000" (took the host to 10.6 GB), a cell size of 3e4, a hi-res grid of 20000 x 20000 with 4 elevations', () => {
+    // Arrange
     const asString = VALID();
     asString.extent = '120000';
+    // Assert
+    // Act
     expect(mib(checkSession(7 * MIB, asString, LIMIT).estimate)).toBe(Infinity);
     // what the same extent as a number says: the figure the string must not be allowed to hide
     const asNumber = VALID();
@@ -164,8 +215,16 @@ describe('the estimate of a session', () => {
     expect(checkSession(7 * MIB, hi, LIMIT).ok).toBe(false);
   });
 
+  /**
+   * What:  the size of the air grid when the fire grid is wider than the extent.
+   * Why:   the ember model would take more memory than the estimate.
+   * ELI18: The host uses the larger of two widths.
+   */
   it('sizes the air by the larger of the extent and the fire grid\'s span (the ember model\'s own air table follows max(nx, ny) x cellSize)', () => {
+    // Arrange
     const s = VALID();
+    // Assert
+    // Act
     expect(sizeOfScenario(1, s).extentM).toBe(6000); // 200 x 30 = 6000: the same
     s.terrain.grid.cellSize = 60;
     expect(sizeOfScenario(1, s).extentM).toBe(12_000);
@@ -177,11 +236,19 @@ describe('the estimate of a session', () => {
     expect(sizeOfScenario(1, s).extentM).toBe(40_000);
   });
 
+  /**
+   * What:  the 10 m terrain in the estimate, and a grid that does not match its array.
+   * Why:   a large or false terrain would pass the guard.
+   * ELI18: The fine terrain counts. A false one is refused.
+   */
   it('counts the 10 m terrain and refuses one whose grid does not match its array', () => {
+    // Arrange
     const s = VALID();
     const base = estimateSessionBytes(sizeOfScenario(7 * MIB, s));
     s.terrainHiRes = { grid: { nx: 600, ny: 600, cellSize: 10 }, elevation: new Float32Array(360_000) };
+    // Act
     const claimed = sizeOfScenario(7 * MIB, s);
+    // Assert
     expect(claimed.hiResCells).toBe(360_000);
     expect(estimateSessionBytes(claimed)).toBeGreaterThan(base);
     expect(estimateSessionBytes(claimed)).toBe(base + MODEL_MARGIN * 12 * 360_000);
@@ -201,7 +268,13 @@ describe('the estimate of a session', () => {
     expect(sizeOfScenario(1, { ...VALID(), terrainHiRes: null }).hiResCells).toBe(0); // the engine treats null as none
   });
 
+  /**
+   * What:  the estimates for the scenario shapes that the app sends.
+   * Why:   a fix of the guard could refuse scenarios that worked before.
+   * ELI18: Normal scenarios get the same figures as before.
+   */
   it('takes the scenarios of the app exactly as before: the same estimates for the shapes of the plan (30 m, 20 m and 10 m cells over 3 to 9 km), and Finest over 9 km still fits a 16 GB computer with 3 sessions', () => {
+    // Arrange
     // figures from the code of 0.9.0 before this fix, for a scenario of this shape (a square, extent = n x cell) and no 10 m terrain array
     const before: [number, number, number, number][] = [
       [3000, 30, 1.7, 97_191_956],
@@ -211,17 +284,21 @@ describe('the estimate of a session', () => {
       [9000, 10, 104.8, 2_694_632_068],
       [6000, 20, 12.8, 543_726_084],
     ];
+    // Act and assert, one shape at a time
     for (const [ext, cell, frameMiB, estimate] of before) {
       const n = Math.round(ext / cell);
       const grid = { nx: n, ny: n, cellSize: cell };
       const s = { extent: ext, terrain: { grid }, fuel: { grid }, options: { maxEmbers: 1000 } };
       expect(checkSession(frameMiB * MIB, s, undefined).estimate, `${ext} m at ${cell} m`).toBe(estimate);
     }
+    // Arrange: the largest shape, with its 10 m terrain
     // with the 10 m terrain the real builder sends (src/scenario/build.ts), over 9 km at 10 m: the 12 bytes a cell make it 18.5 MiB more
     const n = 900;
     const grid = { nx: n, ny: n, cellSize: 10 };
     const nine = { extent: 9000, terrain: { grid }, fuel: { grid }, terrainHiRes: { grid, elevation: new Float32Array(n * n) }, options: { maxEmbers: 32_000 } };
+    // Act
     const verdict = checkSession(104.8 * MIB, nine, defaultMaxSessionMib(16 * 1024 * MIB, 3) * MIB);
+    // Assert
     expect(verdict.ok).toBe(true);
     expect(mib(verdict.estimate)).toBeLessThan(3000);
   });

@@ -82,11 +82,18 @@ describe('parseDesktopAddress: what the person may type', () => {
     expect(base('http://192.168.1.20:4300/')).toBe('http://192.168.1.20:4300');
   });
 
+  /**
+   * What:  IPv6 addresses in square brackets, with and without a port.
+   * Why:   a correct IPv6 address could be refused or changed.
+   * ELI18: The app accepts this other sort of address.
+   */
   it('a bracketed IPv6 address, with and without a port', () => {
-    expect(base('[fd00::20]')).toBe('http://[fd00::20]:4300');
-    expect(base('[::1]:4300')).toBe('http://[::1]:4300');
-    expect(base('http://[2001:DB8::7]:4310/')).toBe('http://[2001:db8::7]:4310');
-    expect(base('[::ffff:192.168.1.20]')).toBe('http://[::ffff:192.168.1.20]:4300');
+    // Arrange
+    const typed = ['[fd00::20]', '[::1]:4300', 'http://[2001:DB8::7]:4310/', '[::ffff:192.168.1.20]'];
+    // Act
+    const parsed = typed.map(base);
+    // Assert
+    expect(parsed).toEqual(['http://[fd00::20]:4300', 'http://[::1]:4300', 'http://[2001:db8::7]:4310', 'http://[::ffff:192.168.1.20]:4300']);
   });
 
   it('says where it connects, as host:port', () => {
