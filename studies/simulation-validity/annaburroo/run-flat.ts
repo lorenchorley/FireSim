@@ -41,7 +41,7 @@ export function runFlat(o: FlatRun): Record<string, number | string> {
   const g = scenario.terrain.grid;
   // Run past the last mapped edge, so that the cell after the front has an arrival time to interpolate with.
   const r = runSim(scenario, { until: o.tEndS + 900, moisturePct: o.moisture, keepSnaps: false });
-  const tArr = r.sim.stateView().arrivalTime;
+  const tArr = r.sim.snapshot().fire.arrivalTime;
   const edge = 0.75 * o.cell; // the strip that FireSim lights on each side of the line
   const row = Math.round(-g.y0 / g.cellSize) * g.nx;
   /** Advance (m) of the front on the centre row from the lit edge, at time t (s): linear between the arrivals at cell centres. */
