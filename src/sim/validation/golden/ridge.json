@@ -1,0 +1,54 @@
+{
+  "id": "ridge",
+  "title": "A symmetric 25 degree ridge of 300 m across a 20 km/h westerly, a fire line at its windward base, 2 h, Fast tier",
+  "tier": "fast",
+  "recordedWith": {
+    "key": "Node 24, V8 13.6, linux x64",
+    "node": "v24.20.0",
+    "v8": "13.6.233.17-node.53",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "until": 7200,
+  "marks": [
+    1800,
+    3600,
+    7200
+  ],
+  "burntAreaHa": [
+    126.09,
+    160.56,
+    237.33
+  ],
+  "headRosKmh": [
+    3.420957827568054,
+    4.873659610748291,
+    4.065026378631592
+  ],
+  "headRosKmhMax": 14.999959945678711,
+  "arrival": {
+    "cells": 2637,
+    "p10": 405.15020751953125,
+    "p25": 547.333740234375,
+    "p50": 1472.7303466796875,
+    "p75": 4070.723876953125,
+    "p90": 5642.93310546875
+  },
+  "emberLanding": {
+    "count": 5365,
+    "weight": 4.792826626091028,
+    "p50": 441.8328530443831,
+    "p90": 1471.7562631020269,
+    "p99": 2126.443141659099
+  },
+  "hashes": [
+    4359620,
+    2830121019,
+    1892438116
+  ],
+  "hash": 1892438116,
+  "tolerance": {
+    "sameEngine": 0,
+    "crossEngine": 0.01
+  }
+}

@@ -3,8 +3,8 @@
   "run": null,
   "claims": {
     "total": 65,
-    "checked": 13,
-    "partly": 36,
+    "checked": 14,
+    "partly": 35,
     "unchecked": 5,
     "knownGap": 11
   },

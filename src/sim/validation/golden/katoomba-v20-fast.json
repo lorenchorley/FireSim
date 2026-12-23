@@ -1,0 +1,54 @@
+{
+  "id": "katoomba-v20-fast",
+  "title": "Katoomba, the V20 preset (hot north-westerly, the change two hours in), 6 km, from the escarpment, 1 h, Fast tier",
+  "tier": "fast",
+  "recordedWith": {
+    "key": "Node 24, V8 13.6, linux x64",
+    "node": "v24.20.0",
+    "v8": "13.6.233.17-node.53",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "until": 3600,
+  "marks": [
+    600,
+    1800,
+    3600
+  ],
+  "burntAreaHa": [
+    14.49,
+    45.27,
+    168.48
+  ],
+  "headRosKmh": [
+    14.374776077270509,
+    9.161197757720947,
+    21.6
+  ],
+  "headRosKmhMax": 21.6,
+  "arrival": {
+    "cells": 1872,
+    "p10": 658.9392700195312,
+    "p25": 1717.1624755859375,
+    "p50": 2617.235595703125,
+    "p75": 3194.0185546875,
+    "p90": 3455.38427734375
+  },
+  "emberLanding": {
+    "count": 32063,
+    "weight": 104.30116475066643,
+    "p50": 521.60981489693,
+    "p90": 2273.609105420827,
+    "p99": 3517.524266620207
+  },
+  "hashes": [
+    3168889964,
+    2024654126,
+    1268806530
+  ],
+  "hash": 1268806530,
+  "tolerance": {
+    "sameEngine": 0,
+    "crossEngine": 0.01
+  }
+}

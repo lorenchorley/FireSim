@@ -1,0 +1,54 @@
+{
+  "id": "katoomba-v20-standard",
+  "title": "Katoomba, the V20 preset, 6 km, from the escarpment, 1 h, Standard tier (3-D air)",
+  "tier": "standard",
+  "recordedWith": {
+    "key": "Node 24, V8 13.6, linux x64",
+    "node": "v24.20.0",
+    "v8": "13.6.233.17-node.53",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "until": 3600,
+  "marks": [
+    600,
+    1800,
+    3600
+  ],
+  "burntAreaHa": [
+    14.04,
+    54.18,
+    231.57
+  ],
+  "headRosKmh": [
+    21.6,
+    10.739048194885255,
+    21.6
+  ],
+  "headRosKmhMax": 21.6,
+  "arrival": {
+    "cells": 2573,
+    "p10": 869.80712890625,
+    "p25": 1869.704345703125,
+    "p50": 2764.99951171875,
+    "p75": 3233.30615234375,
+    "p90": 3448.46337890625
+  },
+  "emberLanding": {
+    "count": 49271,
+    "weight": 112.35909714613626,
+    "p50": 497.54288443961497,
+    "p90": 2352.572787984055,
+    "p99": 3621.959318970709
+  },
+  "hashes": [
+    285225318,
+    2204478468,
+    4072191757
+  ],
+  "hash": 4072191757,
+  "tolerance": {
+    "sameEngine": 0,
+    "crossEngine": 0.01
+  }
+}

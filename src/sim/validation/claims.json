@@ -1336,8 +1336,8 @@
       "passMarkSet": "before the check ran",
       "passMarkId": "golden",
       "knownError": "A guard against change, not against error: a golden value can be wrong and stay the same.",
-      "status": "partly",
-      "note": "No result is stored on this tree yet (the Head fire fix changes every hash), so the comparison is skipped; the test 'every scenario has a stored file' fails from version 0.10.0 on without them. With the first recording the status becomes checked.",
+      "status": "checked",
+      "note": "Recorded on 2026-12-23 with Node 24 on Linux, after the Head fire fix. The four made-up scenarios gave the same hashes as the November results (Node 22), so neither the fix nor the new engine changed them.",
       "measurements": []
     },
     {

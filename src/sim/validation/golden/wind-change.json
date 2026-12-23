@@ -1,0 +1,58 @@
+{
+  "id": "wind-change",
+  "title": "Flat, 36 km/h westerly turning to come from the south at 20 minutes (a Wind direction change), one point ignition, 1 h, Fast tier",
+  "tier": "fast",
+  "recordedWith": {
+    "key": "Node 24, V8 13.6, linux x64",
+    "node": "v24.20.0",
+    "v8": "13.6.233.17-node.53",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "until": 3600,
+  "marks": [
+    600,
+    1200,
+    1800,
+    3600
+  ],
+  "burntAreaHa": [
+    6.48,
+    23.76,
+    63.54,
+    273.42
+  ],
+  "headRosKmh": [
+    2.3019408702850344,
+    3.077396678924561,
+    3.434387540817261,
+    1.114784324169159
+  ],
+  "headRosKmhMax": 3.5580360889434814,
+  "arrival": {
+    "cells": 3038,
+    "p10": 1290.58203125,
+    "p25": 1843.754638671875,
+    "p50": 2343.318359375,
+    "p75": 2782.7314453125,
+    "p90": 3053.005126953125
+  },
+  "emberLanding": {
+    "count": 3124,
+    "weight": 2.954734996109437,
+    "p50": 361.583063164651,
+    "p90": 1108.929877129273,
+    "p99": 1666.6162708132251
+  },
+  "hashes": [
+    3473612238,
+    3906627358,
+    2743928595,
+    435979758
+  ],
+  "hash": 435979758,
+  "tolerance": {
+    "sameEngine": 0,
+    "crossEngine": 0.01
+  }
+}

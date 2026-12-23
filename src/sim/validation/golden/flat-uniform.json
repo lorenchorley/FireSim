@@ -1,0 +1,54 @@
+{
+  "id": "flat-uniform",
+  "title": "Flat ground, uniform dry forest, 20 km/h westerly, one point ignition, 1 h, Fast tier",
+  "tier": "fast",
+  "recordedWith": {
+    "key": "Node 24, V8 13.6, linux x64",
+    "node": "v24.20.0",
+    "v8": "13.6.233.17-node.53",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "until": 3600,
+  "marks": [
+    600,
+    1800,
+    3600
+  ],
+  "burntAreaHa": [
+    1.8,
+    12.96,
+    55.44
+  ],
+  "headRosKmh": [
+    0.7975453019142151,
+    1.2046955108642579,
+    1.282701551914215
+  ],
+  "headRosKmhMax": 1.282701551914215,
+  "arrival": {
+    "cells": 616,
+    "p10": 1184.6165771484375,
+    "p25": 1860.2625732421875,
+    "p50": 2574.1708984375,
+    "p75": 3139.89111328125,
+    "p90": 3439.88427734375
+  },
+  "emberLanding": {
+    "count": 2325,
+    "weight": 1.8841870055493928,
+    "p50": 353.5284192114892,
+    "p90": 946.7632626199593,
+    "p99": 1367.6368267662658
+  },
+  "hashes": [
+    4173278067,
+    3969601828,
+    3550677501
+  ],
+  "hash": 3550677501,
+  "tolerance": {
+    "sameEngine": 0,
+    "crossEngine": 0.01
+  }
+}
