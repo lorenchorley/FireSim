@@ -1,0 +1,35 @@
+{
+  "about": "The long fuzz sweep (src/sim/validation/fuzz.test.ts; contract 0.10.0, 4.3 item 3), beyond the seeds of the SLOW run. Written by scripts/validity-card.mjs --sweep from what the checks recorded. The standard-tier seeds 2001 to 2004 are also in the SLOW run and are counted once. casesWithProblems counts the cases that broke an invariant; f3 is the known finding F3 (a head rate still shown when the fire has stopped).",
+  "command": "FIRESIM_VALIDITY_OUT=sweep.jsonl SLOW=1 FUZZ_FROM=... FUZZ_N=... FUZZ_STD_FROM=... FUZZ_STD_N=... npx vitest run src/sim/validation/fuzz.test.ts (in parts)",
+  "ranAt": "2026-12-23",
+  "node": "v24.20.0",
+  "fast": {
+    "from": 3001,
+    "cases": 500,
+    "snapshots": 19748,
+    "casesWithProblems": 0,
+    "f3Count": 12,
+    "f3Seeds": [
+      3009,
+      3120,
+      3131,
+      3139,
+      3141,
+      3167,
+      3204,
+      3206,
+      3240,
+      3364,
+      3376,
+      3433
+    ]
+  },
+  "standard": {
+    "from": 2001,
+    "cases": 20,
+    "snapshots": 455,
+    "casesWithProblems": 0,
+    "f3Count": 0,
+    "f3Seeds": []
+  }
+}

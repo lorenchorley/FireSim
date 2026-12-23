@@ -2,7 +2,7 @@
 
 What the simulation is checked against, how to run the checks, and what they found. The question behind them: **how far can a number the app shows be trusted?**
 The answer so far, in one sentence: it is held to its own formulas, to published rules of thumb, to properties that must hold and to a finer run of itself,
-its grass formula agrees with measured fires, **its first minutes of a fire are far too slow**, and it is held **to no recorded bushfire, no other fire model and no measured wind over hills**.
+its grass formula agrees with measured fires, **the first minutes of a fire are far too slow**, and it is held **to no recorded bushfire, no other fire model and no measured wind over hills**.
 
 The register of every claim is [`claims.md`](claims.md) (made from `src/sim/validation/claims.json`). The desk research and ideas are in
 [`studies/simulation-validity/`](../../studies/simulation-validity/README.md).
@@ -43,7 +43,7 @@ a mark **set after measuring**, a **narrowing** and a **failed mark reported as 
 - **A cliff is a wall, and that matters a lot.** Fire on the ground cannot climb it; only embers cross it. This is an assumption. With "only bare rock stops the fire" the burnt area after 2 hours is 1.1 to 14 times as large at
   six starts below escarpments ([result](../../studies/cliff-effect/RESULTS.md)). Which rule is nearer to real fires is not known. Claim `C-CLIFF-WALL`, second among the known gaps on the card.
 - **F1, closed: the Head fire figure could be above the model's speed limit** (28.2 m/s against 6 m/s in fuzz seed 1027). Fixed in 0.10.0 (`FireSpreadModel.shown()`). The stress cases fail on it now.
-- **F3, open: the Head fire tile can keep the last speed after the fire has stopped**, when it should say "no active head". It was behind F1 and stayed when F1 was fixed. In fuzz seed 1030 the tile kept 6 m/s, the limit. @F3@ The sweep counts it and does not fail on it
+- **F3, open: the Head fire tile can keep the last speed after the fire has stopped**, when it should say "no active head". It was behind F1 and stayed when F1 was fixed. In fuzz seed 1030 the tile kept 6 m/s, the limit. It happened in at least 13 of the 560 stress cases of this release. The sweep counts it and does not fail on it
   (`C-HEAD-TILE`). It is counted when a speed is shown, no cell burns, and the fire does not grow in the time that speed needs to cross 5 cells. "No cell burns" alone is not enough: a slow front can be between two cells.
 - **F2: one solver step case is just outside its band.** On the synthetic terrain of seed 601, a 2 s step gives 130.3 ha at 1 h against 118.1 ha for the automatic step: 10.4 percent, against a band of 10.
   Everything else is inside (the 5 s step within 3.2 percent everywhere; the 2 s step within 7.3 percent on both bundled sites and three other seeds). A test of its own holds the finding and fails when the case comes inside the band.

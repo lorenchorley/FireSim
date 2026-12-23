@@ -1,9 +1,9 @@
 {
   "release": "0.10.0",
   "run": {
-    "ranAt": "2026-12-23T17:19:27.723Z",
-    "node": "v26.13.1",
-    "platform": "win32 x64"
+    "ranAt": "2026-12-23T17:17:25.943Z",
+    "node": "v24.20.0",
+    "platform": "linux x64"
   },
   "claims": {
     "total": 65,
@@ -13,9 +13,9 @@
     "knownGap": 11
   },
   "properties": {
-    "total": 0,
-    "hold": 0,
-    "findings": 0
+    "total": 15,
+    "hold": 14,
+    "findings": 1
   },
   "goldens": {
     "total": 6,
@@ -25,7 +25,10 @@
       "standard"
     ]
   },
-  "fuzz": null,
+  "fuzz": {
+    "cases": 560,
+    "findings": 13
+  },
   "engines": {
     "same": false,
     "scenariosIdentical": 5,
@@ -70,7 +73,7 @@
     }
   ],
   "tiers": {
-    "headline": "Without embers, the Standard air and the High air on the same 30 m cells changed the burnt area at the end of the run by 1 to 11 percent against the Fast tier, with 90 to 97 percent of the 60 m blocks burnt in both, on Katoomba and the Warrumbungles; the finer 20 m cell alone changed it by 0 to 81 percent, and the High tier as the app builds it (20 m cells) by 10 to 104 percent. With embers the random draws change with every setting and the differences grow: the 3-D tiers at 30 m by 11 to 42 percent and the High tier as built by 11 to 38 percent. 8 of 12 comparisons with the Fast tier met the pass mark written beforehand (burnt area within 35 percent at every hour and at least 80 percent of the blocks burnt in both). One realisation per row; these are differences between settings of the same model, and none is shown to be closer to a real fire."
+    "headline": "Without embers, the Standard air and the High air on the same 30 m cells changed the burnt area at the end of the run by 1 to 11 percent against the Fast tier, with 90 to 97 percent of the 60 m blocks burnt in both, on Katoomba and the Warrumbungles; the finer 20 m cell alone changed it by 0 to 81 percent, and the High tier as the app builds it (20 m cells) by 10 to 101 percent. With embers the random draws change with every setting and the differences grow: the 3-D tiers at 30 m by 12 to 44 percent and the High tier as built by 12 to 48 percent. 8 of 12 comparisons with the Fast tier met the pass mark written beforehand (burnt area within 35 percent at every hour and at least 80 percent of the blocks burnt in both). One realisation per row; these are differences between settings of the same model, and none is shown to be closer to a real fire."
   },
   "fires": [
     "Grass fires at full speed: the speed formula agrees with 120 measured fires (typical error 24 %, no lean to fast or slow). These fires were used to make the formula, so this shows that it is applied well, not that it predicts new fires. A whole run does not agree: it is much too slow in the first minutes (see “Not known, or known to be wrong”)."
