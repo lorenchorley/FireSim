@@ -1,0 +1,25 @@
+== fix check: engine banner moved before the detail label
+[ 360, 640 ] 0 [ 144, 148 ]
+[ 360, 640 ] 1 [ 164, 172 ]
+[ 412, 915 ] 0 [ 144, 148 ]
+[ 412, 915 ] 1 [ 144, 172 ]
+[ 844, 390 ] 0 [ 144, 148 ]
+[ 844, 390 ] 1 [ 112, 140 ]
+stats tab: Stats | 4.1 ha | Area burnt | 74 cells burning | 1 km | Fire edge (perimeter) | length of the burning and burnt edge | 2.5 km/h | Head fire | running towards N (349°) | 72,000 kW/m | Max intensity | crown fire likely | 48 m | Flame height | tallest burning now | 1 | Spot fires | 576 embers in the ai
+full sheet: label visible true
+[
+  'tool-why',
+  'tool-fire',
+  'tool-fuel',
+  'tool-wind',
+  'tool-layers',
+  'tool-whatif',
+  'tool-air'
+]
+air slice tool open: map label visible false any "validated" on screen false
+== history bound: 6 km finest, 48 MiB budget
+{"opt":{"seed":1,"fireCellSize":10,"atmosCellSize":133,"atmosLevels":20,"atmosTop":3000,"atmosDz1":30,"tier":"fast","coupling":1,"embers":true,"maxEmbers":8000,"mountainPhenomena":true,"snapshotInterval":60,"maxStepS":0,"desktopDetail":"finest"},"cell":10,"nx":600,"head":420,"view":420,"playing":true,"err":null,"ign":1,"edits":0,"max":50331648,"tot":32561588,"keys":2,"tier":"fast","ecell":10,"emb":8000} peak store bytes [ 32561588, 8 ]
+== 9 km finest at 8 GB phone (160 MiB) and mem null
+8 errors: 
+4 errors: 
+null errors: 

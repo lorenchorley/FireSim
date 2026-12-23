@@ -1,0 +1,10 @@
+export { decodeMessage, encodeMessage, encodeValue, decodeValue } from '/home/user/FireSim/.claude/worktrees/agent-ab50249959fe363c4/src/sim/remote/codec';
+export { connectRemote } from '/home/user/FireSim/.claude/worktrees/agent-ab50249959fe363c4/src/sim/remote';
+export { detectHost } from '/home/user/FireSim/.claude/worktrees/agent-ab50249959fe363c4/src/sim/remote/detect';
+export { withoutContext, LocalSimController } from '/home/user/FireSim/.claude/worktrees/agent-ab50249959fe363c4/src/sim/client';
+export { SimHost } from '/home/user/FireSim/.claude/worktrees/agent-ab50249959fe363c4/src/sim/host';
+export { demoScenario, pointIgnition, syntheticScenario, withIgnitions } from '/home/user/FireSim/.claude/worktrees/agent-ab50249959fe363c4/src/sim/testing/scenarios';
+export { throttledLink } from '/home/user/FireSim/.claude/worktrees/agent-ab50249959fe363c4/desktop/throttle';
+export { parseDesktopAddress } from '/home/user/FireSim/.claude/worktrees/agent-ab50249959fe363c4/src/ui/desktopAddress';
+export * as security from '/home/user/FireSim/.claude/worktrees/agent-ab50249959fe363c4/desktop/security';
+export * as est from '/home/user/FireSim/.claude/worktrees/agent-ab50249959fe363c4/desktop/sessionEstimate';

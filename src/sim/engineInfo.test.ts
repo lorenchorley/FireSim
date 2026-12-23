@@ -274,27 +274,38 @@ describe('engine info: 3-D tiers and tier changes', () => {
     expect(back.tierChangedAt).toBeNull();
   }, 240000);
 
+  /**
+   * What:  the reason given when auto chooses a model, on a slow and on a fast device.
+   * Why:   the person would not know why the detailed air was left out.
+   * ELI18: The app says why it chose a model, with the measured time.
+   */
   it('auto: the reason carries the auto-tune measurement (a very slow device → fast tier; a fast device → 3-D kept)', () => {
+    // Arrange
     let now = 0;
     const slow = new Simulation(syntheticScenario({ extent: 2400, options: { tier: 'auto' } }), { clock: () => (now += 1000) });
     expect(slow.snapshot().engine!.tierCause).toBe('auto-pending');
+    // Act
     expect(slow.spinUp()).toBe(true);
+    // Assert
     const es = slow.snapshot().engine!;
     expect(es.tier).toBe('fast');
     expect(es.tierCause).toBe('auto-tune');
     expect(es.autoTune).toMatchObject({ chosen: 'fast', steps: SIM_PARAMS.autoTuneSteps, warmupSteps: SIM_PARAMS.autoTuneWarmupSteps, stepMs: 1000, warmupMeanMs: 1000 });
     expect(es.autoTune!.predictedS).toBeGreaterThan(es.autoTune!.budgetS);
-    expect(es.tierReason).toMatch(/^Fast surface-wind model: the detailed 3-D air would take about \d+\smin to compute this run on this phone \(about 1000\sms per air step\), longer than the limit of about \d+\smin for a run this long\. Switch in Settings, Performance, or Layers, Use the 3-D atmosphere\.$/);
+    expect(es.tierReason).toMatch(/^Fast surface-wind model: the detailed 3-D air would take about \d+\smin to compute this run here \(about 1000\sms per air step\), longer than the limit of about \d+\smin for a run this long\. Switch in Settings, Performance, or Layers, Use the 3-D atmosphere\.$/);
     expect(es.perf!.events.map((e) => [e.kind, e.simS])).toEqual([['tier', 0]]);
     expect(es.perf!.events[0]!.text).toMatch(/^Auto chose the fast model: the 3-D air would take about/);
     expect(es.perf!.quality.spinUpWallS).toBeCloseTo(SIM_PARAMS.autoTuneSteps, 0); // the timing steps cost 1 s each on this clock
     expect(es.perf!.reruns.tierSwitches).toBe(0); // the choice at the start is not a switch
+    // Arrange: a fast device
     const quick = new Simulation(syntheticScenario({ extent: 2400, duration: 3600, options: { tier: 'auto' } }), { clock: () => 0 });
+    // Act
     expect(quick.spinUp()).toBe(true);
+    // Assert
     const eq = quick.snapshot().engine!;
     expect(eq.tier).toBe('standard');
     expect(eq.tierCause).toBe('auto-tune');
-    expect(eq.tierReason).toMatch(/^Detailed 3-D air: this phone takes about 0\.0\sms per air step, so this run should compute in about 0\ss\. It can fall behind when you play faster than that; the timeline will say so\.$/);
+    expect(eq.tierReason).toMatch(/^Detailed 3-D air: each air step takes about 0\.0\sms, so this run should compute in about 0\ss\. It can fall behind when you play faster than that; the timeline will say so\.$/);
     expect(eq.autoTune).toMatchObject({ chosen: 'standard', stepMs: 0, warmupMeanMs: 0 });
   }, 240000);
 });
@@ -325,8 +336,16 @@ describe('Auto policy (plan §6.2): detailed unless hopeless, decided once at th
     return { sim, engine: sim.snapshot().engine!, tc };
   }
 
+  /**
+   * What:  auto-tune when the first steps are slow and the others fast.
+   * Why:   the warm-up would push a fast device to the simple model.
+   * ELI18: The app does not count the slow first steps.
+   */
   it('skips the warm-up: a slow first ten steps and a fast rest give the detailed 3-D air, with both numbers reported', () => {
+    // Act
+    // Arrange
     const { engine } = timed((i) => (i < SIM_PARAMS.autoTuneWarmupSteps ? 800 : 5));
+    // Assert
     expect(engine.tier).toBe('standard');
     expect(engine.autoTune).toMatchObject({ chosen: 'standard', stepMs: 5, warmupMeanMs: 800, steps: 30, warmupSteps: 10 });
     expect(engine.autoTune!.predictedS).toBeCloseTo((1.4 * 5 * (scenario.duration / 10)) / 1000, 9);
@@ -334,7 +353,7 @@ describe('Auto policy (plan §6.2): detailed unless hopeless, decided once at th
     // (10 x 800 + 10 x 5) / 20 = 402 ms → 810 s against the old budget of 80 s for this run.
     const oldMean = (10 * 800 + 10 * 5) / 20;
     expect((1.4 * oldMean * (scenario.duration / 10)) / 1000).toBeGreaterThan((120 * scenario.duration) / 21600);
-    expect(engine.tierReason).toMatch(/^Detailed 3-D air: this phone takes about 5\.0\sms per air step/);
+    expect(engine.tierReason).toMatch(/^Detailed 3-D air: each air step takes about 5\.0\sms/);
   }, 240000);
 
   it('the median resists one outlier (a garbage collection, another app): the mean would have flipped the choice', () => {
@@ -436,16 +455,24 @@ describe('Auto policy (plan §6.2): detailed unless hopeless, decided once at th
       expect(autoTuneEventText(autoTuneDecision(steps(300), SIX_H))).toBe('Auto chose the fast model: the 3-D air would take about 15 min, over the limit of 10 min.');
     });
 
+    /**
+     * What:  the two reason sentences and their numbers.
+     * Why:   they could show a leaked value or a technical word.
+     * ELI18: The reason is a plain sentence with real numbers.
+     */
     it('the reason sentences carry the measured numbers and no jargon', () => {
+      // Arrange
       const reason = (ms: number, durationS = SIX_H): string => {
         const d = autoTuneDecision(steps(ms), durationS);
         return tierReasonText({ tier: d.chosen, cause: 'auto-tune', autoTune: { ...d, steps: 30, warmupSteps: 10 }, changedAt: null, durationS });
       };
+      // Assert
+      // Act
       expect(reason(41.1)).toBe(
-        'Detailed 3-D air: this phone takes about 41 ms per air step, so this run should compute in about 2 min (about 174 times real time). It can fall behind when you play faster than that; the timeline will say so.',
+        'Detailed 3-D air: each air step takes about 41 ms, so this run should compute in about 2 min (about 174 times real time). It can fall behind when you play faster than that; the timeline will say so.',
       );
       expect(reason(300)).toBe(
-        'Fast surface-wind model: the detailed 3-D air would take about 15 min to compute this run on this phone (about 300 ms per air step), longer than the limit of 10 min for a run this long. Switch in Settings, Performance, or Layers, Use the 3-D atmosphere.',
+        'Fast surface-wind model: the detailed 3-D air would take about 15 min to compute this run here (about 300 ms per air step), longer than the limit of 10 min for a run this long. Switch in Settings, Performance, or Layers, Use the 3-D atmosphere.',
       );
       for (const text of [reason(41.1), reason(300), reason(5, 3600)]) {
         expect(text).not.toMatch(/—|–|undefined|NaN|null/); // no em or en dash, no leaked values

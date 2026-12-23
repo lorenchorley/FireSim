@@ -1,0 +1,43 @@
+import { writeFileSync } from 'node:fs';
+import { it } from 'vitest';
+import { Simulation } from './simulation';
+import { snapshotHash } from './testing/hash';
+import { demoScenario, pointIgnition, withIgnitions } from './testing/scenarios';
+import { buildRequest, defaultSetup } from '../ui/setupModel';
+import { snapshotHash as sh } from './testing/hash';
+const OUT = process.env.OUT!;
+const lines: string[] = [];
+const P = [-0.35, 0.15];
+const cases: { n: string; site: string; ext: number; tier: any; until: number; replay?: string; preset?: string; opt?: any; mid?: boolean }[] = [
+  { n: 'kat6-fast', site: 'katoomba', ext: 6000, tier: 'fast', until: 3600, mid: true },
+  { n: 'kat6-std', site: 'katoomba', ext: 6000, tier: 'standard', until: 900, mid: true },
+  { n: 'kan6-fast', site: 'kanangra', ext: 6000, tier: 'fast', until: 2700, mid: true },
+  { n: 'kan3-std', site: 'kanangra', ext: 3000, tier: 'standard', until: 1200, mid: true },
+  { n: 'tom9-fast', site: 'tomah', ext: 9000, tier: 'fast', until: 1800 },
+  { n: 'tom6-20m-fast', site: 'tomah', ext: 6000, tier: 'fast', until: 1800, opt: { fireCellSize: 20 } },
+  { n: 'war3-high', site: 'warrumbungles', ext: 3000, tier: 'high', until: 480 },
+];
+for (const c of cases) it(c.n, async () => {
+  const base = await demoScenario({ site: c.site, startCivil: [2025, 12, 20, 14], extent: c.ext, tier: c.tier, duration: 7200, options: c.opt });
+  const sc = withIgnitions(base, [pointIgnition('a', c.ext * P[0]!, c.ext * P[1]!, 0, 60)], { snapshotInterval: 60, seed: 11 });
+  lines.push(`${c.n} scenario cell=${sc.terrain.grid.cellSize} nx=${sc.terrain.grid.nx} opts=${JSON.stringify(sc.options)} H=${sh({ t: sc.terrain, f: sc.fuel, w: sc.weather } as any)}`);
+  const sim = new Simulation(sc, { hooks: { snapshot: (s) => lines.push(`${c.n} ${s.time} ${snapshotHash(s)} burnt=${s.stats.burntAreaHa} emb=${s.engine?.embers.max} ${s.engine?.tier}`) } });
+  sim.spinUp();
+  if (!c.mid) sim.advance(c.until);
+  else {
+    sim.advance(c.until / 2);
+    sim.edit({ kind: 'windDirection', id: 'w1', dir: 200, time: c.until / 2 + 60, madeAt: c.until / 2 } as any, c.until / 2 + 60);
+    sim.ignite(pointIgnition('b', c.ext * 0.2, c.ext * 0.1, c.until / 2, 45));
+    sim.advance(c.until * 0.75);
+    sim.rewind(c.until * 0.6);
+    sim.setOption('coupling', 0.5);
+    sim.advance(c.until);
+  }
+  writeFileSync(OUT, lines.join('\n') + '\n');
+}, 1200000);
+it('buildRequest', () => {
+  const s0: any = defaultSetup(new Date(Date.UTC(2025, 11, 20)).getTime());
+  for (const extentKm of [3, 6, 9]) for (const detail of ['fast', 'normal', 'detailed']) for (const durationH of [2, 6]) for (const performance of ['auto', 'battery', 'quality']) for (const weather of ['preset', 'replay', 'manual'])
+    try { lines.push('REQ ' + JSON.stringify(buildRequest({ ...s0, extentKm, detail, durationH, weather, where: 'demo', forecastTime: 1, pastTime: 1, manualTime: 1 }, performance as any))); } catch (e) { lines.push('REQ ERR ' + e); }
+  writeFileSync(OUT, lines.join('\n') + '\n');
+});

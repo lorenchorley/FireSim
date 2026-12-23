@@ -1,0 +1,7 @@
+# The 0.9.0 verifiers' scripts (throwaway, kept as evidence and as reproductions)
+
+Written on 2026-12-22 by two independent verifier agents against `develop` at `e08bfee`. They are not part of the app, the type-check or the test run. Findings and what is left: `../STATE-2026-12-22.md`.
+
+- **Paths:** the scripts carry absolute paths of the session's scratchpad and expect `node_modules` beside them. Copy a folder to a scratch directory and change the paths first.
+- **`host/`**: attacks and measurements on a host of your own. `mem.mjs` (lying sizes) and `flood.mjs` (many `init` frames) **can take all the machine's memory: run them only through `guard.sh` or another cap.** `upload.mjs` is the slow upload, `results.mjs` with `diff.mjs` compares host and in-process results, `addr.mjs` the address parser, `raw.mjs` and `hello.mjs` the handshake, `page.mjs` where the code could leak on the page, `verx.mjs` the protocol versions.
+- **`page/`**: `r1` to `r6` drive the real app with Playwright; `*.output.txt` is what they printed (repeated connection errors removed). `results-vs-080.test.ts.txt` is the comparison with 0.8.0: put it at `src/sim/verify.test.ts` in a tree of each version and compare the two files it writes. `results-080-and-090.txt` is that file, the same from both versions. `historyStore.test.ts.txt` is the bound on the page's history. The `.txt` endings keep the test runner away from them.

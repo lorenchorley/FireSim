@@ -1,5 +1,7 @@
 # Adaptive simulation quality
 
+**Closed unfinished on 2026-12-23 (decision D41): a provisional "do not build adaptive refinement". The status below is the record.**
+
 A topic whose first step, a desk analysis that changes nothing in the simulation, was done on 2026-11-07 (section [Desk analysis: the quality map (2026-11)](#desk-analysis-the-quality-map-2026-11)). Nothing is designed or built. **Question:** is it possible to increase the quality of the simulation according to the complexity of the
 terrain and its importance to the fire?
 

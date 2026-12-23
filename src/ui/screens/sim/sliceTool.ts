@@ -128,7 +128,7 @@ export function createAirPanel(ctx: SimContext, onClose: () => void, loadPanel: 
   // The title and the tabs share a group that wraps (at a large text size the tabs go under the title); Close stays at the end of the row.
   const headMain = h('div', { class: 'slice-head-main' }, h('h2', { class: 'panel-title' }, [icon('line'), AIR_PANEL_TITLE]));
   const head = h('header', { class: 'panel-head' }, [headMain, closeBtn]);
-  const el = h('section', { class: 'tool-panel slice-tool', dataset: { testid: 'air-panel' }, aria: { label: AIR_PANEL_TITLE } }, [head, body]);
+  const el = h('section', { class: 'tool-panel slice-tool', dataset: { testid: 'air-panel' }, aria: { label: AIR_PANEL_TITLE } }, [head, ctx.resultLabel ? h('p', { class: 'hint detail-note' }, ctx.resultLabel) : null, body]);
 
   // The 2-D map has no air and no slice: one line, nothing to place.
   if (typeof ctx.view.slice !== 'function') {

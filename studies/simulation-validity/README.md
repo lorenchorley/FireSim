@@ -1,6 +1,8 @@
 # Simulation validity
 
-A topic that has **not started**. **Question:** how can we verify that the simulation is valid, perhaps against a precomputed high-quality
+**Since 2026-12-23 (decision D41) this topic is the content of release 0.10.0** ([contract](../../docs/plans/0.10.0/CONTRACT-0.10.0.md)); the status below is the record from before.
+
+A topic that had **not started** when this page was written. **Question:** how can we verify that the simulation is valid, perhaps against a precomputed high-quality
 simulation, and what other checks are there?
 
 **Status:** a stretch goal in no release ([plan](../../docs/plans/air-slice-wind-detail-honest-speed.md) section 15d, decision D31).

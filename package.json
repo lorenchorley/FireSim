@@ -1,6 +1,6 @@
 {
   "name": "firesim",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "FireSim - on-site 3D coupled atmosphere, bushfire and ember simulation for training firefighters in the mountains of NSW",
   "type": "module",
@@ -16,7 +16,7 @@
     "cap:android": "npm run build:cap && cap sync android && cap open android",
     "cap:ios": "npm run build:cap && cap sync ios && cap open ios",
     "build:cap": "tsc --noEmit && vite build --mode capacitor",
-    "test:fast": "FIRESIM_SKIP_SLOW=1 vitest run",
+    "test:fast": "node scripts/test-fast.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "provenance": "node scripts/build-demo-provenance.mjs",

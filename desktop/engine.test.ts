@@ -17,14 +17,17 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { CellExplanation, Insight, ScenarioData, SimSnapshot } from '../src/core/types';
 import { LocalSimController, withoutContext } from '../src/sim/client';
 import type { SimController } from '../src/sim/protocol';
-import { connectRemote, RemoteAuthError, type RemoteConnection } from '../src/sim/remote';
+import { connectRemote, RemoteAuthError, TOO_BIG_MESSAGE, type RemoteConnection } from '../src/sim/remote';
+import { TOO_MANY_CHANGES_MESSAGE, TOO_MANY_EMBERS_MESSAGE } from '../src/sim/remote/wire';
 import { decodeMessage, encodeMessage } from '../src/sim/remote/codec';
 import { difference } from '../src/sim/testing/compare';
 import { snapshotHash } from '../src/sim/testing/hash';
 import { demoScenario, pointIgnition, syntheticScenario, withIgnitions } from '../src/sim/testing/scenarios';
 import { Simulation } from '../src/sim/simulation';
 import { workerEngines } from './engine';
+import { MIB } from './memoryBound';
 import { startHost, type HostHandle } from './server';
+import { estimateSessionBytes, sizeOfScenario } from './sessionEstimate';
 import { buildForTests, fakeEngines, hello, openClient, waitFor, welcomeOf } from './testHelpers';
 
 const CODE = 'KATOOMBA';
@@ -55,7 +58,7 @@ afterAll(() => {
   built.remove();
 });
 
-async function realHost(extra: { maxSessions?: number; highWaterBytes?: number; lowWaterBytes?: number; logs?: string[] } = {}): Promise<HostHandle> {
+async function realHost(extra: { maxSessions?: number; highWaterBytes?: number; lowWaterBytes?: number; maxSessionBytes?: number; logs?: string[] } = {}): Promise<HostHandle> {
   const h = await startHost({
     ...(extra.highWaterBytes !== undefined ? { highWaterBytes: extra.highWaterBytes } : {}),
     ...(extra.lowWaterBytes !== undefined ? { lowWaterBytes: extra.lowWaterBytes } : {}),
@@ -66,7 +69,7 @@ async function realHost(extra: { maxSessions?: number; highWaterBytes?: number; 
     name: 'Test desk',
     maxSessions: extra.maxSessions ?? 2,
     // Every snapshot is sent (no wall-clock coalescing), so that the times are the same as an in-thread run's.
-    engines: workerEngines(workerFile, { simulation: { minSnapshotWallMs: 0 } }),
+    engines: workerEngines(workerFile, { simulation: { minSnapshotWallMs: 0 }, ...(extra.maxSessionBytes !== undefined ? { maxSessionBytes: extra.maxSessionBytes } : {}) }),
     log: (l) => void extra.logs?.push(l),
   });
   hosts.push(h);
@@ -172,7 +175,7 @@ describe('RemoteSimController against the real host', () => {
   it('reports who the host is, measures the link, and runs a small scenario like the Web Worker does', async () => {
     const h = await realHost();
     const remote = await connect(h);
-    expect(remote.info).toMatchObject({ app: 'firesim-desktop-host', protocol: 1, name: 'Test desk', maxSessions: 2 });
+    expect(remote.info).toMatchObject({ app: 'firesim-desktop-host', protocol: 2, name: 'Test desk', node: process.versions.node, sessions: 1, maxSessions: 2 });
     await waitFor(() => remote.rttMs() !== null, 5000, 'the first round trip');
     expect(remote.rttMs()!).toBeGreaterThanOrEqual(0);
     expect(remote.rttMs()!).toBeLessThan(1000);
@@ -221,7 +224,7 @@ describe('RemoteSimController against the real host', () => {
     const h = await realHost({ maxSessions: 1 });
     await connect(h);
     await expect(connectRemote({ base: `http://127.0.0.1:${h.port}`, code: CODE })).rejects.toThrow('The desktop has no free session.');
-    await expect(connectRemote({ base: 'http://127.0.0.1:9', code: CODE })).rejects.toThrow('The desktop did not answer.');
+    await expect(connectRemote({ base: 'http://127.0.0.1:9', code: CODE })).rejects.toThrow('Could not reach the desktop.');
   });
 
   it('a lost link is one plain error event and a disposed controller (no exception, no second event)', async () => {
@@ -267,6 +270,42 @@ describe('RemoteSimController against the real host', () => {
 });
 
 describe('flow control with the real engine', () => {
+  /**
+   * What:  a hold sent while a long run is being computed.
+   * Why:   without it the engine computes the whole run while the host waits for the link, and the memory fills.
+   * ELI18: When the host says stop, the engine stops soon.
+   */
+  it('a hold takes effect within a few frames, however much of the run is still to come: the engine does not go on producing the whole run while the host waits for the link', async () => {
+    // Measured on the throttled link of 0.9.0 (desktop/linkMeasure.ts): while the worker continued its run through a MessageChannel of its own, Node took the
+    // messages of that port in one go (up to 1000 in a turn, those the handler posts to itself included), `parentPort` was not read in between, and a hold
+    // reached the worker only when the run was over: 64 MiB of snapshots were produced after the host had said hold at 11 MiB. The worker now yields with an
+    // immediate, between which the event loop turns.
+    // Arrange
+    const frames: Uint8Array[] = [];
+    const failures: string[] = [];
+    const engine = workerEngines(workerFile, { simulation: { minSnapshotWallMs: 0 } })({ frame: (b) => void frames.push(b), note: () => undefined, busy: () => undefined, failed: (m) => void failures.push(m), exited: () => undefined });
+    const snapshots = (): number => frames.filter((f) => f.byteLength > 1_000_000).length; // a snapshot of the 6 km demo site is 2.2 MB, everything else is small
+    try {
+      engine.receive(encodeMessage({ type: 'init', scenario: withoutContext(await katoomba()) }));
+      await waitFor(() => frames.length >= 1, 60_000, 'ready');
+    // Act
+      engine.receive(encodeMessage({ type: 'run', until: 3600 })); // 61 snapshots, 134 MB: some seconds of compute when nothing holds it back
+      await waitFor(() => snapshots() >= 4, 60_000, 'the first snapshots');
+      engine.hold(true);
+      const atHold = snapshots();
+      await new Promise((r) => setTimeout(r, 1500));
+      const produced = snapshots() - atHold;
+    // Assert
+      expect(produced, `${produced} snapshots were produced in the 1.5 s after the hold (of ${61 - atHold} still to come)`).toBeLessThanOrEqual(4);
+      expect(snapshots()).toBeLessThan(61);
+      engine.hold(false);
+      await waitFor(() => snapshots() >= 61, 120_000, 'the end of the run once it was let go');
+      expect(failures).toEqual([]);
+    } finally {
+      await engine.terminate();
+    }
+  }, 240_000);
+
   it('a client that stops reading holds the run back, and the run finishes with every snapshot once it reads again', async () => {
     const logs: string[] = [];
     const h = await realHost({ maxSessions: 1, highWaterBytes: 2 * 1024 * 1024, lowWaterBytes: 512 * 1024, logs });
@@ -419,6 +458,188 @@ describe("a worker thread's heap limit (--worker-heap-mib)", () => {
   it('is overridden by a --max-old-space-size in NODE_OPTIONS (a V8 flag of the whole process): said in the README', async () => {
     expect(await fillHeap(48, '--max-old-space-size=8192')).toBe('survived');
   }, 60_000);
+});
+
+describe('the memory bound of a session (--max-session-mib) with the real engine', () => {
+  it('refuses a scenario whose estimate is above the limit with the engine error the page words, builds nothing for it, keeps the session open, and takes a smaller scenario after it', async () => {
+    const small = syntheticScenario({ extent: 2400, ignitions: [pointIgnition('a', -300, 0, 0, 60)], options: { snapshotInterval: 300 } });
+    const big = syntheticScenario({ extent: 6000, cellSize: 10 }); // 360,000 fire cells: the finer detail of 0.9.0, 6 km at 10 m
+    const estimate = (s: ScenarioData): number => estimateSessionBytes(sizeOfScenario(encodeMessage({ type: 'init', scenario: withoutContext(s) }).byteLength, s));
+    const [low, high] = [estimate(small), estimate(big)];
+    expect(high).toBeGreaterThan(low * 10); // the limit has room between them
+    const limit = Math.round(Math.sqrt(low * high));
+    const logs: string[] = [];
+    const h = await realHost({ maxSessionBytes: limit, logs });
+    const remote = await connect(h);
+    const errors: string[] = [];
+    const snaps: SimSnapshot[] = [];
+    const told: string[] = [];
+    remote.controller.on('error', (m) => errors.push(m));
+    remote.controller.on('snapshot', (s) => snaps.push(s));
+    remote.onClosed((r) => told.push(r));
+    // The big one: the engine's own error, and init rejects with the exact sentence.
+    await expect(remote.controller.init(big)).rejects.toThrow(TOO_BIG_MESSAGE);
+    expect(errors).toEqual(["This scenario is too big for the desktop's free memory."]);
+    await waitFor(() => logs.some((l) => l.includes('refused a scenario')), 5000, 'the log line');
+    const line = logs.find((l) => l.includes('refused a scenario'))!;
+    expect(line).toMatch(/refused a scenario: about [\d,]+ MiB expected, [\d,]+ MiB allowed for a session \(--max-session-mib\)/);
+    expect(line).toContain(`${Math.round(limit / MIB).toLocaleString('en-US')} MiB allowed`);
+    // The link is up and the session is alive; nothing was built: a run is dropped as one that came before an init.
+    expect(h.sessions).toBe(1);
+    expect(told).toEqual([]);
+    remote.controller.run(300);
+    await waitFor(() => logs.some((l) => l.includes('dropped a "run" message')), 5000, 'the run to be dropped (no simulation was built)');
+    expect(snaps).toHaveLength(0);
+    // The small one on the same link: it is built, run and answered.
+    expect(Array.isArray(await remote.controller.init(small))).toBe(true);
+    await waitFor(() => snaps.length >= 1, 30_000, 'the first picture of the smaller scenario');
+    remote.controller.run(600);
+    await waitFor(() => snaps.some((s) => s.time === 600), 60_000, 'the run');
+    expect(errors).toHaveLength(1); // the one refusal
+    expect(told).toEqual([]);
+  }, 180_000);
+
+  /**
+   * What:  a scenario whose size is a string, or whose 10 m terrain does not match its array.
+   * Why:   the engine would coerce it and take gigabytes although the estimate says it is small.
+   * ELI18: A scenario cannot lie about its size. The host refuses it and stays open.
+   */
+  it('refuses a scenario whose size is a string, or whose 10 m terrain does not match its array, however small it claims to be (what the engine would coerce into 6 GB)', async () => {
+    // Arrange
+    const small = syntheticScenario({ extent: 2400, ignitions: [pointIgnition('a', -300, 0, 0, 60)], options: { snapshotInterval: 300 } });
+    const limit = 3 * estimateSessionBytes(sizeOfScenario(encodeMessage({ type: 'init', scenario: withoutContext(small) }).byteLength, small));
+    const logs: string[] = [];
+    const h = await realHost({ maxSessionBytes: limit, logs });
+    const remote = await connect(h);
+    const asString = { ...small, extent: '120000' } as unknown as ScenarioData;
+    const lying = { ...small, terrainHiRes: { grid: { ...small.terrain.grid, nx: 20_000, ny: 20_000, cellSize: 10 }, elevation: new Float32Array(4) } };
+    // Act
+    for (const bad of [asString, lying]) await expect(remote.controller.init(bad)).rejects.toThrow(TOO_BIG_MESSAGE);
+    // Assert
+    await waitFor(() => logs.filter((l) => l.includes('refused a scenario')).length === 2, 5000, 'two refusals');
+    expect(logs.filter((l) => l.includes('refused a scenario')).every((l) => l.includes('not a number to trust') && !l.includes('Infinity') && !l.includes('∞'))).toBe(true);
+    // the session is still open and takes the honest scenario
+    expect(Array.isArray(await remote.controller.init(small))).toBe(true);
+  }, 60_000);
+
+  /**
+   * What:  two budgets of 4 million (a number and a string) and one of 2,000, sent to a running scenario.
+   * Why:   one small message during a run could allocate more memory than the session may have.
+   * ELI18: A client asks for too many embers. The engine says no. The run continues.
+   */
+  it('the engine refuses an ember budget and the run goes on when it does not fit in the memory of the session', async () => {
+    // Arrange
+    const small = syntheticScenario({ extent: 2400, ignitions: [pointIgnition('a', -300, 0, 0, 60)], options: { snapshotInterval: 300 } });
+    const limit = 2 * estimateSessionBytes(sizeOfScenario(encodeMessage({ type: 'init', scenario: withoutContext(small) }).byteLength, small));
+    const logs: string[] = [];
+    const h = await realHost({ maxSessionBytes: limit, logs });
+    const { controller } = await connect(h);
+    const errors: string[] = [];
+    const snaps: SimSnapshot[] = [];
+    controller.on('error', (m) => errors.push(m));
+    controller.on('snapshot', (s) => snaps.push(s));
+    await controller.init(small);
+    // Act
+    controller.setOption('maxEmbers', 4_000_000);
+    controller.setOption('maxEmbers', '4000000' as unknown as number); // the engine would read it as a number
+    controller.setOption('maxEmbers', 2000); // an ordinary one is taken
+    controller.run(600);
+    await waitFor(() => snaps.some((s) => s.time === 600), 60_000, 'the run');
+    // Assert
+    expect(errors).toEqual([TOO_MANY_EMBERS_MESSAGE, TOO_MANY_EMBERS_MESSAGE]);
+    expect(logs.filter((l) => l.includes('refused an ember budget'))).toHaveLength(2);
+    expect(h.sessions).toBe(1);
+  }, 90_000);
+
+  it('takes every scenario when no limit is set (the host started without --max-session-mib in tests only: the command line always sets one)', async () => {
+    const h = await realHost();
+    const remote = await connect(h);
+    expect(Array.isArray(await remote.controller.init(syntheticScenario({ extent: 2400 })))).toBe(true);
+  }, 60_000);
+});
+
+describe('what waits for the engine, and what it is made to keep', () => {
+  const frame = (): Uint8Array => encodeMessage({ type: 'init', scenario: withoutContext(syntheticScenario({ extent: 2400, ignitions: [pointIgnition('a', -300, 0, 0, 60)] })) });
+
+  /**
+   * What:  three scenarios posted to a worker thread that may have two and a half waiting.
+   * Why:   the host would never stop reading from a client that sends faster than the engine works.
+   * ELI18: The engine has too much work in the line. It says that it is busy. Later the line is short. It says that it is free.
+   */
+  it('the engine says it is busy when more bytes wait than the limit, and says it is not when the worker has taken them', async () => {
+    // Arrange
+    const size = frame().byteLength;
+    const said: boolean[] = [];
+    const failures: string[] = [];
+    let ready = 0;
+    const engine = workerEngines(workerFile, {}, { maxQueuedBytes: 2.5 * size })({
+      frame: (b) => void (decodeMessage(b).type === 'ready' && ready++),
+      note: () => undefined,
+      busy: (on) => void said.push(on),
+      failed: (m) => void failures.push(m),
+      exited: () => undefined,
+    });
+    try {
+      // Act
+      engine.receive(frame());
+      engine.receive(frame());
+      const withTwo = [...said];
+      engine.receive(frame()); // the thread has not even started: three wait
+      const withThree = [...said];
+      await waitFor(() => ready === 3, 30_000, 'the three scenarios');
+      // Assert
+      expect([withTwo, withThree, said]).toEqual([[], [true], [true, false]]);
+      expect(failures).toEqual([]);
+    } finally {
+      await engine.terminate();
+    }
+  }, 60_000);
+
+  /**
+   * What:  twelve scenarios sent at once to a real worker that may have two waiting.
+   * Why:   the host could stop reading and never start again, or drop what waited.
+   * ELI18: A client sends twelve scenarios very fast. The host slows the client down. All twelve get an answer.
+   */
+  it('the host answers every scenario when a client sends them faster than they are built', async () => {
+    // Arrange
+    const f = frame();
+    const h = await startHost({ distDir: work, port: 0, bind: '127.0.0.1', code: CODE, name: 'Test desk', maxSessions: 1, engines: workerEngines(workerFile, {}, { maxQueuedBytes: 2 * f.byteLength }), log: () => undefined });
+    hosts.push(h);
+    const c = await openClient(h.port);
+    hello(c, CODE);
+    await welcomeOf(c);
+    // Act
+    for (let i = 0; i < 12; i++) c.ws.send(f);
+    // Assert
+    await waitFor(() => c.received.filter((m) => m instanceof Uint8Array && decodeMessage(m).type === 'ready').length === 12, 60_000, 'twelve scenarios');
+    expect(c.ws.readyState).toBe(c.ws.OPEN);
+    c.ws.close();
+  }, 90_000);
+
+  /**
+   * What:  twelve fires of 3 MiB each, of which ten fit, then a new scenario and one more.
+   * Why:   the engine would keep every change a client sends, without end, or stay closed to changes for good.
+   * ELI18: The engine keeps changes up to a limit. Then it says no. A new scenario has the full limit again.
+   */
+  it('the engine refuses more changes when one scenario has 32 MiB of them, and takes them again when the next one starts', async () => {
+    // Arrange
+    const h = await realHost();
+    const { controller } = await connect(h);
+    const errors: string[] = [];
+    controller.on('error', (m) => errors.push(m));
+    const small = syntheticScenario({ extent: 2400 });
+    await controller.init(small);
+    // Twelve changes that each carry 3 MiB of text: ten fit.
+    const heavy = { ...pointIgnition('x', 0, 0, 60, 60), label: 'x'.repeat(3 * MIB) };
+    // Act
+    for (let i = 0; i < 12; i++) controller.ignite({ ...heavy, id: `x${i}` });
+    await waitFor(() => errors.length >= 2, 30_000, 'the refusals');
+    await controller.init(small);
+    controller.ignite({ ...heavy, id: 'y' });
+    await new Promise((r) => setTimeout(r, 300));
+    // Assert
+    expect(errors).toEqual([TOO_MANY_CHANGES_MESSAGE, TOO_MANY_CHANGES_MESSAGE]);
+  }, 90_000);
 });
 
 describe('a session that ends leaves no worker behind', () => {

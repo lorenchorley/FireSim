@@ -1425,7 +1425,7 @@ cross them as the finding says. The card is implemented as the spot variant of "
 walked in half-cell steps and a run of non-fuel or water cells (or a narrow break inside a cell) of at least 10 m counts, so a cliff counts
 only where the fuel map calls it non-fuel, and the words say "break", not "gorge" or "rock band". The 0.3.0 cliff drawing in the 3-D view
 (faces steeper than the data, with ledges, joints, stains and scree) is display only and changes neither this card nor any number. Rock-band
-wording for cliffs belongs to the rock model planned for 0.3.1.
+wording for cliffs belongs to the rock model, which is not built (H-sim, in no planned version).
 
 "Why" statements to reuse across cards:
 * "Embers only go far if they are lifted high, stay alight long, and meet strong wind."

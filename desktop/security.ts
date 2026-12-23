@@ -32,13 +32,52 @@ export function codesMatch(given: unknown, expected: string): boolean {
   return same && g !== null;
 }
 
+/** The origins of the apps that wrap this page: the Android app's WebView (`androidScheme` https) and the iOS one. `--allow-app` lists these two. */
+export const APP_ORIGINS: readonly string[] = ['https://localhost', 'capacitor://localhost'];
+
+/**
+ * An origin as `--allow-origin` takes it and as a browser writes it in an `Origin` header: `scheme://host[:port]` with the scheme
+ * http, https or capacitor, a name, an IPv4 address or an IPv6 address in brackets, and an optional port; lower case, with the
+ * default port left out (a browser leaves it out too). No path, no query, no credentials, no `*` and no `null`: null for those.
+ */
+export function normaliseOrigin(s: unknown): string | null {
+  if (typeof s !== 'string' || s.length > 300) return null;
+  const m = /^(https?|capacitor):\/\/(\[[0-9a-f:.]+\]|[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?)(?::(\d{1,5}))?$/i.exec(s.trim());
+  if (!m) return null;
+  const scheme = m[1]!.toLowerCase();
+  let host = m[2]!.toLowerCase();
+  if (host.startsWith('[')) {
+    if (!isIPv6(host.slice(1, -1))) return null;
+    // The way a browser writes it: compressed, as the URL parser does (the app scheme has no such parser here, and writes it as given).
+    if (scheme !== 'capacitor') {
+      try {
+        host = new URL(`http://${host}`).hostname;
+      } catch {
+        return null;
+      }
+    }
+  }
+  const port = m[3] === undefined ? null : Number(m[3]);
+  if (port !== null && (port < 1 || port > 65535)) return null;
+  const isDefault = port === null || (scheme === 'http' && port === 80) || (scheme === 'https' && port === 443);
+  return `${scheme}://${host}${isDefault ? '' : `:${port}`}`;
+}
+
+/** The listed origin that `origin` (an Origin header) is, in the form a browser expects back in `Access-Control-Allow-Origin`, or null. */
+export function listedOrigin(origin: string | undefined, allowed: readonly string[]): string | null {
+  const o = normaliseOrigin(origin);
+  return o !== null && allowed.includes(o) ? o : null;
+}
+
 /**
  * A browser sends the page's origin with a WebSocket handshake. A page served by this host has the origin of the address it
- * was fetched from, so its host and port equal the request's `Host` header; a page from anywhere else does not. No Origin at
- * all is a client that is not a browser page (a script, the tests): it still needs the code.
+ * was fetched from, so its host and port equal the request's `Host` header; a page from anywhere else does not, unless its origin
+ * is one the owner listed (`--allow-origin`, `--allow-app`: `allowed`, each from `normaliseOrigin`). No Origin at all is a client
+ * that is not a browser page (a script, the tests): it still needs the code.
  */
-export function originAllowed(origin: string | undefined, host: string | undefined): boolean {
+export function originAllowed(origin: string | undefined, host: string | undefined, allowed: readonly string[] = []): boolean {
   if (origin === undefined) return true;
+  if (listedOrigin(origin, allowed) !== null) return true;
   if (!host) return false;
   let u: URL;
   try {
@@ -83,6 +122,69 @@ export function normaliseHostName(s: unknown): string | null {
 export function addressKey(address: string | undefined): string {
   if (!address) return 'unknown';
   return address.toLowerCase().replace(/^::ffff:/, '');
+}
+
+/** The eight groups of an IPv6 address (`isIPv6` has said it is one), the zone (`%eth0`) left out. */
+function ipv6Groups(address: string): number[] {
+  const [head = '', tail] = address.replace(/%.*$/, '').split('::');
+  const groups = (part: string): number[] =>
+    part === ''
+      ? []
+      : part.split(':').flatMap((g) => {
+          if (!g.includes('.')) return [parseInt(g, 16)];
+          const [a = 0, b = 0, c = 0, d = 0] = g.split('.').map(Number); // the last 32 bits written as an IPv4 address
+          return [a * 256 + b, c * 256 + d];
+        });
+  const left = groups(head);
+  const right = tail === undefined ? [] : groups(tail);
+  return [...left, ...new Array<number>(Math.max(0, 8 - left.length - right.length)).fill(0), ...right];
+}
+
+/**
+ * Whom the limits (wrong codes, waiting connections) count an address (from `addressKey`) as. A computer picks any address it likes within its IPv6 /64, so
+ * a /64 counts as one: otherwise each new address is five more guesses. An IPv4 address counts by itself.
+ */
+export function limitKey(address: string): string {
+  const bare = address.replace(/%.*$/, '');
+  if (!isIPv6(bare)) return address;
+  return `${ipv6Groups(bare)
+    .slice(0, 4)
+    .map((x) => x.toString(16))
+    .join(':')}::/64`;
+}
+
+/** At most `max` lines in a window, and how many were left out: a flood of refusals must not fill the disk through the log. The time is passed in. */
+export class LogLimiter {
+  private start = -Infinity;
+  private lines = 0;
+  private left = 0;
+
+  constructor(
+    private readonly max = 20,
+    private readonly windowMs = 60_000,
+  ) {}
+
+  /** Whether the line may be written now (one that may not is counted). */
+  allow(now: number): boolean {
+    if (now - this.start >= this.windowMs) {
+      this.start = now;
+      this.lines = 0;
+    }
+    if (this.lines < this.max) {
+      this.lines++;
+      return true;
+    }
+    this.left++;
+    return false;
+  }
+
+  /** The lines left out, once the window they belong to is over (0 before that, and after it has been asked). */
+  leftOut(now: number): number {
+    if (this.left === 0 || now - this.start < this.windowMs) return 0;
+    const n = this.left;
+    this.left = 0;
+    return n;
+  }
 }
 
 export interface RateLimitOptions {

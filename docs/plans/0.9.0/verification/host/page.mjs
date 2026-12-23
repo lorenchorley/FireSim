@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const CODE='TESTCODE1';const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--host-resolver-rules=MAP hostile.example 127.0.0.1']});
+const leak=p=>p.evaluate(async C=>{const out={url:location.href.includes(C),ls:JSON.stringify(localStorage).includes(C),ss:JSON.stringify(sessionStorage).includes(C),cookie:document.cookie.includes(C),hist:JSON.stringify(history.state??'').includes(C),dom:document.documentElement.outerHTML.includes(C),idb:[]};for(const d of await indexedDB.databases()){await new Promise(r=>{const q=indexedDB.open(d.name);q.onsuccess=async()=>{for(const s of q.result.objectStoreNames){await new Promise(z=>{const g=q.result.transaction(s).objectStore(s).getAll();g.onsuccess=()=>{if(JSON.stringify(g.result).includes(C))out.idb.push(d.name+'/'+s);z()};g.onerror=z})}q.result.close();r()};q.onerror=r})}for(const k of await caches.keys().catch(()=>[])){for(const q of await(await caches.open(k)).keys())if(q.url.includes(C))out.cache=true}return out},CODE);
+async function flow(name,url,typed){const cx=await b.newContext({viewport:{width:412,height:915}});const p=await cx.newPage();const logs=[],reqs=[];p.on('console',m=>logs.push(m.text()));p.on('request',r=>reqs.push(r.url()+(r.postData()??'')));
+ await p.goto(url);await p.getByTestId('accept-notice').click({timeout:20000}).catch(()=>{});await p.waitForTimeout(1500);console.log(name,'after load',JSON.stringify(await leak(p)));
+ if(typed){await p.getByTestId('engine').locator('label.chip[data-value=desktop]').click();for(const [a,c]of typed){await p.getByTestId('engine-address').fill(a);await p.getByTestId('engine-code').fill(c);await p.getByTestId('build').click();await p.waitForTimeout(a.includes('4499')?6000:2500);console.log(name,a,c,'->',await p.getByTestId('engine-problem').textContent({timeout:1500}).catch(()=>'(no problem shown)'))}
+ console.log(name,'after build',JSON.stringify(await leak(p)))}
+ else {await p.getByTestId('build').click().catch(()=>{});await p.waitForTimeout(4000);console.log(name,'after build',JSON.stringify(await leak(p)))}
+ console.log(name,'console has code',logs.some(x=>x.includes(CODE)),'requests have code',reqs.some(x=>x.includes(CODE)));await cx.close()}
+await flow('served','http://127.0.0.1:4408/?mock=1#code='+CODE);
+await flow('typed','http://127.0.0.1:4408/?mock=1&desktopaddr=1',[['127.0.0.1:4499',CODE],['127.0.0.1:4410',CODE],['127.0.0.1:4409','WRONGONE'],['example.1',CODE],['https://127.0.0.1:4409',CODE],['127.0.0.1:4409',CODE]]);
+const p=await b.newPage();const r=await p.goto('http://hostile.example:4408/');console.log('rebinding page status',r.status());
+await b.close();
