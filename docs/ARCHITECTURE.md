@@ -1519,8 +1519,8 @@ checks for them: the Night lighting row is left out, the statistics' display gro
   fire grid), or at least 30 % of its 10 m sub-cells are over 60 degrees, or its 90th-percentile sub-cell slope is 60 degrees or more
   (`computeTerrainFeatures`), whether it is rock or forest; fuel inference calls ground over 55 degrees or half sub-cell cliff non-fuel;
   and the ember model has no reference to walls, so embers cross them. Rock in the model (the rock fraction, a wall that means bare
-  rock, part-rock cells that slow the fire, vegetated chutes that stay open, the card wording; plan 9d.4, H-sim) is **not in 0.3.0**
-  (decision D17) and ships as 0.3.1. The optional contract fields it will use (`Terrain.rockFraction`, `TerrainFeatures.rock` and `chute`)
+  rock, part-rock cells that slow the fire, vegetated chutes that stay open, the card wording; plan 9d.4, H-sim) is **not built**
+  (decision D17) and is in no planned version. The optional contract fields it will use (`Terrain.rockFraction`, `TerrainFeatures.rock` and `chute`)
   are declared, and nothing in 0.3.0 sets or reads them.
 
   **Measurements and known limits.** The despike also clips real single-vertex summits and pits: on the High mesh a vertex moves by up to

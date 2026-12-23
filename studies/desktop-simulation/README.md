@@ -2,7 +2,7 @@
 
 A topic with **one measurement study so far** and nothing built. **Question:** can there be a desktop version that runs more detailed simulations than a phone can?
 
-**Status:** a stretch goal in no release ([plan](../../docs/plans/air-slice-wind-detail-honest-speed.md) section 15e, decision D32).
+**Update 2026-12-23: the host was built in 0.8.0 and the finer grids in 0.9.0; the status below is the record.** **Status:** a stretch goal in no release ([plan](../../docs/plans/air-slice-wind-detail-honest-speed.md) section 15e, decision D32).
 **Recorded with a low-detail desk note (2026-10-31). The first measurement step (cost against detail, headless in Node) was run on 2026-11-07 and is in the section
 *Measured: how cost grows with detail (Node, 2026-11)* below; nothing has been built.** The desk note comes from reading the repository
 and from a few web searches (search summaries only; the pages were not read in full, so figures are indicative). One study: [01-cost-vs-detail](01-cost-vs-detail/README.md).

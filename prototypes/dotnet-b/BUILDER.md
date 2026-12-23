@@ -1,5 +1,7 @@
 # Brief for every builder agent (option B prototype)
 
+> **STOPPED by the owner on 2026-12-23 (D41). Do not start a card.** Kept as a record; see the top of `docs/plans/dotnet-option-b-plan.md`.
+
 You are a builder: a Sonnet 5.5 agent at high effort, working in your own git worktree on one task card of
 `docs/plans/dotnet-option-b-plan.md`. The orchestrator gives you the card id. Read, in this order:
 1. The plan's sections 2 (rules), 3 (where things stand), 5 if your card touches a phone app, 9 (skills and overrides), 10.4 (coding rules for C#),

@@ -8,7 +8,7 @@ The branch model is gitflow. The full rules, the release procedure and the curre
 
 - `main` holds releases only. `develop` is the next release. Work happens on a branch of its own: `feature/<name>`, or the `claude/…` or `ccr-…` branch the session was given.
 - **Merge your finished work into `develop` yourself**, with a merge commit (`git merge --no-ff`) whose message says what the branch brings. Do not wait to be asked, and do not open a pull request. Merge progressively, not in one lump at the end.
-- **Sweep at the start and the end of every session:** `git fetch origin && git branch -r --no-merged origin/develop`. Merge every branch listed whose work is finished and whose last commit is over an hour old. Record a branch that is superseded with `git merge -s ours`. Nothing may sit unmerged because nobody was asked.
+- **Sweep at the start and the end of every session:** `git fetch origin && git branch -r --no-merged origin/develop`. Merge every branch listed whose work is finished and whose last commit is over an hour old. Record a branch that is superseded with `git merge -s ours`. Nothing may sit unmerged because nobody was asked. The only exception is a branch listed under "Held branches" in `docs/GITFLOW.md`.
 - **Gate:** if a merge into `develop` changes `src/`, `tests/`, `desktop/`, `e2e/` or a config file, `npm run typecheck` and `npm run test:fast` must pass first. Docs-only merges need no gate. If the environment cannot run them, say so in the merge message.
 - If a push to `develop` is rejected because it moved, fetch, merge again, repeat the gate if code changed, and push again.
 - Never force-push, never rewrite history, never delete a branch, never commit directly to `main` or `develop`.

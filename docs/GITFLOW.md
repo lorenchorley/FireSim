@@ -46,6 +46,14 @@ The same statement is in `CLAUDE.md` at the root, which Claude Code agent sessio
 
 **What agents never do:** force-push, rewrite history, delete a branch, or commit directly on `main` or `develop`. `main` changes only by a release or a hotfix merge.
 
+### Held branches
+
+The one exception to rules 1 and 2. A branch listed here is **left alone by the sweep** until its condition is met, because its work belongs to a later release than the one `develop` is preparing. Its own agent merges `develop` into it often. Remove the row when it is merged.
+
+| Branch | Held until | Why |
+|---|---|---|
+| `feature/0.11.0-desktop-link` (not created yet) | `release/0.10.0` has been cut from `develop` | Reconnect and shared runs change the link's protocol; 0.10.0 ships without them (D41) |
+
 ## State on 2026-11-12
 
 - `main` was created at "Release 0.8.0: version bump (versionCode 12)", `7122c74` (7 November), the latest release in the history. The two documentation commits that follow it (the 0.8.0 gate results) are on `develop`.
@@ -63,10 +71,9 @@ Jobs no agent could do from the environment where this was set up. They belong t
 
 | Gap | What blocked it | What to do |
 |---|---|---|
-| Tags are not on the remote | The git proxy refuses pushes of tags (branch pushes work). `v0.8.0` exists locally only | From a session that can push tags: create annotated `vX.Y.Z` tags on the commits in `RELEASES.md` and push them |
 | The default branch is `claude/3d-fire-simulation-app-xoy1o6` | No agent tool changes repository settings | Set the default branch to `develop` in the repository settings |
 | `main` and `develop` are not protected | Same | Add branch protection or a ruleset: no force pushes, no deletion. Do not require pull requests, since agents merge directly |
-| No single `test:fast` run is green on the Windows workstation (2026-12-23) | Speed limits swing with the machine's load (22 failed in one full run; run alone, all passed but the 6 and 9 km atmosphere steps and the ember transport, the latter also on an untouched `develop`) | Run the gate on an idle Linux machine or container; do not raise a limit to pass it |
+| No single full test run is green, on the Windows workstation or in a capped container on it (2026-12-23) | Speed limits swing with the machine's load (22 failed in one full run; run alone, all passed but the 6 and 9 km atmosphere steps and the ember transport, the latter also on an untouched `develop`) | Run the gate on an idle Linux machine that does nothing else, with a real graphics card for the browser tests; do not raise a limit to pass it. What failed in the 0.9.0 gate and why is in plan 24.x |
 
 Until the protection exists, the rules above are held by agent discipline only.
 

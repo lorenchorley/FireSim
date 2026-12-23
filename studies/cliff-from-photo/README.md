@@ -2,7 +2,7 @@
 
 An ongoing topic. **Question:** can photographs of a cliff improve how FireSim draws it, and what the fire model knows about it?
 
-**Status:** exploratory work outside the app. Using photos in the app is a **stretch goal in no release**
+**Parked since 2026-12-23 (decision D41) until there is a cliff photo with a known place, date and permission.** **Status:** exploratory work outside the app. Using photos in the app is a **stretch goal in no release**
 ([plan](../../docs/plans/air-slice-wind-detail-honest-speed.md) section 15b, decision D29). Nothing in this topic changes the app.
 
 ## Why it matters
