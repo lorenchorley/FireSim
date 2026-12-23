@@ -369,7 +369,7 @@ export interface AtmosphereLike {               // implemented by Atmosphere (3-
   surfaceWindForFire(fireGrid: GridSpec, outU: Float32Array, outV: Float32Array, outBgU: Float32Array,
     outBgV: Float32Array, outIndU: Float32Array, outIndV: Float32Array, outRidge: Float32Array, ctx: FireWindContext): void;
   airAt(fireGrid: GridSpec, outT: Float32Array, outRho: Float32Array): void; // T (°C) at z_cell + 2 m, ρ (kg/m³)
-  view(): AtmosphereView;                   // flat levels (§8.1), see the AtmosphereView note below
+  view(): AtmosphereView;                   // flat levels (§8.1), see the AtmosphereView note below (since 0.4.0: terrain-following)
   diagnostics(): AtmosDiagnostics;
   readonly spunUp: boolean;
   checkpoint(): unknown; restore(c: unknown): void;
@@ -418,7 +418,7 @@ export interface SimStateView { time: number; terrain: Terrain; derived: Terrain
 `AtmosphereView` (existing contract, **meaning kept**): `view()` resamples the terrain-following solver fields to the
 **flat** levels `levels[k]` = heights above `z_min` of the terrain-following levels of the lowest column (§8.1),
 sets wind, θ′ and smoke to 0 below the terrain, and interpolates MAC face velocities to cell centres. This is what
-`src/render/atmosphereSampler.ts` already assumes. Solver internals stay terrain-following.
+`src/render/atmosphereSampler.ts` already assumes. Solver internals stay terrain-following. **(Note, 2026-12-23: no longer so. Since 0.4.0 `view()` gives the model's own terrain-following levels, with no zeros below the ground: `AtmosphereView` in `src/core/types.ts`.)**
 
 ### 2.3 Protocol, entry points and render
 
@@ -1496,7 +1496,7 @@ then step is bitwise equal to an uninterrupted step.
 - **Vertical**: Gal-Chen terrain-following, `ζ = H′(z − z_s)/(H − z_s)`, H = z_min + H′, `H′ = max(atmosTop, relief +
   2000 m)`; nz = tier levels; geometric Δζ_k = Δζ₁·r^k with Δζ₁ = tier value (standard 30 m, high 25 m) and r solved
   so ΣΔζ = H′ (vectors: 24 levels/3000 m, Δζ₁ 25 → r = 1.1211; 20/3000, Δζ₁ 30 → 1.148). Physical height of level k in
-  column c: `z_s + ζ_k·(H − z_s)/H′`. `AtmosphereView.levels[k] = ζ_k` (flat levels above z_min, §2.2).
+  column c: `z_s + ζ_k·(H − z_s)/H′`. `AtmosphereView.levels[k] = ζ_k` (flat levels above z_min, §2.2). **(Note: since 0.4.0 the same numbers are ζ, not flat heights; see the note in §2.2.)**
 - **Metric** (normative, all tiers that run 3-D): with derivatives at constant ζ,
   ```
   J = (H − z_s)/H′ ;  ζ_x|z = z_s,x·(ζ − H′)/(H − z_s)  (same for y) ;  ζ_z = 1/J ;  z_x|ζ = z_s,x·(1 − ζ/H′)
@@ -1668,7 +1668,7 @@ within ±5 % of the uncoupled (c_f = 0) value.
 
 `DiagnosticWind implements AtmosphereLike`: u_bg (mass-consistent per stamp, time-interpolated), night decoupling,
 slope flows (§8.6, full S), lee separation, pyrogenic potential, user edits (via u₀, §8.3); `view()` returns the 10 m
-fields and a zero 3-D volume; `airAt()` returns the §5.2 template T; `sampleTurb` from similarity (§9.3) with
+fields and a zero 3-D volume **(note: since 0.4.0, the 3-D u_bg wind too, without temperature or smoke)**; `airAt()` returns the §5.2 template T; `sampleTurb` from similarity (§9.3) with
 z_i = BLH ?? 1500 m by day, 200 m at night; `spunUp` is always false; diagnostics: inversion from §5.2a, Briggs plume
 top. **No wall-clock fallback**: the tier changes only at init (the one auto-tune decision) or by `setQuality`, which is
 recorded as an edit at a simulation time and replayed on rewind (§12.6), so physics never depends on wall-clock time.
@@ -2147,7 +2147,7 @@ init(scenario):
   fire = new FireSpreadModel(terrain, fuel, features, opts, rngFire)
   atm = tier === 'fast' ? new DiagnosticWind(...) : new Atmosphere(...)      (auto: build the standard tier)
   atm.setAmbient(stamp_i ≤ t0, stamp_i+1); atm.setTime(t0)
-  post 'ready' (forecastInsights) and the t0 snapshot (u_bg wind, moisture, no 3-D volume)
+  post 'ready' (forecastInsights) and the t0 snapshot (u_bg wind, moisture, no 3-D volume)   [note: since 0.4.0 with the 3-D wind; since 0.10.0 posted again after the spin-up]
   3-D tiers: spin-up t ∈ [t0 − 900 s, t0) with the t0 ambient, setSurfaceHeating(sun(t0), w(t0), kbdi, night) and the
     cold pool; tier auto: the first 30 spin-up steps are the timing sample, the first 10 skipped (§12.6); if the choice is 'fast', replace atm
     by DiagnosticWind

@@ -14,8 +14,9 @@ becomes the head when the southerly arrives, where embers land.
 > are often faster than any model. **LACES first**: Lookouts, Awareness, Communications, Escape routes, Safety refuges.
 > Every number in the app is a *model estimate*; every insight card ends with doctrine, never with the model.
 
-What FireSim **is**: a way to *predict, then observe* — make a call about where the fire will go, play it forward,
-and read the plain-language explanation of the mechanism (with the literature behind it).
+What FireSim **is**: a way to *predict, then observe* — decide for yourself where the fire will go, play it forward, compare,
+and read the plain-language explanation of the mechanism (with the literature behind it). The prediction is yours to make and to
+check: the app has no place to enter it and does not score it.
 What it **is not**: a replacement for Phoenix / Spark / FBAN products, a forecast of a real fire, a map of real
 incidents, or a guarantee that anywhere is safe.
 
@@ -660,7 +661,7 @@ lattice, drawn with the same ramps as the panel and the legends; its wind arrows
 (30 to 2,200 m above the ground; for a recorded slice they read its lattice instead, so they agree with its colours), and the cyan arrows
 that mark air blowing against the main wind are drawn on the 3-D atmosphere only. **Thinned where the curtain is seen edge on** (0.7.0, F2, `curtainArrows.ts`, pure; `CrossSectionLayer.setView(camera, viewportH)` is called every frame next to the slice poll): when the camera looks along the section line the 21 columns land on one screen column and their heads stack, so only every `stride`-th column is drawn, 1 to 7 (`MAX_STRIDE`), the same columns at each stride, chosen to keep the drawn columns 14 px apart (`ARROW_MIN_SPACING_PX`) with 15 % hysteresis on the gap so a small camera move cannot flip it; the batch and its halo are committed again only when the stride changes. The foreshortening is the sine of the angle between the way the camera looks across the ground and the line (1 face-on or from straight above, 0 along it, **whatever the tilt**: a curtain is a vertical plane, so looking along its line from any height sees it edge on; the first form counted the tilt and kept every column at the orbit's usual 35 degrees, where on a 360 x 640 screen 731 pairs of heads stood on each other along a 6 km line against 12 after the fix). Seen face-on all 168 arrows (21 by nine) are drawn. Display only; the 14 px is a tuning number that a person judges on a picture (`e2e/wind-motion.spec.ts` attaches them).
 With no chip chosen it keeps its old colouring (temperature on the 3-D atmosphere, wind speed on the fast tier); the first line you place
-chooses Speed. The Layers panel has the same six chips under *Air slice*, and, on the fast model, a note: "This section shows the diagnosed
+chooses Speed. The Layers panel has the same six chips under *Air slice*, and, on the fast model, a note: "This slice shows the diagnosed
 wind (terrain effects only). Use the 3-D atmosphere to see the plume, temperature and smoke." In that panel the chips are headed *Colour the
 slice by* and the compass is *Slice direction*. With a line placed by the tool (or a preset) the compass shows that line's own bearing, and
 turning it swings the line about its middle, out to the edges of the model area (the line is then the compass's, no longer a preset or
