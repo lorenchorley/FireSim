@@ -170,7 +170,7 @@ function svg(s: Site, starts: Start[]): string {
 <title>${s.id}: cells where fire can never burn under each cliff treatment</title><rect width="200" height="222" fill="#fff"/>
 <g shape-rendering="crispEdges">${bands}${runs((k) => A[k] === 1 && !C[k] && !B[k], '#7a8fb8')}${runs((k) => C[k] === 1 && !B[k], '#b3261e')}${runs((k) => B[k] === 1, '#4a4a4a')}</g>${marks}
 <g font-size="5.2"><rect x="2" y="203" width="5" height="5" fill="#7a8fb8"/><text x="9" y="207.5">wall today (A), open in B and C</text><rect x="100" y="203" width="5" height="5" fill="#b3261e"/><text x="107" y="207.5">bare rock: wall in C (almost all also in A)</text>
-<text x="2" y="216.5">pale: higher ground; open in A, B and C</text><circle cx="121" cy="214.5" r="2.4" fill="#d9480f"/><text x="126" y="216.5">start</text><circle cx="145" cy="214.5" r="1.7" fill="#fff" stroke="#1b1b1b" stroke-width=".7"/><text x="149" y="216.5">fixed point; 6 km, north up</text></g></svg>\n`;
+<text x="2" y="216.5">paler: higher ground</text><circle cx="102" cy="214.5" r="2.4" fill="#d9480f"/><text x="107" y="216.5">start</text><circle cx="124" cy="214.5" r="1.7" fill="#fff" stroke="#1b1b1b" stroke-width=".7"/><text x="128" y="216.5">fixed point (6 km, north up)</text></g></svg>\n`;
 }
 
 export default async function main(outDir: string): Promise<void> {
