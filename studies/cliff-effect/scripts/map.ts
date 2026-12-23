@@ -135,6 +135,40 @@ function findStarts(s: Site): Start[] {
   return out;
 }
 
+/** Length (m) of the shortest way on open cells from the start to the first fixed point, or null. `extra` closes more cells. */
+function wayUp(s: Site, p: Start, q: 'A' | 'C', extra: (k: number) => boolean): number | null {
+  const g = s.terrain.grid;
+  const shut = s.treated[q].blocked;
+  const goal = cellAt(s.terrain, p.points[0]!.x, p.points[0]!.y);
+  const dist = new Float64Array(shut.length).fill(Infinity);
+  const from = cellAt(s.terrain, p.x, p.y);
+  dist[from] = 0;
+  // Plain relaxation in rounds: the grid is small and this runs a few times only.
+  let now = [from];
+  while (now.length) {
+    const next = new Set<number>();
+    for (const k of now) {
+      const i = k % g.nx;
+      const j = (k - i) / g.nx;
+      for (let dj = -1; dj <= 1; dj++)
+        for (let di = -1; di <= 1; di++) {
+          const ii = i + di;
+          const jj = j + dj;
+          if ((!di && !dj) || ii < 0 || jj < 0 || ii >= g.nx || jj >= g.ny) continue;
+          const c = jj * g.nx + ii;
+          const d = dist[k]! + g.cellSize * Math.hypot(di, dj);
+          if (shut[c] || extra(c) || d >= dist[c]! - 1e-6) continue;
+          // No squeezing between two closed cells that touch at a corner.
+          if (di && dj && (shut[k + di] || extra(k + di) || shut[k + dj * g.nx] || extra(k + dj * g.nx))) continue;
+          dist[c] = d;
+          next.add(c);
+        }
+    }
+    now = [...next];
+  }
+  return Number.isFinite(dist[goal]!) ? Math.round(dist[goal]!) : null;
+}
+
 function svg(s: Site, starts: Start[]): string {
   const g = s.terrain.grid;
   const z = s.terrain.elevation;
@@ -202,6 +236,8 @@ export default async function main(outDir: string): Promise<void> {
       blocked: { A: sum((k) => A.blocked[k] === 1), B: sum((k) => B.blocked[k] === 1), C: sum((k) => C.blocked[k] === 1) },
       openedAtoB: sum((k) => A.blocked[k] === 1 && !B.blocked[k]),
       openedAtoC: sum((k) => A.blocked[k] === 1 && !C.blocked[k]),
+      openedAtoCWithRockUnder01: sum((k) => A.blocked[k] === 1 && !C.blocked[k] && s.rock[k]! < 0.1),
+      openedAtoCWithRock01to05: sum((k) => A.blocked[k] === 1 && !C.blocked[k] && s.rock[k]! >= 0.1),
       closedAtoC: sum((k) => !A.blocked[k] && C.blocked[k] === 1),
       wallsOfCnotInA: sum((k) => C.wall[k] === 1 && !A.wall[k]),
       fuelTypeChangedAtoB: sum((k) => A.scenario.fuel.type[k] !== B.scenario.fuel.type[k]),
@@ -210,7 +246,15 @@ export default async function main(outDir: string): Promise<void> {
       fuelOnTodaysWalls: { A: types(A), B: types(B), C: types(C) },
     };
     const starts = findStarts(s);
-    out[id] = { counts, starts };
+    // How far the fire must go on the ground, in A, in C, and in C if cells that are partly rock (0.1 or more) were closed too.
+    const ways = starts.map((p) => ({
+      straightM: Math.round(Math.hypot(p.points[0]!.x - p.x, p.points[0]!.y - p.y)),
+      A: wayUp(s, p, 'A', () => false),
+      C: wayUp(s, p, 'C', () => false),
+      CwithoutPartRock: wayUp(s, p, 'C', (k) => s.rock[k]! >= 0.1),
+    }));
+    out[id] = { counts, starts, waysUpM: ways };
+    console.log(JSON.stringify(ways));
     console.log(JSON.stringify({ id, counts, starts }, null, 1));
     writeFileSync(`${outDir}/map-${id}.svg`, svg(s, starts));
   }

@@ -42,6 +42,8 @@
    },
    "openedAtoB": 1811,
    "openedAtoC": 1515,
+   "openedAtoCWithRockUnder01": 982,
+   "openedAtoCWithRock01to05": 533,
    "closedAtoC": 2,
    "wallsOfCnotInA": 2,
    "fuelTypeChangedAtoB": 23,
@@ -148,6 +150,20 @@
     "windUpFrom": 292.5,
     "windAcrossFrom": 22.5
    }
+  ],
+  "waysUpM": [
+   {
+    "straightM": 465,
+    "A": null,
+    "C": 615,
+    "CwithoutPartRock": 675
+   },
+   {
+    "straightM": 480,
+    "A": null,
+    "C": 525,
+    "CwithoutPartRock": 525
+   }
   ]
  },
  "kanangra": {
@@ -175,6 +191,8 @@
    },
    "openedAtoB": 2951,
    "openedAtoC": 2500,
+   "openedAtoCWithRockUnder01": 1735,
+   "openedAtoCWithRock01to05": 765,
    "closedAtoC": 4,
    "wallsOfCnotInA": 4,
    "fuelTypeChangedAtoB": 11,
@@ -284,6 +302,20 @@
     "windUpFrom": 0,
     "windAcrossFrom": 90
    }
+  ],
+  "waysUpM": [
+   {
+    "straightM": 375,
+    "A": 2051,
+    "C": 422,
+    "CwithoutPartRock": 849
+   },
+   {
+    "straightM": 420,
+    "A": 445,
+    "C": 420,
+    "CwithoutPartRock": 470
+   }
   ]
  },
  "grose": {
@@ -311,6 +343,8 @@
    },
    "openedAtoB": 1791,
    "openedAtoC": 1501,
+   "openedAtoCWithRockUnder01": 1065,
+   "openedAtoCWithRock01to05": 436,
    "closedAtoC": 1,
    "wallsOfCnotInA": 1,
    "fuelTypeChangedAtoB": 47,
@@ -419,6 +453,20 @@
     ],
     "windUpFrom": 112.5,
     "windAcrossFrom": 202.5
+   }
+  ],
+  "waysUpM": [
+   {
+    "straightM": 436,
+    "A": null,
+    "C": 424,
+    "CwithoutPartRock": 477
+   },
+   {
+    "straightM": 435,
+    "A": null,
+    "C": 465,
+    "CwithoutPartRock": 465
    }
   ]
  }
