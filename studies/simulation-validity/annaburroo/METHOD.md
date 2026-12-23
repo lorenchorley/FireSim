@@ -72,7 +72,7 @@ Reported in addition, with no pass mark:
 The whole program (`Simulation`, tier *fast*, wind and heat feedback as in the app) runs in Node on flat ground 3 km wide with open grass everywhere. The wind, temperature and humidity are constant. The moisture is held
 at the measured value with the test hook of the validation tests. A line of the measured length is lit across the wind. Embers are off.
 
-- **State of the grass.** `Simulation` has no input for it: it comes from the load. To give it the state of section 2, the load is raised to 6.01 t/ha for uncut grass and kept from 3 to 5.9 t/ha for cut grass.
+- **State of the grass.** `Simulation` has no input for it: it comes from the load. To give it the state of section 2, the load is raised to 6.01 t/ha for uncut grass and kept from 3.01 to 5.9 t/ha for cut grass.
 - **Speed of the run.** The advance of the front on the centre line in the time `t_end_s`, divided by that time. It is counted from the edge that FireSim lights, not from the line, because FireSim lights a strip
   0.75 of a cell wide on each side. It is compared with `d_end_m / t_end_s`. The place of the front is interpolated between cell arrival times.
 - **Second speed, no mark.** The speed in the second half of the time, against the observed speed.
