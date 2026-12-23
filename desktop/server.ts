@@ -147,12 +147,17 @@ function refuse(socket: Duplex, status: number, text: string): void {
   socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\nCache-Control: no-store\r\n\r\n`);
 }
 
-/** Close with `code`, and drop the socket after a second if the peer has not finished the closing handshake. */
-function closeSoon(ws: WebSocket, code: number, reason: string): void {
-  ws.close(code, reason);
+/** Drop the socket after a second if the peer has not finished the closing handshake. */
+function dropSoon(ws: WebSocket): void {
   const kill = setTimeout(() => ws.terminate(), 1000);
   kill.unref();
   ws.once('close', () => clearTimeout(kill));
+}
+
+/** Close with `code`, and drop the socket after a second if the peer has not finished the closing handshake. */
+function closeSoon(ws: WebSocket, code: number, reason: string): void {
+  ws.close(code, reason);
+  dropSoon(ws);
 }
 
 /** Only these close codes may be sent; anything else (1005, 1006: "none", "abnormal") is a plain close. */
@@ -310,7 +315,11 @@ export async function startHost(o: HostOptions): Promise<HostHandle> {
     };
     const gone = (): void => {
       forget();
-      ws.terminate();
+      // A frame that ws refuses (too large: 1009, malformed: 1002) comes here after ws has written the close that says why, and ws keeps nothing of what
+      // the peer still sends. A socket dropped now, with bytes of that frame unread, is reset by the system, and the peer often sees the reset (1006)
+      // and not the close. So the close gets its second, as every other refusal does.
+      if (ws.readyState === ws.CLOSING) dropSoon(ws);
+      else ws.terminate();
     };
     ws.once('close', forget);
     ws.on('error', gone); // stays for the life of the socket: an 'error' event with no listener would end the process

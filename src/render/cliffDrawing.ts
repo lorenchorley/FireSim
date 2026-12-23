@@ -116,6 +116,24 @@ function coverOnMesh(fuel: CliffDrawingInput['fuel'], mesh: RenderGrid, slopeDeg
   return { grid: g, values: out };
 }
 
+/** True if the fine grid spans the coarse grid's domain (cell edges, within one fine cell). */
+function coversDomain(fine: GridSpec, coarse: GridSpec): boolean {
+  const edge = (g: GridSpec): [number, number, number, number] => [g.x0 - g.cellSize / 2, g.y0 - g.cellSize / 2, g.x0 + (g.nx - 0.5) * g.cellSize, g.y0 + (g.ny - 0.5) * g.cellSize];
+  const [a0, b0, a1, b1] = edge(fine);
+  const [c0, d0, c1, d1] = edge(coarse);
+  const tol = fine.cellSize * 1.01;
+  return Math.abs(a0 - c0) <= tol && Math.abs(b0 - d0) <= tol && Math.abs(a1 - c1) <= tol && Math.abs(b1 - d1) <= tol;
+}
+
+/**
+ * Whether the ground is drawn from the scenario's 10 m terrain, with sharpened cliffs: it must be whole, cover the fire grid's
+ * domain and be no coarser than the fire grid. With 10 m fire cells (Desktop detail "Finest") the two grids are equal and the
+ * cliffs are sharpened like at any other detail: the Terrain card says so whatever the fire cell is.
+ */
+export function drawsFromHiRes(hi: { grid: GridSpec; elevation: Float32Array } | null | undefined, fireGrid: GridSpec): boolean {
+  return !!hi && hi.grid.cellSize <= fireGrid.cellSize && hi.elevation.length === hi.grid.nx * hi.grid.ny && coversDomain(hi.grid, fireGrid);
+}
+
 export interface CliffDrawingInput {
   /** The scenario's 10 m terrain, as received. It is never modified. */
   hi: { grid: GridSpec; elevation: Float32Array };

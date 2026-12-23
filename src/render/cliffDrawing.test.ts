@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { cliffSharpen } from './cliffSharpen';
-import { MESH_ROCK_BAND_DEG, ROCK_DETAIL_PLAIN, buildCliffDrawing, cliffDefines, rockDetailCount, rockDetailFlags, type DetailTier } from './cliffDrawing';
+import { MESH_ROCK_BAND_DEG, ROCK_DETAIL_PLAIN, buildCliffDrawing, cliffDefines, drawsFromHiRes, rockDetailCount, rockDetailFlags, type DetailTier } from './cliffDrawing';
 import { decimateGrid, hornGradient } from './fields';
 import { ROCK_MASK_DEFAULTS, buildRockMask, sampleRock } from './rockMask';
 import { edgeSlopes, flatGrid, loadSite, maxOf, terrainOf } from './testing/cliffs';
@@ -44,6 +44,54 @@ describe('rock detail by picture-quality tier (plan 9d.3.5)', () => {
 
   it('the Plain map type keeps 40 % of the normal perturbation', () => {
     expect(ROCK_DETAIL_PLAIN).toBe(0.4);
+  });
+});
+
+describe('drawsFromHiRes', () => {
+  const hi = { grid: flatGrid(180, 60), elevation: new Float32Array(180 * 60) };
+  /** The fire grid that covers the same ground with cells of b x 10 m (cell centres, so its first centre moves in). */
+  const fireGrid = (b: number): typeof hi.grid => ({ ...hi.grid, nx: 180 / b, ny: 60 / b, cellSize: 10 * b, x0: hi.grid.x0 + 5 * (b - 1), y0: hi.grid.y0 + 5 * (b - 1) });
+
+  /**
+   * What:  the choice of the ground to draw when the fire cells are 10 m, like the 10 m terrain.
+   * Why:   at Desktop detail "Finest" the cliffs would be drawn as plain ramps while the Terrain card says they are steeper.
+   * ELI18: The app draws cliffs steeper to make them easy to see. It must do this at the finest detail too.
+   */
+  it('drawsFromHiRes says yes when the fire cells are as fine as the 10 m terrain (Desktop detail "Finest")', () => {
+    // Arrange
+    const finest = fireGrid(1);
+    // Act
+    const drawn = drawsFromHiRes(hi, finest);
+    // Assert
+    expect(drawn).toBe(true);
+  });
+
+  /**
+   * What:  the choice of the ground to draw at the usual 30 m fire cells.
+   * Why:   the cliffs of every ordinary run would be drawn as plain ramps.
+   * ELI18: Most runs use 30 m cells. The app must draw their cliffs from the 10 m ground.
+   */
+  it('drawsFromHiRes says yes when the fire cells are coarser than the 10 m terrain', () => {
+    // Arrange
+    const standard = fireGrid(3);
+    // Act
+    const drawn = drawsFromHiRes(hi, standard);
+    // Assert
+    expect(drawn).toBe(true);
+  });
+
+  /**
+   * What:  the choice of the ground to draw when the 10 m terrain covers another area than the fire.
+   * Why:   the ground would be drawn in the wrong place, or stop before the edge of the fire's area.
+   * ELI18: The ground in the picture must cover the same area as the fire. If it does not, the app uses the ground of the fire.
+   */
+  it('drawsFromHiRes says no when the 10 m terrain covers another area than the fire grid', () => {
+    // Arrange
+    const elsewhere = { ...fireGrid(1), x0: hi.grid.x0 + 500 };
+    // Act
+    const drawn = drawsFromHiRes(hi, elsewhere);
+    // Assert
+    expect(drawn).toBe(false);
   });
 });
 

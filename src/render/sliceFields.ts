@@ -103,8 +103,8 @@ export const USE_3D_LABEL = 'Use the 3-D atmosphere';
 /** Why a chip is off when the picture holds no 3-D wind at all (before the first picture of the air). */
 export const NO_AIR_REASON = 'There is no 3-D wind in the picture yet.';
 
-/** The Layers panel's info line while the section shows the fast model's air (instead of the old "need the 3-D atmosphere" warning). */
-export const DIAGNOSED_SECTION_NOTE = 'This section shows the diagnosed wind (terrain effects only). Use the 3-D atmosphere to see the plume, temperature and smoke.';
+/** The Layers panel's info line while the slice shows the fast model's air (instead of the old "need the 3-D atmosphere" warning). */
+export const DIAGNOSED_SECTION_NOTE = 'This slice shows the diagnosed wind (terrain effects only). Use the 3-D atmosphere to see the plume, temperature and smoke.';
 
 /** The Layers panel's line for the wind streaks "Through the plume" on the fast model. */
 export const DIAGNOSED_STREAKS_NOTE = 'These streaks follow the fast model’s diagnosed wind (terrain effects only), so there is no plume. Use the 3-D atmosphere to see it.';

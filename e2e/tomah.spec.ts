@@ -9,7 +9,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { expect, test } from './fixtures';
-import { acceptNotice, pickTool, pickViewMode, session, setSpeed } from './helpers';
+import { acceptNotice, pickTool, pickViewMode, session, setSpeed, settledAt } from './helpers';
 import { DEMO_SITES } from '../src/data/demoSites';
 
 const SHOTS = 'test-results/tomah';
@@ -98,7 +98,7 @@ test('Mount Tomah: the card on the Setup screen, the build from the bundle, the 
   // ── A fire on the ridge south of the centre burns ──
   await pickTool(page, 'fire');
   await page.evaluate(() => (window as unknown as { __firesim: Handle }).__firesim.view.flyTo(0, -1200, 2500));
-  await page.waitForTimeout(1500);
+  await settledAt(page, 0, -1200);
   await page.getByTestId('use-crosshair').click();
   await page.getByTestId('confirm-fire').click();
   await expect(page.getByTestId('fire-panel')).toContainText('Marked');

@@ -19,7 +19,7 @@ import { castShadows, insolation, multiHillshade, skyViewFactor, solarPosition }
 import type { CameraState, FrameStatsInfo, MapMarker, NightLook, OverlayStats, QualityInfo, SceneImagery, SceneViewApi, TerrainDrawStats, WindGlyphStats } from './api';
 import { AtmosphereSampler } from './atmosphereSampler';
 import { CameraRig, type ViewMode } from './cameraRig';
-import { buildCliffDrawing } from './cliffDrawing';
+import { buildCliffDrawing, drawsFromHiRes } from './cliffDrawing';
 import { gridBounds, sunDirectionWorld } from './coords';
 import { CrossSectionLayer } from './crossSectionLayer';
 import { EmberLayer } from './emberLayer';
@@ -121,15 +121,6 @@ export function describeQuality(opts: Pick<SceneViewOptions, 'quality' | 'meshRe
     smokePuffs: q.puffs,
     treeSwayDefault: tier !== 'low',
   };
-}
-
-/** True if the fine grid spans the coarse grid's domain (cell edges, within one fine cell). */
-function coversDomain(fine: GridSpec, coarse: GridSpec): boolean {
-  const edge = (g: GridSpec): [number, number, number, number] => [g.x0 - g.cellSize / 2, g.y0 - g.cellSize / 2, g.x0 + (g.nx - 0.5) * g.cellSize, g.y0 + (g.ny - 0.5) * g.cellSize];
-  const [a0, b0, a1, b1] = edge(fine);
-  const [c0, d0, c1, d1] = edge(coarse);
-  const tol = fine.cellSize * 1.01;
-  return Math.abs(a0 - c0) <= tol && Math.abs(b0 - d0) <= tol && Math.abs(a1 - c1) <= tol && Math.abs(b1 - d1) <= tol;
 }
 
 /**
@@ -450,9 +441,9 @@ export class SceneView implements SceneViewApi {
     this.insolField = null;
     this.maxArrival = 0;
 
-    // Mesh from the finer DEM when the scenario has one of the same domain (10 m bundled LiDAR / tiles).
+    // Mesh from the 10 m ground (bundled LiDAR / tiles) when the scenario has it for the same domain, at every fire cell size.
     const hi = opts.hiRes;
-    const useHi = !!hi && hi.grid.cellSize < terrain.grid.cellSize && hi.elevation.length === hi.grid.nx * hi.grid.ny && coversDomain(hi.grid, terrain.grid);
+    const useHi = drawsFromHiRes(hi, terrain.grid);
     const src = useHi ? hi! : terrain;
     const meshN = this.opts.meshResolution ?? this.quality.mesh;
     // With a 10 m terrain the ground is drawn from a sharpened copy of it (plan 9d.3: the mesh, the lighting and the rock mask, and

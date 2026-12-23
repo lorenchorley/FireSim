@@ -9,7 +9,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { acceptNotice, armPopupWatch, pickTool, popups, session, setSpeed, watchPopups } from './helpers';
+import { acceptNotice, armPopupWatch, pickTool, popups, session, setSpeed, settledAt, watchPopups } from './helpers';
 
 type Pt = [number, number];
 /** What `view.pickMarker` returns, as far as the specs read it. */
@@ -39,25 +39,6 @@ type W = { __firesim: Handle };
 
 /** Half the ignition pin's height (34 px): the picture's centre stands this far above the tip, which is the projected point. */
 const PIN_HALF = 17;
-
-/** The projected point of a ground spot, once the camera has settled (two reads 250 ms apart agree). */
-async function settled(page: Page, x: number, y: number): Promise<Pt> {
-  let last: Pt | null = null;
-  let found: Pt | null = null;
-  await expect
-    .poll(
-      async () => {
-        const p = await page.evaluate(([px, py]) => (window as unknown as W).__firesim.view.projectToScreen(px!, py!), [x, y]);
-        const ok = !!p && !!last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.5;
-        if (ok) found = p;
-        last = p;
-        return ok;
-      },
-      { timeout: 20_000, intervals: [250] },
-    )
-    .toBe(true);
-  return found!;
-}
 
 const pickMarkerAt = (page: Page, p: Pt): Promise<Picked | null> => page.evaluate(([px, py]) => (window as unknown as W).__firesim.view.pickMarker?.(px!, py!) ?? null, p);
 const pickGroundAt = (page: Page, p: Pt): Promise<Pt | null> => page.evaluate(([px, py]) => (window as unknown as W).__firesim.view.pickGround(px!, py!), p);
@@ -103,11 +84,16 @@ async function setUp(page: Page, url: string, real: boolean): Promise<void> {
   await armPopupWatch(page);
 }
 
+/**
+ * What:  a tap on an ignition icon of the 2-D map, then a tap 60 px beside it.
+ * Why:   the panel would explain the ground under the finger and not say which icon was tapped.
+ * ELI18: You tap an icon. The panel names the icon. You tap beside it. The panel does not name it.
+ */
 test('2-D map: tap an ignition icon and the Why here? panel opens with its row; 60 px away there is none', async ({ page }) => {
   await setUp(page, '/?mock=1&debug=1&theme=light', false);
   await markFire(page);
   const ig = await markedPoint(page);
-  const icon = await settled(page, ig[0], ig[1]);
+  const icon = await settledAt(page, ig[0], ig[1]);
   // What the map says is under the finger (another icon may lie close by on the mock map: then the row says so).
   const hit = await pickMarkerAt(page, icon);
   expect(hit).toMatchObject({ kind: 'ignition', x: ig[0], y: ig[1] });
@@ -125,7 +111,7 @@ test('2-D map: tap an ignition icon and the Why here? panel opens with its row; 
   else await expect(page.getByTestId('why-marker-more')).toHaveCount(0);
 
   // 60 px beside the icon is the ground: no row, the ordinary explanation.
-  const beside = await settled(page, ig[0], ig[1]);
+  const beside = await settledAt(page, ig[0], ig[1]);
   const away: Pt = [beside[0] + 60, beside[1]];
   expect(await pickMarkerAt(page, away)).toBeNull();
   await page.mouse.click(away[0], away[1]);
@@ -135,6 +121,11 @@ test('2-D map: tap an ignition icon and the Why here? panel opens with its row; 
   expect(await popups(page)).toEqual([]);
 });
 
+/**
+ * What:  taps on each kind of icon in the 3-D view, on the ground beside them, and on a pin while the fire tool is open.
+ * Why:   a pin stands above its point, so a tap on it would ask about ground far behind it.
+ * ELI18: You tap an icon on the map. The panel tells you about that icon. The fire tool uses the ground and not the icon.
+ */
 test('real engine, 3-D view: tap the ignition pin, an insight marker, the ground beside them; the other tools keep the ground', async ({ page }, testInfo) => {
   test.setTimeout(480_000);
   await setUp(page, '/?debug=1', true);
@@ -142,13 +133,13 @@ test('real engine, 3-D view: tap the ignition pin, an insight marker, the ground
   // ── Mark a fire on the escarpment, at the crosshair (the view centres the fly-to in the map above the open panel) ──
   await markFire(page, async () => {
     await page.evaluate(() => (window as unknown as W).__firesim.view.flyTo(-2170, 900, 2500));
-    await page.waitForTimeout(1500);
+    await settledAt(page, -2170, 900);
   });
   const ig = await markedPoint(page);
   await page.evaluate(([x, y]) => (window as unknown as W).__firesim.view.flyTo(x!, y!, 2500), ig);
 
   // ── Tap the pin: on its body, allowing for the pin standing above its tip ──
-  const anchor = await settled(page, ig[0], ig[1]);
+  const anchor = await settledAt(page, ig[0], ig[1]);
   const body: Pt = [anchor[0], anchor[1] - PIN_HALF];
   const found = await pickMarkerAt(page, body);
   expect(found, 'the view finds the ignition pin at the centre of its picture').toMatchObject({ kind: 'ignition', x: ig[0], y: ig[1] });
@@ -187,7 +178,7 @@ test('real engine, 3-D view: tap the ignition pin, an insight marker, the ground
   await testInfo.attach('why-icon-row', { path: shot, contentType: 'image/png' });
 
   // ── The tip counts too; 30 px below the tip does not ──
-  const tip = await settled(page, ig[0], ig[1]);
+  const tip = await settledAt(page, ig[0], ig[1]);
   expect(await pickMarkerAt(page, tip)).toMatchObject({ kind: 'ignition' });
   expect(await pickMarkerAt(page, [tip[0], tip[1] + 30])).toBeNull();
 
@@ -213,8 +204,7 @@ test('real engine, 3-D view: tap the ignition pin, an insight marker, the ground
   await pickTool(page, 'fire');
   await expect(page.getByTestId('fire-panel')).toBeVisible();
   await page.evaluate(([x, y]) => (window as unknown as W).__firesim.view.flyTo(x!, y!, 2500), ig); // centre it in the map above the panel
-  await page.waitForTimeout(1500);
-  const anchor2 = await settled(page, ig[0], ig[1]);
+  const anchor2 = await settledAt(page, ig[0], ig[1]);
   const body2: Pt = [anchor2[0], anchor2[1] - PIN_HALF];
   expect(await pickMarkerAt(page, body2)).toMatchObject({ kind: 'ignition' }); // an icon is there, and the fire tool ignores it
   const underFinger = await pickGroundAt(page, body2); // the ground point the fire tool takes
@@ -260,8 +250,7 @@ test('real engine, 3-D view: tap the ignition pin, an insight marker, the ground
   });
   expect(home, 'the Katoomba demo has homes inside its terrain').not.toBeNull();
   await page.evaluate(([x, y]) => (window as unknown as W).__firesim.view.flyTo(x!, y!, 800), home!);
-  await page.waitForTimeout(1500);
-  const house = await settled(page, home![0], home![1]);
+  const house = await settledAt(page, home![0], home![1]);
   expect((await pickMarkerAt(page, house))?.kind).not.toBe('home'); // the Homes layer is off: houses are not icons
   await page.evaluate(() => (window as unknown as W).__firesim.view.setLayers({ homes: true }));
   expect(await pickMarkerAt(page, house)).toMatchObject({ kind: 'home' });
@@ -299,7 +288,7 @@ test('real engine, 3-D view: tap the ignition pin, an insight marker, the ground
     return { x: i.x, y: i.y, time: i.time };
   });
   await page.evaluate(([x, y]) => (window as unknown as W).__firesim.view.flyTo(x!, y!, 1500), [card.x, card.y]);
-  const marker = await settled(page, card.x, card.y);
+  const marker = await settledAt(page, card.x, card.y);
   const hit = await pickMarkerAt(page, marker);
   expect(hit, 'the view finds an insight marker where the card is').toMatchObject({ kind: 'insight' });
   await page.mouse.click(marker[0], marker[1]);

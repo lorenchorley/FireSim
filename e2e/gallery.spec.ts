@@ -22,7 +22,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { acceptNotice, animationsDone, openMenu, pickTool, pickViewMode, session, setSpeed, tapTimeline, zoomView } from './helpers';
+import { acceptNotice, animationsDone, openMenu, pickTool, pickViewMode, session, setSpeed, settledAt, tapTimeline, zoomView } from './helpers';
 
 const SHOTS = 'docs/screenshots';
 type Look = 'light' | 'dark' | 'high-contrast';
@@ -256,7 +256,7 @@ async function markEscarpmentFire(page: Page): Promise<[number, number]> {
   await pickTool(page, 'fire');
   await expect(page.getByTestId('fire-panel')).toBeVisible();
   await page.evaluate(() => (window as unknown as W).__firesim.view.flyTo(-2170, 900, 2500));
-  await page.waitForTimeout(1500);
+  await settledAt(page, -2170, 900);
   await page.getByTestId('use-crosshair').click();
   await page.getByTestId('confirm-fire').click();
   await expect(page.getByTestId('fire-panel')).toContainText('Marked');
@@ -271,25 +271,6 @@ async function playTo(page: Page, speed: number, untilS: number): Promise<void> 
   await expect.poll(async () => (await session(page)).viewTime, { timeout: 300_000 }).toBeGreaterThan(untilS);
   await page.getByTestId('play').click();
   await expect.poll(async () => (await session(page)).playing).toBe(false);
-}
-
-/** The screen position of a ground point once the camera has settled (two reads 250 ms apart agree). */
-async function settledAt(page: Page, x: number, y: number): Promise<[number, number]> {
-  let last: [number, number] | null = null;
-  let found: [number, number] | null = null;
-  await expect
-    .poll(
-      async () => {
-        const p = await page.evaluate(([px, py]) => (window as unknown as W).__firesim.view.projectToScreen(px!, py!), [x, y]);
-        const ok = !!p && !!last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.5;
-        if (ok) found = p;
-        last = p;
-        return ok;
-      },
-      { timeout: 20_000, intervals: [250] },
-    )
-    .toBe(true);
-  return found!;
 }
 
 test('gallery 0.3.0: the speed sheet, Why here? with an icon row and Settings with Picture quality', async ({ page }) => {
@@ -508,6 +489,11 @@ const recStatusOf = (page: Page): Promise<RecStatus | null> =>
     return v.sliceRecording ? v.sliceRecording.status() : null;
   });
 
+/**
+ * What:  the picture of a recorded line, with its status line and Clear recording.
+ * Why:   the picture of README.md could no longer be made again.
+ * ELI18: This test makes the picture of a recording for the documents.
+ */
 test('gallery 0.4.1: the side view of a recorded line, with its status line and Clear recording', async ({ page }) => {
   test.setTimeout(900_000);
   await buildKatoomba6km(page, 'hot-nw-sw-change', 'Normal');
@@ -518,7 +504,7 @@ test('gallery 0.4.1: the side view of a recorded line, with its status line and 
     await expect.poll(() => airKindOf(page), { timeout: 240_000 }).toBe('prognostic');
   }
   await markEscarpmentFire(page);
-  await playTo(page, 600, 900);
+  await playTo(page, 120, 900); // (not 600x: see the 0.5.0 picture of Turn off the slice below)
 
   // A preset follows the wind and the fire, so it is not recorded; "Keep this line" fixes it where it is now.
   await alongTheWind(page);
@@ -683,12 +669,19 @@ test('gallery 0.5.0: the wind arrows and flow lines at three zooms, and the Laye
   await shot(page, '38-wind-flow-lines-trees', ['light']);
 });
 
+/**
+ * What:  the pictures of the Map view tab and of Turn off the slice, with a recorded line.
+ * Why:   the pictures of README.md could no longer be made again.
+ * ELI18: This test makes two pictures of the tool for the documents.
+ */
 test('gallery 0.5.0: the Air slices tool, the Map view tab, and Turn off the slice with its hint after Keep this line', async ({ page }) => {
   test.setTimeout(900_000);
   await buildKatoomba6km(page, 'hot-nw-sw-change', 'Fast');
   await expect.poll(() => airKindOf(page), { timeout: 60_000 }).toBe('diagnosed');
   await markEscarpmentFire(page);
-  await playTo(page, 600, 900);
+  // At 120x and not 600x as the other pictures: the engine computes 30 wall seconds of playback ahead of the clock (5 h at 600x, 1 h at 120x; `runTarget`,
+  // ui/session.ts), and the recorder of the kept line below keeps new pictures only, so after 600x it has nothing to record until the clock has caught up.
+  await playTo(page, 120, 900);
   await setLayers(page, { wind: 'off' });
 
   // A preset, kept where it is now, so the recorder has a line to record; play on until it holds pictures, then pause.

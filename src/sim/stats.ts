@@ -23,7 +23,8 @@ export interface FireStats {
  * Fire statistics at time t (s): burnt area N(tArr ≤ t)·Δx²/10⁴; perimeter = burnt/unburnt 4-neighbour edges·Δx·π/4
  * [D staircase correction]; max ROS / intensity over burning cells; head = front cell of max arrival ROS among cells
  * that arrived within `headWindowS` (else over the whole front); N_c = max over head cells (aux.direction ≥ 0.8) of
- * aux.nc averaged over the front cells of a 5×5 window.
+ * aux.nc averaged over the front cells of a 5×5 window. Pass the fire as it is shown (`FireSpreadModel.shown()`), not the
+ * solver's own arrays: those hold rates above the speed limit at ignition cells.
  */
 export function fireStats(field: FireField, aux: FireAux, t: number): FireStats {
   const g = field.grid;

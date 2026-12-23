@@ -36,8 +36,9 @@ The phone and the computer must be on the same Wi-Fi, one that you trust: the li
 1. On the computer: `npm run build`, then `npm run desktop -- --lan --allow-app`. It prints an address and a code.
 2. In the app's Setup, choose *Desktop (another computer)* and type the address with a **wrong code**. Read what it says. Then type the right code and build. The map should say *Running on the desktop*.
 3. Choose *Finer*, build Katoomba at 6 km and play. Look for *Finer grid, results differ, not validated*, stutter and heat. Copy the statistics: they hold the delay of the link.
-4. While it runs, stop the computer's program with Ctrl+C. The app should say *The desktop connection closed.* Tap its button. Either the same run starts again on the phone, or the app says that the phone cannot run that grid and offers the standard detail. **It must never change the grid without saying so.**
-5. Close the app and open it again: the address should still be there, and the code should not.
+4. While the finer run plays, switch the phone's Wi-Fi off. Note after how many seconds the app says something. Switch Wi-Fi on again after 20 seconds, and note how long the phone's browser needs to open the computer's address again. (The app cannot take up the run again yet: these times are for building that in 0.11.0.)
+5. Build and play once more. While it runs, stop the computer's program with Ctrl+C. The app should say *The desktop connection closed.* Tap its button. Either the same run starts again on the phone, or the app says that the phone cannot run that grid and offers the standard detail. **It must never change the grid without saying so.**
+6. Close the app and open it again: the address should still be there, and the code should not.
 
 **Optional:** listen to checks 7 and 10 with TalkBack. With *Remove animations* on, the streaks and trees should stand still.
 

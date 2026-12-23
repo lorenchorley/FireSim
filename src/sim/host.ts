@@ -220,6 +220,9 @@ export class SimHost {
         this.kick();
         return;
       }
+      // The first picture was made before the spin-up. This one replaces it (same time): it has the settled air and the tier that Auto
+      // chose with the step it measured, so the statistics give them before Play is pressed.
+      this.postSnapshot(sim.snapshot());
     }
     while (this.queue.length && sim.isReady) this.apply(sim, this.queue.shift()!);
     const replaying = sim.time < sim.logicalNow - 1e-6;

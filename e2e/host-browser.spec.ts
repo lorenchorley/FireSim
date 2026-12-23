@@ -23,7 +23,7 @@
  * Needs no build of the app: it builds the host (desktop/build.mjs) into a folder of its own and serves a one-line page.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -45,6 +45,8 @@ const APP_PAGE_PORT = 5555;
 let work: string;
 let built: string;
 let runner: string;
+/** The host with a launcher that prints the link of `--open` where the system's own would start a browser with it. */
+let runnerLaunch: string;
 let browser: Browser;
 const hosts = new Set<ChildProcess>();
 
@@ -54,11 +56,17 @@ test.beforeAll(async () => {
   writeFileSync(join(work, 'dist', 'index.html'), '<!doctype html><title>FireSim</title><p>the app</p>');
   built = mkdtempSync(join(ROOT, 'desktop', '.build-test-rebind-'));
   await buildDesktop({ root: ROOT, outDir: built, logLevel: 'silent' });
-  runner = join(work, 'run.mjs');
-  writeFileSync(
-    runner,
-    `import { main } from ${JSON.stringify(pathToFileURL(join(built, 'main.mjs')).href)};\nprocess.exit(await main(process.argv.slice(2), { distDir: ${JSON.stringify(join(work, 'dist'))}, workerFile: new URL(${JSON.stringify(pathToFileURL(join(built, 'engineWorker.mjs')).href)}) }));\n`,
-  );
+  // The same lines as desktop/run.mjs, with the app somewhere else; `more` is what else the host is given.
+  const program = (name: string, more = ''): string => {
+    const file = join(work, name);
+    writeFileSync(
+      file,
+      `import { main } from ${JSON.stringify(pathToFileURL(join(built, 'main.mjs')).href)};\nprocess.exit(await main(process.argv.slice(2), { distDir: ${JSON.stringify(join(work, 'dist'))}, workerFile: new URL(${JSON.stringify(pathToFileURL(join(built, 'engineWorker.mjs')).href)})${more} }));\n`,
+    );
+    return file;
+  };
+  runner = program('run.mjs');
+  runnerLaunch = program('run-launch.mjs', ", launch: (url) => console.log('LAUNCH ' + url)");
   browser = await chromium.launch({
     executablePath: process.env.PW_CHROMIUM ?? '/opt/pw-browsers/chromium',
     args: ['--no-proxy-server', '--disable-features=LocalNetworkAccessChecks', `--host-resolver-rules=MAP ${HOSTILE} 127.0.0.1, MAP ${OWN} 127.0.0.1, MAP ${APP_HOST} 127.0.0.1, MAP ${OTHER_APP_HOST} 127.0.0.1`],
@@ -92,8 +100,8 @@ function freePort(): Promise<number> {
 }
 
 /** The real host as a child process on a free port (or the `port` given), with `args`; resolves when its banner is complete. */
-async function startHost(args: string[], port = 0, env: Record<string, string> = {}): Promise<RunningHost> {
-  const child = spawn(process.execPath, [runner, '--port', String(port), '--code', CODE, ...args], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } });
+async function startHost(args: string[], port = 0, program = runner): Promise<RunningHost> {
+  const child = spawn(process.execPath, [program, '--port', String(port), '--code', CODE, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
   hosts.add(child);
   let text = '';
   child.stdout!.on('data', (d: Buffer) => (text += d));
@@ -290,16 +298,19 @@ test.describe('a page of another origin (an app\'s), with --allow-origin', () =>
 });
 
 test.describe('the one-use link of --open', () => {
+  /**
+   * What:  the link of --open in a real browser, used two times.
+   * Why:   the pairing code could be read again from a link that others can see.
+   * ELI18: The link works one time. The second time, the host refuses it and says why.
+   */
   test('a browser follows it to the page with the code in its address once, and the second use is refused with a sentence', async () => {
-    // A program named xdg-open at the front of the PATH takes the place of the browser launcher and keeps the link it was started with.
-    const bin = join(work, 'fake-bin');
-    mkdirSync(bin, { recursive: true });
-    const record = join(work, 'link.txt');
-    writeFileSync(join(bin, 'xdg-open'), `#!/bin/sh\nprintf '%s' "$1" > ${record}\n`, { mode: 0o755 });
-    const host = await startHost(['--open'], 0, { PATH: `${bin}:${process.env.PATH ?? ''}` });
+    // The launcher is the test's, so this runs on every system (`xdg-open`, `open` and `cmd /c start` differ, and the system's own would open a real browser, which
+    // would use the link up). That the system's launcher is started with this link and nothing else is in desktop/main.test.ts.
+    const host = await startHost(['--open'], 0, runnerLaunch);
     try {
-      await expect.poll(() => existsSync(record) && readFileSync(record, 'utf8') !== '', { timeout: 10_000, message: 'the launcher to be started' }).toBe(true);
-      const link = readFileSync(record, 'utf8');
+      const launched = (): string | undefined => /^LAUNCH (\S+)\r?\n/m.exec(host.log())?.[1];
+      await expect.poll(launched, { timeout: 10_000, message: 'the launcher to be started' }).toBeTruthy();
+      const link = launched()!;
       expect(link).toMatch(new RegExp(`^http://127\\.0\\.0\\.1:${host.port}/__firesim/open\\?t=[0-9a-f]{64}$`));
       expect(link).not.toContain(CODE);
       const context = await browser.newContext();
