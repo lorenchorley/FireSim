@@ -1,5 +1,7 @@
 # 0.10.0: the not-started list (decision D39)
 
+**Changed by the owner on 2026-12-23, after a review of all plans; this paragraph wins over the text below.** 0.10.0 is lane **V** (validity) plus fixes: the Head fire figure first, then the cliff wording at Finest and the Windows tools. Reconnect, then shared runs (**H2**, **Q**), move to 0.11.0 and need a new connection contract first: 4.1 as written loses commands made while the link is down, and has no hello for a viewer. The public cloud server (**C**) is postponed until someone wants to run one. The cliffs path (**B**) is parked until a cliff photo with a known place, date and permission exists. The detail study (**X**) is closed unfinished, as a provisional "do not build adaptive refinement".
+
 **State on 2026-12-22: lanes B, V and X were stopped unmerged (patches in `docs/plans/wip-lanes/`, notes in `docs/plans/PROGRESS-2026-11-08.md`); H2, Q and C are not started. 0.9.0's lanes are now all merged, so the warning below about not depending on them no longer applies; release 0.9.0 first.**
 
 Status: contract for the build lanes (written 2026-11-08 by the orchestrator, committed before the lanes start; the 0.9.0 lanes are still being built when this is written, so lanes branch from a tree that does not have them: **do not depend on any 0.9.0 lane's work**; the orchestrator merges). Read with plan sections 4, 15b to 15e, 23 and `docs/plans/0.9.0/CONTRACT-0.9.0.md`.

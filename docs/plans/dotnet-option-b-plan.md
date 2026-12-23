@@ -1,5 +1,7 @@
 # Option B: executable prototype plan (revision 4, 2026-11-12)
 
+**STOPPED by the owner on 2026-12-23. Do not start a card.** The projected gain over the best TypeScript was 4 to 9 % (bars: 1.2 and 1.5 times), and one C# codebase was not judged worth about 24,000 lines plus tests. The reports are kept; decision D34 (one TypeScript solver) stands. Everything below is the record.
+
 **This document replaces `dotnet-option-b-prototype.md` as the plan to run.** That file stays as the record of revisions 1 to 3 and of the red team (`docs/plans/redteam/`). This one is self-contained: a builder agent reads this file, its own task card and the files the card names.
 
 **The question.** Can **one C# solver** run FireSim everywhere it runs today, natively where there is a .NET process (a MAUI app on Android, a desktop host) and as WebAssembly where there is only a browser (a desktop browser or PWA, a phone's browser, "Continue on this device"), with faithful results, close to today's speed in browsers and faster where it runs natively?
@@ -158,7 +160,7 @@ Each card: **who** (builder = Sonnet 5.5 high agent in a worktree; orchestrator 
 
 #### T0.3 The signing key (O-5)
 
-**2026-12-22: option (a) below is no longer possible unless the owner has a copy, because the key was lost with its container.** What is left is a new key, kept by the owner outside the container. **Done the same day with the owner's approval:** a new key (SHA-256 `0b75fb2a…aff5c3`, alias `androiddebugkey`) signs from 0.9.0 on; the owner was sent the file. A new container needs it back at `~/.android/debug.keystore` **before** the first Android build, or Gradle silently makes another one: ask the owner for it, and check the APK's fingerprint against this one before sending an APK.
+**2026-12-22: option (a) below is no longer possible unless the owner has a copy, because the key was lost with its container.** What is left is a new key, kept by the owner outside the container. **Settled on 2026-12-23:** the key made on 2026-12-22 (`0b75fb2a…aff5c3`) was lost before it signed anything, so another new key (SHA-256 `27e50b03…113dad`, alias `androiddebugkey`), kept on the owner's computer, signs from 0.9.0 on. A new container needs it back at `~/.android/debug.keystore` **before** the first Android build, or Gradle silently makes another one: ask the owner for it, and check the APK's fingerprint against this one before sending an APK.
 - **Who:** owner (5 minutes), then orchestrator.
 - **Steps:**
   1. **Owner:** choose (a) keep the debug key: the orchestrator sends `/root/.android/debug.keystore` to you as a file in this conversation (never committed) and you store it safely; or (b) a new release key for the real app, accepting that the next real release installs only after an uninstall (export your saved data first).
