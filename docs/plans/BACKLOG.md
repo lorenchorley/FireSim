@@ -55,6 +55,8 @@ An NSW RFS instructor must review the safety wording. **The owner finds the inst
 
 | Item | Where |
 |---|---|
+| *Keep this line* says "Recording starts when the simulation next runs", but the clock may already be running. After play at 600x the model is computed far ahead, and recording starts only when the clock catches up: 78 s at 120x, 19 min at 10x in the measured case, or never when the run is already computed to its end. Say when it will start, or fill it from the stored history | `src/ui/recordingWords.ts`; found by reading the code and one log |
+| `e2e/app.spec.ts` hit its own limit of 15 min once in the container, and passed in about 8.5 min twice. Cause unknown | `e2e/` |
 | Some speed limits fail now and then, on 0.8.0 as well. Decide what they are for: a slow machine, or a real loss of speed | archive 24.x |
 | Flow lines crowd together near the horizon | phone check 7 |
 | The Air slice footer is hidden while probing in landscape | phone check 10 |
