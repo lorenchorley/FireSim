@@ -98,7 +98,7 @@ async function checkLayers(page: Page, prognostic: boolean): Promise<void> {
     // The fast tier shows the diagnosed wind: Temp and Smoke are off and say why, the info callout says what the section is and offers the switch.
     const note = panel.getByTestId('slice-diagnosed');
     await expect(note).toBeVisible();
-    await expect(note).toContainText('This section shows the diagnosed wind (terrain effects only). Use the 3-D atmosphere to see the plume, temperature and smoke.');
+    await expect(note).toContainText('This slice shows the diagnosed wind (terrain effects only). Use the 3-D atmosphere to see the plume, temperature and smoke.');
     await expect(panel.getByTestId('use-3d-slice')).toBeVisible();
     await expect(chip('theta')).toBeDisabled();
     await expect(chip('smoke')).toBeDisabled();
