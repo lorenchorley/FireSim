@@ -98,3 +98,30 @@ The simulated front can also not be compared in shape. FireSim is made for fires
 - These fires were used to make the formula. Agreement shows that it is coded and applied well. It does not show that it predicts new fires.
 - It says nothing about forest, slopes, embers, or fires larger than a few hundred metres.
 - The wind at 10 m was computed from 2 m, and the curing was estimated by eye. Part of any difference is in the inputs.
+
+## 8. The pass marks (written before any comparison)
+
+For each fire, *error* = FireSim's speed − measured speed. Three marks. **A level passes only if all three are met, on all the fires used.**
+
+| Measure | How it is computed | Mark | Where the mark comes from |
+|---|---|---|---|
+| Typical error (MAPE) | mean of \|error\| / measured speed | **at most 30 %** | Cruz, Alexander and Kilinc (2022), read: these models gave "relative errors between 20 and 30%" on experimental fires with well measured inputs. The mark is the upper end |
+| Bias | sum of errors / sum of measured speeds | **between −20 % and +20 %** | **a judgement:** the average must not be wrong by more than the lower end of the range above |
+| Share close to the measurement | fires with \|error\| ≤ 35 % of the measured speed | **at least 68 %** | Cruz and Alexander (2013) propose 35 %, "approximately one standard deviation", as a reasonable standard. 68 % is the share inside one standard deviation. Turning it into a mark is **a judgement** |
+
+The mean absolute error in m/s is reported too, without a mark.
+
+- **Level 1** is judged on the **observed speed**, because the question is about measured speeds. The same three measures against the authors' steady speed are reported beside it, and the text says whether they would meet the marks.
+  The formula predicts a wide head, and the steady speeds are 19 % higher on average than the observed ones. So some over-prediction of the observed speeds is expected.
+- **Level 2** is judged on the *main* set, against the whole-fire speed.
+- The groups, the checks and the other sets have no mark. They are for understanding.
+- Nothing in FireSim or in this page's rules is changed after the result. If a fault is found in the scripts, `RESULTS.md` says what it was and gives both results.
+
+**What was read for the marks, and what was not.**
+
+- Cruz M.G., Alexander M.E., Kilinc M. (2022) *Wildfire Rates of Spread in Grasslands under Critical Burning Conditions*, Fire 5(2), 55, [open access](https://mdpi.com/2571-6255/5/2/55): read through a page reader. The sentence comes from its discussion, which cites an earlier paper that was not read.
+- Cruz M.G., Alexander M.E. (2013) *Uncertainty associated with model predictions of surface and crown fire rates of spread*, Environmental Modelling & Software 47: **only the abstract's text, as a search result showed it.** The paper could not be reached.
+- Chatelon F.J. and others (2026) *The Balbi operational model, a simplified physical model for surface fires spread. Part II*, [10.1071/WF25204](https://connectsci.au/wf/article/35/9/WF25204/275320/The-Balbi-operational-model-a-simplified-physical): read through a page reader. It says that the 1998 grass formula has a MAPE
+  "between 17 and 21%" on the fires it was made from. It does not say which of the two speeds was used. This is a figure to compare with, not a mark.
+- The same paper gives 21.4 % on 120 of these fires for **its own, different model**. The "about 21 percent" in FireSim's plans may come from there. It is not used as a mark.
+- Cheney, Gould and Catchpole (1993, 1998), Cheney and Gould (1995) and the paper on this collection (Gould, Cruz and Sullivan 2024) could not be reached. They were not read.
