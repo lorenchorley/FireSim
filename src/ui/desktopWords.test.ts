@@ -28,7 +28,15 @@ import {
 const ALL: string[] = [ADDRESS_LABEL, ADDRESS_PLACEHOLDER, ENGINE_DESKTOP, ENGINE_ANOTHER_COMPUTER, ...Object.values(ADDRESS_PROBLEM), versionProblem(2, 3), versionProblem(null, null), CLOSED_LINK_HELP, CONTINUE_HERE, CONTINUE_BUSY, CONTINUE_FAILED, RESTARTED_HERE, ENGINE_LABEL, ENGINE_THIS_DEVICE, CODE_LABEL, CODE_PLACEHOLDER, RUNNING_ON_DESKTOP, CLOSED_LINK, ...Object.values(ENGINE_HINT), ...Object.values(ENGINE_PROBLEM)];
 
 describe('the words of the desktop engine are pinned (the Help entry and the README say the same in more words)', () => {
+  /**
+   * What:  the words of the engine choice and of a closed link.
+   * Why:   a word could change on screen without anyone seeing it.
+   * ELI18: The buttons and messages say what we expect.
+   */
   it('the labels', () => {
+    // Assert
+    // Act
+    // Arrange: the words are module constants.
     expect(ENGINE_LABEL).toBe('Engine');
     expect(ENGINE_THIS_DEVICE).toBe('This device');
     expect(CODE_LABEL).toBe('Desktop code');
@@ -36,7 +44,7 @@ describe('the words of the desktop engine are pinned (the Help entry and the REA
     expect(CLOSED_LINK).toBe('The desktop connection closed.');
     expect(CONTINUE_HERE).toBe('Continue on this device');
     expect(RESTARTED_HERE).toBe('Running on this device again, from the start.');
-    expect(CLOSED_LINK_HELP).toBe('Tap “Continue on this device” to run this scenario again here, from the start, with the fires and changes you marked. Until then the view keeps what the desktop had computed. Or open the menu (top left) and start a new scenario.');
+    expect(CLOSED_LINK_HELP).toBe('Tap “Continue on this device” to run this scenario again here, from the start, with the fires and changes you marked. If this device cannot run the finer grid of this run, the button offers the standard detail instead. Until then the view keeps what the desktop had computed. Or open the menu (top left) and start a new scenario.');
     expect(desktopChoiceLabel({ name: 'Studio PC', cores: 8 })).toBe('Desktop (Studio PC, 8 cores)');
     expect(desktopChoiceLabel({ name: 'Laptop', cores: 1 })).toBe('Desktop (Laptop, 1 core)');
   });
@@ -95,14 +103,22 @@ describe('the words of the desktop engine are pinned (the Help entry and the REA
     expect(ENGINE_ANOTHER_COMPUTER.length).toBeLessThan(30); // it must fit a chip beside "This device" on a 360 px screen
   });
 
+  /**
+   * What:  the label, the example and the sentence for each wrong address.
+   * Why:   two problems could share a sentence, or one could have none.
+   * ELI18: Each mistake in an address has its own message.
+   */
   it('the typed address: a label, an example, and a sentence for each way it can be wrong', () => {
+    // Assert
+    // Act
+    // Arrange: the words are module constants.
     expect(ADDRESS_LABEL).toBe('Desktop address');
     expect(ADDRESS_PLACEHOLDER).toBe('192.168.1.20');
-    expect(ENGINE_HINT.desktopAddress).toBe('The simulation runs on another computer on this network. Type the address and the code the desktop shows.');
-    expect(Object.keys(ADDRESS_PROBLEM).sort()).toEqual(['credentials', 'empty', 'host', 'ipv6', 'path', 'port', 'scheme']);
-    expect(new Set(Object.values(ADDRESS_PROBLEM)).size).toBe(7); // each its own words
+    expect(ENGINE_HINT.desktopAddress).toBe('The simulation runs on another computer on this network. Type the address and the code the desktop shows. The link is not encrypted: use a network you trust.');
+    expect(Object.keys(ADDRESS_PROBLEM).sort()).toEqual(['credentials', 'empty', 'host', 'https', 'ipv6', 'linklocal', 'path', 'port', 'scheme']);
+    expect(new Set(Object.values(ADDRESS_PROBLEM)).size).toBe(9); // each its own words
     expect(ADDRESS_PROBLEM.empty).toBe(ENGINE_PROBLEM.needsAddress);
-    expect(ADDRESS_PROBLEM.ipv6).toContain('[fe80::1]');
+    expect(ADDRESS_PROBLEM.ipv6).toContain('[fd00::20]');
     expect(ADDRESS_PROBLEM.port).toContain('4300');
   });
 

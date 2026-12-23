@@ -28,3 +28,9 @@ export const CLOSE = {
  * session takes another scenario (a smaller one) afterwards.
  */
 export const TOO_BIG_MESSAGE = "This scenario is too big for the desktop's free memory.";
+
+/** The engine's error for more fires, changes and options than a session keeps for one scenario (desktop/intake.ts). */
+export const TOO_MANY_CHANGES_MESSAGE = 'The desktop cannot keep more fires or changes for this run.';
+
+/** The engine's error for an ember budget, asked for during a run, that does not fit in the memory a session may have. */
+export const TOO_MANY_EMBERS_MESSAGE = 'The desktop does not have the memory for that many embers.';

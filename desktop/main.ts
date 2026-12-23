@@ -72,7 +72,7 @@ export async function main(argv: readonly string[], env: MainEnvironment): Promi
       allowedOrigins,
       ...(openTokens ? { openTokens } : {}),
       maxFrameBytes: options.maxFrameMib * 1024 * 1024,
-      engines: workerEngines(env.workerFile, { maxSessionBytes: maxSessionMib * MIB }, { maxOldGenerationSizeMb: options.workerHeapMib }),
+      engines: workerEngines(env.workerFile, { maxSessionBytes: maxSessionMib * MIB }, { maxOldGenerationSizeMb: options.workerHeapMib, maxQueuedBytes: options.maxFrameMib * MIB }),
     });
   } catch (e) {
     const err = e as NodeJS.ErrnoException;

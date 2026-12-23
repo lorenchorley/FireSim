@@ -3,8 +3,9 @@
   The desktop link (0.9.0, decision D36): the app's page, at https://localhost, opens ws:// and fetches http:// to a computer on
   the local network whose address the person types. Android cannot say "private addresses only": a domain-config matches a host
   name, or a domain and its subdomains, never an address range, and the address is typed at run time, so cleartext is permitted
-  for every host. That is the narrowest rule that lets a typed address work. It changes nothing for https, the trust anchors stay
-  the system's (no user certificates) and the app's own services are all https:// addresses.
+  by default. The public services that the app calls are named below and refused cleartext: they are all https:// addresses, and
+  an http:// request to one of them (a redirect, or a mistake) must not leave the phone. A new service is added here as well
+  (tests/build/androidNetwork.test.ts reads the app's list of them). The trust anchors stay the system's (no user certificates).
   The WebView needs a second switch for ws:// from an https page: android.allowMixedContent in capacitor.config.ts.
   tests/build/androidNetwork.test.ts pins this file; scripts/check-android-apk.mjs reads it back out of the built APK.
 -->
@@ -14,4 +15,15 @@
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">api.open-meteo.com</domain>
+        <domain includeSubdomains="false">archive-api.open-meteo.com</domain>
+        <domain includeSubdomains="false">dataforgood-fb-data.s3.amazonaws.com</domain>
+        <domain includeSubdomains="false">historical-forecast-api.open-meteo.com</domain>
+        <domain includeSubdomains="false">hotspots.dea.ga.gov.au</domain>
+        <domain includeSubdomains="false">mapprod3.environment.nsw.gov.au</domain>
+        <domain includeSubdomains="false">portal.spatial.nsw.gov.au</domain>
+        <domain includeSubdomains="false">s3.amazonaws.com</domain>
+        <domain includeSubdomains="false">www.rfs.nsw.gov.au</domain>
+    </domain-config>
 </network-security-config>

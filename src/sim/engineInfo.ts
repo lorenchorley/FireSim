@@ -158,7 +158,7 @@ export function tierReasonText(o: {
       const when = formatWallDuration(a.predictedS);
       if (a.chosen === 'fast') {
         return (
-          `Fast surface-wind model: the detailed 3-D air would take about ${when} to compute this run on this phone ` +
+          `Fast surface-wind model: the detailed 3-D air would take about ${when} to compute this run here ` +
           `(about ${stepWords(a.stepMs)} per air step), longer than the limit of ${limitWords(a.budgetS)} for a run this long. ` +
           'Switch in Settings, Performance, or Layers, Use the 3-D atmosphere.'
         );
@@ -166,12 +166,12 @@ export function tierReasonText(o: {
       const times = a.predictedS > 0 ? o.durationS / a.predictedS : 0;
       const real = times > 0 ? ` (about ${round(times, times < 10 ? 1 : 0)}${NB}times real time)` : '';
       return (
-        `Detailed 3-D air: this phone takes about ${stepWords(a.stepMs)} per air step, so this run should compute in about ${when}${real}. ` +
+        `Detailed 3-D air: each air step takes about ${stepWords(a.stepMs)}, so this run should compute in about ${when}${real}. ` +
         'It can fall behind when you play faster than that; the timeline will say so.'
       );
     }
     case 'auto-pending':
-      return 'Auto: the 3-D atmosphere is being timed on this device during its spin-up; it stays unless a whole run would take longer than the time limit.';
+      return 'Auto: the 3-D atmosphere is being timed during its spin-up; it stays unless a whole run would take longer than the time limit.';
     case 'auto-default':
       return `Auto without a timing sample: ${TIER_WORDS[o.tier]}.`;
     case 'changed':

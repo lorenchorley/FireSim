@@ -121,6 +121,13 @@
   top: calc(var(--map-top, var(--topbar-h)) + var(--sp-2) + 52px);
 }
 
+/* The same words inside a tab or a tool panel, where the map's label is not to be seen. */
+.detail-note {
+  margin: 0;
+  padding: 0 var(--sp-4) var(--sp-2);
+  font-weight: var(--fw-medium);
+}
+
 /* ───────────────────────── map controls ───────────────────────── */
 /* The right-hand column of round white mini-FABs (Layers, View, Compass), under the top bar; mirrored for left hands. */
 .map-fabs {

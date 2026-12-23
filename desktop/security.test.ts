@@ -15,7 +15,7 @@ vi.mock('node:crypto', async (importOriginal) => {
   };
 });
 
-import { addressKey, allowedHostNames, APP_ORIGINS, CODE_ALPHABET, CODE_LENGTH, codesMatch, FixedWindowCounter, generateCode, hostAllowed, listedOrigin, normaliseCode, normaliseHostName, normaliseOrigin, originAllowed, RateLimiter } from './security';
+import { addressKey, allowedHostNames, APP_ORIGINS, CODE_ALPHABET, CODE_LENGTH, codesMatch, FixedWindowCounter, generateCode, hostAllowed, limitKey, listedOrigin, LogLimiter, normaliseCode, normaliseHostName, normaliseOrigin, originAllowed, RateLimiter } from './security';
 
 describe('pairing code', () => {
   it('is 8 characters of the alphabet without I, O, 0 and 1, from the random source', () => {
@@ -155,6 +155,51 @@ describe('addressKey', () => {
   });
 });
 
+describe('limitKey', () => {
+  /**
+   * What:  the key of addresses that differ only in their last 64 bits, in several spellings.
+   * Why:   a computer can take any address of its /64, and each new one would be five more guesses at the code.
+   * ELI18: One computer can use many IPv6 addresses. The host counts them as one computer.
+   */
+  it('limitKey gives one key when addresses share an IPv6 /64', () => {
+    // Arrange
+    const same = ['2001:db8:1:2::2', '2001:db8:1:2:ffff:ffff:ffff:ffff', '2001:0db8:0001:0002:0:0:0:9', '2001:db8:1:2:a::'];
+    // Act
+    const keys = same.map(limitKey);
+    // Assert
+    expect(new Set([limitKey('2001:db8:1:2::1'), ...keys]).size).toBe(1);
+    expect(limitKey('fe80::1%eth0')).toBe(limitKey('fe80::2'));
+  });
+
+  /**
+   * What:  the keys of addresses in different IPv6 networks.
+   * Why:   the wrong codes of a stranger would lock out the owner.
+   * ELI18: Two computers are in two networks. The host counts each one by itself.
+   */
+  it('limitKey gives different keys when addresses are in different IPv6 /64s', () => {
+    // Arrange
+    const others = ['2001:db8:1:2::1', '2001:db8:1:3::1', '2001:db8::1', 'fe80::1', '::1'];
+    // Act
+    const keys = others.map(limitKey);
+    // Assert
+    expect(new Set(keys).size).toBe(others.length);
+  });
+
+  /**
+   * What:  the key of IPv4 addresses, one of them written inside an IPv6 address.
+   * Why:   two phones on the home network would share one count of wrong codes.
+   * ELI18: Each IPv4 address is one computer. The host counts each one by itself.
+   */
+  it('limitKey gives the address itself when it is IPv4', () => {
+    // Arrange
+    const mapped = addressKey('::ffff:192.168.1.20');
+    // Act
+    const keys = [limitKey('192.168.1.20'), limitKey(mapped), limitKey('192.168.1.21'), limitKey(addressKey(undefined))];
+    // Assert
+    expect(keys).toEqual(['192.168.1.20', '192.168.1.20', '192.168.1.21', 'unknown']);
+  });
+});
+
 describe('rate limit on wrong codes', () => {
   it('refuses an address for 60 s after its 5th wrong code, and only that address', () => {
     const r = new RateLimiter();
@@ -271,5 +316,23 @@ describe('FixedWindowCounter', () => {
     expect([1000, 1001, 1002].map((t) => c.exceeded(t))).toEqual([false, false, false]);
     expect(c.exceeded(1003)).toBe(true);
     expect(c.exceeded(2500)).toBe(false);
+  });
+});
+
+describe('LogLimiter', () => {
+  /**
+   * What:  four lines offered to a limiter of two, and the count of the others after the window.
+   * Why:   the log would grow without end, or say the same count again and again.
+   * ELI18: The limiter lets two lines pass. It counts the other lines. It tells that number one time.
+   */
+  it('LogLimiter allows so many lines and tells the rest once when the window is over', () => {
+    // Arrange
+    const l = new LogLimiter(2, 1000);
+    // Act
+    const allowed = [0, 1, 2, 3].map((t) => l.allow(t));
+    const told = [999, 1000, 1000].map((t) => l.leftOut(t));
+    // Assert
+    expect(allowed).toEqual([true, true, false, false]);
+    expect(told).toEqual([0, 2, 0]);
   });
 });

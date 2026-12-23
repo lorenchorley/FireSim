@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { connect as connectTcp } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { decodeMessage, encodeMessage } from '../src/sim/remote/codec';
 import { OpenTokens } from './openToken';
@@ -24,7 +24,7 @@ const clients: TestClient[] = [];
 beforeAll(() => {
   dist = mkdtempSync(join(tmpdir(), 'firesim-host-'));
   writeFileSync(join(dist, 'index.html'), '<!doctype html><title>FireSim</title>');
-  writeFileSync(join(dist, '..', `${dist.split('/').pop()}-outside.txt`), 'OUTSIDE-THE-APP');
+  writeFileSync(join(dist, '..', `${basename(dist)}-outside.txt`), 'OUTSIDE-THE-APP');
   process.env.FIRESIM_TEST_SECRET = SECRET_ENV;
 });
 
@@ -58,6 +58,30 @@ async function join_(port: number, code = CODE, o: Parameters<typeof openClient>
   const c = await connect(port, o);
   hello(c, code);
   return { c, welcome: await welcomeOf(c) };
+}
+
+const socketOf = (c: TestClient): { write(b: Buffer): void; destroyed: boolean } => (c.ws as unknown as { _socket: { write(b: Buffer): void; destroyed: boolean } })._socket;
+
+/** The header of a masked binary frame of `size` bytes (the mask is four zeros), written by hand on the socket of a client. */
+function announce(c: TestClient, size: number): void {
+  const head = Buffer.alloc(14);
+  head[0] = 0x82;
+  head[1] = 0x80 | 127;
+  head.writeBigUInt64BE(BigInt(size), 2);
+  socketOf(c).write(head);
+}
+
+/** A frame of `size` bytes sent `chunk` bytes every `everyMs`: nothing can be answered in the middle of it. */
+function trickle(c: TestClient, size: number, chunk: number, everyMs: number): () => void {
+  announce(c, size);
+  let left = size;
+  const timer = setInterval(() => {
+    if (left === 0 || socketOf(c).destroyed) return clearInterval(timer);
+    const n = Math.min(chunk, left);
+    left -= n;
+    socketOf(c).write(Buffer.alloc(n));
+  }, everyMs);
+  return () => clearInterval(timer);
 }
 
 /** A raw GET with the path exactly as given. */
@@ -304,20 +328,53 @@ describe('frames', () => {
     await waitFor(() => engines[0]!.terminated === 1, 3000, 'the engine to end');
   });
 
-  it('before the welcome a frame may be a few KB at most; after it, as large as the limit says (1009 beyond it)', async () => {
-    const { h, engines } = await host({ maxHelloBytes: 1024, maxFrameBytes: 300_000 });
+  /**
+   * What:  a hello of 2 kB to a host that takes 1 kB before the welcome.
+   * Why:   anyone who can reach the port could make the host hold large frames without the code.
+   * ELI18: A stranger sends a very large first message. The host closes the connection.
+   */
+  it('the host closes with 1009 when a frame before the welcome is above the hello limit', async () => {
+    // Arrange
+    const { h } = await host({ maxHelloBytes: 1024, maxFrameBytes: 300_000 });
     const early = await connect(h.port);
+    // Act
     early.ws.send(JSON.stringify({ type: 'hello', protocol: 2, code: CODE, pad: 'x'.repeat(2000) }));
+    // Assert
     expect((await early.closed).code).toBe(1009);
+  });
+
+  /**
+   * What:  a frame of 250 kB after the welcome, above the hello limit and below the frame limit.
+   * Why:   a scenario would be refused, and no run could start.
+   * ELI18: After the code is accepted, the client can send large messages.
+   */
+  it('the host hands a large frame to the engine when it is under the frame limit', async () => {
+    // Arrange
+    const { h, engines } = await host({ maxHelloBytes: 1024, maxFrameBytes: 300_000 });
     const { c } = await join_(h.port);
-    const big = new Uint8Array(250_000); // more than the hello limit, under the frame limit
+    const big = new Uint8Array(250_000);
     big.set(encodeMessage({ type: 'run', until: 1 }));
+    // Act
     c.ws.send(big);
     await waitFor(() => engines[0]!.frames.length === 1, 3000, 'the large frame');
+    // Assert
     expect(engines[0]!.frames[0]!.byteLength).toBe(250_000);
-    c.ws.send(new Uint8Array(400_000));
+  });
+
+  /**
+   * What:  a frame of 400 kB announced to a host that takes 300 kB.
+   * Why:   a client could make the host hold frames of any size.
+   * ELI18: A message is too large. The host refuses it and frees the place.
+   */
+  it('the host closes with 1009 and frees the slot when a frame is above the frame limit', async () => {
+    // Arrange
+    const { h, engines } = await host({ maxFrameBytes: 300_000 });
+    const { c } = await join_(h.port);
+    // Act: the header alone, which is what the host refuses on. With the body behind it, Windows resets the connection before the close is read.
+    announce(c, 400_000);
+    // Assert
     expect((await c.closed).code).toBe(1009);
-    expect(engines[0]!.frames).toHaveLength(1);
+    expect(engines[0]!.frames).toHaveLength(0);
     await waitFor(() => h.sessions === 0, 3000, 'the session to end');
   });
 
@@ -405,14 +462,22 @@ describe('/__firesim/host and the static routes of the host', () => {
     expect(logs.some((l) => l.includes('hello of protocol 1 (this host speaks 2)'))).toBe(true);
   });
 
+  /**
+   * What:  the page served by the host, and paths that try to leave the app's folder.
+   * Why:   any device on the network could read files of the computer.
+   * ELI18: The host gives out the app and no other file.
+   */
   it('serves the app and refuses traversal through its own routes', async () => {
+    // Arrange
     const { h } = await host();
+    // Act
     const index = await get(h.port, '/');
+    // Assert
     expect(index.status).toBe(200);
     expect(index.body).toContain('FireSim');
     expect(index.headers['cache-control']).toBe('no-store');
-    const outside = `/../${dist.split('/').pop()}-outside.txt`;
-    for (const p of [outside, '/..%2f' + dist.split('/').pop() + '-outside.txt', '/%2e%2e/etc/passwd', '/__firesim/../../etc/passwd', '/__firesim/host/../../../etc/passwd']) {
+    const outside = `/../${basename(dist)}-outside.txt`;
+    for (const p of [outside, '/..%2f' + basename(dist) + '-outside.txt', '/%2e%2e/etc/passwd', '/__firesim/../../etc/passwd', '/__firesim/host/../../../etc/passwd']) {
       const r = await get(h.port, p);
       expect(r.status, p).toBeGreaterThanOrEqual(400);
       expect(r.body, p).not.toContain('OUTSIDE-THE-APP');
@@ -497,6 +562,77 @@ describe('flow control, heartbeat and stop', () => {
     expect(engines[1]!.terminated).toBe(1);
     expect(engines[0]!.terminated).toBe(0);
     expect(alive.c.ws.readyState).toBe(alive.c.ws.OPEN);
+  });
+
+  /**
+   * What:  a client that answers no ping while its frame of 100 kB comes in over five times the silence limit.
+   * Why:   a phone on slow Wi-Fi would lose its session in the middle of each scenario upload.
+   * ELI18: The phone sends a large file slowly. The host sees that data arrives. The host waits for the end of the file.
+   */
+  it('the host keeps a session when its one big frame takes longer to arrive than a silent client is given', async () => {
+    // Arrange
+    const { h, engines } = await host({ pingIntervalMs: 50, deadAfterMs: 200, minUploadBytesPerSecond: 10_000 });
+    const { c } = await join_(h.port, CODE, { autoPong: false });
+    // Act
+    trickle(c, 100_000, 2000, 20); // about 100 kB a second: a second and more, five times the time a silent client gets
+    // Assert
+    await waitFor(() => engines[0]!.frames.length === 1, 10_000, 'the frame');
+    expect(engines[0]!.frames[0]!.byteLength).toBe(100_000);
+  });
+
+  /**
+   * What:  a client that answers no ping and sends about 500 bytes a second of one frame.
+   * Why:   any trickle of bytes would hold a session, and its memory, for ever.
+   * ELI18: A client sends very little data and answers nothing. The host does not wait for it. The host frees the session.
+   */
+  it('the host closes a session when its bytes come in slower than the least rate', async () => {
+    // Arrange
+    const { h, engines } = await host({ pingIntervalMs: 50, deadAfterMs: 200, minUploadBytesPerSecond: 10_000 });
+    const { c } = await join_(h.port, CODE, { autoPong: false });
+    // Act
+    const stop = trickle(c, 100_000, 10, 20); // about 500 bytes a second
+    await c.closed;
+    stop();
+    // Assert
+    await waitFor(() => h.sessions === 0, 2000, 'the slot');
+    expect(engines[0]!.frames).toHaveLength(0);
+  });
+
+  /**
+   * What:  five frames sent while the engine says it is behind: none is read then, all five are after.
+   * Why:   a client could fill the memory of the computer with frames the engine has not taken, or lose some of them.
+   * ELI18: The engine is busy. The host stops reading. When the engine is free, the host reads the messages in the correct order.
+   */
+  it('the host hands on every frame, in order, when the engine that was behind has caught up', async () => {
+    // Arrange
+    const { h, engines } = await host();
+    const { c } = await join_(h.port);
+    engines[0]!.events.busy(true);
+    for (let i = 0; i < 5; i++) c.ws.send(new Uint8Array(1000).fill(i));
+    await new Promise((r) => setTimeout(r, 150));
+    expect(engines[0]!.frames).toHaveLength(0);
+    // Act
+    engines[0]!.events.busy(false);
+    // Assert
+    await waitFor(() => engines[0]!.frames.length === 5, 3000, 'the frames');
+    expect(engines[0]!.frames.map((f) => f[0])).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  /**
+   * What:  an engine that fails while the host reads nothing from the client.
+   * Why:   a session that ends at that moment would keep its slot until the closing time runs out.
+   * ELI18: The host does not read from the client. Then the engine stops. The host closes the connection and the place is free again.
+   */
+  it('the host closes a session and frees its slot when it ends while its client is not read', async () => {
+    // Arrange
+    const { h, engines } = await host();
+    const { c } = await join_(h.port);
+    engines[0]!.events.busy(true);
+    // Act
+    engines[0]!.events.failed('boom');
+    // Assert
+    expect((await c.closed).code).toBe(1011);
+    await waitFor(() => h.sessions === 0 && h.liveEngines === 0, 3000, 'the slot');
   });
 
   it('stops gracefully: closes its sockets with 1001, ends its engines, stops listening, and a second stop is harmless', async () => {
@@ -598,6 +734,25 @@ describe('host allowlist (DNS rebinding)', () => {
       expect((await c.closed).code).toBe(4401); // not 4429: the twelve did not count
     }
     expect((await join_(h.port, CODE)).welcome?.type).toBe('welcome');
+  });
+
+  /**
+   * What:  25 wrong codes within a minute, then one after it.
+   * Why:   anyone who can reach the port could fill the disk through the log, or the refusals would vanish without a word.
+   * ELI18: Many wrong codes arrive. The log shows the first 20. Then one line tells how many more there were.
+   */
+  it('the log holds at most 20 refusals a minute and then one count when more connections are refused', async () => {
+    // Arrange
+    let t = 1_000_000;
+    const { h, logs } = await host({ now: () => t, rateLimit: { max: 1000 } });
+    // Act
+    for (let i = 0; i < 25; i++) await (await join_(h.port, 'WRONG234')).c.closed;
+    const listed = logs.filter((l) => l.startsWith('refused')).length;
+    t += 60_000;
+    await (await join_(h.port, 'WRONG234')).c.closed;
+    // Assert
+    expect(listed).toBe(20);
+    expect(logs.slice(-2)).toEqual(['refused 5 more connections (not listed)', 'refused 127.0.0.1: wrong code']);
   });
 
   it('keeps the log short under a flood of forged names', async () => {

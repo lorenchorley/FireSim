@@ -596,17 +596,25 @@ describe('a typed address (the Android app, and the test seam)', () => {
     expect(host.state.get()).toMatchObject({ engine: 'device', hasCode: false, fromLink: false });
   });
 
+  /**
+   * What:  Build with no address, and with two bad addresses.
+   * Why:   the app could try to connect with an address that cannot work.
+   * ELI18: With a bad address the app says what is wrong and contacts nobody.
+   */
   it('Build on Desktop with no address asks for it, with a bad address says which part is wrong; nothing is probed or opened', async () => {
+    // Arrange
     const { host, r } = await startTyped();
     host.choose('desktop');
     host.typeCode('ABCD2345');
+    // Act
     expect(await host.beforeBuild()).toBe(false);
+    // Assert
     expect(host.state.get()).toMatchObject({ problem: 'needs-address', note: null });
     host.typeAddress('ws://192.168.1.20');
     expect(host.state.get().problem).toBeNull(); // typing takes the words away
     expect(await host.beforeBuild()).toBe(false);
     expect(host.state.get()).toMatchObject({ problem: 'bad-address' });
-    expect(host.state.get().note).toMatch(/^The address can start with http:\/\/ or https:\/\//);
+    expect(host.state.get().note).toMatch(/^The address can start with http:\/\/ or with nothing/);
     host.typeAddress('192.168.1.20/app');
     await host.beforeBuild();
     expect(host.state.get().note).toMatch(/Leave out anything after it/);

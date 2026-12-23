@@ -17,6 +17,12 @@ export function sessionOptions(scenario: ScenarioData, nav: Parameters<typeof pa
   return { maxBytes: historyBudgetFor(level, defaultSnapshotBudget(page.memoryGb ?? undefined), page) };
 }
 
+/** The words that go wherever a result of this run is shown (the map, the Stats tab, the Air slice tool); null for the standard detail. */
+export function labelOf(scenario: ScenarioData): string | null {
+  const level = levelOf(scenario.options);
+  return level ? runLabel(level) : null;
+}
+
 /**
  * The label on the map, after the engine's own (the demo engine's slot, "Running on the desktop"): the owner's words and the cell of the run. It is
  * a note on the screen, never a pop-up. Returns the function that takes it out. Null for the standard detail.

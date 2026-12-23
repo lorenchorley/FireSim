@@ -1180,15 +1180,23 @@ describe('Help and glossary: the 0.8.0 entry says what the desktop engine says',
     expect(prose('../../desktop/engine.ts')).toContain('The host never decodes a simulation message');
   });
 
+  /**
+   * What:  the Help words about the Engine row, against the screens that draw it.
+   * Why:   the Help could promise a row that is not there, the Android app included.
+   * ELI18: The Help text says the same as the screens do.
+   */
   it('This device needs no network and changes nothing; a page that no desktop serves has no Engine row; the Engine row sits under Run on Setup', () => {
+    // Arrange
     expect(ENGINE_LABEL).toBe('Engine');
     expect(ENGINE_THIS_DEVICE).toBe('This device');
     expect(body()).toContain('On Setup, under Run, the Engine row then offers This device or Desktop.');
-    expect(body()).toContain('This device is the default. It runs the simulation on the device itself, needs no network and works as it always did; a page that no desktop serves has no Engine row at all, and nothing about this device changes.');
+    expect(body()).toContain('This device is the default. It runs the simulation on the device itself, needs no network and works as it always did; in the browser, a page that no desktop serves has no Engine row at all, and nothing about this device changes. The Android app is served by no desktop and always has the row: you type the desktop’s address there.');
     expect(squash(step('Desktop engine'))).toContain('Setup has an Engine row under Run: This device or Desktop. This device is the default and needs no network.');
+    // Act
     const setup = read('screens/setup.ts');
     expect(setup).toContain("section('Run', [durChips.el");
     expect(setup).toContain('host.mount(runCard');
+    // Assert
     // Without a host nothing is drawn, and the Capacitor app never asks one.
     expect(read('screens/engineRow.ts')).toContain('drawn only when the page was served by a desktop host');
     expect(read('desktop.ts')).toContain('native: Capacitor.isNativePlatform()');

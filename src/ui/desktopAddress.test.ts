@@ -25,19 +25,75 @@ describe('parseDesktopAddress: what the person may type', () => {
     expect(base('localhost')).toBe('http://localhost:4300');
   });
 
-  it('http:// and https:// are let through, with one trailing slash; the default port is 4300 for both', () => {
-    expect(base('http://192.168.1.20')).toBe('http://192.168.1.20:4300');
-    expect(base('http://192.168.1.20:4300/')).toBe('http://192.168.1.20:4300');
-    expect(base('HTTP://Desk.local:4300')).toBe('http://desk.local:4300');
-    expect(base('https://desk.example.com')).toBe('https://desk.example.com:4300');
-    expect(base('https://desk.example.com:8443/')).toBe('https://desk.example.com:8443');
+  /**
+   * What:  addresses typed with http:// and a trailing slash.
+   * Why:   an address copied from the desktop’s window would be refused.
+   * ELI18: A person can paste the address with "http://" at the start.
+   */
+  it('parseDesktopAddress drops http:// and one trailing slash when they are typed', () => {
+    // Arrange
+    const typed = ['http://192.168.1.20', 'http://192.168.1.20:4300/', 'HTTP://Desk.local:4300'];
+    // Act
+    const parsed = typed.map(base);
+    // Assert
+    expect(parsed).toEqual(['http://192.168.1.20:4300', 'http://192.168.1.20:4300', 'http://desk.local:4300']);
   });
 
+  /**
+   * What:  addresses typed with https://.
+   * Why:   the app would try a secure link that the desktop cannot answer, and say only that nothing answered.
+   * ELI18: The desktop does not use https. The app says so.
+   */
+  it('parseDesktopAddress refuses an address when it starts with https://', () => {
+    // Arrange
+    const typed = ['https://desk.example.com', 'HTTPS://192.168.1.20:8443/'];
+    // Act
+    const parsed = typed.map(base);
+    // Assert
+    expect(parsed).toEqual(['https', 'https']);
+  });
+
+  /**
+   * What:  IPv6 addresses of the fe80::/10 range.
+   * Why:   the app would accept an address that no browser can reach without the name of a network card.
+   * ELI18: Some addresses work only on one cable. The app does not accept them.
+   */
+  it('parseDesktopAddress refuses an IPv6 address when it is link-local', () => {
+    // Arrange
+    const typed = ['[fe80::1]', '[FE80::20]:4300', '[febf::1]'];
+    // Act
+    const parsed = typed.map(base);
+    // Assert
+    expect(parsed).toEqual(['linklocal', 'linklocal', 'linklocal']);
+  });
+
+  /**
+   * What:  names whose last part is a number, and names with an xn-- part.
+   * Why:   a browser would connect to another computer than the one typed (0x7f.1 is this device), or fail without a reason.
+   * ELI18: Some texts look like a name but a browser reads them as something else. The app refuses them.
+   */
+  it('parseDesktopAddress refuses a name when a browser would not read it as a name', () => {
+    // Arrange
+    const typed = ['example.1', '0x7f.1', '0x7f000001', 'desk.0x1', 'xn--a', 'xn--a.example'];
+    // Act
+    const parsed = typed.map(base);
+    // Assert
+    expect(parsed).toEqual(typed.map(() => 'host'));
+    expect(base('http://192.168.1.20:4300/')).toBe('http://192.168.1.20:4300');
+  });
+
+  /**
+   * What:  IPv6 addresses in square brackets, with and without a port.
+   * Why:   a correct IPv6 address could be refused or changed.
+   * ELI18: The app accepts this other sort of address.
+   */
   it('a bracketed IPv6 address, with and without a port', () => {
-    expect(base('[fe80::1]')).toBe('http://[fe80::1]:4300');
-    expect(base('[::1]:4300')).toBe('http://[::1]:4300');
-    expect(base('http://[2001:DB8::7]:4310/')).toBe('http://[2001:db8::7]:4310');
-    expect(base('[::ffff:192.168.1.20]')).toBe('http://[::ffff:192.168.1.20]:4300');
+    // Arrange
+    const typed = ['[fd00::20]', '[::1]:4300', 'http://[2001:DB8::7]:4310/', '[::ffff:192.168.1.20]'];
+    // Act
+    const parsed = typed.map(base);
+    // Assert
+    expect(parsed).toEqual(['http://[fd00::20]:4300', 'http://[::1]:4300', 'http://[2001:db8::7]:4310', 'http://[::ffff:192.168.1.20]:4300']);
   });
 
   it('says where it connects, as host:port', () => {

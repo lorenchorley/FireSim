@@ -62,13 +62,21 @@ async function typeAndBuild(page: Page, address: string, code: string): Promise<
   await page.getByTestId('build').click();
 }
 
+/**
+ * What:  the address box of a page that no desktop serves, up to the tap on Build.
+ * Why:   the page could ask a desktop before the person says so, or give no words for a wrong address.
+ * ELI18: The page asks no computer until you tap Build. It says what is wrong with an address.
+ */
 test('a page that is not typed has no address box, and a typed one asks nobody before Build: the row, the words for an empty and a wrong address, and the two-step label', async ({ page, context, baseURL }) => {
+  // Arrange
   test.setTimeout(180_000);
   const origin = new URL(baseURL!).origin;
   const requests: string[] = [];
   context.on('request', (r) => requests.push(r.url()));
+  // Act
   await openTyped(page);
   await page.waitForTimeout(1500);
+  // Assert (further steps and checks follow, in the order a person meets them)
   // nothing asked at start-up, of the page's own origin or any other
   expect(await remoteCalls(page)).toEqual([]);
   expect(requests.filter((u) => /__firesim\/host/.test(u))).toEqual([]);
@@ -85,7 +93,7 @@ test('a page that is not typed has no address box, and a typed one asks nobody b
   await expect(page.locator('label[for]').filter({ hasText: 'Desktop address' })).toBeVisible();
   await expect(addressBox(page)).toHaveAttribute('placeholder', '192.168.1.20');
   await expect(addressBox(page)).toHaveAttribute('inputmode', 'url');
-  await expect(page.getByTestId('engine-hint')).toHaveText('The simulation runs on another computer on this network. Type the address and the code the desktop shows.');
+  await expect(page.getByTestId('engine-hint')).toHaveText('The simulation runs on another computer on this network. Type the address and the code the desktop shows. The link is not encrypted: use a network you trust.');
   // the address box sits above the code box, in the Run card
   const a = (await addressBox(page).boundingBox())!;
   const c = (await codeBox(page).boundingBox())!;
@@ -100,7 +108,7 @@ test('a page that is not typed has no address box, and a typed one asks nobody b
   await expect(problem(page)).toHaveCount(0); // typing takes the words away
   await codeBox(page).fill(CODE);
   await page.getByTestId('build').click();
-  await expect(problem(page)).toContainText('The address can start with http:// or https:// or with nothing at all.');
+  await expect(problem(page)).toContainText('The address can start with http:// or with nothing at all.');
   await addressBox(page).fill('192.168.1.20/app');
   await page.getByTestId('build').click();
   await expect(problem(page)).toContainText('Leave out anything after it.');

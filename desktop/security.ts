@@ -124,6 +124,69 @@ export function addressKey(address: string | undefined): string {
   return address.toLowerCase().replace(/^::ffff:/, '');
 }
 
+/** The eight groups of an IPv6 address (`isIPv6` has said it is one), the zone (`%eth0`) left out. */
+function ipv6Groups(address: string): number[] {
+  const [head = '', tail] = address.replace(/%.*$/, '').split('::');
+  const groups = (part: string): number[] =>
+    part === ''
+      ? []
+      : part.split(':').flatMap((g) => {
+          if (!g.includes('.')) return [parseInt(g, 16)];
+          const [a = 0, b = 0, c = 0, d = 0] = g.split('.').map(Number); // the last 32 bits written as an IPv4 address
+          return [a * 256 + b, c * 256 + d];
+        });
+  const left = groups(head);
+  const right = tail === undefined ? [] : groups(tail);
+  return [...left, ...new Array<number>(Math.max(0, 8 - left.length - right.length)).fill(0), ...right];
+}
+
+/**
+ * Whom the limits (wrong codes, waiting connections) count an address (from `addressKey`) as. A computer picks any address it likes within its IPv6 /64, so
+ * a /64 counts as one: otherwise each new address is five more guesses. An IPv4 address counts by itself.
+ */
+export function limitKey(address: string): string {
+  const bare = address.replace(/%.*$/, '');
+  if (!isIPv6(bare)) return address;
+  return `${ipv6Groups(bare)
+    .slice(0, 4)
+    .map((x) => x.toString(16))
+    .join(':')}::/64`;
+}
+
+/** At most `max` lines in a window, and how many were left out: a flood of refusals must not fill the disk through the log. The time is passed in. */
+export class LogLimiter {
+  private start = -Infinity;
+  private lines = 0;
+  private left = 0;
+
+  constructor(
+    private readonly max = 20,
+    private readonly windowMs = 60_000,
+  ) {}
+
+  /** Whether the line may be written now (one that may not is counted). */
+  allow(now: number): boolean {
+    if (now - this.start >= this.windowMs) {
+      this.start = now;
+      this.lines = 0;
+    }
+    if (this.lines < this.max) {
+      this.lines++;
+      return true;
+    }
+    this.left++;
+    return false;
+  }
+
+  /** The lines left out, once the window they belong to is over (0 before that, and after it has been asked). */
+  leftOut(now: number): number {
+    if (this.left === 0 || now - this.start < this.windowMs) return 0;
+    const n = this.left;
+    this.left = 0;
+    return n;
+  }
+}
+
 export interface RateLimitOptions {
   /** Wrong codes from one address before it is refused (default 5). */
   max?: number;

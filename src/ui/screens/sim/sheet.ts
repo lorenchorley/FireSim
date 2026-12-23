@@ -447,7 +447,7 @@ export function createSheet(ctx: SimContext, onShowInsight: (i: Insight) => void
   };
   // Built once and kept out of the part that is redrawn while the run plays: a tap on it is never lost to a redraw.
   const modelRow = ctx.openModelCard ? list([listRow({ title: 'How this simulation works', sub: 'What is 2-D and what is 3-D, grid sizes and time steps', icon: 'cube', chevron: true, onClick: () => ctx.openModelCard?.(), testId: 'stats-model-card' })]) : null;
-  setChildren(panels.stats, [statsHost, modelRow, dataCard()]);
+  setChildren(panels.stats, [ctx.resultLabel ? h('p', { class: 'hint detail-note' }, ctx.resultLabel) : null, statsHost, modelRow, dataCard()]);
 
   /** The "Data used" card: a compact summary of the scenario's data sets that opens the Data sets screen. */
   function dataCard(): HTMLElement {
