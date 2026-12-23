@@ -116,9 +116,26 @@ describe('a session of the desktop host: its start and its place', () => {
     // Act
     const second = await connect(h.port);
     hello(second, CODE);
-    const { code } = await second.closed;
+    const welcome = await welcomeOf(second); // null: closed without a word
     // Assert
-    expect(code).toBe(4503);
+    expect(welcome).toBeNull();
+    expect((await second.closed).code).toBe(4503);
+  });
+
+  /**
+   * What:  the count of live engines while the engine of a closed session is still ending (G2).
+   * Why:   an engine that never ends would not show in the count that is there to show it.
+   * ELI18: The session is closed. Its engine still runs. The host still counts the engine.
+   */
+  it('the host counts an engine as live when its session is closed but the engine has not ended (G2)', async () => {
+    // Arrange
+    const { h, engines } = await host({}, heldEnd);
+    const { c } = await joined(h.port);
+    // Act
+    c.ws.close(1000);
+    await waitFor(() => engines[0]!.terminated === 1, 10_000, 'the engine to be told to end');
+    // Assert
+    expect(h.liveEngines).toBe(1);
   });
 
   /**
@@ -153,6 +170,22 @@ describe('a session of the desktop host: what the log says of it', () => {
     await waitFor(() => h.sessions === 0, 10_000, 'the session to end');
     // Assert
     expect(logs.filter((l) => l.startsWith('close '))).toEqual([`close 127.0.0.1 session ${id} (4001)`]);
+  });
+
+  /**
+   * What:  the code in the log line of a session whose client is gone without a close (G5).
+   * Why:   a lost link would look like an ordinary goodbye (1000) in the log.
+   * ELI18: The connection is cut. The log shows the number for a cut connection.
+   */
+  it('the host logs 1006 when a client vanishes without closing (G5)', async () => {
+    // Arrange
+    const { h, logs } = await host();
+    const { c, id } = await joined(h.port);
+    // Act
+    c.ws.terminate();
+    await waitFor(() => h.sessions === 0, 10_000, 'the session to end');
+    // Assert
+    expect(logs.filter((l) => l.startsWith('close '))).toEqual([`close 127.0.0.1 session ${id} (1006)`]);
   });
 
   /**
