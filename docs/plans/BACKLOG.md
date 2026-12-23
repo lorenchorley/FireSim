@@ -6,7 +6,7 @@
 |---|---|
 | This page | What is left |
 | [`0.10.0/CONTRACT-0.10.0.md`](0.10.0/CONTRACT-0.10.0.md) | The release being prepared |
-| [`0.11.0/CONTRACT-0.11.0.md`](0.11.0/CONTRACT-0.11.0.md) | The release after it, as a draft |
+| [`0.11.0/CONTRACT-0.11.0.md`](0.11.0/CONTRACT-0.11.0.md) | The release after it: how reconnecting and sharing work |
 | [`PHONE-CHECKLIST.md`](PHONE-CHECKLIST.md) | What the owner checks on a phone |
 | [`DECISIONS.md`](DECISIONS.md) | Every decision, one line each |
 | [`../RELEASES.md`](../RELEASES.md) | What was released |
@@ -34,7 +34,7 @@ Details and order: the contract.
 ## 0.11.0: a desktop link that survives
 
 1. Before anything that changes the link: **phone check 12**, and the **memory attacks on the desktop host**, run again on the fixed code (heavy, so the owner's yes is needed).
-2. Write the connection contract. The draft loses commands made while the link is down, and has no way to join as a viewer.
+2. The connection contract is written (`CONTRACT-0.11.0.md`), and so is the plan of the host clean-up (`0.11.0/HOST-CLEANUP.md`). The tests missing for the clean-up come first.
 3. Reconnect after a lost link, then shared viewing.
 4. Offer *Continue on this device* when the link is lost while the model is being built.
 
