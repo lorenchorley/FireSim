@@ -66,6 +66,7 @@ Jobs no agent could do from the environment where this was set up. They belong t
 | Tags are not on the remote | The git proxy refuses pushes of tags (branch pushes work). `v0.8.0` exists locally only | From a session that can push tags: create annotated `vX.Y.Z` tags on the commits in `RELEASES.md` and push them |
 | The default branch is `claude/3d-fire-simulation-app-xoy1o6` | No agent tool changes repository settings | Set the default branch to `develop` in the repository settings |
 | `main` and `develop` are not protected | Same | Add branch protection or a ruleset: no force pushes, no deletion. Do not require pull requests, since agents merge directly |
+| No single `test:fast` run is green on the Windows workstation (2026-12-23) | Speed limits swing with the machine's load (22 failed in one full run; run alone, all passed but the 6 and 9 km atmosphere steps and the ember transport, the latter also on an untouched `develop`) | Run the gate on an idle Linux machine or container; do not raise a limit to pass it |
 
 Until the protection exists, the rules above are held by agent discipline only.
 
