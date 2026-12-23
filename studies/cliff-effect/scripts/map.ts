@@ -232,6 +232,8 @@ export default async function main(outDir: string): Promise<void> {
       mappedNonFuel: s.mappedNonFuel,
       chuteCellsC: sum((k) => s.chute[k] === 1),
       wall: { A: sum((k) => A.wall[k] === 1), B: sum((k) => B.wall[k] === 1), C: sum((k) => C.wall[k] === 1) },
+      // Walls that are walls only because the 30 m slope is over 45 degrees (landform Cliff), and not by the two sub-cell rules.
+      wallOnlyByCellSlopeA: sum((k) => A.wall[k] === 1 && s.terrain.cliffFraction![k]! < 0.3 && s.terrain.slopeP90Deg![k]! < 60),
       nonFuelOrWater: { A: sum((k) => nonFuel(A, k)), B: sum((k) => nonFuel(B, k)), C: sum((k) => nonFuel(C, k)) },
       blocked: { A: sum((k) => A.blocked[k] === 1), B: sum((k) => B.blocked[k] === 1), C: sum((k) => C.blocked[k] === 1) },
       openedAtoB: sum((k) => A.blocked[k] === 1 && !B.blocked[k]),

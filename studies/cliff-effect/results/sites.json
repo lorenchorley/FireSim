@@ -30,6 +30,7 @@
     "B": 0,
     "C": 298
    },
+   "wallOnlyByCellSlopeA": 534,
    "nonFuelOrWater": {
     "A": 22,
     "B": 0,
@@ -179,6 +180,7 @@
     "B": 0,
     "C": 455
    },
+   "wallOnlyByCellSlopeA": 1525,
    "nonFuelOrWater": {
     "A": 10,
     "B": 0,
@@ -331,6 +333,7 @@
     "B": 0,
     "C": 291
    },
+   "wallOnlyByCellSlopeA": 518,
    "nonFuelOrWater": {
     "A": 46,
     "B": 0,

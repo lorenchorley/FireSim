@@ -100,7 +100,7 @@ for (const embers of [true, false])
       const sites = new Set(hit.map((r) => r.site)).size;
       (verdict[embers ? 'embersOn' : 'embersOff'] ??= {})[`${c}.${size}`] = { groups: hit.length, of: set.length, sites, matters: hit.length >= 3 && sites >= 2 };
     }
-writeFileSync(`${out}/groups.json`, `${JSON.stringify({ runs: runs.length, hours: T / 3600, tier: runs[0].tier, rule: RULE, verdict, rows }, (_, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v), 1)}\n`);
+writeFileSync(`${out}/groups.json`, `${JSON.stringify({ runs: runs.length, hours: T / 3600, tier: runs[0].tier, rule: RULE, verdict, rows }, (_, v) => (typeof v === 'number' ? Math.round(v * 1e5) / 1e5 : v), 1)}\n`);
 writeFileSync(`${out}/runs.csv`, `id,site,start,wind,wind_from_deg,embers,treatment,seed,area_60min_ha,area_end_ha,area_end_all_cells_ha,arrival_60m_s,arrival_300m_s,arrival_600m_s,above_cliff_s,first_edge_s,burnt_cells_on_todays_walls,spot_fires\n${runs.map((r) => [r.id, r.site, r.start, r.wind, r.windFrom, r.embers ? 'on' : 'off', r.treatment, r.seed, r.areaHa[5], end(r), r.areaAllHa.at(-1), ...r.pointS.map((v) => v ?? ''), r.crossS ?? '', r.edgeS ?? '', r.burntOnTodaysWalls, r.spotFires].join(',')).join('\n')}\n`);
 
 // ── tables ──
@@ -118,7 +118,9 @@ const table = (embers) =>
       cells.push(mark(r.AB), mark(r.AC));
       return `| ${cells.join(' | ')} |`;
     })).join('\n');
-writeFileSync(`${out}/tables.md`, `# Tables made by scripts/analyze.mjs\n\nMean ± standard deviation between seeds. "≥" and (k/n): only k of n runs got there, the others count as the end of the run.\n\n## Embers on\n\n${table(true)}\n\n## Embers off\n\n${table(false)}\n\n## The rule\n\n\`\`\`json\n${JSON.stringify(verdict, null, 1)}\n\`\`\`\n`);
+const early = ['| Site, start, wind | Area at 1 h, ha: A | B | C | Above the cliff after, min: A | B | C | Edge of the area touched after, min (first run): A | B | C |', '|---|---|---|---|---|---|---|---|---|---|']
+  .concat(rows.filter((r) => r.embers).map((r) => `| ${NAME[r.site]} ${r.start}, ${r.wind} | ${['A', 'B', 'C'].map((q) => f0(r[q].area60Ha)).join(' | ')} | ${['A', 'B', 'C'].map((q) => (r[q].crossMin === null ? 'never' : `${f0(r[q].crossMin)}${r[q].crossed < r[q].n ? ` (${r[q].crossed}/${r[q].n})` : ''}`)).join(' | ')} | ${['A', 'B', 'C'].map((q) => (r[q].edgeMin === null ? 'not' : f0(r[q].edgeMin))).join(' | ')} |`)).join('\n');
+writeFileSync(`${out}/tables.md`, `# Tables made by scripts/analyze.mjs\n\nMean ± standard deviation between seeds. "≥" and (k/n): only k of n runs got there, the others count as the end of the run.\n\n## Embers on\n\n${table(true)}\n\n## Embers off\n\n${table(false)}\n\n## Embers on: after 1 hour, when the fire gets above, and the edge\n\nThe time above the cliff is the mean of the runs that got there.\n\n${early}\n\n## The rule\n\n\`\`\`json\n${JSON.stringify(verdict, null, 1)}\n\`\`\`\n`);
 
 // ── figures ──
 const COL = { A: '#257de0', B: '#f47230', C: '#00b894' };
