@@ -12,7 +12,7 @@ export interface CardData {
   /** Properties that must hold: how many were run, how many hold, how many are a known finding. */
   properties: { total: number; hold: number; findings: number } | null;
   goldens: { total: number; hold: number; tiers: string[] } | null;
-  /** Random stress cases run, and how many show the one known finding (F1). */
+  /** Random stress cases run, and how many show the one known finding (F3: a head rate while nothing burns). */
   fuzz: { cases: number; findings: number } | null;
   /** The same golden scenarios in Node and in a browser worker: how many gave the same snapshot hash at every mark, and how far the rest differ (percent). */
   engines: { same: boolean; scenariosIdentical: number; scenarios: number; marks: number; browser: string; maxRelativePct: number } | null;

@@ -187,9 +187,10 @@ export class FuzzStream {
     if (area > domainHa + 1e-6) this.bad('burnt area above the domain', `${area} ha of ${domainHa} ha at ${t} s`);
     if (area < this.prevArea - 1e-9) this.bad('burnt area decreased', `${this.prevArea} to ${area} ha at ${t} s`);
     this.prevArea = Math.max(this.prevArea, area);
-    // Finding F1 (known gap C-HEAD-TILE in claims.json): SimStats.headRos can be above the cap. It is counted and logged apart from the problems until the
-    // fix of src/sim/stats.ts is in the same tree; then this line becomes `this.bad(...)`, as the pass mark (`fuzz`) asks, and the gap is closed.
-    if (s.stats.headRos > this.cap * (1 + 1e-6)) this.finding('F1', `head rate of spread above the cap: ${s.stats.headRos} m/s at ${t} s (cap ${this.cap}), ${s.stats.burningCells} cells burning`);
+    // Finding F1 was here until FireSpreadModel.shown() (0.10.0): the head rate of an ignition cell was shown above the cap.
+    if (s.stats.headRos > this.cap * (1 + 1e-6)) this.bad('head rate of spread above the cap', `${s.stats.headRos} m/s at ${t} s (cap ${this.cap}), ${s.stats.burningCells} cells burning`);
+    // Finding F3 (known gap C-HEAD-TILE in claims.json): a head rate is shown while no cell burns.
+    if (s.stats.headRos > 0 && s.stats.burningCells === 0) this.finding('F3', `head fire of ${s.stats.headRos} m/s shown at ${t} s with no cell burning`);
     if (s.stats.maxRos > this.cap * (1 + 1e-6)) this.bad('rate of spread above the cap', `${s.stats.maxRos} m/s at ${t} s (cap ${this.cap})`);
     if (this.prevArrival) {
       for (let k = 0; k < n; k++) {

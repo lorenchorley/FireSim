@@ -44,7 +44,7 @@ export function validityBlocks(c: CardData): CardBlock[] {
       id: 'val-stress',
       key: 'Random stress cases',
       value: `${c.fuzz.cases} run`,
-      note: `Gale and calm, bone dry and saturated, steep and flat, ignitions at an edge or a corner. No number went wrong, no area was impossible, no burnt cell un-burnt${c.fuzz.findings > 0 ? `; one displayed figure did go wrong in ${n(c.fuzz.findings, 'case', 'cases')} (below)` : ''}.`,
+      note: `Gale and calm, bone dry and saturated, steep and flat, ignitions at an edge or a corner. No number went wrong, no area was impossible, no burnt cell un-burnt${c.fuzz.findings > 0 ? `; in ${n(c.fuzz.findings, 'case', 'cases')} the Head fire speed stayed on the screen while nothing burnt (below)` : ''}.`,
     });
   if (e)
     facts.push({
@@ -88,7 +88,7 @@ export function validityBlocks(c: CardData): CardBlock[] {
     },
     { type: 'text', text: c.tiers.headline },
     ...studies,
-    { type: 'bullets', title: 'Not known', bullets: gaps },
+    { type: 'bullets', title: 'Not known, or known to be wrong', bullets: gaps },
     {
       type: 'text',
       tone: 'warn',

@@ -60,6 +60,12 @@
       "when": "2026-12-23, when the checks were brought to the 0.9.0 tree, before any golden result is recorded on it",
       "what": "The engine of a stored file is its Node major version, its V8 (major and minor), the platform and the processor. On that engine: hashes and summaries identical (as first written). On any other engine the hashes are not compared, and every summary number must be within the file's tolerance.crossEngine. That tolerance is set to 0.01 (1 percent) for every file before the first recording; it is a choice, not from a source. If a measurement on another engine is outside it, that is reported, and a wider tolerance is a new revision with its reason.",
       "kind": "set before recording"
+    },
+    {
+      "mark": "fuzz",
+      "when": "2026-12-23, with the Head fire fix in the tree, before the sweep was run again",
+      "what": "SimStats.headRos above the cap is a failure now, as the mark says (finding F1 is closed). The checker also counts a new finding, F3: a head rate shown while no cell burns. It is counted and not failed, because the mark did not name it and the solver is not touched here.",
+      "kind": "stricter, before the sweep was run"
     }
   ],
   "marks": {

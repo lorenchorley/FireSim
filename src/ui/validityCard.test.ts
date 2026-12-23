@@ -134,7 +134,7 @@ describe('validityBlocks', () => {
     // Arrange
     const data = base;
     // Act
-    const gaps = bullets(validityBlocks(data), 'Not known');
+    const gaps = bullets(validityBlocks(data), 'Not known, or known to be wrong');
     // Assert
     expect(gaps).toEqual(data.knownGaps);
   });
@@ -193,7 +193,7 @@ describe('validityBlocks', () => {
     // Act
     const f = facts(validityBlocks(data));
     // Assert
-    expect([f['val-properties']!.note, f['val-golden']!.note, f['val-stress']!.note].join(' | ')).toMatch(/; 1 case came out .* and is kept as a known finding.*\| 1 scenario \(flat.*in the Fast tier\).*\|.*in 1 case \(below\)/);
+    expect([f['val-properties']!.note, f['val-golden']!.note, f['val-stress']!.note].join(' | ')).toMatch(/; 1 case came out .* and is kept as a known finding.*\| 1 scenario \(flat.*in the Fast tier\).*\|.*in 1 case the Head fire speed stayed .* \(below\)/);
   });
 
   /**
@@ -271,7 +271,7 @@ describe('describeModel: the validation card in "How sure are we?"', () => {
     // Act
     const text = cardToText(card);
     // Assert
-    for (const s of ['Claims in the register:', 'How far a finer grid changes the answer', 'Not known', 'with itself turned or changed.']) expect(text).toContain(s);
+    for (const s of ['Claims in the register:', 'How far a finer grid changes the answer', 'Not known, or known to be wrong', 'with itself turned or changed.']) expect(text).toContain(s);
   });
 });
 
