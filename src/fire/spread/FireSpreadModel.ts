@@ -154,6 +154,7 @@ export interface FireSpreadCheckpoint {
   pendingDrv: Int32Array;
   pendingDebris: PendingDebris[];
   debris: { path: Float32Array; t: number }[];
+  overCap: OverCapCell[];
   rng: number;
   scalars: {
     firstOrigin: number; lastMinuteT: number; frontDistT: number; heatT0: number; heatT1: number; firePower: number; headIndex: number;
@@ -161,7 +162,19 @@ export interface FireSpreadCheckpoint {
   };
 }
 
+/**
+ * What to show for a cell whose stored rate is above the speed limit `levelSet.rosMaxMs` (only an ignition cell can be): the
+ * intensity and flame height at the limit, and its convective number while it is a front cell (see {@link FireSpreadModel.shown}).
+ */
+interface OverCapCell {
+  k: number;
+  intensity: number;
+  flameHeight: number;
+  nc: number;
+}
+
 export class FireSpreadModel {
+  /** The solver's own arrays. To show or to explain a rate, an intensity or a flame height, read {@link shown} instead. */
   readonly field: FireField;
   private readonly P: SpreadParams;
   private readonly terrain: Terrain;
@@ -183,6 +196,10 @@ export class FireSpreadModel {
   private prepared = false;
   private subT = 0;
   private firstOrigin = Infinity;
+  /** Ignition cells whose stored rate is above the speed limit, by cell. */
+  private readonly overCap = new Map<number, OverCapCell>();
+  /** Buffers of {@link shown}, made the first time a stored rate is above the limit. */
+  private shownBuf: { ros: Float32Array; intensity: Float32Array; flameHeight: Float32Array; nc: Float32Array } | null = null;
 
   // ── static per cell ────────────────────────────────────────────────────────
   private readonly gX: Float32Array;
@@ -815,6 +832,36 @@ export class FireSpreadModel {
     return a;
   }
 
+  /**
+   * The fire as it is shown and explained: `field` and `aux()`, with no rate above the speed limit `levelSet.rosMaxMs`.
+   *
+   * The front never moves faster than the limit, so every rate stored when the front arrives is within it. The rate stored at a
+   * cell that an ignition set alight is the head rate of the fuel model, which the limit does not touch: dry grass or heath on a
+   * steep slope in a strong wind gives several times the limit. Here those cells carry the limit, and the intensity, flame height
+   * and convective number that go with it, as `evaluateCell` gives them for a cell that has not burnt.
+   *
+   * The stored values stay as they are, because the solver reads them (embers, fire breaks, the plume): changing them would
+   * change the fire. The arrays are live: copy them to keep them.
+   */
+  shown(): { field: FireField; aux: FireAux } {
+    const aux = this.aux();
+    if (this.overCap.size === 0) return { field: this.field, aux };
+    const f = this.field;
+    const n = this.n;
+    const b = (this.shownBuf ??= { ros: new Float32Array(n), intensity: new Float32Array(n), flameHeight: new Float32Array(n), nc: new Float32Array(n) });
+    b.ros.set(f.ros);
+    b.intensity.set(f.intensity);
+    b.flameHeight.set(f.flameHeight);
+    b.nc.set(this.nc);
+    for (const c of this.overCap.values()) {
+      b.ros[c.k] = this.P.levelSet.rosMaxMs;
+      b.intensity[c.k] = c.intensity;
+      b.flameHeight[c.k] = c.flameHeight;
+      if (this.isFront[c.k] === 1) b.nc[c.k] = c.nc;
+    }
+    return { field: { ...f, ros: b.ros, intensity: b.intensity, flameHeight: b.flameHeight }, aux: { ...aux, nc: b.nc } };
+  }
+
   /** Fire age at cell k: t − origin (s), NaN where no fire has reached it. */
   ageAt(k: number): number {
     const o = this.origin[k]!;
@@ -988,6 +1035,7 @@ export class FireSpreadModel {
       pendingDrv: Int32Array.from(this.pendingDrv),
       pendingDebris: this.pendingDebris.map((d) => ({ ...d })),
       debris: this.debrisList.map((d) => ({ path: d.path.slice(), t: d.t })),
+      overCap: Array.from(this.overCap.values(), (c) => ({ ...c })),
       rng: this.rng.state,
       scalars: {
         firstOrigin: this.firstOrigin, lastMinuteT: this.lastMinuteT, frontDistT: this.frontDistT, heatT0: this.heatT0, heatT1: this.heatT1,
@@ -1029,6 +1077,8 @@ export class FireSpreadModel {
     this.pendingDebris = s.pendingDebris.map((d) => ({ ...d }));
     this.debrisList.length = 0;
     for (const d of s.debris) this.debrisList.push({ path: d.path.slice(), t: d.t });
+    this.overCap.clear();
+    for (const c of s.overCap) this.overCap.set(c.k, { ...c });
     this.debrisOut = [];
     this.breachOut = [];
     this.rng.state = s.rng;
@@ -1556,7 +1606,8 @@ export class FireSpreadModel {
 
   /**
    * Record the arrival of the front at cell k (spec §7.2 "record factors, driver, phase, ros, intensity, FH,
-   * spreadDir"). `ignition` = the cell was set burning by an ignition (origin preset, normal = ê, ros = R_H).
+   * spreadDir"). `ignition` = the cell was set burning by an ignition (origin preset, normal = ê, ros = R_H, which is not
+   * held to the level set's speed limit: {@link shown}).
    */
   private recordArrival(k: number, tA: number, r: number, nX: number, nY: number, env: SpreadEnvironment, ignition: boolean, driver = -1): void {
     const f = this.field;
@@ -1577,6 +1628,11 @@ export class FireSpreadModel {
     const fa = this.kFA[k]!;
     const p = this.fc.load(k, this.pScratch);
     const IO = this.IO;
+    const rMax = this.P.levelSet.rosMaxMs;
+    if (r > rMax) {
+      intensityKernel(p, rMax * 3600, fa === fa ? fa : 0, IO, env.droughtFactor, this.kRs[k]!);
+      this.overCap.set(k, { k, intensity: IO.intensity, flameHeight: IO.flameHeight, nc: 0 });
+    }
     intensityKernel(p, r * 3600, fa === fa ? fa : 0, IO, env.droughtFactor, this.kRs[k]!);
     f.intensity[k] = IO.intensity;
     f.flameHeight[k] = IO.flameHeight;
@@ -1585,8 +1641,8 @@ export class FireSpreadModel {
     this.crownFrac[k] = IO.crownShare;
     this.cfb[k] = IO.cfb;
     this.direction[k] = dir;
-    // Factor decomposition (§6.12) with the kernel's own U10/M/FA.
-    const fx = this.kU[k]! === this.kU[k]! ? this.factorsFor(k, r, dir, this.kU[k]!, this.kM[k]!, fa, this.kRw[k]!, this.pRHyb[k]!, env.droughtFactor) : null;
+    // Factor decomposition (§6.12) with the kernel's own U10/M/FA, of the rate as shown (the factors are only ever shown).
+    const fx = this.kU[k]! === this.kU[k]! ? this.factorsFor(k, r > rMax ? rMax : r, dir, this.kU[k]!, this.kM[k]!, fa, this.kRw[k]!, this.pRHyb[k]!, env.droughtFactor) : null;
     if (fx) {
       this.fBase[k] = fx.base;
       this.fWind[k] = fx.wind;
@@ -1818,6 +1874,8 @@ export class FireSpreadModel {
         const rho = env.airRho[k]! > 0 ? env.airRho[k]! : RHO_REF;
         const tc = env.airT[k]! === env.airT[k]! ? env.airT[k]! : 20;
         this.nc[k] = byramConvectiveNumber(f.intensity[k]!, along, f.ros[k]!, rho, tc, this.P.nc);
+        const over = this.overCap.size > 0 ? this.overCap.get(k) : undefined;
+        if (over) over.nc = byramConvectiveNumber(over.intensity, along, this.P.levelSet.rosMaxMs, rho, tc, this.P.nc);
       }
     }
     this.frontCount = nf;
