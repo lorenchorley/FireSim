@@ -433,10 +433,10 @@ per air step, so this run should compute in about 63 s (about 342 times real tim
 that; the timeline will say so."* and *"Fast surface-wind model: the detailed 3-D air would take about 15 min on this phone, longer
 than the limit of 10 min for a run like this. Switch in Settings, Performance, or Layers, Use the 3-D atmosphere."*
 
-**Known limitation (not fixed; it predates 0.3.0).** After Build the tier line stays "Auto: ... being timed" (`tierCause`
-`auto-pending`, `autoTune` null) until the first snapshot after Play, because the host posts the t0 snapshot before the spin-up that does
-the timing; the model card and the statistics cannot show "Detailed, N ms" before Play (about 25 s after Build in a paused run). The fix
-needs the host to refresh the engine info after the spin-up (a protocol timing change). `spinUpWallS` includes the 30 timing steps even
+**The tier line before Play (0.10.0).** The host posts the t0 snapshot before the spin-up that does the timing, so the tier line first
+says "Auto: ... being timed" (`tierCause` `auto-pending`, `autoTune` null). When the spin-up is done the host posts a second t0 snapshot,
+which replaces the first in the store: the statistics and the model card then give the measured step without waiting for Play (until
+0.9.0 they waited). A tier without a spin-up (Fast) has one t0 snapshot. `spinUpWallS` includes the 30 timing steps even
 when Auto then picks Fast, and after a switch to the 3-D air the headline reads "Everything else 50 %" because the 900 s re-spin runs in
 the records lap.
 
