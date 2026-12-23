@@ -46,6 +46,14 @@ The same statement is in `CLAUDE.md` at the root, which Claude Code agent sessio
 
 **What agents never do:** force-push, rewrite history, delete a branch, or commit directly on `main` or `develop`. `main` changes only by a release or a hotfix merge.
 
+### Held branches
+
+The one exception to rules 1 and 2. A branch listed here is **left alone by the sweep** until its condition is met, because its work belongs to a later release than the one `develop` is preparing. Its own agent merges `develop` into it often. Remove the row when it is merged.
+
+| Branch | Held until | Why |
+|---|---|---|
+| `feature/0.11.0-desktop-link` (not created yet) | `release/0.10.0` has been cut from `develop` | Reconnect and shared runs change the link's protocol; 0.10.0 ships without them (D41) |
+
 ## State on 2026-11-12
 
 - `main` was created at "Release 0.8.0: version bump (versionCode 12)", `7122c74` (7 November), the latest release in the history. The two documentation commits that follow it (the 0.8.0 gate results) are on `develop`.

@@ -1,5 +1,7 @@
 # Option B prototype: the solver in C# on .NET 11
 
+> **STOPPED by the owner on 2026-12-23 (D41). Do not start a card.** Kept as a record; see the top of `docs/plans/dotnet-option-b-plan.md`.
+
 Plan: `docs/plans/dotnet-option-b-plan.md` (read it first: state, gates, rules, task cards; `dotnet-option-b-prototype.md` is the older record). Decision D34 stays in force: this folder is a prototype and
 changes nothing in the app.
 
