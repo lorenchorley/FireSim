@@ -7,8 +7,8 @@
   "suggestedTolerance": 0,
   "browser": "Chromium 153.0.8010.12",
   "node": "v24.20.0",
-  "ranAt": "2026-12-23T16:29:07.146Z",
-  "summary": "5 of the 6 golden scenarios gave the same snapshot hash at every mark in Node (v24.20.0) and in a Web Worker of Chromium 153.0.8010.12; the others differed at katoomba-v20-standard (mark 3600 s), by up to 0 in relative terms in burnt area, head rate and arrival-time percentiles.",
+  "ranAt": "2026-12-23T17:15:42.186Z",
+  "summary": "5 of the 6 golden scenarios gave the same snapshot hash at every mark in Node (v24.20.0) and in a Web Worker of Chromium 153.0.8010.12; the others differed at katoomba-v20-standard (mark 3600 s). The burnt area, the head rate and the arrival-time percentiles were still equal.",
   "perScenario": [
     {
       "id": "flat-uniform",

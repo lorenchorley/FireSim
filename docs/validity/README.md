@@ -63,7 +63,7 @@ release is given in step 3.
 
 1. `npm run golden:update` and read what it prints. The commit says why a value changed.
 2. `FIRESIM_VALIDITY_OUT=run.jsonl SLOW=1 npx vitest run src/sim/validation/properties.test.ts src/sim/validation/convergence.test.ts src/sim/validation/fuzz.test.ts src/sim/validation/golden/golden.test.ts --reporter=json --outputFile=report.json`
-3. `node scripts/validity-card.mjs --merge run.jsonl report.json 0.10.0` (the release).
+3. In the same folder and with the same Node: `node scripts/validity-card.mjs --merge run.jsonl report.json 0.10.0` (the release).
 4. `FIRESIM_WRITE_CROSS_ENGINE=1 npx playwright test e2e/validity-engines.spec.ts`
 5. The long sweep, in parts that can run side by side: `SLOW=1 FIRESIM_VALIDITY_OUT=sweep.jsonl FUZZ_FROM=3001 FUZZ_N=125 FUZZ_STD_FROM=2001 FUZZ_STD_N=5 npx vitest run src/sim/validation/fuzz.test.ts`, and so on to seed
    3500 and 2020. Then `node scripts/validity-card.mjs --sweep sweep.jsonl YYYY-MM-DD`.

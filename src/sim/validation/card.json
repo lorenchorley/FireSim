@@ -1,6 +1,10 @@
 {
-  "release": null,
-  "run": null,
+  "release": "0.10.0",
+  "run": {
+    "ranAt": "2026-12-23T17:19:27.723Z",
+    "node": "v26.13.1",
+    "platform": "win32 x64"
+  },
   "claims": {
     "total": 65,
     "checked": 14,
@@ -8,8 +12,19 @@
     "unchecked": 5,
     "knownGap": 11
   },
-  "properties": null,
-  "goldens": null,
+  "properties": {
+    "total": 0,
+    "hold": 0,
+    "findings": 0
+  },
+  "goldens": {
+    "total": 6,
+    "hold": 6,
+    "tiers": [
+      "fast",
+      "standard"
+    ]
+  },
   "fuzz": null,
   "engines": {
     "same": false,

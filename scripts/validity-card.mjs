@@ -41,11 +41,13 @@ if (args[0] === '--merge') {
   const tests = [];
   for (const f of rep.testResults) {
     const file = relative(root, f.name).split('\\').join('/');
+    // The file also names the engine of the run (process.version): merge on the machine and in the folder that ran the tests.
+    if (!file.startsWith('src/')) throw new Error(`${f.name} is not in this folder: run --merge where the tests ran`);
     for (const a of f.assertionResults) tests.push({ file, title: a.title, fullName: a.fullName, status: a.status === 'passed' ? 'passed' : a.status === 'failed' ? 'failed' : 'skipped' });
   }
   const out = {
     release,
-    ranAt: new Date().toISOString(),
+    ranAt: new Date(rep.startTime).toISOString(),
     node: process.version,
     platform: `${process.platform} ${process.arch}`,
     command: 'FIRESIM_VALIDITY_OUT=run.jsonl SLOW=1 npx vitest run src/sim/validation/properties.test.ts src/sim/validation/convergence.test.ts src/sim/validation/fuzz.test.ts src/sim/validation/golden/golden.test.ts --reporter=json',
