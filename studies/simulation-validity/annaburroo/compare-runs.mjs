@@ -30,11 +30,11 @@ const server = await createServer({
 });
 const { runFlat } = await server.ssrLoadModule('/studies/simulation-validity/annaburroo/run-flat.ts');
 
-/** The load that gives the wanted grass state (METHOD.md section 6), or the measured load. */
+/** The load that gives the wanted grass state (METHOD.md section 6), or the measured load. 6.01: 6 split over two layers rounds to just under 6. */
 const load = (f) => {
   const t = f.load_kgm2 * 10;
   if (cfg.ownLoad) return t;
-  return f.state === 'natural' ? Math.max(t, 6) : Math.min(Math.max(t, 3), 5.9);
+  return f.state === 'natural' ? Math.max(t, 6.01) : Math.min(Math.max(t, 3), 5.9);
 };
 if (mode === 'trial') {
   console.log(runFlat({ fire: 'invented', cell: 10, windMs: 5, moisture: 7, curing: 95, loadTha: 4, tempC: 30, rh: 30, lineM: 80, tEndS: 200 }));
