@@ -11,7 +11,7 @@
  *   - the entry chunk (index-*.js: everything the first screen needs before it can show Setup),
  *   - the GeoTIFF decoders the app never reads and pako stay out (vite.config.ts leaves them out; see LEFT_OUT below),
  *   - the bundled data (public/demo, public/replays) stays what the manifest says.
- * The exit code is 1 when a budget is exceeded.
+ * The exit code is 1 when a budget is exceeded, or when there is nothing to measure it on.
  *
  *   npm run build:cap && node scripts/check-bundle.mjs [--dist dist]
  */
@@ -69,7 +69,7 @@ const js = assets.filter((f) => f.endsWith('.js'));
 const css = assets.filter((f) => f.endsWith('.css'));
 const sum = (list, fn) => list.reduce((a, f) => a + fn(f), 0);
 const size = (f) => fs.statSync(f).size;
-const entry = js.find((f) => /\/index-[\w-]+\.js$/.test(f));
+const entry = js.find((f) => /^assets\/index-[\w-]+\.js$/.test(rel(f))); // (`rel`: a path of this computer has backslashes on Windows)
 const demo = files.filter((f) => rel(f).startsWith('demo/'));
 const fig = {
   jsKb: kb(sum(js, size)),
@@ -81,6 +81,12 @@ const fig = {
   demoMb: sum(demo, size) / 1048576,
 };
 const check = (name, value, limit) => {
+  // No file found gives NaN or 0: that is no measurement, and it must not pass as a small one.
+  if (!(value > 0)) {
+    console.log(`NONE ${name.padEnd(14)} ${'?'.padStart(8)}  (budget ${limit})`);
+    problems.push(`${name} was not measured: no such file in the bundle`);
+    return;
+  }
   const ok = value <= limit;
   console.log(`${ok ? 'ok  ' : 'OVER'} ${name.padEnd(14)} ${value.toFixed(1).padStart(8)}  (budget ${limit})`);
   if (!ok) problems.push(`${name} ${value.toFixed(1)} is over the budget of ${limit}`);
@@ -91,7 +97,7 @@ check('js gzip kB', fig.jsGzipKb, BUDGET.jsGzipKb);
 check('css kB', fig.cssKb, BUDGET.cssKb);
 check('css gzip kB', fig.cssGzipKb, BUDGET.cssGzipKb);
 check('demo data MB', fig.demoMb, BUDGET.demoMb);
-console.log(`     (raw: js ${fig.jsKb.toFixed(0)} kB, entry ${fig.entryKb.toFixed(0)} kB)`);
+console.log(`     (raw: js ${fig.jsKb.toFixed(0)} kB, entry ${entry ? `${fig.entryKb.toFixed(0)} kB` : 'not found'})`);
 const scripts = js.map((f) => ({ name: rel(f), text: fs.readFileSync(f, 'utf8') }));
 const back = LEFT_OUT.flatMap(({ what, marker }) => scripts.filter((s) => s.text.includes(marker)).map((s) => `${what} is back in the bundle (${s.name})`));
 if (!scripts.some((s) => s.text.includes(STUB_MARKER))) back.push('the stub for the unused GeoTIFF decoders is not in the bundle: vite.config.ts no longer matches geotiff');
