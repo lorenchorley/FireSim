@@ -13,6 +13,7 @@ a plan in [`docs/plans/`](../docs/plans/) first.
 | [adaptive-simulation-quality](adaptive-simulation-quality/) | Can the simulation spend more detail where the terrain is complex and where it matters to the fire? | desk analysis done 2026-11-07 (the quality map, nine sites, one scenario each); closed unfinished on 2026-12-23 (D41), a provisional "do not build" |
 | [simulation-validity](simulation-validity/) | How can we verify that the simulation is valid: against a precomputed high-quality run, other models, real fires, or checks that need no reference? | the content of release 0.10.0 since 2026-12-23 (D41); the checks, the tier comparison and the comparison with real grass fires are done (`docs/validity/README.md`) |
 | [desktop-simulation](desktop-simulation/) | Can there be a desktop version that runs more detailed simulations than a phone can? | first measurement done 2026-11-07 (cost against detail, Node, 55 rows); **the host was built in 0.8.0** (`npm run desktop`, `desktop/`; plan section 23); one TypeScript solver on the desktop, the phone a viewer of it (D34); the Desktop detail setting was built in 0.9.0; speed work is not planned |
+| [cliff-effect](cliff-effect/) | Does the way cliffs are treated change the results enough to matter? | done 2026-12-23 (576 runs, six starts below escarpments): yes, in 11 of 12 groups; it does not say which treatment is right; a plan for H-sim |
 
 ## How a topic is laid out
 
