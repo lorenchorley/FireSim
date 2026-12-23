@@ -379,7 +379,7 @@ describe('frames', () => {
   });
 
   /**
-   * What:  the close code that a client reads when it sends 16 MiB to a host that takes 300 kB, and reads only when all of it has left.
+   * What:  how the connection ends for a client that sends 16 MiB to a host that takes 300 kB, and reads only when all of it has left.
    * Why:   a host that drops the socket at once resets the connection, and the client sees 1006 (a broken link) and not the reason.
    * ELI18: A client sends a message that is too large. The host tells the client why it closes the connection.
    */
@@ -387,13 +387,16 @@ describe('frames', () => {
     // Arrange
     const { h } = await host({ maxFrameBytes: 300_000 });
     const { c } = await join_(h.port);
+    let reset = false; // what a dropped socket does to a client that is still writing, on every system (whether the close is read all the same is luck)
+    (c.ws as unknown as { _socket: { on(event: 'error', f: () => void): void } })._socket.on('error', () => (reset = true));
     c.ws.pause();
     // Act
     c.ws.send(new Uint8Array(16 * 1024 * 1024));
     await waitFor(() => c.ws.bufferedAmount === 0 || c.ws.readyState !== c.ws.OPEN, 10_000, 'the whole frame to leave');
     c.ws.resume();
+    const { code } = await c.closed;
     // Assert
-    expect((await c.closed).code).toBe(1009);
+    expect({ code, reset }).toEqual({ code: 1009, reset: false });
   }, 20_000);
 
   /**

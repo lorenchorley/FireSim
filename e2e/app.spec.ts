@@ -26,6 +26,7 @@ import {
   session,
   setDock,
   setSpeed,
+  settledAt,
   tapTimeline,
   viewMenuAction,
   waitForSeekEnd,
@@ -68,7 +69,7 @@ async function shot(page: Page, name: string): Promise<void> {
 
 async function flyTo(page: Page, x: number, y: number, distance: number): Promise<void> {
   await page.evaluate(([px, py, d]) => (window as unknown as { __firesim: { view: { flyTo(x: number, y: number, d: number): void } } }).__firesim.view.flyTo(px, py, d), [x, y, distance] as const);
-  await page.waitForTimeout(1500);
+  await settledAt(page, x, y);
 }
 
 test('real engine end to end: build → escarpment fire → play → insights → why here → overlays → rewind → edits', async ({ page }) => {

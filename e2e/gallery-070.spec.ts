@@ -21,7 +21,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { acceptNotice, animationsDone, openMenu, pickTool, pickViewMode, session, setSpeed } from './helpers';
+import { acceptNotice, animationsDone, openMenu, pickTool, pickViewMode, session, setSpeed, settledAt } from './helpers';
 
 test.use({ deviceScaleFactor: 2, actionTimeout: 45_000 });
 
@@ -123,7 +123,7 @@ async function markEscarpmentFire(page: Page): Promise<[number, number]> {
   await pickTool(page, 'fire');
   await expect(page.getByTestId('fire-panel')).toBeVisible();
   await page.evaluate(() => (window as unknown as Handle).__firesim.view.flyTo(-2170, 900, 2500));
-  await page.waitForTimeout(1500);
+  await settledAt(page, -2170, 900);
   await page.getByTestId('use-crosshair').click();
   await page.getByTestId('confirm-fire').click();
   await expect(page.getByTestId('fire-panel')).toContainText('Marked');
@@ -383,12 +383,19 @@ async function alongTheWind(page: Page): Promise<void> {
   await page.waitForTimeout(2500); // the streaks need a moment to draw their tails
 }
 
+/**
+ * What:  the pictures of the Air slices tool on the fast model, with a recorded line.
+ * Why:   the pictures of README.md could no longer be made again.
+ * ELI18: This test makes the pictures of the tool for the documents.
+ */
 test('gallery 0.7.0: Air slices on the fast model, the 3-D button under the chips, the curtain, the Map view tab and Turn off the slice', async ({ page }) => {
   test.setTimeout(900_000);
   await build(page, 'Fast');
   expect(await airKindOf(page)).toBe('diagnosed');
   await markEscarpmentFire(page);
-  await playTo(page, 600, 900);
+  // At 120x and not 600x as the other pictures: the engine computes 30 wall seconds of playback ahead of the clock (5 h at 600x, 1 h at 120x; `runTarget`,
+  // ui/session.ts), and the recorder of the kept line below keeps new pictures only, so after 600x it has nothing to record until the clock has caught up.
+  await playTo(page, 120, 900);
   await setLayers(page, { wind: 'off' });
   await alongTheWind(page);
   const footer = page.getByTestId('slice-footer');
