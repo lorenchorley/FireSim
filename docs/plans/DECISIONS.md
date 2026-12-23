@@ -1,0 +1,48 @@
+# Decisions
+
+One line for each decision. The reasons and the alternatives are in section 3 of `air-slice-wind-detail-honest-speed.md`. **Owner** = the owner said it. **Default** = an agent chose it, and the owner can change it.
+
+| # | Decision | Who | State |
+|---|---|---|---|
+| D1 | Three releases: 0.3.0, 0.4.0, 0.5.0 | Default | Done |
+| D2 | *Auto* chooses *Detailed* unless a 6 h run would take more than 10 minutes | Default | In use; phone check 2 |
+| D3 | The "slow" signal is a button beside the timeline | Default | In use |
+| D4 | "Engine right now" moved to the statistics screen | Default | In use |
+| D5 | The phone is named from what the browser says, no plugin | Default | In use |
+| D6 | Air slices are placed with the crosshair and presets | Default | In use |
+| D7 | The Air slice recorder came later (0.4.1) | Default | Done |
+| D8 | Wind arrows are draped on the ground | Default | In use |
+| D9 | Wind arrows are off at first; the streaks are on | Default | In use |
+| D10 | Load heavy screens only when needed; do not raise the script budget | Default | Budget replaced by D37 |
+| D11 | A wind map of what the fire feels | Default | Built in 0.7.0 |
+| D12 | The names *Detailed (3-D air)* and *Fast (surface wind)* | Default | In use |
+| D13 | Night lighting: *Realistic* first, *Brighter* and *Daylight* on request | Default | In use; phone check 4 |
+| D14 | Night lighting ships in 0.3.0 | Default | Done |
+| D15 | A chosen *Picture quality* always wins, from the next model on | Default | In use |
+| D16 | The picture may lower its resolution when it is too slow | Default | In use |
+| D17 | Cliff drawing ships first; rock in the fire model (H-sim) only after its own checks | Owner | Drawing done. H-sim not built: see D42 |
+| D18 | Cliffs are always drawn sharpened; the simulation uses the data as received | Owner | In use |
+| D19 | How the sharpening is done | Default | In use; phone check 3 |
+| D20 to D22 | What a rock wall would be in the fire model, partly rocky cells, its card text | Default | Not built (H-sim) |
+| D23 | Results may change near rock when H-sim ships | Owner | Not needed yet |
+| D24 to D28 | Which icons can be tapped, how near, and what a tap asks | Default | In use; phone check 5 |
+| D29 | Cliffs informed by photos: a later goal | Owner | Replaced by D39, then D41: parked |
+| D30 | Finer detail only where needed: a later goal | Owner | Replaced by D39, then D41: closed |
+| D31 | Checks of the simulation's validity: a later goal | Owner | Replaced by D41: this is 0.10.0 |
+| D32 | A desktop version: a later goal | Owner | Replaced by D33 |
+| D33 | The desktop is for all roles, and it goes first | Owner | Built in 0.8.0 and 0.9.0. It has no installer yet |
+| D34 | One solver, in TypeScript. No .NET port | Owner | In force; confirmed by D41 |
+| D35 | *Desktop detail*: finer cells, labelled "not validated" | Owner | Built in 0.9.0 |
+| D36 | The Android app connects to a desktop, by typed address and code | Owner | Built in 0.9.0; phone check 12 |
+| D37 | The script budget is 1,060 kB. Ask before raising it again | Owner | In force |
+| D38 | Fix the loose ends of 0.8.0 | Owner | Built in 0.9.0 |
+| D39 | Start everything on the "not started" list in 0.10.0 | Owner | Scope replaced by D41 |
+| D40 | No threads, WebAssembly or WebGPU without a measurement that asks for it | Default | In force |
+| D41 | 0.10.0 = validity and fixes. 0.11.0 = reconnect, then shared runs. Cloud server postponed, .NET stopped, cliff photos parked, finer-detail study closed as a provisional "no", plan files rewritten | Owner | In force |
+| D42 | Added: a test against 121 real grass fires, a measurement of what cliffs change, a safety review by an NSW RFS instructor before beginners use the app, a phone check of the desktop link before 0.11.0 | Owner | In force |
+
+The next free number is D43. Write a new decision here, with the date and the owner's words when there are any.
+
+**Taken on 2026-12-23:** D41 ("Accept all"), D42 ("Add all four").
+
+Smaller choices made while building are in the "Decisions taken for you" parts of the old plan (17.5 to 24.5). Each one works today, and the phone checks test those that matter.

@@ -35,7 +35,7 @@ The same statement is in `CLAUDE.md` at the root, which Claude Code agent sessio
 3. **The gate.** If a merge into `develop` changes `src/`, `tests/`, `desktop/`, `e2e/` or a config file, `npm run typecheck` and `npm run test:fast` must pass first (run `npm ci` if `node_modules` is missing). A docs-only merge needs no gate. If the environment cannot run the gate, say so in the merge message.
 4. **Concurrency.** Sessions run in parallel. If a push to `develop` is rejected because it moved, fetch, merge again, repeat the gate if code changed, and push again. Never force.
 5. **Conflicts.** The agent doing the merge resolves them. Keep the work of both sides. If two changes cannot both stand, keep the one on `develop` and put the other in a new commit on a branch of its own, named in the merge message.
-6. **Releases** follow the release plan of the version (`docs/plans/<version>/`) and are cut by the agent that completes that version's gate:
+6. **Releases** follow the release plan of the version (`docs/plans/<version>/`), listed in `docs/plans/BACKLOG.md`, and are cut by the agent that completes that version's gate:
    1. `git switch -c release/0.9.0 develop`
    2. Bump `version` in `package.json` and the Android `versionCode`, run the release gate, fix only blockers on this branch.
    3. `git switch main && git merge --no-ff release/0.9.0`
