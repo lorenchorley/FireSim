@@ -53,7 +53,7 @@ export function validityBlocks(c: CardData): CardBlock[] {
       value: e.same ? 'Identical' : `${e.scenariosIdentical} of ${e.scenarios} identical`,
       note: e.same
         ? `${n(e.scenarios, 'scenario', 'scenarios')} run in Node and in a browser worker (${e.browser}) gave the same result at all ${e.marks} marks. No phone was tried.`
-        : `${n(e.scenarios, 'scenario', 'scenarios')} run in Node and in a browser worker (${e.browser}); ${e.scenariosIdentical} gave the same result at every mark, the others are not identical (burnt area, head rate and arrival times agree within ${e.maxRelativePct}${NB}%). No phone was tried.`,
+        : `${n(e.scenarios, 'scenario', 'scenarios')} run in Node and in a browser worker (${e.browser}); ${e.scenariosIdentical} gave the same result at every mark, the others are not identical (burnt area, head rate and arrival times ${e.maxRelativePct === 0 ? 'show no difference above 0.01' : `agree within ${e.maxRelativePct}`}${NB}%). No phone was tried.`,
     });
   facts.push({
     id: 'val-claims',

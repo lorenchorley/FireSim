@@ -1,0 +1,247 @@
+{
+  "same": false,
+  "scenarios": 6,
+  "scenariosIdentical": 5,
+  "marks": 19,
+  "maxRelative": 0,
+  "suggestedTolerance": 0,
+  "browser": "Chromium 153.0.8010.12",
+  "node": "v24.20.0",
+  "ranAt": "2026-12-23T16:29:07.146Z",
+  "summary": "5 of the 6 golden scenarios gave the same snapshot hash at every mark in Node (v24.20.0) and in a Web Worker of Chromium 153.0.8010.12; the others differed at katoomba-v20-standard (mark 3600 s), by up to 0 in relative terms in burnt area, head rate and arrival-time percentiles.",
+  "perScenario": [
+    {
+      "id": "flat-uniform",
+      "tier": "fast",
+      "marks": [
+        600,
+        1800,
+        3600
+      ],
+      "identical": true,
+      "differingMarks": [],
+      "arrivalMaxDifferenceS": 0,
+      "cellsBurntInOneOnly": 0,
+      "cellsBurnt": 616,
+      "maxRelativeSummary": 0,
+      "spotFires": {
+        "node": 0,
+        "browser": 0,
+        "fieldsDifferent": 0,
+        "largestAbsoluteDifference": 0,
+        "largestRelativeDifference": 0
+      },
+      "moistureMaxAbsDifferencePct": 0,
+      "airMaxAbsDifferenceMs": 0,
+      "fireWindMaxAbsDifference001Ms": 0,
+      "largestRelativeByNumber": {
+        "burntAreaHa@600s": 0,
+        "headRosKmh@600s": 0,
+        "burntAreaHa@1800s": 0,
+        "headRosKmh@1800s": 0,
+        "burntAreaHa@3600s": 0,
+        "headRosKmh@3600s": 0,
+        "arrival.p10": 0,
+        "arrival.p25": 0,
+        "arrival.p50": 0,
+        "arrival.p75": 0,
+        "arrival.p90": 0
+      }
+    },
+    {
+      "id": "uniform-slope-15",
+      "tier": "fast",
+      "marks": [
+        600,
+        1800,
+        3600
+      ],
+      "identical": true,
+      "differingMarks": [],
+      "arrivalMaxDifferenceS": 0,
+      "cellsBurntInOneOnly": 0,
+      "cellsBurnt": 1360,
+      "maxRelativeSummary": 0,
+      "spotFires": {
+        "node": 0,
+        "browser": 0,
+        "fieldsDifferent": 0,
+        "largestAbsoluteDifference": 0,
+        "largestRelativeDifference": 0
+      },
+      "moistureMaxAbsDifferencePct": 0,
+      "airMaxAbsDifferenceMs": 0,
+      "fireWindMaxAbsDifference001Ms": 0,
+      "largestRelativeByNumber": {
+        "burntAreaHa@600s": 0,
+        "headRosKmh@600s": 0,
+        "burntAreaHa@1800s": 0,
+        "headRosKmh@1800s": 0,
+        "burntAreaHa@3600s": 0,
+        "headRosKmh@3600s": 0,
+        "arrival.p10": 0,
+        "arrival.p25": 0,
+        "arrival.p50": 0,
+        "arrival.p75": 0,
+        "arrival.p90": 0
+      }
+    },
+    {
+      "id": "ridge",
+      "tier": "fast",
+      "marks": [
+        1800,
+        3600,
+        7200
+      ],
+      "identical": true,
+      "differingMarks": [],
+      "arrivalMaxDifferenceS": 0,
+      "cellsBurntInOneOnly": 0,
+      "cellsBurnt": 2637,
+      "maxRelativeSummary": 0,
+      "spotFires": {
+        "node": 0,
+        "browser": 0,
+        "fieldsDifferent": 0,
+        "largestAbsoluteDifference": 0,
+        "largestRelativeDifference": 0
+      },
+      "moistureMaxAbsDifferencePct": 0,
+      "airMaxAbsDifferenceMs": 0,
+      "fireWindMaxAbsDifference001Ms": 0,
+      "largestRelativeByNumber": {
+        "burntAreaHa@1800s": 0,
+        "headRosKmh@1800s": 0,
+        "burntAreaHa@3600s": 0,
+        "headRosKmh@3600s": 0,
+        "burntAreaHa@7200s": 0,
+        "headRosKmh@7200s": 0,
+        "arrival.p10": 0,
+        "arrival.p25": 0,
+        "arrival.p50": 0,
+        "arrival.p75": 0,
+        "arrival.p90": 0
+      }
+    },
+    {
+      "id": "wind-change",
+      "tier": "fast",
+      "marks": [
+        600,
+        1200,
+        1800,
+        3600
+      ],
+      "identical": true,
+      "differingMarks": [],
+      "arrivalMaxDifferenceS": 0,
+      "cellsBurntInOneOnly": 0,
+      "cellsBurnt": 3038,
+      "maxRelativeSummary": 0,
+      "spotFires": {
+        "node": 0,
+        "browser": 0,
+        "fieldsDifferent": 0,
+        "largestAbsoluteDifference": 0,
+        "largestRelativeDifference": 0
+      },
+      "moistureMaxAbsDifferencePct": 0,
+      "airMaxAbsDifferenceMs": 0,
+      "fireWindMaxAbsDifference001Ms": 0,
+      "largestRelativeByNumber": {
+        "burntAreaHa@600s": 0,
+        "headRosKmh@600s": 0,
+        "burntAreaHa@1200s": 0,
+        "headRosKmh@1200s": 0,
+        "burntAreaHa@1800s": 0,
+        "headRosKmh@1800s": 0,
+        "burntAreaHa@3600s": 0,
+        "headRosKmh@3600s": 0,
+        "arrival.p10": 0,
+        "arrival.p25": 0,
+        "arrival.p50": 0,
+        "arrival.p75": 0,
+        "arrival.p90": 0
+      }
+    },
+    {
+      "id": "katoomba-v20-fast",
+      "tier": "fast",
+      "marks": [
+        600,
+        1800,
+        3600
+      ],
+      "identical": true,
+      "differingMarks": [],
+      "arrivalMaxDifferenceS": 0,
+      "cellsBurntInOneOnly": 0,
+      "cellsBurnt": 1872,
+      "maxRelativeSummary": 0,
+      "spotFires": {
+        "node": 8,
+        "browser": 8,
+        "fieldsDifferent": 0,
+        "largestAbsoluteDifference": 0,
+        "largestRelativeDifference": 0
+      },
+      "moistureMaxAbsDifferencePct": 0,
+      "airMaxAbsDifferenceMs": 0,
+      "fireWindMaxAbsDifference001Ms": 0,
+      "largestRelativeByNumber": {
+        "burntAreaHa@600s": 0,
+        "headRosKmh@600s": 0,
+        "burntAreaHa@1800s": 0,
+        "headRosKmh@1800s": 0,
+        "burntAreaHa@3600s": 0,
+        "headRosKmh@3600s": 0,
+        "arrival.p10": 0,
+        "arrival.p25": 0,
+        "arrival.p50": 0,
+        "arrival.p75": 0,
+        "arrival.p90": 0
+      }
+    },
+    {
+      "id": "katoomba-v20-standard",
+      "tier": "standard",
+      "marks": [
+        600,
+        1800,
+        3600
+      ],
+      "identical": false,
+      "differingMarks": [
+        3600
+      ],
+      "arrivalMaxDifferenceS": 0,
+      "cellsBurntInOneOnly": 0,
+      "cellsBurnt": 2573,
+      "maxRelativeSummary": 0,
+      "spotFires": {
+        "node": 12,
+        "browser": 12,
+        "fieldsDifferent": 1,
+        "largestAbsoluteDifference": 1.942890293094024e-16,
+        "largestRelativeDifference": 1.1355772664419416e-15
+      },
+      "moistureMaxAbsDifferencePct": 0,
+      "airMaxAbsDifferenceMs": 0,
+      "fireWindMaxAbsDifference001Ms": 0,
+      "largestRelativeByNumber": {
+        "burntAreaHa@600s": 0,
+        "headRosKmh@600s": 0,
+        "burntAreaHa@1800s": 0,
+        "headRosKmh@1800s": 0,
+        "burntAreaHa@3600s": 0,
+        "headRosKmh@3600s": 0,
+        "arrival.p10": 0,
+        "arrival.p25": 0,
+        "arrival.p50": 0,
+        "arrival.p75": 0,
+        "arrival.p90": 0
+      }
+    }
+  ]
+}

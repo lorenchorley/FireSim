@@ -11,7 +11,14 @@
   "properties": null,
   "goldens": null,
   "fuzz": null,
-  "engines": null,
+  "engines": {
+    "same": false,
+    "scenariosIdentical": 5,
+    "scenarios": 6,
+    "marks": 19,
+    "browser": "Chromium 153.0.8010.12",
+    "maxRelativePct": 0
+  },
   "convergence": [
     {
       "site": "Katoomba",

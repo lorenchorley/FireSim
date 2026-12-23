@@ -252,7 +252,9 @@ test('the golden scenarios give the same snapshot hashes when they run in Node a
   const same = identicalScenarios === index.scenarios.length;
   const summary = same
     ? `The ${index.scenarios.length} golden scenarios gave the same snapshot hash at all ${marksCompared} marks in Node (${process.version}) and in a Web Worker of ${browser}.`
-    : `${identicalScenarios} of the ${index.scenarios.length} golden scenarios gave the same snapshot hash at every mark in Node (${process.version}) and in a Web Worker of ${browser}; the others differed at ${perScenario.filter((p) => !p['identical']).map((p) => `${p['id']} (mark${(p['differingMarks'] as number[]).length === 1 ? '' : 's'} ${(p['differingMarks'] as number[]).join(', ')} s)`).join(' and ')}, by up to ${worstRelative} in relative terms in burnt area, head rate and arrival-time percentiles.`;
+    : `${identicalScenarios} of the ${index.scenarios.length} golden scenarios gave the same snapshot hash at every mark in Node (${process.version}) and in a Web Worker of ${browser}; the others differed at ${perScenario.filter((p) => !p['identical']).map((p) => `${p['id']} (mark${(p['differingMarks'] as number[]).length === 1 ? '' : 's'} ${(p['differingMarks'] as number[]).join(', ')} s)`).join(' and ')}. ${
+        worstRelative === 0 ? 'The burnt area, the head rate and the arrival-time percentiles were still equal' : `The burnt area, the head rate and the arrival-time percentiles differed by up to ${worstRelative} in relative terms`
+      }.`;
   const result = {
     same,
     scenarios: index.scenarios.length,

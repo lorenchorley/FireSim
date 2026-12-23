@@ -211,6 +211,20 @@ describe('validityBlocks', () => {
   });
 
   /**
+   * What:  the fact on the browser when the scenarios differ too little to show in the summary numbers.
+   * Why:   "agree within 0 %" would say that they are equal, and they are not.
+   * ELI18: The two results are almost equal. The card must not say that they are equal.
+   */
+  it('validityBlocks names the smallest difference it can show when the engines differ by less than that', () => {
+    // Arrange
+    const data = { ...base, engines: { ...base.engines, same: false, scenariosIdentical: 5, maxRelativePct: 0 } };
+    // Act
+    const e = facts(validityBlocks(data))['val-engines']!;
+    // Assert
+    expect(e.note).toMatch(/the others are not identical \(.* show no difference above 0\.01 %\)/);
+  });
+
+  /**
    * What:  a run without any finding does not speak of one.
    * Why:   the card would admit a problem that is solved.
    * ELI18: No problem was found. The card must not speak of a problem.

@@ -536,7 +536,7 @@
       "passMarkId": "tiers",
       "knownError": "{{tiers:headline}}",
       "status": "partly",
-      "note": "Measured in November on the tree before 0.9.0, to be run again for this release. A stored measurement, one realisation per row; there is no test that re-runs it. That 3-D air is more accurate than the fitted wind is not shown.",
+      "note": "Run again on 2026-12-23 with the solver of this release. A stored measurement, one realisation per row; there is no test that re-runs it. That 3-D air is more accurate than the fitted wind is not shown.",
       "measurements": [
         {
           "file": "studies/simulation-validity/tiers/summary.json",
