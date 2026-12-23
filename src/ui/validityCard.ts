@@ -44,7 +44,7 @@ export function validityBlocks(c: CardData): CardBlock[] {
       id: 'val-stress',
       key: 'Random stress cases',
       value: `${c.fuzz.cases} run`,
-      note: `Gale and calm, bone dry and saturated, steep and flat, ignitions at an edge or a corner. No number went wrong, no area was impossible, no burnt cell un-burnt${c.fuzz.findings > 0 ? `; in ${n(c.fuzz.findings, 'case', 'cases')} the Head fire speed stayed on the screen while nothing burnt (below)` : ''}.`,
+      note: `Gale and calm, bone dry and saturated, steep and flat, ignitions at an edge or a corner. No number went wrong, no area was impossible, no burnt cell un-burnt${c.fuzz.findings > 0 ? `; in ${n(c.fuzz.findings, 'case', 'cases')} the Head fire speed stayed on the screen after the fire had stopped (below)` : ''}.`,
     });
   if (e)
     facts.push({

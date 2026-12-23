@@ -65,7 +65,7 @@
     "The first minutes of a fire are too slow. New grass fires here ran at about 28 % of the speed of 120 real ones that lasted 1 to 7 minutes: the real fires reached their mean speed in about a minute, and a new fire here needs up to 20 minutes. Do not use it to judge how much time you have.",
     "In this app a cliff is a wall: fire on the ground cannot climb it, only embers cross it. This is our assumption, not a measurement. For fires lit below cliffs, letting only bare rock stop the fire made the burnt area 1.1 to 14 times as large after 2 hours. A plateau that stays unburnt above a cliff is not a sign of safety.",
     "The app takes light grass for grazed or eaten out, because it decides from the fuel load. On 120 measured fires this made the speeds about 25 % too low.",
-    "The Head fire speed can stay on the screen while no part of the fire is burning.",
+    "The Head fire speed can stay on the screen after the fire has stopped.",
     "On flat ground the 3-D wind matches the forecast to about 1 % on average but up to about 4 % in single cells.",
     "How many spot fires start is a relative figure, not a real count.",
     "The safety lines on the cards have not been reviewed by instructors.",

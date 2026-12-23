@@ -72,7 +72,7 @@ if (args[0] === '--sweep') {
     return { from: parts[0].from, cases: sum((p) => p.cases), snapshots: sum((p) => p.snapshots), casesWithProblems: sum((p) => p.failingSeeds.length), f3Count: f3Seeds.length, f3Seeds };
   };
   const out = {
-    about: 'The long fuzz sweep (src/sim/validation/fuzz.test.ts; contract 0.10.0, 4.3 item 3), beyond the seeds of the SLOW run. Written by scripts/validity-card.mjs --sweep from what the checks recorded. The standard-tier seeds 2001 to 2004 are also in the SLOW run and are counted once. casesWithProblems counts the cases that broke an invariant; f3 is the known finding F3 (a head rate shown while no cell burns).',
+    about: 'The long fuzz sweep (src/sim/validation/fuzz.test.ts; contract 0.10.0, 4.3 item 3), beyond the seeds of the SLOW run. Written by scripts/validity-card.mjs --sweep from what the checks recorded. The standard-tier seeds 2001 to 2004 are also in the SLOW run and are counted once. casesWithProblems counts the cases that broke an invariant; f3 is the known finding F3 (a head rate still shown when the fire has stopped).',
     command: 'FIRESIM_VALIDITY_OUT=sweep.jsonl SLOW=1 FUZZ_FROM=... FUZZ_N=... FUZZ_STD_FROM=... FUZZ_STD_N=... npx vitest run src/sim/validation/fuzz.test.ts (in parts)',
     ranAt: day,
     node: process.version,

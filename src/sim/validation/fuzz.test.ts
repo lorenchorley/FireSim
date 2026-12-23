@@ -131,6 +131,47 @@ describe('FuzzStream: the checker behind the sweep', () => {
     expect(stream.finish()).toEqual([]);
   });
 
+  /** The findings when a head rate of 5 m/s is shown with no cell burning, and the last snapshot comes 600 s later with the area times `growth`. */
+  const alone = (growth: number): string[] => {
+    const { c, a, b } = pair();
+    a.stats.headRos = 5;
+    a.stats.burningCells = 0;
+    b.time = a.time + 600;
+    b.stats.burntAreaHa = a.stats.burntAreaHa * growth;
+    const stream = new FuzzStream(c);
+    stream.push(a);
+    stream.push(b);
+    return stream.findings;
+  };
+
+  /**
+   * What:  a head rate that stays on the screen after the fire has stopped is counted as finding F3.
+   * Why:   the count on the validation card would be zero while the tile is wrong.
+   * ELI18: The fire has stopped, but the screen still shows a speed. The check must see it.
+   */
+  it('FuzzStream counts finding F3 when a head rate is shown, no cell burns and the fire does not grow', () => {
+    // Arrange
+    const growth = 1;
+    // Act
+    const found = alone(growth);
+    // Assert
+    expect(found.join(' | ')).toMatch(/^F3: head fire of 5 m\/s shown/);
+  });
+
+  /**
+   * What:  a head rate shown while the front is still moving is not counted, also when no cell is marked as burning.
+   * Why:   the first version of the count did so in more than half of the cases, and the card would have said it.
+   * ELI18: The fire still moves. The speed on the screen is good. The check must stay quiet.
+   */
+  it('FuzzStream does not count finding F3 when the fire still grows', () => {
+    // Arrange
+    const growth = 1.5;
+    // Act
+    const found = alone(growth);
+    // Assert
+    expect(found).toEqual([]);
+  });
+
   /** Each way to damage the second snapshot, and the words of the problem it must raise. */
   const damages: { name: string; says: RegExp; damage: (a: SimSnapshot, b: SimSnapshot, c: FuzzCase) => void }[] = [
     { name: 'an arrival time is NaN', says: /NaN in arrivalTime/, damage: (_a, b) => void (b.fire.arrivalTime[0] = NaN) },

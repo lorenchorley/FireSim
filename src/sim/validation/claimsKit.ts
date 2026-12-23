@@ -167,7 +167,7 @@ export interface SweepPart {
   cases: number;
   snapshots: number;
   casesWithProblems: number;
-  /** Finding F3: a head rate is shown while no cell burns. */
+  /** Finding F3: a head rate is still shown when the fire has stopped (FuzzStream). */
   f3Count: number;
   f3Seeds: number[];
 }

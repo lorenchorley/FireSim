@@ -457,11 +457,11 @@
       "passMark": "the head rate never exceeds the 6 m/s cap and the tile says 'no active head' once the front has died (the first is in passMarks.json fuzz, written before the run)",
       "passMarkSet": "before the check ran",
       "passMarkId": "fuzz",
-      "knownError": "The speed is never above the cap: finding F1 (28.2 m/s shown in one case) is fixed in 0.10.0, and the stress cases fail on it now. Finding F3 stays: the tile can show a speed while no cell burns, when it should say 'no active head'. That was so at some moment in {{sweep:fast.f3Count}} of {{sweep:fast.cases}} fast-tier and {{sweep:standard.f3Count}} of {{sweep:standard.cases}} standard-tier stress cases. In seed 1030 the tile showed the limit, 6 m/s, in minutes with nothing burning.",
+      "knownError": "The speed is never above the cap: finding F1 (28.2 m/s shown in one case) is fixed in 0.10.0, and the stress cases fail on it now. Finding F3 stays: the tile can keep the last speed after the fire has stopped, when it should say 'no active head'. That was so in at least {{sweep:fast.f3Count}} of {{sweep:fast.cases}} fast-tier and {{sweep:standard.f3Count}} of {{sweep:standard.cases}} standard-tier stress cases. (Counted when no cell burns and the fire does not grow in the time the shown speed needs to cross 5 cells.) In seed 1030 the tile kept 6 m/s, the limit.",
       "status": "known gap",
       "note": "The second half of the pass mark is not met, so the claim stays open. Found again on 2026-12-23 when F1 was closed; the solver and the statistics were not touched here.",
       "measurements": [],
-      "cardLine": "The Head fire speed can stay on the screen while no part of the fire is burning."
+      "cardLine": "The Head fire speed can stay on the screen after the fire has stopped."
     },
     {
       "id": "C-FRONT-SHAPE",
