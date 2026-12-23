@@ -207,9 +207,32 @@ describe('the words', () => {
     for (const t of all.filter((x) => x !== USE_3D_LABEL)) expect(t, t).toMatch(/[.…]$/);
   });
 
-  it('the section note is the plan’s sentence, and the button says the same as the Air slices panel’s', () => {
-    expect(DIAGNOSED_SECTION_NOTE).toBe('This section shows the diagnosed wind (terrain effects only). Use the 3-D atmosphere to see the plume, temperature and smoke.');
-    expect(USE_3D_LABEL).toBe(SLICE_USE_3D_LABEL);
+  /**
+   * What:  the note that the Layers panel shows under the Air slice when the run uses the fast model.
+   * Why:   the note would call the slice a "section", a word that also means a part of the panel, or stop saying what is left out.
+   * ELI18: On the fast model the slice shows only the wind that the terrain shapes. The note must say so in clear words.
+   */
+  it('DIAGNOSED_SECTION_NOTE says that the slice shows the diagnosed wind, and what to use for the rest, when the model is the fast one', () => {
+    // Arrange
+    const expected = 'This slice shows the diagnosed wind (terrain effects only). Use the 3-D atmosphere to see the plume, temperature and smoke.';
+    // Act
+    const note = DIAGNOSED_SECTION_NOTE;
+    // Assert
+    expect(note).toBe(expected);
+  });
+
+  /**
+   * What:  the label of the button that switches to the 3-D atmosphere, in the Layers panel and in the Air slices panel.
+   * Why:   the same button would have two names.
+   * ELI18: Two panels have the same button. The button must have the same name in the two panels.
+   */
+  it('USE_3D_LABEL says the same as the button of the Air slices panel when both are shown', () => {
+    // Arrange
+    const other = SLICE_USE_3D_LABEL;
+    // Act
+    const label = USE_3D_LABEL;
+    // Assert
+    expect(label).toBe(other);
   });
 });
 
