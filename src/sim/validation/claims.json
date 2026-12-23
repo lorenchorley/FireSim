@@ -1,5 +1,5 @@
 {
-  "about": "The claims register of FireSim (plan 15d, idea 2; contract 0.10.0, 4.3 item 4): every number and behaviour the app shows a person, with where it is shown, its source, what the check compares it with, the check (a test: file and title), the pass mark, its known error and its status. docs/validity/claims.md and the card in 'How sure are we?' (card.json) are both made from this file and the measured results by scripts/validity-card.mjs. claims.test.ts fails when a check named here does not exist, when a status says more than its checks allow, or when the card or the page is out of date. Text in double braces is replaced with a figure read from a file (run, conv, tiers, golden); nothing else in a known error is a measured figure of this release.",
+  "about": "The claims register of FireSim (plan 15d, idea 2; contract 0.10.0, 4.3 item 4): every number and behaviour the app shows a person, with where it is shown, its source, what the check compares it with, the check (a test: file and title), the pass mark, its known error and its status. docs/validity/claims.md and the card in 'How sure are we?' (card.json) are both made from this file and the measured results by scripts/validity-card.mjs. claims.test.ts fails when a check named here does not exist, when a status says more than its checks allow, or when the card or the page is out of date. Text in double braces is replaced with a figure read from a file (run, conv, tiers, engines, sweep); nothing else in a known error is a measured figure of this release. When the file is not recorded yet, the sentence that holds the figure says so.",
   "scope": "In: the model card (How this simulation works, all seven sections), the Head fire and other statistics tiles, the insight cards by kind, the Help glossary's numbers, the wind and air displays' statements about what they show, the cliff drawing's statement about the numbers. Out for now (not yet listed): the Setup screen's wording, the Data sets screen's statements of provenance (partly held by truthAudit.test.ts and the scenario dataset tests), the colours and legends.",
   "statuses": {
     "checked": "A test compares the number or behaviour with its source (a formula, a published rule of thumb, an exact property) and passes. It says nothing about real fires unless 'comparedWith' says so.",
@@ -266,21 +266,21 @@
       "area": "Fire spread",
       "claim": "(Not shown. The one cheapest comparison with a real fire, the 1986 Annaburroo grass fires, has not been made.)",
       "shownIn": "not shown: this is a gap the card names",
-      "source": "studies/simulation-validity/README.md, Desk research B2",
+      "source": "studies/simulation-validity/annaburroo/; contract 0.10.0, 4.6 a (decision D42)",
       "comparedWith": "nothing",
       "checks": [],
-      "passMark": "not set: the data files have not been read (studies/simulation-validity/annaburroo/README.md)",
+      "passMark": "written by the lane that makes the comparison, in studies/simulation-validity/annaburroo/, before the runs",
       "passMarkSet": "none",
-      "knownError": "Not known.",
+      "knownError": "Not known until the comparison is in this tree.",
       "status": "known gap",
-      "note": "Reached on 2026-11-08 (metadata only): the CSIRO Data Access Portal record csiro:58746 says Creative Commons Attribution 4.0 and public access, 2 files. The files were not downloaded and no run was made; the orchestrator decides (studies/simulation-validity/annaburroo/README.md).",
+      "note": "Place for the result: the comparison with the 1986 experiments (CSIRO, DOI 10.25919/ycd3-w209, 121 fires, CC BY 4.0) is part of 0.10.0 and is made in its own folder. The same fires were used to develop the grass formula, so agreement will show that the formula is coded and applied well, not that it predicts new fires; it says nothing about forest, slopes or embers. When the result is here, the status changes, cardLine goes and cardFires says the result, whatever it is.",
       "measurements": [
         {
           "file": "studies/simulation-validity/annaburroo/record.json",
           "what": "the portal's public metadata record of the dataset (licence and access only; no data were fetched)"
         }
       ],
-      "cardLine": "No comparison with the 1986 Annaburroo grass fires has been made yet; the data are public and licensed for it, but have not been used."
+      "cardLine": "The speed of grass fires has not been compared yet with the 1986 Annaburroo experiments, which are public."
     },
     {
       "id": "C-HINDCAST-PEER",
@@ -341,15 +341,15 @@
         },
         {
           "file": "src/sim/validation/fuzz.test.ts",
-          "title": "F-fuzz-F1"
+          "title": "F-fuzz: no invariant breaks when ${N} seeded fast-tier cases run"
         }
       ],
       "passMark": "the head rate never exceeds the 6 m/s cap and the tile says 'no active head' once the front has died (the first is in passMarks.json fuzz, written before the run)",
       "passMarkSet": "before the check ran",
       "passMarkId": "fuzz",
-      "knownError": "Finding F1, reported and not fixed: {{run:F-fuzz-F1.summary}}",
+      "knownError": "Finding F1: the tile read the stored rate of an ignition cell, which is not held to the cap. Seed 1027 (a line fire on steep ground) showed 28.2 m/s for the first minutes, and seed 1030 kept a value for minutes with no cell burning. The front itself never outruns the cap. In the sweep of November it was above the cap in {{sweep:fast.f1Count}} of {{sweep:fast.cases}} fast-tier and {{sweep:standard.f1Count}} of {{sweep:standard.cases}} standard-tier cases.",
       "status": "known gap",
-      "note": "Pinned by F-fuzz-F1; the test fails when the solver is fixed, and this entry is closed in that commit.",
+      "note": "Being fixed for 0.10.0 on its own branch. Until the fix is in this tree the sweep counts the cases (knownFindingF1Seeds) and does not fail on them; after it the sweep asserts none, and this claim is closed.",
       "measurements": [],
       "cardLine": "The Head fire figure can read above the speed limit of the model for a few minutes after a line fire on steep ground, and keeps its last value after the front has died out (a known problem, not yet fixed)."
     },
@@ -384,7 +384,7 @@
     {
       "id": "C-REFINEMENT",
       "area": "Detail and tiers",
-      "claim": "Finer cells show smaller gullies and ridges but take more time and memory (and a smaller solver step is the same fire, finer).",
+      "claim": "Finer cells show smaller gullies and ridges but take more time and memory (and a smaller solver step gives nearly the same fire).",
       "shownIn": "Help glossary 'Grid, cell'; Setup detail choices; the Desktop detail setting",
       "source": "plan 15e (study 01) and 15d idea 4",
       "comparedWith": "the same model at a finer setting (numerical convergence)",
@@ -412,6 +412,39 @@
       ]
     },
     {
+      "id": "C-DESKTOP-DETAIL",
+      "area": "Detail and tiers",
+      "claim": "With a desktop, Finer (20 m) and Finest (10 m) cells cost about 2 and 9 times the work, and give different results that are not more accurate: at Katoomba over 4 hours 2,483 ha at 30 m and 2,738 ha at 10 m (1,002 and 1,520 ha with embers off).",
+      "shownIn": "Setup, Desktop detail; the label 'Finer grid, results differ, not validated' on the map, in the statistics and in 'How sure are we?'; Help 'Desktop detail'",
+      "source": "studies/desktop-simulation/01-cost-vs-detail/ (plan 15e; decision D35)",
+      "comparedWith": "one study on one computer, one realisation per row",
+      "checks": [
+        {
+          "file": "src/ui/desktopDetail.test.ts",
+          "title": "every place a result is shown says it"
+        },
+        {
+          "file": "src/ui/desktopDetail.test.ts",
+          "title": "11.7 s and 47.0 s an hour against 5.3 s"
+        },
+        {
+          "file": "src/ui/modelInfo.desktopDetail.test.ts",
+          "title": "describeModel puts the label and what the run uses before the slope warning"
+        }
+      ],
+      "passMark": "the label is said wherever a result is shown, and the cost figures are the ratios of the study's times",
+      "passMarkSet": "with the existing check",
+      "knownError": "The areas are typed in the words of the app; no test reads them from the study's files. The cost is that of one 4-core computer. Nothing says which cell size is closer to a real fire.",
+      "status": "partly",
+      "note": "",
+      "measurements": [
+        {
+          "file": "studies/desktop-simulation/01-cost-vs-detail/data/convergence-diff.json",
+          "what": "the burnt areas and the overlap of the runs at 30, 20 and 10 m"
+        }
+      ]
+    },
+    {
       "id": "C-TIERS",
       "area": "Detail and tiers",
       "claim": "Fast (the forecast wind fitted to the terrain), Standard (3-D air) and High (finer 3-D air) are three levels of detail of the same fire.",
@@ -424,7 +457,7 @@
       "passMarkId": "tiers",
       "knownError": "{{tiers:headline}}",
       "status": "partly",
-      "note": "A measurement stored in studies/simulation-validity/tiers/summary.json, one realisation per row; there is no test that re-runs it. That 3-D air is more accurate than the fitted wind is not shown.",
+      "note": "Measured in November on the tree before 0.9.0, to be run again for this release. A stored measurement, one realisation per row; there is no test that re-runs it. That 3-D air is more accurate than the fitted wind is not shown.",
       "measurements": [
         {
           "file": "studies/simulation-validity/tiers/summary.json",
@@ -501,6 +534,21 @@
       "passMarkSet": "with the existing check",
       "knownError": "The sun, shade and gully adjustment is calibrated only to a derived 2 to 3 point NW-SE contrast; field data (Slijepcevic, Nyman) were not fitted (spec section 16 item 8). Not compared with measured litter moisture.",
       "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-LITTER-LAG",
+      "area": "Weather and danger ratings",
+      "claim": "Litter moisture follows the air within an hour.",
+      "shownIn": "Help glossary 'Dead fine fuel moisture'",
+      "source": "docs/research/04-fuel-moisture.md (the 1-h class: a wetting lag of 1.4 h in one code)",
+      "comparedWith": "nothing",
+      "checks": [],
+      "passMark": "none",
+      "passMarkSet": "none",
+      "knownError": "The name of the class says 1 hour; the research file quotes 1.4 h for wetting. No test measures the lag of the model.",
+      "status": "unchecked",
       "note": "",
       "measurements": []
     },
@@ -763,6 +811,21 @@
       "measurements": []
     },
     {
+      "id": "C-FUEL-RECOVERY",
+      "area": "Fuel and terrain data",
+      "claim": "Fuel comes back over about 10 to 20 years after a fire; recently burnt ground slows a fire for a few years only.",
+      "shownIn": "Help glossary, 'Time since fire'",
+      "source": "docs/research/00-synthesis.md section 4.5",
+      "comparedWith": "nothing",
+      "checks": [],
+      "passMark": "none",
+      "passMarkSet": "none",
+      "knownError": "No test compares the 10 to 20 years of the Help with the accumulation curves of the code. The slowing itself is C-RECENT-BURN.",
+      "status": "unchecked",
+      "note": "",
+      "measurements": []
+    },
+    {
       "id": "C-TERRAIN-DATA",
       "area": "Fuel and terrain data",
       "claim": "Ground height is the NSW 5 m elevation model (derived from stereo imagery, bundled at 10 m) for demo sites and SRTM (about 30 m) elsewhere; slope, aspect, ridges and gullies are worked out from it.",
@@ -936,7 +999,7 @@
     {
       "id": "C-CARDS-TRIGGER",
       "area": "Insight cards",
-      "claim": "A card appears when its condition holds (35 kinds: upslope runs, spotting, wind change, gullies, ridges, night and so on).",
+      "claim": "A card appears when its condition holds (34 kinds: upslope runs, spotting, wind change, gullies, ridges, night and so on).",
       "shownIn": "the insight cards and the timeline markers",
       "source": "docs/research/00-synthesis.md section 10",
       "comparedWith": "its own rules on synthetic inputs, and the V scenarios for several kinds",
@@ -962,7 +1025,7 @@
       "passMarkSet": "with the existing check",
       "knownError": "The triggers are tested on constructed inputs; whether a card appears where an analyst would expect one is the face-validity question and has not been asked (see C-CARDS-SAFETY).",
       "status": "partly",
-      "note": "Every one of the 35 kinds is named in rules.test.ts; kinds are listed in this claim's insightKinds.",
+      "note": "Every one of the 34 kinds is named in rules.test.ts; kinds are listed in this claim's insightKinds.",
       "insightKinds": [
         "upslope-run",
         "downslope-backing",
@@ -1029,17 +1092,32 @@
       "id": "C-CARDS-SAFETY",
       "area": "Insight cards",
       "claim": "The safety line on each card (what to do or avoid).",
-      "shownIn": "the insight cards; Help",
-      "source": "docs/research/10-firefighter-education.md; spec section 16 item 19",
+      "shownIn": "the insight cards; Help (LACES, the dead-man zone, the flame height rule)",
+      "source": "docs/research/10-firefighter-education.md (section 2.1 and section 11, item 1); spec section 16 item 19",
       "comparedWith": "nothing",
       "checks": [],
       "passMark": "not set: needs NSW RFS instructor review",
       "passMarkSet": "none",
-      "knownError": "Not known. The doctrine wording of every card safety line needs instructor review; no analyst has reviewed it (a face-validity review is idea 22 of plan 15d).",
+      "knownError": "Not known: NOT REVIEWED BY AN INSTRUCTOR. The wording of every safety line needs the review of an NSW RFS instructor, and nobody has made it.",
       "status": "known gap",
-      "note": "The app is a training aid and says the results are never to decide what is safe.",
+      "note": "Place for the review: the sheet for the instructor (contract 0.10.0, 4.6 c) comes with this release. The sheet is not the review: the status stays until the answers are in the text. The app is not given to beginners before that.",
       "measurements": [],
       "cardLine": "The safety lines on the cards have not been reviewed by instructors."
+    },
+    {
+      "id": "C-INTENSITY-BANDS",
+      "area": "Insight cards",
+      "claim": "Under about 500 kW/m hand tools can hold a fire edge, above about 4,000 kW/m only indirect attack, above 10,000 kW/m crown fire is likely.",
+      "shownIn": "Help glossary, 'Intensity'",
+      "source": "docs/research/10-firefighter-education.md section 4.4 (Alexander 2008; CFA readiness levels, unpublished)",
+      "comparedWith": "nothing",
+      "checks": [],
+      "passMark": "none",
+      "passMarkSet": "none",
+      "knownError": "Rules of thumb. No test compares the Help with the source. The source gives 10,000 to 30,000 kW/m as the threshold for continuous crown fire.",
+      "status": "unchecked",
+      "note": "What crews can hold is a safety statement: it belongs to the instructor's review (C-CARDS-SAFETY).",
+      "measurements": []
     },
     {
       "id": "C-DEAD-MAN",
@@ -1137,7 +1215,7 @@
       "id": "C-DETERMINISM",
       "area": "Time and determinism",
       "claim": "The same choices give exactly the same result (the seed fixes the random numbers).",
-      "shownIn": "model card, row time ('seed N'); Glossary 'Seed, deterministic'",
+      "shownIn": "model card, row time ('seed N'); Glossary 'Seed, deterministic'; Help, Desktop engine ('not guaranteed identical')",
       "source": "docs/research/00-synthesis.md section 12.5",
       "comparedWith": "its own earlier run, and (this release) another engine",
       "checks": [
@@ -1151,13 +1229,13 @@
         },
         {
           "file": "e2e/validity-engines.spec.ts",
-          "title": "the golden scenarios give the same snapshot hashes in Node and in a browser worker"
+          "title": "the golden scenarios give the same snapshot hashes when they run in Node and in a browser worker"
         }
       ],
-      "passMark": "snapshots after a rewind and re-run are bitwise equal; the golden snapshot hash is identical on the machine that wrote it; Node and a Chromium worker give the same hash at every mark (passMarks.json crossEngine)",
+      "passMark": "snapshots after a rewind and re-run are bitwise equal; the golden snapshot hash is identical on the engine that recorded it; Node and a Chromium worker give the same hash at every mark (passMarks.json crossEngine; missed on real terrain in November, see its revisions)",
       "passMarkSet": "before the check ran",
       "passMarkId": "crossEngine",
-      "knownError": "{{engines:summary}} One machine and one Chromium version; no phone engine was run.",
+      "knownError": "{{engines:summary}} Exact only on the same JavaScript engine: another one can round the last digit differently, and on real terrain the difference can grow. One machine and one Chromium version; no phone engine was run.",
       "status": "partly",
       "note": "A phone's WebView is not covered: the e2e and the goldens run on Node and Chromium only.",
       "measurements": []
@@ -1175,12 +1253,12 @@
           "title": "golden scenarios: a run gives the stored summary and snapshot hash"
         }
       ],
-      "passMark": "snapshot hash and every summary identical on the machine and Node major that wrote them (tolerance 0); regenerated only by npm run golden:update",
+      "passMark": "on the engine that recorded the file (Node major version, V8, platform, processor) the snapshot hash and every summary number are identical (tolerance 0); on another engine every summary number is within 1 percent; rewritten only by npm run golden:update",
       "passMarkSet": "before the check ran",
       "passMarkId": "golden",
       "knownError": "A guard against change, not against error: a golden value can be wrong and stay the same.",
-      "status": "checked",
-      "note": "",
+      "status": "partly",
+      "note": "No result is stored on this tree yet (the Head fire fix changes every hash), so the comparison is skipped; the test 'every scenario has a stored file' fails from version 0.10.0 on without them. With the first recording the status becomes checked.",
       "measurements": []
     },
     {
@@ -1298,9 +1376,9 @@
       ],
       "passMark": "the summary equals the README's; the long headless runs grow, spot and stay deterministic",
       "passMarkSet": "with the existing check",
-      "knownError": "V1 to V22 hold the code to its specification and to published rules of thumb. None compares a result with a recorded fire, with another model or (before this release) with a finer run of itself.",
+      "knownError": "V1 to V22 hold the code to its specification and to published rules of thumb. None compares a result with a recorded fire, with another model or (before 0.10.0) with a finer run of itself.",
       "status": "partly",
-      "note": "This release adds the properties, goldens, fuzz and tier measurement behind the card; the sentence itself is unchanged.",
+      "note": "0.10.0 adds the properties, the fixed scenarios, the stress cases and the tier measurement behind the card; the sentence itself is unchanged.",
       "measurements": []
     },
     {
@@ -1334,10 +1412,26 @@
       ],
       "passMark": "the sharpening is bounded, deterministic and never a NaN on random terrains (it does not test that the simulation ignores it)",
       "passMarkSet": "with the existing check",
-      "knownError": "No test shows the snapshot and slopes identical with and without the drawing; the cliff data path of this release adds one for its own override.",
+      "knownError": "No test shows the snapshot and the slopes identical with and without the drawing. The Terrain card and the Help say that cliff faces are drawn steeper; in 0.9.0 that is not so with 10 m fire cells (Desktop detail Finest), where the drawing did not sharpen them (found by reading on 2026-12-23; the fix is on its own branch for 0.10.0).",
       "status": "partly",
       "note": "",
       "measurements": []
+    },
+    {
+      "id": "C-CLIFF-EFFECT",
+      "area": "Terrain and cliffs",
+      "claim": "(Not shown. How much the way cliffs are treated changes the fire: a cell with enough cliff in it burns with less fuel, and nobody has measured what that does to the result.)",
+      "shownIn": "not shown: this is a gap the card names",
+      "source": "plan 9d (H-sim); contract 0.10.0, 4.6 b (decision D42)",
+      "comparedWith": "nothing yet",
+      "checks": [],
+      "passMark": "the decision rule is written by the lane that makes the runs, in studies/cliff-effect/, before the runs",
+      "passMarkSet": "none",
+      "knownError": "Not known until the measurement is in this tree.",
+      "status": "known gap",
+      "note": "Place for the result: three treatments of the cliffs of Katoomba, Kanangra and Grose, each compared with the spread between seeds. It will say how much the choice matters, not which treatment is right: that needs an expert (D17). When the result is here, cardLine goes and cardStudy says the result.",
+      "measurements": [],
+      "cardLine": "How much the treatment of cliffs changes a fire has not been measured, and no expert has said which treatment is right."
     },
     {
       "id": "C-WIND-DISPLAY",

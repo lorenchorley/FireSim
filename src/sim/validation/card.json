@@ -1,0 +1,65 @@
+{
+  "release": null,
+  "run": null,
+  "claims": {
+    "total": 63,
+    "checked": 13,
+    "partly": 35,
+    "unchecked": 5,
+    "knownGap": 10
+  },
+  "properties": null,
+  "goldens": null,
+  "fuzz": null,
+  "engines": null,
+  "convergence": [
+    {
+      "site": "Katoomba",
+      "embers": true,
+      "cellsM": [
+        30,
+        10
+      ],
+      "hours": 4,
+      "areaPct": 10,
+      "blocksPct": 83
+    },
+    {
+      "site": "Katoomba",
+      "embers": false,
+      "cellsM": [
+        30,
+        10
+      ],
+      "hours": 4,
+      "areaPct": 52,
+      "blocksPct": 67
+    },
+    {
+      "site": "Warrumbungles",
+      "embers": true,
+      "cellsM": [
+        30,
+        10
+      ],
+      "hours": 2,
+      "areaPct": 2,
+      "blocksPct": 97
+    }
+  ],
+  "tiers": {
+    "headline": "Without embers, the Standard air and the High air on the same 30 m cells changed the burnt area at the end of the run by 1 to 11 percent against the Fast tier, with 90 to 97 percent of the 60 m blocks burnt in both, on Katoomba and the Warrumbungles; the finer 20 m cell alone changed it by 0 to 81 percent, and the High tier as the app builds it (20 m cells) by 10 to 104 percent. With embers the random draws change with every setting and the differences grow: the 3-D tiers at 30 m by 11 to 42 percent and the High tier as built by 11 to 38 percent. 8 of 12 comparisons with the Fast tier met the pass mark written beforehand (burnt area within 35 percent at every hour and at least 80 percent of the blocks burnt in both). One realisation per row; these are differences between settings of the same model, and none is shown to be closer to a real fire."
+  },
+  "fires": [],
+  "studies": [],
+  "knownGaps": [
+    "The speed of grass fires has not been compared yet with the 1986 Annaburroo experiments, which are public.",
+    "The Head fire figure can read above the speed limit of the model for a few minutes after a line fire on steep ground, and keeps its last value after the front has died out (a known problem, not yet fixed).",
+    "On flat ground the 3-D wind matches the forecast to about 1 % on average but up to about 4 % in single cells.",
+    "How many spot fires start is a relative figure, not a real count.",
+    "The safety lines on the cards have not been reviewed by instructors.",
+    "The speed targets are missed for very large fires, and only one phone has been timed.",
+    "Not validated against recorded fires, against another fire model, or against measured wind over hills.",
+    "How much the treatment of cliffs changes a fire has not been measured, and no expert has said which treatment is right."
+  ]
+}

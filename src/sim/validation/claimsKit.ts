@@ -39,6 +39,10 @@ export interface Claim {
   note: string;
   /** The plain words the card shows for a known gap. */
   cardLine?: string;
+  /** What a comparison with measured fires found, in plain words for the card (not for a known gap). */
+  cardFires?: string;
+  /** What a measurement of the simulation itself found, in plain words for the card (not for a known gap). */
+  cardStudy?: string;
   insightKinds?: string[];
   specItems?: number[];
 }
@@ -59,6 +63,8 @@ export const loadClaims = (): ClaimsFile => readJson<ClaimsFile>('src/sim/valida
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface RunFile {
+  /** The release the run was made for ("0.10.0"). */
+  release: string;
   ranAt: string;
   node: string;
   platform: string;
@@ -80,10 +86,12 @@ export interface CrossEngineFile {
 }
 
 export interface Sources {
-  run: RunFile;
+  /** null until the run of this release is recorded (scripts/validity-card.mjs --merge). */
+  run: RunFile | null;
   conv: Record<string, { pairs: { a: string; b: string; areaRatioAtEnd: number; jaccard: number; arrivalErrorMinAbs: { p50: number; p90: number } }[] }>;
   tiers: TiersFile;
-  engines: CrossEngineFile;
+  /** null until the cross-engine check of this release is recorded (e2e/validity-engines.spec.ts). */
+  engines: CrossEngineFile | null;
   sweep: { fast: SweepPart; standard: SweepPart };
 }
 
@@ -96,12 +104,14 @@ export interface SweepPart {
   f1Seeds: number[];
 }
 
+const readIfThere = <T>(p: string): T | null => (existsSync(rel(p)) ? readJson<T>(p) : null);
+
 export function loadSources(): Sources {
   return {
-    run: readJson<RunFile>('src/sim/validation/results/validity-run.json'),
+    run: readIfThere<RunFile>('src/sim/validation/results/validity-run.json'),
     conv: readJson<Sources['conv']>('studies/desktop-simulation/01-cost-vs-detail/data/convergence-diff.json'),
     tiers: readJson<TiersFile>('studies/simulation-validity/tiers/summary.json'),
-    engines: readJson<CrossEngineFile>('src/sim/validation/results/cross-engine.json'),
+    engines: readIfThere<CrossEngineFile>('src/sim/validation/results/cross-engine.json'),
     sweep: readJson<Sources['sweep']>('src/sim/validation/results/fuzz-sweep.json'),
   };
 }
@@ -115,7 +125,7 @@ export function figure(ref: string, src: Sources): string {
   let v: unknown;
   if (kind === 'run') {
     const dot = path.indexOf('.');
-    const rec = src.run.measures[path.slice(0, dot)];
+    const rec = src.run?.measures[path.slice(0, dot)];
     v = Array.isArray(rec) ? rec.map((r) => pick(r, path.slice(dot + 1).split('.'))) : pick(rec, path.slice(dot + 1).split('.'));
   } else if (kind === 'conv') {
     const [set, pair, what] = path.split('.');
@@ -135,8 +145,22 @@ export function figure(ref: string, src: Sources): string {
   return String(v);
 }
 
-/** Fills `{{ref}}` placeholders. */
-export const fill = (text: string, src: Sources): string => text.replace(/\{\{([^}]+)\}\}/g, (_, ref: string) => figure(ref, src));
+/** What stands in for a sentence whose figure this release has not recorded yet. */
+export const PENDING_SENTENCE = 'The figures of this release are not recorded yet.';
+
+const isPending = (ref: string, src: Sources): boolean => (ref.startsWith('run:') && src.run === null) || (ref.startsWith('engines:') && src.engines === null);
+
+/** Fills `{{ref}}` placeholders. A sentence that needs a file not recorded yet is replaced as a whole: half a sentence would read as a result. */
+export function fill(text: string, src: Sources): string {
+  const refs = (s: string): string[] => [...s.matchAll(/\{\{([^}]+)\}\}/g)].map((m) => m[1]!);
+  const out: string[] = [];
+  for (const sentence of text.split(/(?<=[.?!]|\}\})\s+(?=[A-Z{])/)) {
+    const pending = refs(sentence).some((x) => isPending(x, src));
+    const said = pending ? PENDING_SENTENCE : sentence.replace(/\{\{([^}]+)\}\}/g, (_, ref: string) => figure(ref, src));
+    if (said !== PENDING_SENTENCE || !out.includes(said)) out.push(said);
+  }
+  return out.join(' ');
+}
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Does what a claim says about its checks hold?
@@ -147,8 +171,9 @@ export function checkProblem(c: Check): string | null {
   const path = rel(c.file);
   if (!existsSync(path)) return `${c.file} does not exist`;
   if (!c.title) return `${c.file}: no title`;
-  const lines = readFileSync(path, 'utf8').split('\n');
-  const found = lines.some((l) => /\b(describe|it|test)\b/.test(l) && l.includes(c.title));
+  // The line must begin with the call: a comment that says the words is not a test, and neither is one that never runs (.skip, .todo).
+  const lines = readFileSync(path, 'utf8').split('\n').map((l) => l.trim());
+  const found = lines.some((l) => /^(describe|it|test)[.(]/.test(l) && !/^(describe|it|test)\.(skip|todo)\(/.test(l) && l.includes(c.title));
   return found ? null : `${c.file}: no describe, it or test with the title fragment "${c.title}"`;
 }
 
@@ -173,6 +198,9 @@ export function claimProblems(f: ClaimsFile, passMarkIds: string[]): string[] {
     if (c.checks.length === 0 && c.passMarkSet !== 'none' && c.measurements.length === 0) at('no check, so no pass mark can have been set');
     for (const id of c.passMarkId?.split('+') ?? []) if (!passMarkIds.includes(id)) at(`pass mark ${id} is not in passMarks.json`);
     if (c.passMarkSet === 'before the check ran' && !c.passMarkId) at('a pre-registered pass mark must name its id in passMarks.json');
+    if (c.cardLine && c.status !== 'known gap') at('cardLine is for a known gap');
+    if ((c.cardFires || c.cardStudy) && c.status === 'known gap') at('a known gap has no result for the card');
+    if ((c.cardFires || c.cardStudy) && evidence === 0) at('a result for the card needs a test or a measurement');
     if (c.status === 'known gap' && !c.note.trim() && !c.knownError.trim()) at('a known gap says what is not known');
   }
   return out;
@@ -195,7 +223,7 @@ export function claimsMarkdown(f: ClaimsFile, src: Sources): string {
     '',
     `**Scope.** ${f.scope}`,
     '',
-    `**${f.claims.length} claims:** ${count('checked')} checked, ${count('partly')} partly, ${count('unchecked')} unchecked, ${count('known gap')} known gaps. **Nothing in this register has been compared with a recorded fire.** Every "checked" is a check against a formula, a published rule of thumb or a property; \`comparedWith\` says which.`,
+    `**${f.claims.length} claims:** ${count('checked')} checked, ${count('partly')} partly, ${count('unchecked')} unchecked, ${count('known gap')} known gaps. ${f.claims.some((c) => c.cardFires) ? `**Compared with measured fires: ${f.claims.filter((c) => c.cardFires).map((c) => c.id).join(', ')}, and nothing else.**` : '**Nothing in this register has been compared with a recorded fire.**'} Every "checked" is a check against a formula, a published rule of thumb or a property; \`comparedWith\` says which.`,
     '',
     '## What the statuses mean',
     '',
@@ -227,36 +255,40 @@ const PROPERTY_FILES = ['src/sim/validation/properties.test.ts', 'src/sim/valida
 const FINDING = '[known finding';
 
 export function buildCard(f: ClaimsFile, src: Sources, goldenIds: string[], golden: { tier: string }[]): CardData {
-  const t = src.run.tests;
+  const t = src.run?.tests ?? [];
   const props = t.filter((x) => PROPERTY_FILES.includes(x.file) && x.title.startsWith('P-') && x.status !== 'skipped');
   const findings = props.filter((x) => x.title.includes(FINDING)).length;
   const gt = t.filter((x) => x.file.endsWith('golden/golden.test.ts') && x.fullName.includes('a run gives the stored summary and snapshot hash') && goldenIds.some((id) => x.title.startsWith(`${id}:`)) && x.status !== 'skipped');
   const count = (s: ClaimStatus): number => f.claims.filter((c) => c.status === s).length;
-  const fz = [src.run.measures['F-fuzz-fast'], src.run.measures['F-fuzz-standard']].flatMap((r) => (r && !Array.isArray(r) ? [r] : []));
+  const fz = [src.run?.measures['F-fuzz-fast'], src.run?.measures['F-fuzz-standard']].flatMap((r) => (r && !Array.isArray(r) ? [r] : []));
   // The SLOW run's fast cases (1001 to 1040) and the long sweep's (3001 to 3500) are different seeds; the sweep's standard seeds (2001 to 2020) include the run's four.
   const runFast = fz.find((r) => r['from'] === 1001);
   const cases = Number(runFast?.['cases'] ?? 0) + src.sweep.fast.cases + src.sweep.standard.cases;
+  const failing = [...fz.flatMap((r) => (r['failingSeeds'] as number[] | undefined) ?? [])];
+  if (failing.length || src.sweep.fast.casesWithProblems || src.sweep.standard.casesWithProblems) throw new Error(`the stress cases broke an invariant (seeds ${failing.join(', ')}): the words of the card (src/ui/validityCard.ts) do not say that yet`);
   const f1 = ((runFast?.['knownFindingF1Seeds'] as number[] | undefined)?.length ?? 0) + src.sweep.fast.f1Count + src.sweep.standard.f1Count;
-  const ce = src.engines as unknown as { same: boolean; scenariosIdentical: number; scenarios: number; marks: number; browser: string; maxRelative: number };
+  const ce = src.engines as unknown as { same: boolean; scenariosIdentical: number; scenarios: number; marks: number; browser: string; maxRelative: number } | null;
   const pair = (set: string, a: string, b: string): { areaPct: number; blocksPct: number } => {
     const p = src.conv[set]?.pairs.find((x) => x.a === a && x.b === b);
     if (!p) throw new Error(`no pair ${a}-${b} in ${set}`);
     return { areaPct: Math.round((p.areaRatioAtEnd - 1) * 100), blocksPct: Math.round(p.jaccard * 100) };
   };
   return {
-    release: '0.10.0',
-    run: { ranAt: src.run.ranAt, node: src.run.node, platform: src.run.platform },
+    release: src.run?.release ?? null,
+    run: src.run && { ranAt: src.run.ranAt, node: src.run.node, platform: src.run.platform },
     claims: { total: f.claims.length, checked: count('checked'), partly: count('partly'), unchecked: count('unchecked'), knownGap: count('known gap') },
-    properties: { total: props.length, hold: props.filter((x) => x.status === 'passed' && !x.title.includes(FINDING)).length, findings },
-    goldens: { total: gt.length, hold: gt.filter((x) => x.status === 'passed').length, tiers: [...new Set(golden.map((g) => g.tier))] },
-    fuzz: { cases, findings: f1 },
-    engines: { same: !!ce.same, scenariosIdentical: Number(ce.scenariosIdentical), scenarios: Number(ce.scenarios), marks: Number(ce.marks), browser: String(ce.browser), maxRelativePct: Math.round(Number(ce.maxRelative) * 1e4) / 100 },
+    properties: src.run && { total: props.length, hold: props.filter((x) => x.status === 'passed' && !x.title.includes(FINDING)).length, findings },
+    goldens: src.run && { total: gt.length, hold: gt.filter((x) => x.status === 'passed').length, tiers: [...new Set(golden.map((g) => g.tier))] },
+    fuzz: src.run && { cases, findings: f1 },
+    engines: ce && { same: !!ce.same, scenariosIdentical: Number(ce.scenariosIdentical), scenarios: Number(ce.scenarios), marks: Number(ce.marks), browser: String(ce.browser), maxRelativePct: Math.round(Number(ce.maxRelative) * 1e4) / 100 },
     convergence: [
       { site: 'Katoomba', embers: true, cellsM: [30, 10], hours: 4, ...pair('kat6', 'L30', 'L10') },
       { site: 'Katoomba', embers: false, cellsM: [30, 10], hours: 4, ...pair('kat6NoEmbers', 'LN30', 'LN10') },
       { site: 'Warrumbungles', embers: true, cellsM: [30, 10], hours: 2, ...pair('war6', 'W30', 'W10') },
     ],
     tiers: { headline: src.tiers.headline },
+    fires: f.claims.flatMap((c) => (c.cardFires ? [fill(c.cardFires, src)] : [])),
+    studies: f.claims.flatMap((c) => (c.cardStudy ? [fill(c.cardStudy, src)] : [])),
     knownGaps: f.claims.filter((c) => c.status === 'known gap' && c.cardLine).map((c) => fill(c.cardLine!, src)),
   };
 }

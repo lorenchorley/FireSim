@@ -234,6 +234,8 @@ Suggested order; none is started.
 Rules for adding a study are in [`../README.md`](../README.md). Studies so far: [`tiers/`](tiers/README.md) (idea 21, 2026-11-08) and the look at
 [`annaburroo/`](annaburroo/README.md) (idea 11, metadata only).
 
+- 2026-12-23 (0.10.0): that work was brought to the 0.9.0 tree, checked and finished. The recorded results are made again after the Head fire fix; the comparison with the
+  grass fires (idea 11, version 3 of the dataset) is made in [`annaburroo/`](annaburroo/README.md). State: `docs/validity/README.md`.
 - 2026-11-08 (0.10.0, lane V): built the properties (ideas 1 and 17), golden scenarios (3), stress and fuzz (20), the claims register (2) and the
   per-release card (23) in `src/sim/validation/`, `docs/validity/` and the model card; measured the tiers on two bundled sites (21,
   [`tiers/`](tiers/README.md)); added the cross-engine check Node against a Chromium worker (19, `e2e/validity-engines.spec.ts`). Pass marks were written before

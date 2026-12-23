@@ -8,13 +8,10 @@ import { Simulation } from '../../simulation';
 import { snapshotHash } from '../../testing/hash';
 import { quantile } from '../harness';
 import marksFile from '../passMarks.json';
+import { GOLDEN_HASH_SKIP } from './engines';
 import type { GoldenSpec } from './specs';
 
-/**
- * What the hash leaves out: the wall-clock field, the insights since the last picture and the ember landing layer (they describe the display
- * window, not the physics: a coalesced or a run-end snapshot differs there), and, always, the engine info (snapshotHash).
- */
-export const GOLDEN_HASH_SKIP: readonly string[] = ['stats.msPerSimMinute', 'insights', 'layers.landing'];
+export { GOLDEN_HASH_SKIP };
 
 /** The JavaScript engine that made a record. The hash is only exact on the same one: another V8 may round exp, pow or sin differently in the last digit. */
 export interface Engine {

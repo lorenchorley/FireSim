@@ -3,7 +3,12 @@
  * and the snapshot fingerprint as SOURCE TEXT, so that the page and Node compute it with the very same code (engines.test.ts holds that text
  * to `snapshotHash`). Not imported by application code.
  */
-import { GOLDEN_HASH_SKIP } from './run';
+
+/**
+ * What the hash leaves out: the wall-clock field, the insights since the last picture and the ember landing layer (they describe the display
+ * window, not the physics: a coalesced or a run-end snapshot differs there), and, always, the engine info (snapshotHash).
+ */
+export const GOLDEN_HASH_SKIP: readonly string[] = ['stats.msPerSimMinute', 'insights', 'layers.landing'];
 
 /**
  * A scenario as JSON plus one binary blob: typed arrays become `{ __ta, off, len }` into the blob, numbers JSON cannot hold (NaN,
@@ -94,4 +99,3 @@ export function pageHasher(): { hash(s: unknown, skip: readonly string[]): numbe
   return (0, eval)(PAGE_HASH_SOURCE) as ReturnType<typeof pageHasher>;
 }
 
-export { GOLDEN_HASH_SKIP };

@@ -7,19 +7,19 @@
  * largest difference of the arrival-time raster, the spot fires, the moisture, the 3-D air.
  * What it fails on (passMarks.json `crossEngine`, with its revision): a synthetic golden whose hash is not identical in the two places (the first measurement found all four
  * identical), or a real-terrain golden whose summary numbers (burnt area and head rate at the marks, arrival-time percentiles) differ by more than the stated cross-engine
- * tolerance of its file (`tolerance.crossEngine` in src/sim/validation/golden/*.json; none stated means identical). The first measurement found the Katoomba hashes
+ * tolerance of its file (`tolerance.crossEngine` in src/sim/validation/golden/*.json; before the first recording, the one of passMarks.json). The first measurement found the Katoomba hashes
  * differing at the last mark: that is the recorded finding. src/sim/validation/golden/golden.test.ts holds the control: the same worker message loop in Node gives
- * the stored hashes, so a difference here is the JavaScript engine's or the worker's, not the host's.
+ * the hashes of a direct run, so a difference here is the JavaScript engine's or the worker's, not the host's.
  * With FIRESIM_WRITE_CROSS_ENGINE=1 the outcome is written to src/sim/validation/results/cross-engine.json (the card and the register read it).
- * One Node, one Chromium, one machine; no phone engine.
+ * One Node, one Chromium, one machine; no phone engine. A second, short test opens the validation card on the running app.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import { GOLDEN_HASH_SKIP } from '../src/sim/validation/golden/run';
-import { PAGE_HASH_SOURCE, REVIVE_SOURCE } from '../src/sim/validation/golden/engines';
+// Only engines.ts: it imports nothing, and Playwright's own loader refuses the JSON imports of the rest of the kit.
+import { GOLDEN_HASH_SKIP, PAGE_HASH_SOURCE, REVIVE_SOURCE } from '../src/sim/validation/golden/engines';
 import { expect, test } from './fixtures';
 import { acceptNotice } from './helpers';
 
@@ -96,7 +96,13 @@ const quantile = (v: number[], q: number): number => {
 };
 const roundUp1 = (x: number): number => (x <= 0 ? 0 : Number(`1e${Math.floor(Math.log10(x))}`) * Math.ceil(x / Number(`1e${Math.floor(Math.log10(x))}`)));
 
-test('the golden scenarios give the same snapshot hashes in Node and in a browser worker', async ({ page }, testInfo) => {
+/**
+ * What:  the snapshot hashes and summary numbers of the six fixed scenarios, run in Node and in the page's own Web Worker.
+ * Why:   the app promises the same result for the same choices, and every other test runs in Node only.
+ * ELI18: We run the same fire in two programs. The two fires must agree.
+ */
+test('the golden scenarios give the same snapshot hashes when they run in Node and in a browser worker', async ({ page }, testInfo) => {
+  // Arrange
   test.setTimeout(1_800_000);
   const dir = testInfo.outputPath('validity');
   mkdirSync(dir, { recursive: true });
@@ -112,6 +118,7 @@ test('the golden scenarios give the same snapshot hashes in Node and in a browse
   await openWithHandle(page);
   const browser = `Chromium ${page.context().browser()?.version() ?? '?'}`;
 
+  // Act
   const failures: string[] = [];
   const perScenario: Record<string, unknown>[] = [];
   const notes: string[] = [];
@@ -229,11 +236,14 @@ test('the golden scenarios give the same snapshot hashes in Node and in a browse
     if (!diffs.length) identicalScenarios++;
     worstRelative = Math.max(worstRelative, maxRelative);
 
-    // 3. The verdict: a synthetic golden must be identical; a real-terrain one within the tolerance its file states (none stated: identical).
-    const stated = (JSON.parse(readFileSync(resolve(root, `src/sim/validation/golden/${sc.id}.json`), 'utf8')) as { tolerance: { crossEngine: number | null } }).tolerance.crossEngine;
+    // 3. The verdict: a synthetic golden must be identical; a real-terrain one within the tolerance its file states.
+    const file = resolve(root, `src/sim/validation/golden/${sc.id}.json`);
+    const stated = existsSync(file)
+      ? (JSON.parse(readFileSync(file, 'utf8')) as { tolerance: { crossEngine: number } }).tolerance.crossEngine
+      : (JSON.parse(readFileSync(resolve(root, 'src/sim/validation/passMarks.json'), 'utf8')) as { marks: { golden: { toleranceCrossEngine: number } } }).marks.golden.toleranceCrossEngine;
     const realTerrain = sc.id.startsWith('katoomba');
     if (diffs.length && !realTerrain) failures.push(`${sc.id}: ${diffs.join('; ')}`);
-    if (diffs.length && realTerrain && (stated === null || maxRelative > stated)) failures.push(`${sc.id}: ${diffs.join('; ')}; the summary numbers differ by up to ${maxRelative} (relative) against a stated cross-engine tolerance of ${stated}`);
+    if (diffs.length && realTerrain && maxRelative > stated) failures.push(`${sc.id}: ${diffs.join('; ')}; the summary numbers differ by up to ${maxRelative} (relative) against a stated cross-engine tolerance of ${stated}`);
     perScenario.push({ id: sc.id, tier: sc.tier, marks: sc.marks, identical: diffs.length === 0, differingMarks, ...detail, largestRelativeByNumber: rels });
     const line = `${sc.id}: ${diffs.length ? `${diffs.join(' | ')} | by how much: ${JSON.stringify(detail)}` : `identical at all ${sc.marks.length} marks (arrival raster difference ${detail['arrivalMaxDifferenceS']} s)`}`;
     notes.push(line);
@@ -261,19 +271,31 @@ test('the golden scenarios give the same snapshot hashes in Node and in a browse
     writeFileSync(resolve(root, 'src/sim/validation/results/cross-engine.json'), `${JSON.stringify(result, null, 2)}\n`);
   }
 
-  // The validation card in the model card ("How sure are we?", the lazy chunk): it opens on the running app, shows the figures of card.json and nothing broken.
-  const data = JSON.parse(readFileSync(resolve(root, 'src/sim/validation/card.json'), 'utf8')) as { properties: { hold: number; total: number }; goldens: { hold: number; total: number }; claims: { total: number } };
+  // Assert
+  expect(failures, `Node and the browser worker disagree beyond what is stated (a finding: see passMarks.json crossEngine):\n${failures.join('\n')}`).toEqual([]);
+});
+
+/**
+ * What:  the validation card on the running app: it opens in "How sure are we?" with the figures of card.json.
+ * Why:   the card lives in a chunk that loads on demand; if that failed, no other test would see the empty section.
+ * ELI18: We open the page in a real browser. The card must be there with its numbers.
+ */
+test('the validation card shows the figures of card.json when "How sure are we?" is opened on a run', async ({ page }) => {
+  // Arrange
+  test.setTimeout(300_000);
+  const data = JSON.parse(readFileSync(resolve(root, 'src/sim/validation/card.json'), 'utf8')) as { properties: { hold: number; total: number } | null; claims: { checked: number; partly: number } };
+  await openWithHandle(page);
+  // Act
   await page.getByTestId('tab-stats').click();
   await page.getByTestId('stats-model-card').click();
   await expect(page.getByTestId('model-card')).toBeVisible();
   const sure = page.getByTestId('model-section-sure');
   if ((await sure.getAttribute('aria-expanded')) !== 'true') await sure.click();
   const text = (await page.getByTestId('model-section-sure-body').innerText()).replace(/[\u00a0\u2009\u202f]/g, ' ').replace(/\s+/g, ' ');
+  // Assert
   expect(text).toContain('Checked for each release');
-  expect(text).toContain(`${data.properties.hold} of ${data.properties.total} hold`);
-  expect(text).toContain(`${data.goldens.hold} of ${data.goldens.total} unchanged`);
+  expect(text).toContain(`${data.claims.checked} checked, ${data.claims.partly} partly`);
+  expect(text).toContain(data.properties ? `${data.properties.hold} of ${data.properties.total} hold` : 'Not recorded yet for this release');
   expect(text).toContain('How far a finer grid changes the answer');
-  expect(text).toContain('None of it compares it with a recorded fire.');
-  expect(text).not.toMatch(/\b(undefined|NaN|Infinity|\[object)\b/);
-  expect(failures, `Node and the browser worker disagree beyond what is stated (a finding: see passMarks.json crossEngine):\n${failures.join('\n')}`).toEqual([]);
+  expect(text).not.toMatch(/\b(undefined|NaN|Infinity)\b|\[object/);
 });
