@@ -1,0 +1,1492 @@
+{
+  "about": "The claims register of FireSim (plan 15d, idea 2; contract 0.10.0, 4.3 item 4): every number and behaviour the app shows a person, with where it is shown, its source, what the check compares it with, the check (a test: file and title), the pass mark, its known error and its status. docs/validity/claims.md and the card in 'How sure are we?' (card.json) are both made from this file and the measured results by scripts/validity-card.mjs. claims.test.ts fails when a check named here does not exist, when a status says more than its checks allow, or when the card or the page is out of date. Text in double braces is replaced with a figure read from a file (run, conv, tiers, engines, sweep); nothing else in a known error is a measured figure of this release. When the file is not recorded yet, the sentence that holds the figure says so.",
+  "scope": "In: the model card (How this simulation works, all seven sections), the Head fire and other statistics tiles, the insight cards by kind, the Help glossary's numbers, the wind and air displays' statements about what they show, the cliff drawing's statement about the numbers. Out for now (not yet listed): the Setup screen's wording, the Data sets screen's statements of provenance (partly held by truthAudit.test.ts and the scenario dataset tests), the colours and legends.",
+  "statuses": {
+    "checked": "A test compares the number or behaviour with its source (a formula, a published rule of thumb, an exact property) and passes. It says nothing about real fires unless 'comparedWith' says so.",
+    "partly": "A test covers part of the claim (one tier, one range, one case) or its form only, or the source itself is partly unverified. A measurement stored in a file counts as a check here when it is named under measurements; it is not a test that re-runs.",
+    "unchecked": "No test covers it.",
+    "known gap": "A check or a measurement shows the claim does not hold in some case, or the app already admits it is uncalibrated or unreviewed."
+  },
+  "claims": [
+    {
+      "id": "C-SLOPE-UP",
+      "area": "Fire spread",
+      "claim": "Uphill the fire roughly doubles its speed every 10 degrees of slope (about 4 times at 20 degrees).",
+      "shownIn": "Help glossary 'Slope effect'; model card, row fire ('Slope and wind speed up the head')",
+      "source": "docs/research/00-synthesis.md section 7.3 and 6.12 (slope factor 2^(theta/10), capped at 16)",
+      "comparedWith": "its own specified formula",
+      "checks": [
+        {
+          "file": "src/sim/validation/slope.test.ts",
+          "title": "V1 upslope vs downslope"
+        },
+        {
+          "file": "src/fire/models/models.test.ts",
+          "title": "slope factor (D2, D3)"
+        }
+      ],
+      "passMark": "up/flat = 2^(theta/10) within 5 percent at 10 and 20 degrees, with coupling off and on (spec V1: 4.0 within 5 percent at 20 degrees)",
+      "passMarkSet": "with the existing check",
+      "knownError": "Within 5 percent of the formula (the test's pass mark). How well the formula matches real uphill runs is not measured here; whether the empirical slope data are map-plane or along-ground rates is unknown (spec section 16 item 15).",
+      "status": "checked",
+      "note": "'Checked' is against the formula the app states, not against fires.",
+      "measurements": []
+    },
+    {
+      "id": "C-SLOPE-DOWN",
+      "area": "Fire spread",
+      "claim": "Downhill the fire slows, but not below about half its flat-ground speed.",
+      "shownIn": "Help glossary 'Slope effect'",
+      "source": "docs/research/00-synthesis.md section 7.3 (kataburn bound s/(2s-1), at least 0.5)",
+      "comparedWith": "its own specified formula",
+      "checks": [
+        {
+          "file": "src/sim/validation/slope.test.ts",
+          "title": "V1 upslope vs downslope"
+        },
+        {
+          "file": "src/fire/spread/validation.test.ts",
+          "title": "downslope wind (spec"
+        }
+      ],
+      "passMark": "down/flat = SF(-theta) within 5 percent and at least 0.5 at 10 and 20 degrees; a wind down a 20 degree slope never beats R_w x SF(-20)",
+      "passMarkSet": "with the existing check",
+      "knownError": "Within 5 percent of the formula. Not compared with measured backing fires.",
+      "status": "checked",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-WIND-SLOPE",
+      "area": "Fire spread",
+      "claim": "Wind and slope act together on the head: with the wind blowing up a 10 degree slope the head is twice the flat wind rate; across a slope the head points between the wind and uphill.",
+      "shownIn": "model card, row fire; the Head fire tile",
+      "source": "docs/research/00-synthesis.md section 7.3 (hybrid wind-slope rule), 15 V2 and V3",
+      "comparedWith": "its own specified rule (the Mk2 kernel at the fire's local wind)",
+      "checks": [
+        {
+          "file": "src/sim/validation/slope.test.ts",
+          "title": "V2 wind aligned with the slope"
+        },
+        {
+          "file": "src/sim/validation/slope.test.ts",
+          "title": "V3 cross-slope wind"
+        }
+      ],
+      "passMark": "head ROS 200 to 600 m from the line = Mk2 R_w x 2.0 within 5 percent; head direction = vector sum within 5 degrees, ROS at most 1.2 x the flat wind rate",
+      "passMarkSet": "with the existing check",
+      "knownError": "Within the pass marks. Heads on slopes steeper than 20 degrees are flagged 'not validated' (see C-STEEP-FLAG).",
+      "status": "checked",
+      "note": "The hybrid rule is a FireSim heuristic (spec section 7.3 tag H); the check holds the code to the rule, not the rule to fires.",
+      "measurements": []
+    },
+    {
+      "id": "C-WIND-SPEEDS-HEAD",
+      "area": "Fire spread",
+      "claim": "More wind speeds the fire up (and never slows its head).",
+      "shownIn": "model card, row fire ('Slope and wind speed up the head'); every wind-driven run on the map",
+      "source": "docs/research/00-synthesis.md sections 6.2 and 7.3",
+      "comparedWith": "a property that must hold (no reference answer)",
+      "checks": [
+        {
+          "file": "src/sim/validation/properties.test.ts",
+          "title": "P-moreWind: random terrains, constant moisture"
+        },
+        {
+          "file": "src/sim/validation/properties.test.ts",
+          "title": "P-moreWind: random terrains, the model's own moisture"
+        },
+        {
+          "file": "src/sim/validation/properties.test.ts",
+          "title": "P-moreWind: flat ground, uniform fuel"
+        },
+        {
+          "file": "src/fire/models/vestaMk2.test.ts",
+          "title": "monotone: ROS rises with wind and falls with moisture"
+        }
+      ],
+      "passMark": "the farthest burnt cell downwind at 1 h is not nearer with the stronger wind, within one cell (30 m); on flat ground the Head fire figure is not lower with more wind",
+      "passMarkSet": "before the check ran",
+      "passMarkId": "moreWind",
+      "knownError": "No violation in {{run:P-moreWind-hooks.cases}} seeded terrains (constant moisture), {{run:P-moreWind-free.cases}} (the model's own moisture and heating) and the flat sweep. This says the direction of the effect is right, not its size.",
+      "status": "checked",
+      "note": "Size of the wind effect is the Mk2 kernel's and is not compared with fires.",
+      "measurements": []
+    },
+    {
+      "id": "C-MOISTURE-SLOWS",
+      "area": "Fire spread",
+      "claim": "Wetter litter slows the fire: below about 6 percent embers catch easily, above about 20 percent fire struggles.",
+      "shownIn": "Help glossary 'Dead fine fuel moisture'; the Litter moisture tile",
+      "source": "docs/research/00-synthesis.md sections 5.9, 6.2 (validated range 4 to 20 percent)",
+      "comparedWith": "a property that must hold, and the published range of the model",
+      "checks": [
+        {
+          "file": "src/sim/validation/properties.test.ts",
+          "title": "P-moreMoisture"
+        },
+        {
+          "file": "src/fire/models/vestaMk2.test.ts",
+          "title": "monotone: ROS rises with wind and falls with moisture"
+        },
+        {
+          "file": "src/embers/validation.test.ts",
+          "title": "fuel moisture and ignition ("
+        }
+      ],
+      "passMark": "no cell burns in the wetter run that does not burn in the drier one and none arrives sooner (1 s of rounding); M 6 to 18 percent cuts successful spots 5 to 10 times",
+      "passMarkSet": "before the check ran",
+      "passMarkId": "moreMoisture",
+      "knownError": "No violation in {{run:P-moreMoisture.cases}} seeded terrains at 6, 10 and 14 percent. The 6 and 20 percent thresholds in the glossary are rules of thumb that no test compares with measurements.",
+      "status": "partly",
+      "note": "The direction is checked; the thresholds quoted in the Help are not.",
+      "measurements": []
+    },
+    {
+      "id": "C-BREAK",
+      "area": "Fire spread",
+      "claim": "A fire break stops the fire only where the map or your fuel brush makes the cell non-fuel; a break never makes the burnt area larger.",
+      "shownIn": "model card, section 'What it can and cannot resolve' (anything smaller than one cell is averaged); Fuel tool",
+      "source": "docs/research/00-synthesis.md section 4.8",
+      "comparedWith": "a property that must hold",
+      "checks": [
+        {
+          "file": "src/sim/validation/properties.test.ts",
+          "title": "P-firebreak"
+        },
+        {
+          "file": "src/sim/validation/spread.test.ts",
+          "title": "fuel: breaks, burn scars and litter edits"
+        }
+      ],
+      "passMark": "the burnt area with a two-cell strip of non-burnable ground across the wind is not larger than without it at any 600 s mark, within one cell (0.09 ha); the front stops at a 60 m non-fuel break with embers off",
+      "passMarkSet": "before the check ran",
+      "passMarkId": "firebreak",
+      "knownError": "No violation in {{run:P-firebreak.cases}} seeded terrains (embers off: a jumped break is a different random draw and was not compared). Whether a real track of a given width stops a real fire is not modelled or measured.",
+      "status": "partly",
+      "note": "Embers over a break are covered by C-SPOT-DISTANCE only.",
+      "measurements": []
+    },
+    {
+      "id": "C-EDIT-HISTORY",
+      "area": "Time and determinism",
+      "claim": "A change you make at a time leaves everything before that time as it was; checkpoints let a change re-run from the last one.",
+      "shownIn": "model card, row time; Tools (ignitions, Fuel, Wind direction) and the timeline",
+      "source": "docs/research/00-synthesis.md sections 12.4 and 12.5",
+      "comparedWith": "a property that must hold",
+      "checks": [
+        {
+          "file": "src/sim/validation/properties.test.ts",
+          "title": "P-laterChange"
+        },
+        {
+          "file": "src/sim/windDirection.sim.test.ts",
+          "title": "Wind direction in the engine (fast tier)"
+        },
+        {
+          "file": "src/sim/validation/system.test.ts",
+          "title": "V18 determinism & rewind"
+        }
+      ],
+      "passMark": "every snapshot at or before the change holds the same bytes with the change as without it, known from the start and made in the past (rewind and replay)",
+      "passMarkSet": "before the check ran",
+      "passMarkId": "laterChange",
+      "knownError": "No difference in {{run:P-laterChange.cases}} cases (a second ignition, a Wind direction change and a fuel edit on seeded terrains, embers on). Holds for the Fast tier; the Standard tier is covered by the V18 and Wind direction tests, not by the random cases.",
+      "status": "checked",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-ROTATION",
+      "area": "Fire spread",
+      "claim": "The fire does not prefer a compass direction: the same hills turned give the same fire turned (implied by every map, not stated by the app).",
+      "shownIn": "implied; not worded in the app",
+      "source": "plan 15d idea 1",
+      "comparedWith": "a property that must hold",
+      "checks": [
+        {
+          "file": "src/sim/validation/properties.test.ts",
+          "title": "P-rotation"
+        }
+      ],
+      "passMark": "turned raster equals the first run's turned raster bit for bit (pre-registered); the check asserts the measured 0.01 s",
+      "passMarkSet": "after measuring",
+      "passMarkId": "rotation",
+      "knownError": "Not bit for bit: {{run:P-rotation.bitForBit}} of {{run:P-rotation.pairs}} turned runs were exact and the largest arrival-time difference was {{run:P-rotation.largestDifferenceS|d4}} s (floating-point order); the burnt cells at every 600 s mark were equal in all of them. Fast tier, constant moisture and no surface heating only (the sun does not turn with the terrain).",
+      "status": "checked",
+      "note": "Pre-registered tolerance 0 was missed at the last bit; the measured tolerance is recorded in passMarks.json revisions.",
+      "measurements": []
+    },
+    {
+      "id": "C-FOREST-SPREAD",
+      "area": "Fire spread",
+      "claim": "Forest spread rates: empirical Vesta Mk2 rates fitted to experimental and real Australian fires.",
+      "shownIn": "model card, row fire; the spread-rate figures everywhere",
+      "source": "docs/research/00-synthesis.md section 6.2 and doc 03",
+      "comparedWith": "vectors of the code lineage the coefficients were taken from",
+      "checks": [
+        {
+          "file": "src/fire/models/vestaMk2.test.ts",
+          "title": "Vesta Mk2 (spec"
+        }
+      ],
+      "passMark": "the published-code vectors (for example (30, 6, DF 10, FL 15, H_u 1.5; WRF 3) gives 2114.2 m/h, phase 2)",
+      "passMarkSet": "with the existing check",
+      "knownError": "Not known. The coefficients come from one code lineage and the primary papers were not read (spec section 16 item 1); below a 10 m wind of 5 km/h the model is extrapolated; its validated range is wind 5 to 70 km/h, moisture 4 to 20 percent. Operational simulators in the literature are 20 to 80 percent off on average (studies/simulation-validity/README.md, from search summaries, not read). Not compared with a recorded fire.",
+      "status": "partly",
+      "note": "The code is held to the published vectors; the vectors' match with Australian fires is the open question.",
+      "measurements": []
+    },
+    {
+      "id": "C-OTHER-FUELS",
+      "area": "Fire spread",
+      "claim": "Grass, heath and pine fires use the CSIRO grassland, AFDRS heath and a pine model.",
+      "shownIn": "model card, row fire",
+      "source": "docs/research/00-synthesis.md sections 6.5 to 6.7",
+      "comparedWith": "published vectors and tables",
+      "checks": [
+        {
+          "file": "src/fire/models/models.test.ts",
+          "title": "Vesta 2012 (spec"
+        },
+        {
+          "file": "src/fire/models/fbi.test.ts",
+          "title": "FBI tables (spec"
+        }
+      ],
+      "passMark": "the vectors of the spec (for example Vesta 2012 U10 30, FHS_s 3.5 gives 1402 m/h)",
+      "passMarkSet": "with the existing check",
+      "knownError": "Not known for grass, heath and pine against fires. The heath 2024 refit's published source is not identified (spec section 16 item 2); the pine model is a simplification [H]; the grass models carry about 21 percent error on 120 field fires in the literature (a search summary, the paper was not read). No Annaburroo test (see C-ANNABURROO).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-ANNABURROO",
+      "area": "Fire spread",
+      "claim": "(Not shown. The one cheapest comparison with a real fire, the 1986 Annaburroo grass fires, has not been made.)",
+      "shownIn": "not shown: this is a gap the card names",
+      "source": "studies/simulation-validity/annaburroo/; contract 0.10.0, 4.6 a (decision D42)",
+      "comparedWith": "nothing",
+      "checks": [],
+      "passMark": "written by the lane that makes the comparison, in studies/simulation-validity/annaburroo/, before the runs",
+      "passMarkSet": "none",
+      "knownError": "Not known until the comparison is in this tree.",
+      "status": "known gap",
+      "note": "Place for the result: the comparison with the 1986 experiments (CSIRO, DOI 10.25919/ycd3-w209, 121 fires, CC BY 4.0) is part of 0.10.0 and is made in its own folder. The same fires were used to develop the grass formula, so agreement will show that the formula is coded and applied well, not that it predicts new fires; it says nothing about forest, slopes or embers. When the result is here, the status changes, cardLine goes and cardFires says the result, whatever it is.",
+      "measurements": [
+        {
+          "file": "studies/simulation-validity/annaburroo/record.json",
+          "what": "the portal's public metadata record of the dataset (licence and access only; no data were fetched)"
+        }
+      ],
+      "cardLine": "The speed of grass fires has not been compared yet with the 1986 Annaburroo experiments, which are public."
+    },
+    {
+      "id": "C-HINDCAST-PEER",
+      "area": "How sure",
+      "claim": "(Not shown. No recorded fire has been re-run and scored, and no other fire model (ELMFIRE, FARSITE) has been run on the same inputs.)",
+      "shownIn": "not shown: this is a gap the card names",
+      "source": "studies/simulation-validity/README.md, ideas 13 and 18; plan 15d",
+      "comparedWith": "nothing",
+      "checks": [],
+      "measurements": [
+        {
+          "file": "studies/simulation-validity/annaburroo/README.md",
+          "what": "one attempt each, 2026-11-08, to reach the NSW fire history record and the ELMFIRE repository"
+        }
+      ],
+      "passMark": "not set: needs perimeter and weather data of a recorded fire, or a second program and fuel classes mapped by hand",
+      "passMarkSet": "none",
+      "knownError": "Not known. In a hindcast the inputs (weather, fuel, ignition time) usually matter more than the model, so one run would say little without an ensemble.",
+      "status": "known gap",
+      "note": "Tried once on 2026-11-08: the NSW Fire History record on the state data portal answered HTTP 403 and the ELMFIRE repository was not reachable (GitHub access not enabled for the session). Nothing was downloaded or run."
+    },
+    {
+      "id": "C-CAPS",
+      "area": "Fire spread",
+      "claim": "No spread faster than about 21.6 km/h anywhere (a numerical limit), and no forest head fire faster than 15 km/h (a model limit).",
+      "shownIn": "model card, section 'What it can and cannot resolve', Not represented",
+      "source": "docs/research/00-synthesis.md section 7.2 (global 6 m/s) and 6.12 (forest cap, D4)",
+      "comparedWith": "its own specified limits, and a bound from the cap",
+      "checks": [
+        {
+          "file": "src/fire/spread/validation.test.ts",
+          "title": "head caps (spec"
+        },
+        {
+          "file": "src/sim/validation/fuzz.test.ts",
+          "title": "F-fuzz: random terrains, weather and ignitions never break the invariants"
+        }
+      ],
+      "passMark": "forest head at most 15 km/h and every front at most 6 m/s; in the fuzz no cell is reached sooner than its distance from the nearest ignition divided by the cap (embers off, 2 cells of slack), and the largest ROS stat is at most the cap",
+      "passMarkSet": "before the check ran",
+      "passMarkId": "fuzz",
+      "knownError": "The front respects the cap in every fuzz case: {{run:F-fuzz-fast.cases}} fast-tier and {{run:F-fuzz-standard.cases}} standard-tier in the run, and in the long sweep {{sweep:fast.cases}} fast-tier and {{sweep:standard.cases}} standard-tier ({{sweep:fast.snapshots}} and {{sweep:standard.snapshots}} snapshots). The figure the Head fire tile shows does not: it was above the cap in {{sweep:fast.f1Count}} of the sweep's fast cases and {{sweep:standard.f1Count}} of its standard cases (C-HEAD-TILE).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-HEAD-TILE",
+      "area": "Statistics",
+      "claim": "The 'Head fire' tile shows the head rate of spread and the direction it runs.",
+      "shownIn": "stats sheet, Head fire tile (src/ui/screens/sim/sheet.ts)",
+      "source": "src/sim/stats.ts (the freshest front cell with the highest stored rate)",
+      "comparedWith": "the level-set cap, and 'no active head' when nothing burns",
+      "checks": [
+        {
+          "file": "src/sim/validation.test.ts",
+          "title": "head ROS is plausible for the conditions"
+        },
+        {
+          "file": "src/sim/validation/fuzz.test.ts",
+          "title": "F-fuzz: no invariant breaks when ${N} seeded fast-tier cases run"
+        }
+      ],
+      "passMark": "the head rate never exceeds the 6 m/s cap and the tile says 'no active head' once the front has died (the first is in passMarks.json fuzz, written before the run)",
+      "passMarkSet": "before the check ran",
+      "passMarkId": "fuzz",
+      "knownError": "Finding F1: the tile read the stored rate of an ignition cell, which is not held to the cap. Seed 1027 (a line fire on steep ground) showed 28.2 m/s for the first minutes, and seed 1030 kept a value for minutes with no cell burning. The front itself never outruns the cap. In the sweep of November it was above the cap in {{sweep:fast.f1Count}} of {{sweep:fast.cases}} fast-tier and {{sweep:standard.f1Count}} of {{sweep:standard.cases}} standard-tier cases.",
+      "status": "known gap",
+      "note": "Being fixed for 0.10.0 on its own branch. Until the fix is in this tree the sweep counts the cases (knownFindingF1Seeds) and does not fail on them; after it the sweep asserts none, and this claim is closed.",
+      "measurements": [],
+      "cardLine": "The Head fire figure can read above the speed limit of the model for a few minutes after a line fire on steep ground, and keeps its last value after the front has died out (a known problem, not yet fixed)."
+    },
+    {
+      "id": "C-FRONT-SHAPE",
+      "area": "Fire spread",
+      "claim": "The flanks and back of the fire follow an ellipse; a calm fire is a circle.",
+      "shownIn": "model card, row fire",
+      "source": "docs/research/00-synthesis.md sections 6.8 and 7.4",
+      "comparedWith": "its own specified shapes (length-to-breadth tables, circle)",
+      "checks": [
+        {
+          "file": "src/fire/models/shape.test.ts",
+          "title": "length-to-breadth (spec"
+        },
+        {
+          "file": "src/sim/validation/spread.test.ts",
+          "title": "V16 level-set stability in the coupled loop"
+        },
+        {
+          "file": "src/fire/spread/validation.test.ts",
+          "title": "level-set grid orientation"
+        }
+      ],
+      "passMark": "calm fire: 8 radii within 4 percent, area within 6 percent of pi r^2; head extent and burnt area for a wind along the axis and along the diagonal within 5 percent",
+      "passMarkSet": "with the existing check",
+      "knownError": "Within the pass marks. The length-to-breadth tables are literature values not compared with real perimeters here.",
+      "status": "checked",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-REFINEMENT",
+      "area": "Detail and tiers",
+      "claim": "Finer cells show smaller gullies and ridges but take more time and memory (and a smaller solver step gives nearly the same fire).",
+      "shownIn": "Help glossary 'Grid, cell'; Setup detail choices; the Desktop detail setting",
+      "source": "plan 15e (study 01) and 15d idea 4",
+      "comparedWith": "the same model at a finer setting (numerical convergence)",
+      "checks": [
+        {
+          "file": "src/sim/validation/convergence.test.ts",
+          "title": "P-gridConvergence"
+        },
+        {
+          "file": "src/sim/validation/convergence.test.ts",
+          "title": "P-stepConvergence"
+        }
+      ],
+      "passMark": "burnt area at 1 h of the 30 m and the 20 m run within 35 percent of the 10 m run, the 20 m not farther than the 30 m; solver step 5 s and 2 s within 10 percent of the automatic step",
+      "passMarkSet": "before the check ran",
+      "passMarkId": "gridConvergence+stepConvergence",
+      "knownError": "Grid: all within the band in the checks on seeded terrains and both bundled sites (Katoomba at 1 h: 30 m {{run:P-gridConvergence-katoomba.d30|pct}} and 20 m {{run:P-gridConvergence-katoomba.d20|pct}} against 10 m). Over 4 h the stored study shows more: at Katoomba 30 m against 10 m differ by {{conv:kat6.L30-L10.areaPct}} percent in area with embers on and {{conv:kat6NoEmbers.LN30-LN10.areaPct}} percent with embers off, with {{conv:kat6NoEmbers.LN30-LN10.jaccardPct}} percent of the 60 m blocks burnt in both (Warrumbungles: {{conv:war6.W30-W10.areaPct}} percent, {{conv:war6.W30-W10.jaccardPct}} percent). Step: finding F2, a 2 s step at one terrain (seed 601) is 10.4 percent off, 0.4 points outside the band; every other step case is within 7.3 percent. Finer is a different model setting, not shown more accurate.",
+      "status": "partly",
+      "note": "Convergence is not validity (studies/simulation-validity/README.md, three questions).",
+      "measurements": [
+        {
+          "file": "studies/desktop-simulation/01-cost-vs-detail/data/convergence-diff.json",
+          "what": "the 4 h cell-size and solver-step ladders of study 01 (Katoomba and Warrumbungles, embers on and off), pairwise differences"
+        }
+      ]
+    },
+    {
+      "id": "C-DESKTOP-DETAIL",
+      "area": "Detail and tiers",
+      "claim": "With a desktop, Finer (20 m) and Finest (10 m) cells cost about 2 and 9 times the work, and give different results that are not more accurate: at Katoomba over 4 hours 2,483 ha at 30 m and 2,738 ha at 10 m (1,002 and 1,520 ha with embers off).",
+      "shownIn": "Setup, Desktop detail; the label 'Finer grid, results differ, not validated' on the map, in the statistics and in 'How sure are we?'; Help 'Desktop detail'",
+      "source": "studies/desktop-simulation/01-cost-vs-detail/ (plan 15e; decision D35)",
+      "comparedWith": "one study on one computer, one realisation per row",
+      "checks": [
+        {
+          "file": "src/ui/desktopDetail.test.ts",
+          "title": "every place a result is shown says it"
+        },
+        {
+          "file": "src/ui/desktopDetail.test.ts",
+          "title": "11.7 s and 47.0 s an hour against 5.3 s"
+        },
+        {
+          "file": "src/ui/modelInfo.desktopDetail.test.ts",
+          "title": "describeModel puts the label and what the run uses before the slope warning"
+        }
+      ],
+      "passMark": "the label is said wherever a result is shown, and the cost figures are the ratios of the study's times",
+      "passMarkSet": "with the existing check",
+      "knownError": "The areas are typed in the words of the app; no test reads them from the study's files. The cost is that of one 4-core computer. Nothing says which cell size is closer to a real fire.",
+      "status": "partly",
+      "note": "",
+      "measurements": [
+        {
+          "file": "studies/desktop-simulation/01-cost-vs-detail/data/convergence-diff.json",
+          "what": "the burnt areas and the overlap of the runs at 30, 20 and 10 m"
+        }
+      ]
+    },
+    {
+      "id": "C-TIERS",
+      "area": "Detail and tiers",
+      "claim": "Fast (the forecast wind fitted to the terrain), Standard (3-D air) and High (finer 3-D air) are three levels of detail of the same fire.",
+      "shownIn": "model card, row atmosphere; Settings, Performance; Setup, Detail",
+      "source": "docs/research/00-synthesis.md sections 8.4, 8.9 and 12.6",
+      "comparedWith": "the other tiers on real terrain with a fire (one realisation per row)",
+      "checks": [],
+      "passMark": "at each hour the burnt area of a 3-D tier is within 35 percent of the Fast tier's and at least 80 percent of the 60 m blocks that either run burnt are burnt in both (passMarks.json tiers)",
+      "passMarkSet": "before the check ran",
+      "passMarkId": "tiers",
+      "knownError": "{{tiers:headline}}",
+      "status": "partly",
+      "note": "Measured in November on the tree before 0.9.0, to be run again for this release. A stored measurement, one realisation per row; there is no test that re-runs it. That 3-D air is more accurate than the fitted wind is not shown.",
+      "measurements": [
+        {
+          "file": "studies/simulation-validity/tiers/summary.json",
+          "what": "Fast, Standard and High on Katoomba and the Warrumbungles, embers on and off, one realisation per row"
+        }
+      ]
+    },
+    {
+      "id": "C-FFDI",
+      "area": "Weather and danger ratings",
+      "claim": "FFDI: about 12 moderate, 24 high, 50 extreme, 100 catastrophic.",
+      "shownIn": "Help glossary 'FFDI'; stats; model card",
+      "source": "docs/research/00-synthesis.md section 6.4 (McArthur Mk5, Noble 1980 form)",
+      "comparedWith": "published vectors of the formula and the legacy NSW bands",
+      "checks": [
+        {
+          "file": "src/fire/models/models.test.ts",
+          "title": "McArthur Mk5 and FFDI (spec"
+        }
+      ],
+      "passMark": "FFDI(35, 15, 40, 10) = 61.39 and the other vectors to the stated digits",
+      "passMarkSet": "with the existing check",
+      "knownError": "Exact on the vectors. FFDI assumes flat ground (the glossary says so).",
+      "status": "checked",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-RATING",
+      "area": "Weather and danger ratings",
+      "claim": "The Fire Danger Rating (Moderate, High, Extreme, Catastrophic) of the AFDRS.",
+      "shownIn": "stats sheet; Help glossary 'Fire Danger Rating (AFDRS)'",
+      "source": "docs/research/00-synthesis.md section 6.11",
+      "comparedWith": "published FBI tables and AFDRS-parity vectors",
+      "checks": [
+        {
+          "file": "src/fire/models/fbi.test.ts",
+          "title": "FBI tables (spec"
+        },
+        {
+          "file": "src/fire/models/fbi.test.ts",
+          "title": "AFDRS-parity FBI"
+        }
+      ],
+      "passMark": "the table vectors (forest 5000 gives 28; grass 2500 gives 12 and so on)",
+      "passMarkSet": "with the existing check",
+      "knownError": "Exact on the vectors. Two grass breakpoint sets exist and which is operational is unresolved (spec section 16 item 3); the colours are approximate (item 17).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-MOISTURE-MODEL",
+      "area": "Weather and danger ratings",
+      "claim": "Litter moisture is worked out from temperature, humidity, wind, rain and dew, adjusted for sun, shade, the canopy and cold air in gullies.",
+      "shownIn": "model card, row moisture; Litter moisture tile",
+      "source": "docs/research/00-synthesis.md section 5",
+      "comparedWith": "AFDRS equations (vectors) and two derived contrasts",
+      "checks": [
+        {
+          "file": "src/fuel/moisture/afdrs.test.ts",
+          "title": "AFDRS-equivalent moisture M_A (spec"
+        },
+        {
+          "file": "src/sim/validation/thermal.test.ts",
+          "title": "V8 moisture pattern"
+        },
+        {
+          "file": "src/sim/validation/thermal.test.ts",
+          "title": "V7 anabatic by day"
+        }
+      ],
+      "passMark": "S/SE gully cells at least 2 points wetter than N/NW slopes at 14:00; thermal-belt cells at least 3 points drier at 05:00; SE-facing 30 degree litter 1.2 to 3.5 points wetter than NW",
+      "passMarkSet": "with the existing check",
+      "knownError": "The sun, shade and gully adjustment is calibrated only to a derived 2 to 3 point NW-SE contrast; field data (Slijepcevic, Nyman) were not fitted (spec section 16 item 8). Not compared with measured litter moisture.",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-LITTER-LAG",
+      "area": "Weather and danger ratings",
+      "claim": "Litter moisture follows the air within an hour.",
+      "shownIn": "Help glossary 'Dead fine fuel moisture'",
+      "source": "docs/research/04-fuel-moisture.md (the 1-h class: a wetting lag of 1.4 h in one code)",
+      "comparedWith": "nothing",
+      "checks": [],
+      "passMark": "none",
+      "passMarkSet": "none",
+      "knownError": "The name of the class says 1 hour; the research file quotes 1.4 h for wetting. No test measures the lag of the model.",
+      "status": "unchecked",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-DROUGHT",
+      "area": "Weather and danger ratings",
+      "claim": "Drought state (KBDI and drought factor 0 to 10) of the site.",
+      "shownIn": "model card (weather row); stats; Setup",
+      "source": "docs/research/00-synthesis.md sections 5.7 and 5.8",
+      "comparedWith": "published vectors and the replay's stated state",
+      "checks": [
+        {
+          "file": "src/fuel/moisture/drought.test.ts",
+          "title": "KBDI (spec"
+        },
+        {
+          "file": "src/fuel/moisture/drought.test.ts",
+          "title": "Drought factor (spec"
+        },
+        {
+          "file": "src/sim/validation/system.test.ts",
+          "title": "V19 replay sanity"
+        }
+      ],
+      "passMark": "daily increment vectors; KBDI within [0, 203.2]; Gospers replay KBDI 125 within 3 and DF 10",
+      "passMarkSet": "with the existing check",
+      "knownError": "The demo sites' annual rainfall table is approximate (spec section 16 item 9).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-WIND-SCALE",
+      "area": "Wind and air",
+      "claim": "The wind at the fire equals the forecast wind, bent by the terrain.",
+      "shownIn": "model card, row atmosphere; the Wind speed map; the model card summary 'matches the forecast to about 1 percent'",
+      "source": "docs/research/00-synthesis.md section 8.2 and D30; src/ui/modelInfo.ts VALIDATION_SUMMARY",
+      "comparedWith": "the forecast wind itself (flat terrain, no fire)",
+      "checks": [
+        {
+          "file": "src/sim/validation/system.test.ts",
+          "title": "V21 wind scale"
+        },
+        {
+          "file": "src/atmosphere/diagnosticWind.test.ts",
+          "title": "fast tier: flat terrain reproduces the forecast U10"
+        }
+      ],
+      "passMark": "fast tier: every cell within 1 percent over 3 h; standard tier: domain mean within 1 percent, every cell within 5 percent",
+      "passMarkSet": "with the existing check",
+      "knownError": "Up to about 4.3 percent in single cells in the Standard tier (Katoomba forecast fixture, with the day's surface heating on); the card says so. Flat terrain only: nothing compares the wind over hills with measured flows (Askervein, studies/simulation-validity/README.md idea 6).",
+      "status": "known gap",
+      "note": "The gap is admitted in the card (VALIDATION_SUMMARY) and held as an expected failure in system.test.ts.",
+      "measurements": [],
+      "cardLine": "On flat ground the 3-D wind matches the forecast to about 1 % on average but up to about 4 % in single cells."
+    },
+    {
+      "id": "C-TERRAIN-WIND",
+      "area": "Wind and air",
+      "claim": "Hills, valleys and ridges wider than about twice the air grid shape the wind; the wind is bent around hills and through gaps so that no air piles up.",
+      "shownIn": "model card, row atmosphere and section 'What it can and cannot resolve'",
+      "source": "docs/research/00-synthesis.md sections 8.1, 8.3 and 8.5 (WindNinja method)",
+      "comparedWith": "the method's own conditions (solver residual, flat-terrain identity)",
+      "checks": [
+        {
+          "file": "src/atmosphere/background.test.ts",
+          "title": "§8.3 mass-consistent u_bg"
+        },
+        {
+          "file": "src/atmosphere/solver.test.ts",
+          "title": "elliptic solver (§8.5)"
+        }
+      ],
+      "passMark": "residual below 1e-5 after 4 V-cycles; converges on the Katoomba DEM to 1e-6; flat terrain leaves the first guess unchanged",
+      "passMarkSet": "with the existing check",
+      "knownError": "Numerical convergence only. No comparison with measured flow over a hill (Askervein is named in note 02, not used); the steering strength and edge tapers are FireSim choices (spec section 8.4).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-SLOPE-WINDS",
+      "area": "Wind and air",
+      "claim": "Sunny slopes draw air up by day (anabatic), cold air drains down at night (katabatic) and the valley floor is calm at night.",
+      "shownIn": "model card, row atmosphere; Help glossary 'Anabatic wind', 'Katabatic wind'; the anabatic and katabatic cards",
+      "source": "docs/research/00-synthesis.md sections 8.6 and 15 V6, V7",
+      "comparedWith": "thresholds written in the spec",
+      "checks": [
+        {
+          "file": "src/sim/validation/thermal.test.ts",
+          "title": "V6 katabatic at night"
+        },
+        {
+          "file": "src/sim/validation/thermal.test.ts",
+          "title": "V7 anabatic by day"
+        }
+      ],
+      "passMark": "at least 60 percent of slopes over 10 degrees drain downslope at 0.5 to 3 m/s by 03:00, valley floor under 2 m/s; sunlit slopes median upslope thermal wind 0.8 to 3 m/s, shaded slopes under 0.5 m/s",
+      "passMarkSet": "with the existing check",
+      "knownError": "Thresholds are the spec's, set from the research notes, not from station data (Bureau of Meteorology data are named in note 01 and not used). Anabatic flow may be double counted with the empirical slope factor (spec section 16 item 14).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-THERMAL-BELT",
+      "area": "Wind and air",
+      "claim": "A band on the middle of slopes stays warmer and drier at night, above the cold air in the valley.",
+      "shownIn": "Help glossary 'Thermal belt'; thermal-belt card",
+      "source": "docs/research/00-synthesis.md section 5.2a and 15 V8",
+      "comparedWith": "threshold written in the spec",
+      "checks": [
+        {
+          "file": "src/sim/validation/thermal.test.ts",
+          "title": "V8 moisture pattern"
+        }
+      ],
+      "passMark": "thermal-belt cells drier by at least 3 points and warmer than the valley floor at 05:00",
+      "passMarkSet": "with the existing check",
+      "knownError": "The stable-night constants are heuristics [H] (spec section 16 item 8). Not compared with measured profiles.",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-WEATHER-SOURCE",
+      "area": "Weather and danger ratings",
+      "claim": "The weather is a designed training day (preset), a forecast or reconstruction for one grid point, or your own readings, and says which; the air above a past day is a standard profile.",
+      "shownIn": "model card, row weather; Setup; Data sets",
+      "source": "docs/research/00-synthesis.md section 11; src/scenario/presets.ts",
+      "comparedWith": "its own definition (the preset's FFDI and consistency)",
+      "checks": [
+        {
+          "file": "src/scenario/presets.test.ts",
+          "title": "preset chips (§11.3, §14)"
+        },
+        {
+          "file": "src/scenario/presets.test.ts",
+          "title": "series consistency"
+        }
+      ],
+      "passMark": "the preset's FFDI and AFDRS-parity FBI at its reference elevation on the canonical date",
+      "passMarkSet": "with the existing check",
+      "knownError": "Preset days are designed, not real; forecast and reconstruction values are a model's, not measurements on the hill. Upper air for past dates is synthetic (spec section 16 item 16).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-SPOT-DISTANCE",
+      "area": "Embers and spotting",
+      "claim": "Embers start spot fires ahead of the main fire at distances that grow with the fire danger (about 1.3, 3 and 6 km at FFDI 25, 50 and 100).",
+      "shownIn": "model card, row embers; Help glossary 'Spotting'; spotting cards",
+      "source": "docs/research/00-synthesis.md section 9 and 15 V9 (McArthur Mk5 spotting distance)",
+      "comparedWith": "a published rule of thumb (McArthur Mk5)",
+      "checks": [
+        {
+          "file": "src/sim/validation/spotting.test.ts",
+          "title": "V9 spotting distance vs FFDI"
+        },
+        {
+          "file": "src/embers/validation.test.ts",
+          "title": "V9 / §9.7: spotting distance vs FFDI"
+        }
+      ],
+      "passMark": "P95 landing distance of ignition-capable embers ordered 25 < 50 < 100 and within a factor of 2 of Mk5 S = 1.29 / 2.95 / 6.25 km",
+      "passMarkSet": "with the existing check",
+      "knownError": "Within a factor of 2 of the Mk5 rule, which is itself a rule of thumb; the literature quoted in the research notes puts theory at a few hundred metres and field observation above a kilometre. No test of the tail (how often embers land beyond 1 km).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-SPOT-COUNTS",
+      "area": "Embers and spotting",
+      "claim": "How many spot fires start: spot counts are relative, not real numbers.",
+      "shownIn": "model card, row embers and the open issues list (spec section 16 item 11)",
+      "source": "docs/research/00-synthesis.md section 9.2 (E0 has no Australian calibration)",
+      "comparedWith": "a stated expectation (5 to 50 spot ignitions per km of head per hour on a severe day)",
+      "checks": [
+        {
+          "file": "src/embers/validation.test.ts",
+          "title": "distance distribution shape"
+        }
+      ],
+      "passMark": "P99 at least 2.5 x P50; longer spotting with more intensity and wind (shape only)",
+      "passMarkSet": "with the existing check",
+      "knownError": "The emission rate is uncalibrated; the card says counts are relative. Random draws change with every setting, so one run's count says little.",
+      "status": "known gap",
+      "note": "",
+      "measurements": [],
+      "cardLine": "How many spot fires start is a relative figure, not a real count."
+    },
+    {
+      "id": "C-EMBER-PHYSICS",
+      "area": "Embers and spotting",
+      "claim": "Embers are carried by the modelled wind with random turbulence and burn out in flight; a landing starts a spot fire with a probability that depends on the fuel and its moisture.",
+      "shownIn": "model card, row embers",
+      "source": "docs/research/00-synthesis.md sections 9.3, 9.5, 9.6 and 5.10",
+      "comparedWith": "published aerodynamic and burn-out relations (vectors)",
+      "checks": [
+        {
+          "file": "src/embers/physics.test.ts",
+          "title": "aerodynamics and burnout (§9.6)"
+        },
+        {
+          "file": "src/embers/physics.test.ts",
+          "title": "Schroeder P_ig (§5.10)"
+        }
+      ],
+      "passMark": "the published relations' vectors",
+      "passMarkSet": "with the existing check",
+      "knownError": "The Schroeder ignition probability is US-derived and not fitted to eucalypt fuels (spec section 16 item 10). Single-ember flight is not compared with the lab firebrand benchmarks.",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-FUEL-MAP",
+      "area": "Fuel and terrain data",
+      "claim": "The vegetation map class of each cell becomes a fuel type; fuel builds back up with the years since the last recorded fire.",
+      "shownIn": "model card, row fuel; Data sets",
+      "source": "docs/research/00-synthesis.md sections 4.2 and 4.5",
+      "comparedWith": "its own rules (catalogue, accumulation curves)",
+      "checks": [
+        {
+          "file": "src/fuel/validation.test.ts",
+          "title": "accumulation properties for every burnable class"
+        },
+        {
+          "file": "src/fuel/validation.test.ts",
+          "title": "V19 fuel part"
+        }
+      ],
+      "passMark": "after a wildfire every layer and hazard grows monotonically to the class steady state; the active Gospers perimeter is kept out of the fuel reset",
+      "passMarkSet": "with the existing check",
+      "knownError": "Map-to-fuel rules and load tables are FireSim choices awaiting NSW RFS review (spec section 16 items 4 to 6); satellite tree heights read low in tall forest.",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-RECENT-BURN",
+      "area": "Fuel and terrain data",
+      "claim": "A recent burn slows or stops the fire; the recent-burn card warns on an extreme day that the slowing shrinks.",
+      "shownIn": "recent-burn card; Fuel tool",
+      "source": "docs/research/00-synthesis.md sections 4.5 and 15 V13",
+      "comparedWith": "thresholds written in the spec",
+      "checks": [
+        {
+          "file": "src/sim/validation/spread.test.ts",
+          "title": "V13 recent burn"
+        }
+      ],
+      "passMark": "10 km/h: ROS inside/outside at most 0.5 and intensity at most 0.4; 20 km/h: ratio about 0.72 (the card's caveat)",
+      "passMarkSet": "with the existing check",
+      "knownError": "Patchiness p = 0.6 and the post-fire regime weights are unverified (spec section 16 item 6).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-FUEL-RECOVERY",
+      "area": "Fuel and terrain data",
+      "claim": "Fuel comes back over about 10 to 20 years after a fire; recently burnt ground slows a fire for a few years only.",
+      "shownIn": "Help glossary, 'Time since fire'",
+      "source": "docs/research/00-synthesis.md section 4.5",
+      "comparedWith": "nothing",
+      "checks": [],
+      "passMark": "none",
+      "passMarkSet": "none",
+      "knownError": "No test compares the 10 to 20 years of the Help with the accumulation curves of the code. The slowing itself is C-RECENT-BURN.",
+      "status": "unchecked",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-TERRAIN-DATA",
+      "area": "Fuel and terrain data",
+      "claim": "Ground height is the NSW 5 m elevation model (derived from stereo imagery, bundled at 10 m) for demo sites and SRTM (about 30 m) elsewhere; slope, aspect, ridges and gullies are worked out from it.",
+      "shownIn": "model card, row terrain; Data sets",
+      "source": "public/demo/provenance.json; docs/research/00-synthesis.md section 0.2",
+      "comparedWith": "the data files and a gradient formula (Horn 1981)",
+      "checks": [
+        {
+          "file": "src/ui/truthAudit.test.ts",
+          "title": "no layer, record or card text calls the NSW 5 m elevation model LiDAR"
+        },
+        {
+          "file": "src/terrain/analysis.test.ts",
+          "title": "buildTerrain – gradients, slope and aspect (Horn 1981)"
+        }
+      ],
+      "passMark": "slope and aspect equal the Horn formula on analytic surfaces; no text calls the model LiDAR",
+      "passMarkSet": "with the existing check",
+      "knownError": "The model's own height error is not measured here (a stereo-imagery model is not a LiDAR survey).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-ERUPTIVE",
+      "area": "Mountain effects",
+      "claim": "On slopes steeper than about 24 degrees and in gullies and chimneys the fire can accelerate suddenly (eruptive fire).",
+      "shownIn": "Help glossary 'Flame attachment / eruptive fire'; eruptive-slope and gully-chimney cards; model card, row mountain",
+      "source": "docs/research/00-synthesis.md section 7.6 and 15 V11 (heuristic [H])",
+      "comparedWith": "a threshold written in the spec",
+      "checks": [
+        {
+          "file": "src/sim/validation/slope.test.ts",
+          "title": "V11 chimney"
+        }
+      ],
+      "passMark": "gully head ROS at least 1.8 times the open 30 degree slope after the build-up time; eruptive and gully cards; 'indicative' flag",
+      "passMarkSet": "with the existing check",
+      "knownError": "A FireSim heuristic built from research reviews (spec section 16 item 12); the attachment amplifier, trench score and thresholds are all [H]. Not compared with recorded eruptive runs. The Help says 'about 24 degrees'; the code's amplifier is a logistic centred at 22 degrees (width 6, src/fire/spread/params.ts) and the card needs a score of at least 0.5, so the slope at which it engages depends on wind alignment and the gully: the 24 degrees quoted in the Help is not checked against the code.",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-VLS",
+      "area": "Mountain effects",
+      "claim": "Strong wind over a steep lee slope makes fire run sideways along the slope (about 1.5 to 3 km/h) and throw embers far downwind.",
+      "shownIn": "Help glossary 'VLS'; vorticity-lateral-spread card; model card, row mountain",
+      "source": "docs/research/00-synthesis.md section 7.9 and 15 V10",
+      "comparedWith": "a threshold written in the spec",
+      "checks": [
+        {
+          "file": "src/sim/validation/mountain.test.ts",
+          "title": "V10 VLS on a lee slope"
+        }
+      ],
+      "passMark": "40 km/h: lateral run at least 1.5 km/h (3 times the run without mountain phenomena) and mean at most 3 km/h; no VLS at 10 km/h",
+      "passMarkSet": "with the existing check",
+      "knownError": "Heuristic [H]; the slope edges are DEM-resolution dependent and need calibration on the Canberra 2003 and Grose 2006 DEMs (spec section 16 item 12).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-JUNCTION",
+      "area": "Mountain effects",
+      "claim": "Where two fire edges meet at a narrow angle the meeting point can move several times faster than either fire.",
+      "shownIn": "Help glossary 'Junction zone'; junction-zone card; model card, row mountain",
+      "source": "docs/research/00-synthesis.md section 7.10 and 15 V14",
+      "comparedWith": "a geometric bound",
+      "checks": [
+        {
+          "file": "src/sim/validation/spread.test.ts",
+          "title": "V14 junction"
+        }
+      ],
+      "passMark": "vertex closing speed at least 0.9 x R / sin 15 degrees (two lines at 30 degrees)",
+      "passMarkSet": "with the existing check",
+      "knownError": "The geometry is exact; the extra boost is a heuristic [H] and untested against fires.",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-RIDGE-NIGHT",
+      "area": "Mountain effects",
+      "claim": "The fire slows at a ridge crest and the lee side does not burn 'uphill'; through the night the fire slows as the fuel wets up.",
+      "shownIn": "ridge-crest and night-slowdown cards; model card section 'What it can and cannot resolve'",
+      "source": "docs/research/00-synthesis.md section 15 V4 and V5",
+      "comparedWith": "thresholds written in the spec",
+      "checks": [
+        {
+          "file": "src/sim/validation/slope.test.ts",
+          "title": "V4 slowing at a ridge crest"
+        },
+        {
+          "file": "src/sim/validation/slope.test.ts",
+          "title": "V5 backing at night"
+        },
+        {
+          "file": "src/sim/validation.test.ts",
+          "title": "fast tier: the fire slows through the night as the fuel wets up"
+        }
+      ],
+      "passMark": "ROS drops at least 60 percent within 2 cells after the crest; head ROS at 02:00 at most 35 percent of 14:30; downhill at night at least 0.5 x flat",
+      "passMarkSet": "with the existing check",
+      "knownError": "Within the pass marks. Rolling debris is checked only to go downhill (src/fire/spread/validation.test.ts).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-COUPLING",
+      "area": "Fire and air",
+      "claim": "The fire's heat changes the wind (an indraft and a plume), and the empirical spread rates already include a fire's usual indraft, so the part that opposes the head is removed there.",
+      "shownIn": "model card, row coupling; fire-induced-wind card",
+      "source": "docs/research/00-synthesis.md sections 8.7, 8.8 and D30 to D32",
+      "comparedWith": "its own stated design (coupled head equals uncoupled within 5 percent, coupling off is exact)",
+      "checks": [
+        {
+          "file": "src/sim/validation/coupling.test.ts",
+          "title": "V22 coupled head"
+        },
+        {
+          "file": "src/sim/validation/coupling.test.ts",
+          "title": "V17 coupling off"
+        }
+      ],
+      "passMark": "steady head ROS with coupling 1 equals coupling 0 within 5 percent; the fire field is bitwise independent of the coupling constant when coupling is off",
+      "passMarkSet": "with the existing check",
+      "knownError": "How the resolved and the empirical indraft are combined is a FireSim rule; the pyrogenic constant k is a design choice (spec section 16 item 13). No comparison with a coupled fire-atmosphere model (WRF-SFIRE, ACCESS-Fire).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-PLUME",
+      "area": "Fire and air",
+      "claim": "Below a Byram convective number of about 2 the wind drives the fire; above about 10 the fire's own plume dominates.",
+      "shownIn": "Help glossary 'Byram convective number'; plume-dominated and pyroconvection cards",
+      "source": "docs/research/00-synthesis.md section 15 V15",
+      "comparedWith": "thresholds written in the spec",
+      "checks": [
+        {
+          "file": "src/sim/validation/coupling.test.ts",
+          "title": "V15 plume-dominated fire"
+        }
+      ],
+      "passMark": "N_c at least 10 at the head gives the plume card, in the Fast tier and (SLOW) the Standard tier",
+      "passMarkSet": "with the existing check",
+      "knownError": "The thresholds are published rules of thumb; nothing here compares the simulated plume with a measured one. In the Fast tier there is no plume in the air at all (a drawn column).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-SMOKE",
+      "area": "Fire and air",
+      "claim": "Smoke is a passive tracer in the 3-D air (a drawn column in the fast mode); it does not dim the sun or change the fire.",
+      "shownIn": "model card, row smoke",
+      "source": "docs/research/00-synthesis.md section 8.7",
+      "comparedWith": "nothing",
+      "checks": [],
+      "passMark": "not set",
+      "passMarkSet": "none",
+      "knownError": "Not known: a display aid, labelled as assumed and as display only.",
+      "status": "unchecked",
+      "note": "The card already labels it 'FireSim assumption' / 'Display only'.",
+      "measurements": []
+    },
+    {
+      "id": "C-CARDS-TRIGGER",
+      "area": "Insight cards",
+      "claim": "A card appears when its condition holds (34 kinds: upslope runs, spotting, wind change, gullies, ridges, night and so on).",
+      "shownIn": "the insight cards and the timeline markers",
+      "source": "docs/research/00-synthesis.md section 10",
+      "comparedWith": "its own rules on synthetic inputs, and the V scenarios for several kinds",
+      "checks": [
+        {
+          "file": "src/explain/rules.test.ts",
+          "title": "terrain cards"
+        },
+        {
+          "file": "src/explain/rules.test.ts",
+          "title": "fire and ember cards"
+        },
+        {
+          "file": "src/explain/rules.test.ts",
+          "title": "weather and diurnal cards"
+        },
+        {
+          "file": "src/explain/rules.test.ts",
+          "title": "coverage"
+        }
+      ],
+      "passMark": "each rule fires on its trigger and stays quiet on a neutral situation; every kind is covered",
+      "passMarkSet": "with the existing check",
+      "knownError": "The triggers are tested on constructed inputs; whether a card appears where an analyst would expect one is the face-validity question and has not been asked (see C-CARDS-SAFETY).",
+      "status": "partly",
+      "note": "Every one of the 34 kinds is named in rules.test.ts; kinds are listed in this claim's insightKinds.",
+      "insightKinds": [
+        "upslope-run",
+        "downslope-backing",
+        "gully-chimney",
+        "eruptive-slope",
+        "ridge-crest",
+        "lee-slope-eddy",
+        "vorticity-lateral-spread",
+        "saddle-channelling",
+        "valley-channelling",
+        "ridge-speed-up",
+        "spotting",
+        "spot-fire",
+        "mass-spotting",
+        "junction-zone",
+        "wind-change",
+        "dead-man-zone",
+        "plume-dominated",
+        "pyroconvection-risk",
+        "fire-induced-wind",
+        "anabatic-wind",
+        "katabatic-wind",
+        "thermal-belt",
+        "inversion-break",
+        "aspect-dry-fuel",
+        "moist-gully",
+        "heavy-fuel",
+        "recent-burn",
+        "crown-fire",
+        "high-drought",
+        "night-slowdown",
+        "afternoon-peak",
+        "fuel-break-breached",
+        "rolling-debris",
+        "general"
+      ],
+      "measurements": []
+    },
+    {
+      "id": "C-CARDS-TEXT",
+      "area": "Insight cards",
+      "claim": "The numbers in a card's words (speeds, distances, times) are the values the rule used.",
+      "shownIn": "the insight cards",
+      "source": "src/explain/text.ts",
+      "comparedWith": "the fields they are written from",
+      "checks": [
+        {
+          "file": "src/explain/text.test.ts",
+          "title": "card templates"
+        },
+        {
+          "file": "src/explain/text.test.ts",
+          "title": "formatting helpers"
+        }
+      ],
+      "passMark": "each template renders its fields with the stated formatting",
+      "passMarkSet": "with the existing check",
+      "knownError": "Not known beyond the templates.",
+      "status": "checked",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-CARDS-SAFETY",
+      "area": "Insight cards",
+      "claim": "The safety line on each card (what to do or avoid).",
+      "shownIn": "the insight cards; Help (LACES, the dead-man zone, the flame height rule)",
+      "source": "docs/research/10-firefighter-education.md (section 2.1 and section 11, item 1); spec section 16 item 19",
+      "comparedWith": "nothing",
+      "checks": [],
+      "passMark": "not set: needs NSW RFS instructor review",
+      "passMarkSet": "none",
+      "knownError": "Not known: NOT REVIEWED BY AN INSTRUCTOR. The wording of every safety line needs the review of an NSW RFS instructor, and nobody has made it.",
+      "status": "known gap",
+      "note": "Place for the review: the sheet for the instructor (contract 0.10.0, 4.6 c) comes with this release. The sheet is not the review: the status stays until the answers are in the text. The app is not given to beginners before that.",
+      "measurements": [],
+      "cardLine": "The safety lines on the cards have not been reviewed by instructors."
+    },
+    {
+      "id": "C-INTENSITY-BANDS",
+      "area": "Insight cards",
+      "claim": "Under about 500 kW/m hand tools can hold a fire edge, above about 4,000 kW/m only indirect attack, above 10,000 kW/m crown fire is likely.",
+      "shownIn": "Help glossary, 'Intensity'",
+      "source": "docs/research/10-firefighter-education.md section 4.4 (Alexander 2008; CFA readiness levels, unpublished)",
+      "comparedWith": "nothing",
+      "checks": [],
+      "passMark": "none",
+      "passMarkSet": "none",
+      "knownError": "Rules of thumb. No test compares the Help with the source. The source gives 10,000 to 30,000 kW/m as the threshold for continuous crown fire.",
+      "status": "unchecked",
+      "note": "What crews can hold is a safety statement: it belongs to the instructor's review (C-CARDS-SAFETY).",
+      "measurements": []
+    },
+    {
+      "id": "C-DEAD-MAN",
+      "area": "Insight cards",
+      "claim": "The dead man zone is the ground next to the fire that would burn within about 5 minutes after a wind change (Cheney et al. 2001).",
+      "shownIn": "Help glossary 'Dead man zone'; dead-man-zone card; the overlay",
+      "source": "docs/research/00-synthesis.md section 10.5",
+      "comparedWith": "its own sweep and the walking-speed vectors",
+      "checks": [
+        {
+          "file": "src/explain/safety.test.ts",
+          "title": "dead-man zone sweep (spec"
+        },
+        {
+          "file": "src/explain/safety.test.ts",
+          "title": "Tobler walking speed (spec"
+        }
+      ],
+      "passMark": "the sweep and the Tobler vectors of the spec",
+      "passMarkSet": "with the existing check",
+      "knownError": "A rule of thumb, not a heat calculation (the card says so). Width is 'under 100 m to well over 1 km'.",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-WALKING-UPHILL",
+      "area": "Insight cards",
+      "claim": "Walking uphill on a 20 degree track is only about 1.4 km/h, so you cannot outrun a fire uphill.",
+      "shownIn": "Help glossary 'ROS'; the safety overlays",
+      "source": "docs/research/00-synthesis.md section 10.5 (Tobler's hiking function)",
+      "comparedWith": "a published formula (Tobler's walking speed)",
+      "checks": [
+        {
+          "file": "src/explain/safety.test.ts",
+          "title": "Tobler walking speed (spec"
+        }
+      ],
+      "measurements": [],
+      "passMark": "the Tobler vectors of the spec (section 14)",
+      "passMarkSet": "with the existing check",
+      "knownError": "Exact on the formula's vectors. The Help's 1.4 km/h is Tobler's unladen walker on a path; the app's own firefighter speed multiplies it by 0.6 off a track and 0.8 for a load (0.68 km/h at 20 degrees, tested). Tobler's function itself is not compared with measured walking in smoke or on burnt ground.",
+      "status": "checked",
+      "note": ""
+    },
+    {
+      "id": "C-WIND-CHANGE",
+      "area": "Wind and air",
+      "claim": "After a wind change the long flank becomes the head within about half an hour, and the wind-change card warns at least an hour before, with the flank length right to 20 percent.",
+      "shownIn": "Help glossary 'Wind change'; wind-change card",
+      "source": "docs/research/00-synthesis.md section 15 V12",
+      "comparedWith": "thresholds written in the spec",
+      "checks": [
+        {
+          "file": "src/sim/validation/spread.test.ts",
+          "title": "V12 wind change"
+        },
+        {
+          "file": "src/fire/spread/validation.test.ts",
+          "title": "wind change (spec"
+        }
+      ],
+      "passMark": "after 15:00 the NE flank runs as the head within 30 min; the card at least 60 min before with the flank length within 20 percent",
+      "passMarkSet": "with the existing check",
+      "knownError": "Within the pass marks; the change arrives everywhere at once (the weather is one point).",
+      "status": "checked",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-WIND-DIRECTION",
+      "area": "Wind and air",
+      "claim": "Wind direction tool: the turn starts at the chosen time, reaches the new direction 15 minutes later by the short way round, and then holds; the speed is unchanged.",
+      "shownIn": "Help glossary 'Wind direction (tool)'; Tools",
+      "source": "docs/plans/air-slice-wind-detail-honest-speed.md section 21; src/scenario/windDirection.ts",
+      "comparedWith": "its own definition",
+      "checks": [
+        {
+          "file": "src/scenario/windDirection.test.ts",
+          "title": "windDirectionAt"
+        },
+        {
+          "file": "src/sim/windDirection.sim.test.ts",
+          "title": "Wind direction in the engine (fast tier)"
+        }
+      ],
+      "passMark": "the helper vectors; nothing before the change moves (bitwise); the speed and the rest of the weather stay the forecast's",
+      "passMarkSet": "with the existing check",
+      "knownError": "Exact to its definition. The dead man zone it draws assumes the whole new wind at once (the Help says so).",
+      "status": "checked",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-DETERMINISM",
+      "area": "Time and determinism",
+      "claim": "The same choices give exactly the same result (the seed fixes the random numbers).",
+      "shownIn": "model card, row time ('seed N'); Glossary 'Seed, deterministic'; Help, Desktop engine ('not guaranteed identical')",
+      "source": "docs/research/00-synthesis.md section 12.5",
+      "comparedWith": "its own earlier run, and (this release) another engine",
+      "checks": [
+        {
+          "file": "src/sim/validation/system.test.ts",
+          "title": "V18 determinism & rewind"
+        },
+        {
+          "file": "src/sim/validation/golden/golden.test.ts",
+          "title": "golden scenarios: a run gives the stored summary and snapshot hash"
+        },
+        {
+          "file": "e2e/validity-engines.spec.ts",
+          "title": "the golden scenarios give the same snapshot hashes when they run in Node and in a browser worker"
+        }
+      ],
+      "passMark": "snapshots after a rewind and re-run are bitwise equal; the golden snapshot hash is identical on the engine that recorded it; Node and a Chromium worker give the same hash at every mark (passMarks.json crossEngine; missed on real terrain in November, see its revisions)",
+      "passMarkSet": "before the check ran",
+      "passMarkId": "crossEngine",
+      "knownError": "{{engines:summary}} Exact only on the same JavaScript engine: another one can round the last digit differently, and on real terrain the difference can grow. One machine and one Chromium version; no phone engine was run.",
+      "status": "partly",
+      "note": "A phone's WebView is not covered: the e2e and the goldens run on Node and Chromium only.",
+      "measurements": []
+    },
+    {
+      "id": "C-GOLDEN",
+      "area": "Time and determinism",
+      "claim": "A change in results (decision D23) is measured and explained, not discovered.",
+      "shownIn": "the validation card, 'How sure are we?'",
+      "source": "plan 15d idea 3; src/sim/validation/golden/",
+      "comparedWith": "the stored summaries of six fixed scenarios",
+      "checks": [
+        {
+          "file": "src/sim/validation/golden/golden.test.ts",
+          "title": "golden scenarios: a run gives the stored summary and snapshot hash"
+        }
+      ],
+      "passMark": "on the engine that recorded the file (Node major version, V8, platform, processor) the snapshot hash and every summary number are identical (tolerance 0); on another engine every summary number is within 1 percent; rewritten only by npm run golden:update",
+      "passMarkSet": "before the check ran",
+      "passMarkId": "golden",
+      "knownError": "A guard against change, not against error: a golden value can be wrong and stay the same.",
+      "status": "partly",
+      "note": "No result is stored on this tree yet (the Head fire fix changes every hash), so the comparison is skipped; the test 'every scenario has a stored file' fails from version 0.10.0 on without them. With the first recording the status becomes checked.",
+      "measurements": []
+    },
+    {
+      "id": "C-SPEED",
+      "area": "Speed and memory",
+      "claim": "Computing speed ('s of fire per second') and engine memory shown live, and that Auto picks the 3-D air on a phone.",
+      "shownIn": "model card, section 'Speed and memory right now'; debug statistics",
+      "source": "docs/research/00-synthesis.md section 13; studies/desktop-simulation/01-cost-vs-detail/",
+      "comparedWith": "measurements on a computer",
+      "checks": [
+        {
+          "file": "src/sim/validation/system.test.ts",
+          "title": "V20 performance"
+        }
+      ],
+      "passMark": "V20 logs the time against the gates (fast 15 s, standard 40 s for 4 h at 9 km) and asserts only that a first snapshot is under 3 s",
+      "passMarkSet": "with the existing check",
+      "knownError": "The speed targets are missed for very large fires (about 3 000 to 5 000 ha, the card says so). Figures were measured on a computer; one phone (a 3-D step of about 41 ms) has been measured (spec section 16 item 20).",
+      "status": "known gap",
+      "note": "The live figure is the device's own measurement and is not a claim that can be wrong the way a model figure can.",
+      "measurements": [],
+      "cardLine": "The speed targets are missed for very large fires, and only one phone has been timed."
+    },
+    {
+      "id": "C-STEEP-FLAG",
+      "area": "How sure",
+      "claim": "On slopes steeper than about 20 degrees and in extreme weather real fires are often faster than any model: heads there are flagged 'not validated'.",
+      "shownIn": "model card, 'How sure are we?', first note; the 'not validated' flags",
+      "source": "docs/research/00-synthesis.md section 6.12 (D4, D45)",
+      "comparedWith": "the model's own data ranges",
+      "checks": [
+        {
+          "file": "src/fire/models/behaviour.test.ts",
+          "title": "validated = false outside data ranges"
+        }
+      ],
+      "passMark": "validated = false for slope above 20 or below -30 degrees, wind under 5 km/h, moisture above 20 percent, curing under 20 percent",
+      "passMarkSet": "with the existing check",
+      "knownError": "'Validated' means inside the range of the fitted data, not shown against fires. Published simulators under-predict the head rate at extreme danger; FireSim's bias there has not been measured (plan 15d idea 14).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-SPEC-TAGS",
+      "area": "How sure",
+      "claim": "Evidence tags of the specification: 39 verified, 7 standard literature values, 4 derived, 91 FireSim heuristics, 13 unconfirmed.",
+      "shownIn": "model card, 'How sure are we?', evidence list",
+      "source": "docs/research/00-synthesis.md sections 4 to 15",
+      "comparedWith": "a count of the tags in the specification",
+      "checks": [
+        {
+          "file": "src/ui/modelInfo.test.ts",
+          "title": "evidence tag counts of the model chapters"
+        }
+      ],
+      "passMark": "the counts equal the tags in the specification",
+      "passMarkSet": "with the existing check",
+      "knownError": "The counts are exact; 'verified' is the specification author's tag, not an independent check.",
+      "status": "checked",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-OPEN-ISSUES",
+      "area": "How sure",
+      "claim": "The open issues of spec section 16 that change numbers on screen, each with what it affects (13 items).",
+      "shownIn": "model card, 'How sure are we?', open issues list",
+      "source": "docs/research/00-synthesis.md section 16",
+      "comparedWith": "the specification's register",
+      "checks": [
+        {
+          "file": "src/ui/modelInfo.test.ts",
+          "title": "every open issue quoted is that item of §16"
+        }
+      ],
+      "passMark": "every item quoted is that item of the register",
+      "passMarkSet": "with the existing check",
+      "knownError": "Each item is a known gap by itself (an uncalibrated or unreviewed part); none is closed by this release.",
+      "status": "known gap",
+      "note": "The list is the app's own statement of what is uncertain.",
+      "specItems": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        16,
+        20
+      ],
+      "measurements": []
+    },
+    {
+      "id": "C-VALIDATION-SUMMARY",
+      "area": "How sure",
+      "claim": "The validation scenarios of the specification run automatically and pass, with three known gaps.",
+      "shownIn": "model card, 'How sure are we?', last paragraph",
+      "source": "README.md 'Known limitations'; docs/research/00-synthesis.md section 15",
+      "comparedWith": "the README's summary and the suite itself",
+      "checks": [
+        {
+          "file": "src/ui/modelInfo.test.ts",
+          "title": "the validation summary matches the README"
+        },
+        {
+          "file": "src/sim/validation.test.ts",
+          "title": "ignites on the escarpment in dry forest and the fire grows every hour to a large fire"
+        }
+      ],
+      "passMark": "the summary equals the README's; the long headless runs grow, spot and stay deterministic",
+      "passMarkSet": "with the existing check",
+      "knownError": "V1 to V22 hold the code to its specification and to published rules of thumb. None compares a result with a recorded fire, with another model or (before 0.10.0) with a finer run of itself.",
+      "status": "partly",
+      "note": "0.10.0 adds the properties, the fixed scenarios, the stress cases and the tier measurement behind the card; the sentence itself is unchanged.",
+      "measurements": []
+    },
+    {
+      "id": "C-NOT-VALIDATED",
+      "area": "How sure",
+      "claim": "(The honest gap the card must state: the simulation is not validated against recorded fires, against another model, or against measured wind over hills.)",
+      "shownIn": "the validation card, 'How sure are we?'",
+      "source": "studies/simulation-validity/README.md",
+      "comparedWith": "nothing",
+      "checks": [],
+      "passMark": "not set: needs recorded fires and their weather (a hindcast), a peer model, or hill-flow data",
+      "passMarkSet": "none",
+      "knownError": "Not known. Operational simulators are 20 to 80 percent off on average in the literature (search summaries, not read).",
+      "status": "known gap",
+      "note": "",
+      "measurements": [],
+      "cardLine": "Not validated against recorded fires, against another fire model, or against measured wind over hills."
+    },
+    {
+      "id": "C-CLIFF-DRAWING",
+      "area": "Display",
+      "claim": "In the 3-D view cliff faces are drawn steeper than the data and show ledges and stains; the simulation, the slope overlay and every number use the data as received.",
+      "shownIn": "Help glossary 'Cliff look'; Layers; model card, row display",
+      "source": "docs/plans/air-slice-wind-detail-honest-speed.md section 9d (H-look, rule 10)",
+      "comparedWith": "nothing: it holds by construction (the sharpening lives in src/render and the simulation does not import it)",
+      "checks": [
+        {
+          "file": "src/render/cliffFuzz.test.ts",
+          "title": "cliffSharpen on random terrains"
+        }
+      ],
+      "passMark": "the sharpening is bounded, deterministic and never a NaN on random terrains (it does not test that the simulation ignores it)",
+      "passMarkSet": "with the existing check",
+      "knownError": "No test shows the snapshot and the slopes identical with and without the drawing. The Terrain card and the Help say that cliff faces are drawn steeper; in 0.9.0 that is not so with 10 m fire cells (Desktop detail Finest), where the drawing did not sharpen them (found by reading on 2026-12-23; the fix is on its own branch for 0.10.0).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-CLIFF-EFFECT",
+      "area": "Terrain and cliffs",
+      "claim": "(Not shown. How much the way cliffs are treated changes the fire: a cell with enough cliff in it burns with less fuel, and nobody has measured what that does to the result.)",
+      "shownIn": "not shown: this is a gap the card names",
+      "source": "plan 9d (H-sim); contract 0.10.0, 4.6 b (decision D42)",
+      "comparedWith": "nothing yet",
+      "checks": [],
+      "passMark": "the decision rule is written by the lane that makes the runs, in studies/cliff-effect/, before the runs",
+      "passMarkSet": "none",
+      "knownError": "Not known until the measurement is in this tree.",
+      "status": "known gap",
+      "note": "Place for the result: three treatments of the cliffs of Katoomba, Kanangra and Grose, each compared with the spread between seeds. It will say how much the choice matters, not which treatment is right: that needs an expert (D17). When the result is here, cardLine goes and cardStudy says the result.",
+      "measurements": [],
+      "cardLine": "How much the treatment of cliffs changes a fire has not been measured, and no expert has said which treatment is right."
+    },
+    {
+      "id": "C-WIND-DISPLAY",
+      "area": "Display",
+      "claim": "The wind arrows, flow lines and the 'What the fire feels' chip draw the wind the fire model is given in each cell; publishing it changes nothing else.",
+      "shownIn": "Layers, Wind and air; Help glossary 'What the fire feels'",
+      "source": "docs/plans/air-slice-wind-detail-honest-speed.md section 21 (0.7.0)",
+      "comparedWith": "the engine's own snapshot",
+      "checks": [
+        {
+          "file": "src/sim/fireWind.identity.sim.test.ts",
+          "title": "publishing fireWind changes no other part of any snapshot"
+        }
+      ],
+      "passMark": "every part of the snapshot but fireWind is bit-identical to a run that does not publish it",
+      "passMarkSet": "with the existing check",
+      "knownError": "The picture is block-averaged to about 60 m and quantised to 0.01 m/s (the Help says so).",
+      "status": "partly",
+      "note": "That the picture equals the wind the spread model used is by construction, not a separate test of the drawing.",
+      "measurements": []
+    },
+    {
+      "id": "C-AIR-SLICE",
+      "area": "Display",
+      "claim": "The Air slices side view and its words say what the model's air is doing at a point (speed, direction, up or down).",
+      "shownIn": "Air slices tool; Help glossary 'Air slices'",
+      "source": "docs/plans/air-slice-wind-detail-honest-speed.md sections 6 to 9",
+      "comparedWith": "the engine's own sample (an oracle)",
+      "checks": [
+        {
+          "file": "src/atmosphere/airView.oracle.test.ts",
+          "title": "Atmosphere.view(): the terrain-following layout"
+        }
+      ],
+      "passMark": "the view's sampler equals the engine's own sample() at 1200 points to 1e-3 m/s",
+      "passMarkSet": "with the existing check",
+      "knownError": "It shows the model's air, which is itself unvalidated against measured flow (see C-TERRAIN-WIND).",
+      "status": "partly",
+      "note": "",
+      "measurements": []
+    },
+    {
+      "id": "C-NOT-OPERATIONAL",
+      "area": "How sure",
+      "claim": "Use the results to understand fire behaviour, never to decide what is safe (a training aid, not for operational use).",
+      "shownIn": "model card, 'How sure are we?', first note; the safety notice on first start",
+      "source": "src/ui/modelInfo.ts; the first-start notice",
+      "comparedWith": "nothing: it is the app's own statement of its limits",
+      "checks": [],
+      "passMark": "not applicable (a statement of use, not a figure)",
+      "passMarkSet": "none",
+      "knownError": "Not applicable.",
+      "status": "unchecked",
+      "note": "Listed so the register covers the card's own warning; there is nothing to test.",
+      "measurements": []
+    }
+  ]
+}

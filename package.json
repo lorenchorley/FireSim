@@ -21,6 +21,7 @@
     "check:bundle": "node scripts/check-bundle.mjs",
     "provenance": "node scripts/build-demo-provenance.mjs",
     "safety:sheet": "node scripts/safety-wording-sheet.mjs",
+    "golden:update": "node scripts/golden-update.mjs",
     "desktop": "node desktop/run.mjs"
   },
   "license": "MIT",

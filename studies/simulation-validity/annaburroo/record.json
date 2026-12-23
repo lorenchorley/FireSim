@@ -1,0 +1,117 @@
+{
+  "dataCollectionTypeCode": "GENERIC",
+  "id": {
+    "identifierType": "Fedora PID",
+    "identifier": "csiro:58746"
+  },
+  "dataCollectionId": 58746,
+  "dataCollectionCommonId": 58746,
+  "versionNumber": 1,
+  "dataVersionNumber": 1,
+  "self": "https://data.csiro.au/dap/ws/v2/collections/58746",
+  "landingPage": {
+    "relationship": "alternate",
+    "mediaType": "text/html",
+    "href": "https://data.csiro.au/collection/csiro:58746",
+    "fileUpload": false,
+    "fileId": 0
+  },
+  "title": "1986 Annaburroo Experimental Grassland Fire Data",
+  "description": "In 1986 CSIRO conducted a very large series of fire experiments in grasslands at Annaburroo Station in the Northern Territory. This work was supported by a number of rural fire authorities with the objective of quantifying the effect of fuel load on the behaviour and spread of free-burning grass fires. This collection collates the data collected from this experimental series which were used to develop the CSIRO Grassland Fire Spread Model published in 1998. Data include measurements and observations of fuel, weather and fire behaviour ",
+  "legacyId": null,
+  "fieldsOfResearch": [
+    "Natural hazards",
+    "Forestry fire management"
+  ],
+  "contact": {
+    "contactName": "Andrew Sullivan",
+    "contactDetails": "andrew.sullivan@csiro.au"
+  },
+  "dataStartDate": "1986-07-01",
+  "dataEndDate": "1986-08-31",
+  "keywords": "grassland fire behaviour; field experimentation; Northern Territory;",
+  "lineage": "121 experimental fires were conducted in grasslands of Annaburroo station. Two grass species were present on the site: Themeda and Eriachne. Plots were created that ranged in size from 100 m by 100 m to 300 m by 300 m. Prior to experimentation, grass on each plot was modified to produce one of three treatments--grass left modified (control), grass was mown and cuttings retained, and grass was mown and cuttings removed. Fuel attributes for each plot were measured across multiple transects; these included fuel height, fuel load, curing state. Four anemometers were placed on the corners of each plot and fires ignited on the upwind edge. Fire behaviour was observed on the ground and photographs of fire progression taken from a helicopter producing oblique view at regular intervals of fire spread.",
+  "credit": "CSIRO conducted the experimentation and data collection, with contributions from local and interstate rural fire authorities, and undertook analysis and modelling of the data.",
+  "licence": "Creative Commons Attribution 4.0 International Licence",
+  "licenceLink": {
+    "relationship": "licence",
+    "mediaType": "text/html",
+    "href": "https://data.csiro.au/dap/ws/v2/licences/1121",
+    "fileUpload": false,
+    "fileId": 0
+  },
+  "organisations": [
+    "CSIRO (Australia)"
+  ],
+  "attributionStatement": "Gould, Jim; Gomes Da Cruz, Miguel; & Sullivan, Andrew (2023): 1986 Annaburroo Experimental Grassland Fire Data. v1. CSIRO. Data Collection. https://data.csiro.au/collection/csiro:58746",
+  "rights": "All Rights (including copyright) CSIRO 2023.",
+  "access": "The metadata and files (if any) are available to the public.",
+  "published": "2023-06-20T14:31:44.375+10:00",
+  "leadResearcher": "Jim Gould",
+  "versions": "https://data.csiro.au/dap/ws/v2/collections/58746/versions",
+  "metadata": "https://data.csiro.au/dap/ws/v2/collections/58746/metadata",
+  "data": "https://data.csiro.au/dap/ws/v2/collections/58746/data",
+  "serviceCount": 0,
+  "supportingFiles": "https://data.csiro.au/dap/ws/v2/collections/58746/support",
+  "spatialParameters": {
+    "projection": "WGS84",
+    "southLatitude": "12°52′58.44″ S",
+    "westLongitude": "131°41′7.08″ E"
+  },
+  "contributors": [
+    "Miguel Gomes Da Cruz",
+    "Andrew Sullivan"
+  ],
+  "allNames": [
+    {
+      "name": "Gould, Jim",
+      "display": "Jim Gould",
+      "orcidId": null,
+      "type": "Person",
+      "orgInfo": "ENVIRONMENT, CSIRO, Australia"
+    },
+    {
+      "name": "Gomes Da Cruz, Miguel",
+      "display": "Miguel Gomes Da Cruz",
+      "orcidId": "0000-0003-3311-7582",
+      "type": "Person",
+      "orgInfo": "ENVIRONMENT, CSIRO, Australia"
+    },
+    {
+      "name": "Sullivan, Andrew",
+      "display": "Andrew Sullivan",
+      "orcidId": "0000-0002-8038-8724",
+      "type": "Person",
+      "orgInfo": "ENVIRONMENT, CSIRO, Australia"
+    }
+  ],
+  "domainType": "GENERIC",
+  "collectionContentType": "Data",
+  "andsPid": null,
+  "doi": null,
+  "project": {
+    "irpHierarchy": false,
+    "projectTitle": "Legacy"
+  },
+  "organisationalLevels": {
+    "irpHierarchy": true,
+    "businessUnit": "ENVIRONMENT",
+    "team": "Bushfire Behaviour and Suppression",
+    "program": "Climate, Nature & Community Resilience",
+    "group": "Hazards and Risks"
+  },
+  "accessLevel": "Public",
+  "dataRestricted": "FALSE",
+  "latestVersion": 3,
+  "depositStatus": "R",
+  "accessViewable": false,
+  "withdrawn": false,
+  "blocked": false,
+  "askapLevel7": false,
+  "fileCount": 2,
+  "imageCount": 0,
+  "collectionSize": null,
+  "permaLink": "https://data.csiro.au/collection/csiro:58746",
+  "selfLink": "https://data.csiro.au/collection/csiro:58746",
+  "templateCollection": false
+}
