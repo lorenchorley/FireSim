@@ -873,30 +873,60 @@ describe('limits on what a session may send and may owe', () => {
     await waitFor(() => engines[0]!.terminated === 1, 3000, 'the engine to end');
   });
 
+  /**
+   * What:  two sessions with more than the limit waiting to be sent: one that never reads, for longer than the grace time, and one that reads in time.
+   * Why:   a client that does not read would fill the memory of the host, or a client that is slow for a moment would lose its run.
+   * ELI18: A client does not read what the host sends. The host waits, then closes the link. A client that reads in time stays connected.
+   */
   it('closes a session that has had more than the limit waiting to be sent for longer than the grace time, and not one that catches up in time', async () => {
-    const flood = (e: FakeEngine, mib: number): void => {
-      for (let i = 0; i < mib; i++) e.events.frame(new Uint8Array(1024 * 1024));
+    // Arrange: the host's clock is the test's, so the grace time is the same on a slow machine. With no message on the way only the watch asks for the time,
+    // so two more questions mean that the watch has looked at every session since.
+    let clock = 1_000_000;
+    let asked = 0;
+    const { h, engines, logs } = await host({ maxBufferedBytes: 4 * 1024 * 1024, maxBufferedMs: 600, highWaterBytes: 1 << 30, lowWaterBytes: 1 << 29, now: () => (asked++, clock) });
+    const watched = async (): Promise<void> => {
+      const from = asked;
+      await waitFor(() => asked >= from + 2, 20_000, 'the watch to look twice');
     };
-    const { h, engines, logs } = await host({ maxBufferedBytes: 4 * 1024 * 1024, maxBufferedMs: 600, highWaterBytes: 1 << 30, lowWaterBytes: 1 << 29 });
-    // one that reads too slowly for too long
+    const flood = (e: FakeEngine): void => {
+      for (let i = 0; i < 80; i++) e.events.frame(new Uint8Array(1024 * 1024));
+    };
+    const tap = (c: TestClient): { pause(): void; resume(): void } => (c.ws as unknown as { _socket: { pause(): void; resume(): void } })._socket;
+
+    // Act: one that never reads, to the end of the grace time and then past it
     const slow = await join_(h.port);
-    (slow.c.ws as unknown as { _socket: { pause(): void } })._socket.pause();
-    flood(engines[0]!, 80);
-    // The host gives up on it after 600 ms (its close frame is queued behind the frames it owes, and the socket is dropped soon after).
-    await waitFor(() => engines[0]!.terminated === 1 && h.sessions === 0, 8000, 'the session to end');
-    expect(logs.some((l) => l.includes('waited to be sent for over 600 ms'))).toBe(true);
-    (slow.c.ws as unknown as { _socket: { resume(): void } })._socket.resume();
+    tap(slow.c).pause();
+    flood(engines[0]!);
+    await watched();
+    clock += 600;
+    await watched();
+    const endedInGrace = engines[0]!.terminated;
+    clock += 1;
+    await waitFor(() => engines[0]!.terminated === 1 && h.sessions === 0, 20_000, 'the session to end');
+    // (its close frame is queued behind the frames it is owed, and the socket is dropped soon after)
+    tap(slow.c).resume();
     await slow.c.closed;
-    // one that is behind for a moment and then reads
+    // one that is behind for a moment and then reads, and much later is behind again
     const brief = await join_(h.port);
-    (brief.c.ws as unknown as { _socket: { pause(): void; resume(): void } })._socket.pause();
-    flood(engines[1]!, 80);
-    await new Promise((r) => setTimeout(r, 100));
-    (brief.c.ws as unknown as { _socket: { resume(): void } })._socket.resume();
-    await waitFor(() => brief.c.received.length === 81, 10000, 'all frames');
-    await new Promise((r) => setTimeout(r, 1500));
+    tap(brief.c).pause();
+    flood(engines[1]!);
+    await watched();
+    clock += 600;
+    tap(brief.c).resume();
+    await waitFor(() => brief.c.received.length === 81, 30_000, 'all frames');
+    await watched();
+    clock += 10_000;
+    await watched();
+    tap(brief.c).pause();
+    flood(engines[1]!);
+    await watched();
+
+    // Assert
+    expect(endedInGrace, 'not before the grace time is over').toBe(0);
+    expect(logs.filter((l) => l.includes('waited to be sent for over 600 ms'))).toHaveLength(1);
+    expect(engines[1]!.terminated, 'the time behind starts again once the client has caught up').toBe(0);
     expect(brief.c.ws.readyState).toBe(brief.c.ws.OPEN);
-  }, 30000);
+  }, 120_000);
 
   it('takes frames up to 128 MiB by default and says 1009 above it', async () => {
     const { h, engines } = await host();
