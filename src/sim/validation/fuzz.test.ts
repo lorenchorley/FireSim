@@ -8,6 +8,7 @@
  * report, not something to fix in the solver.
  */
 import { describe, expect, it } from 'vitest';
+import { BurnState, type SimSnapshot } from '../../core/types';
 import { Simulation } from '../simulation';
 import { FuzzStream, drawFuzz, type FuzzCase } from './fuzzCases';
 import { log, SLOW } from './harness';
@@ -15,6 +16,8 @@ import { record } from './propertyKit';
 
 const FROM = Number(process.env['FUZZ_FROM'] ?? 1001);
 const N = Number(process.env['FUZZ_N'] ?? (SLOW ? 40 : 8));
+/** Where the checker's own test looks for its case: independent of FUZZ_FROM, so a sweep does not change it. */
+const FROM_CHECKER = 1001;
 const N_STANDARD = Number(process.env['FUZZ_STD_N'] ?? 4);
 
 interface Outcome {
@@ -67,34 +70,111 @@ function sweep(from: number, count: number, tier: 'fast' | 'standard'): { failin
 const message = (failing: Outcome[]): string => failing.map((o) => `[${o.label}] ${o.problems.join(' | ')}`).join('\n');
 
 describe('F-fuzz: random terrains, weather and ignitions never break the invariants', () => {
-  it(`F-fuzz: ${N} seeded fast-tier cases from seed ${FROM}: no NaN, no impossible area, no runaway growth, no burnt cell that un-burns`, () => {
+  /**
+   * What:  every snapshot of the seeded Fast-tier cases against the invariants (no NaN, no impossible area, no runaway growth, no cell that un-burns).
+   * Why:   an extreme but legal setup could give nonsense on the screen, and no ordinary scenario would show it.
+   * ELI18: We try many strange fires. No number may be impossible.
+   */
+  it(`F-fuzz: no invariant breaks when ${N} seeded fast-tier cases run from seed ${FROM}`, () => {
+    // Arrange
+    const none: number[] = [];
+    // Act
     const r = sweep(FROM, N, 'fast');
     record('F-fuzz-fast', { from: FROM, cases: N, snapshots: r.snapshots, failingSeeds: r.failing.map((o) => o.seed), knownFindingF1Seeds: r.known, slowestS: r.slowest });
-    expect(r.failing.map((o) => o.seed), `fuzz invariants broke (a finding to report with these seeds, not to fix in the solver):\n${message(r.failing)}`).toEqual([]);
+    // Assert
+    expect(r.failing.map((o) => o.seed), `fuzz invariants broke (a finding to report with these seeds, not to fix in the solver):\n${message(r.failing)}`).toEqual(none);
   }, 3600000);
 
-  it.skipIf(!SLOW)('F-fuzz: seeded standard-tier cases (four, FUZZ_STD_N for more) on a small domain (the 3-D air) [SLOW]', () => {
+  /**
+   * What:  the same invariants with the 3-D air (Standard tier) on small domains.
+   * Why:   the 3-D air could blow up in a gale or on a cliff, and the Fast-tier cases would not show it.
+   * ELI18: We try strange fires with the full air model. No number may be impossible.
+   */
+  it.skipIf(!SLOW)('F-fuzz: no invariant breaks when seeded standard-tier cases run on a small domain with the 3-D air (four, FUZZ_STD_N for more) [SLOW]', () => {
+    // Arrange
+    const none: number[] = [];
+    // Act
     const r = sweep(2001, N_STANDARD, 'standard');
     record('F-fuzz-standard', { from: 2001, cases: N_STANDARD, snapshots: r.snapshots, failingSeeds: r.failing.map((o) => o.seed), knownFindingF1Seeds: r.known, slowestS: r.slowest });
-    expect(r.failing.map((o) => o.seed), `fuzz invariants broke in the standard tier (a finding to report with these seeds):\n${message(r.failing)}`).toEqual([]);
+    // Assert
+    expect(r.failing.map((o) => o.seed), `fuzz invariants broke in the standard tier (a finding to report with these seeds):\n${message(r.failing)}`).toEqual(none);
   }, 3600000);
 });
 
-/**
- * Finding F1 (known gap, reported and not fixed here): `SimStats.headRos`, which the "Head fire" tile shows, is read from the stored rate of the
- * freshest front cell, and in the probes the cell holding the large value was an ignition cell (its stored rate is the model's own, not held to the level-set cap SPREAD_PARAMS.levelSet.rosMaxMs, 6 m/s,
- * 21.6 km/h, the cap the model card quotes; the cause was read from the probes, not fixed or proven). So a line ignition on steep ground shows a head rate far above the cap for the first minutes (seed 1027:
- * 28.2 m/s, about 101 km/h; the front itself never outruns the cap: the sweep's arrival-time bound holds), and the last value is held after the front has
- * died (seed 1030, held at 12 percent moisture: 6.14 m/s from 60 s to 600 s, through minutes with no cell burning, and 37.6 m/s at 900 s with three cells burning after a later line ignition; seed 1037: 26.2 m/s held for ten minutes of a growing fire). Seed 1027 gives the same with embers off. This test pins it: it passes while the finding stands, and it fails the day the
- * solver is fixed, so that the known gap in claims.json is closed in the same commit.
- */
-describe('F-fuzz: known gap F1, the Head fire figure above the cap (pinned)', () => {
-  it('F-fuzz-F1: seeds 1027, 1030 and 1037 still show SimStats.headRos above the level-set cap (delete this test and close the known gap when it is fixed)', () => {
-    const seen = [1027, 1030, 1037].map((seed) => runCase(drawFuzz(seed)));
-    for (const o of seen) log(`F-fuzz-F1 ${o.label}: ${o.findings[0] ?? 'no longer above the cap'}`);
-    record('F-fuzz-F1', { seeds: seen.map((o) => o.seed), stillAboveCap: seen.map((o) => o.findings.length > 0), summary: seen.map((o) => `seed ${o.seed} (${o.label.split(': ')[1]!.split(',').slice(0, 7).join(',')}): ${(o.findings[0] ?? '').replace(/^F1: /, '')}`).join('; ') });
-    for (const o of seen) expect(o.findings.length, `seed ${o.seed}: F1 no longer shows, so the gap is fixed: close it in claims.json`).toBeGreaterThan(0);
-    // Everything else holds on these three seeds.
-    for (const o of seen) expect(o.problems, `seed ${o.seed}`).toEqual([]);
-  }, 600000);
+describe('FuzzStream: the checker behind the sweep', () => {
+  /** The last two snapshots of a short real case (embers off), as copies a test may damage. */
+  const pair = (): { c: FuzzCase; a: SimSnapshot; b: SimSnapshot } => {
+    const c = Array.from({ length: 40 }, (_, i) => drawFuzz(FROM_CHECKER + i)).find((x) => !x.embers && x.ignitions.some((g) => g.time === 0))!;
+    const snaps: SimSnapshot[] = [];
+    const sim = new Simulation(c.scenario, { tier: c.tier, hooks: { snapshot: (s) => snaps.push(s) } });
+    sim.spinUp();
+    sim.advance(600);
+    return { c, a: structuredClone(snaps[snaps.length - 2]!), b: structuredClone(snaps[snaps.length - 1]!) };
+  };
+  const burnt = (s: SimSnapshot): number => s.fire.arrivalTime.findIndex((t) => Number.isFinite(t));
+
+  /**
+   * What:  two snapshots of an ordinary run, untouched, give no problem.
+   * Why:   a checker that always complains would be switched off, and the sweep with it.
+   * ELI18: A good fire must pass the check.
+   */
+  it('FuzzStream reports nothing when the snapshots are as the engine made them', () => {
+    // Arrange
+    const { c, a, b } = pair();
+    const stream = new FuzzStream(c);
+    // Act
+    stream.push(a);
+    stream.push(b);
+    // Assert
+    expect(stream.finish()).toEqual([]);
+  });
+
+  /** Each way to damage the second snapshot, and the words of the problem it must raise. */
+  const damages: { name: string; says: RegExp; damage: (a: SimSnapshot, b: SimSnapshot, c: FuzzCase) => void }[] = [
+    { name: 'an arrival time is NaN', says: /NaN in arrivalTime/, damage: (_a, b) => void (b.fire.arrivalTime[0] = NaN) },
+    { name: 'a rate of spread is NaN', says: /NaN in ros/, damage: (_a, b) => void (b.fire.ros[0] = NaN) },
+    { name: 'a statistic is not finite', says: /non-finite stat perimeterKm/, damage: (_a, b) => void (b.stats.perimeterKm = Infinity) },
+    { name: 'the burnt area is negative', says: /negative burnt area/, damage: (_a, b) => void (b.stats.burntAreaHa = -1) },
+    { name: 'the burnt area is larger than the domain', says: /burnt area above the domain/, damage: (_a, b) => void (b.stats.burntAreaHa = 1e9) },
+    { name: 'the burnt area falls', says: /burnt area decreased/, damage: (a, b) => void (b.stats.burntAreaHa = a.stats.burntAreaHa / 2) },
+    { name: 'a burnt cell loses its arrival time', says: /changed its arrival time/, damage: (a, b) => void (b.fire.arrivalTime[burnt(a)] = Infinity) },
+    { name: 'a burnt cell is unburnt again', says: /went back to an earlier state/, damage: (a, b) => void (b.fire.burnState[burnt(a)] = BurnState.Unburnt) },
+    { name: 'the largest rate of spread is above the cap', says: /rate of spread above the cap/, damage: (_a, b) => void (b.stats.maxRos = 7) },
+    { name: 'the time goes back', says: /time went back/, damage: (a, b) => void (b.time = a.time - 60) },
+    { name: 'a far corner burns at once', says: /runaway growth/, damage: (_a, b) => void (b.fire.arrivalTime[farCell(b)] = 1) },
+  ];
+  /** The unburnt cell farthest from the burnt ones. */
+  const farCell = (s: SimSnapshot): number => {
+    const n = Math.round(Math.sqrt(s.fire.arrivalTime.length));
+    const k0 = burnt(s);
+    let best = 0;
+    let at = 0;
+    for (let k = 0; k < n * n; k++) {
+      const d = Math.hypot((k % n) - (k0 % n), Math.floor(k / n) - Math.floor(k0 / n));
+      if (d > best && !Number.isFinite(s.fire.arrivalTime[k]!)) {
+        best = d;
+        at = k;
+      }
+    }
+    return at;
+  };
+
+  for (const d of damages) {
+    /**
+     * What:  one damaged value in the second of two real snapshots is named by the checker.
+     * Why:   the sweep could pass because it looks at nothing.
+     * ELI18: We break one number on purpose. The check must see it.
+     */
+    it(`FuzzStream names the problem when ${d.name}`, () => {
+      // Arrange
+      const { c, a, b } = pair();
+      d.damage(a, b, c);
+      const stream = new FuzzStream(c);
+      // Act
+      stream.push(a);
+      stream.push(b);
+      // Assert
+      expect(stream.finish().join(' | ')).toMatch(d.says);
+    });
+  }
 });

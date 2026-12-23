@@ -118,6 +118,7 @@ export class FuzzStream {
   private prevTime = -Infinity;
   private prevArea = 0;
   private prevArrival: Float32Array | null = null;
+  private prevState: Uint8Array | null = null;
   private lastArrival: Float32Array | null = null;
   private readonly counts = new Map<string, number>();
   readonly cap = SPREAD_PARAMS.levelSet.rosMaxMs;
@@ -186,8 +187,8 @@ export class FuzzStream {
     if (area > domainHa + 1e-6) this.bad('burnt area above the domain', `${area} ha of ${domainHa} ha at ${t} s`);
     if (area < this.prevArea - 1e-9) this.bad('burnt area decreased', `${this.prevArea} to ${area} ha at ${t} s`);
     this.prevArea = Math.max(this.prevArea, area);
-    // Finding F1 (known gap, pinned by fuzz.test.ts): SimStats.headRos is read from the stored rate of an ignition cell, which is not held to
-    // the cap, and it is also held after the front has died. Kept apart so that the sweep still catches every other way past the cap.
+    // Finding F1 (known gap C-HEAD-TILE in claims.json): SimStats.headRos can be above the cap. It is counted and logged apart from the problems until the
+    // fix of src/sim/stats.ts is in the same tree; then this line becomes `this.bad(...)`, as the pass mark (`fuzz`) asks, and the gap is closed.
     if (s.stats.headRos > this.cap * (1 + 1e-6)) this.finding('F1', `head rate of spread above the cap: ${s.stats.headRos} m/s at ${t} s (cap ${this.cap}), ${s.stats.burningCells} cells burning`);
     if (s.stats.maxRos > this.cap * (1 + 1e-6)) this.bad('rate of spread above the cap', `${s.stats.maxRos} m/s at ${t} s (cap ${this.cap})`);
     if (this.prevArrival) {
@@ -199,7 +200,17 @@ export class FuzzStream {
         }
       }
     }
+    if (this.prevState) {
+      for (let k = 0; k < n; k++) {
+        const before = this.prevState[k]!;
+        if ((before === BurnState.Burning || before === BurnState.BurntOut) && (f.burnState[k] === BurnState.Unburnt || f.burnState[k]! < before)) {
+          this.bad('a burnt cell went back to an earlier state', `cell ${k}: ${BurnState[before]} then ${BurnState[f.burnState[k]!]} at ${t} s`);
+          break;
+        }
+      }
+    }
     this.prevArrival = f.arrivalTime.slice();
+    this.prevState = f.burnState.slice();
     this.lastArrival = this.prevArrival;
   }
 

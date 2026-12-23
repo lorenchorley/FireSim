@@ -28,11 +28,18 @@ const hooks = { moisture: 8 };
 
 describe('P-rotation: turning the terrain, the wind and the ignition by a quarter turn turns the result', () => {
   const tol = M.rotation.toleranceMeasuredS;
-  it(`P-rotation: the turned arrival-time raster is the first run's turned, to ${tol} s (measured; bit for bit was the pre-registered mark), and the burnt area at every mark is equal`, () => {
+  /**
+   * What:  a map turned by 90, 180 and 270 degrees (terrain, wind, ignition) gives the first run's arrival times and burnt cells, turned.
+   * Why:   an error that favours one axis of the grid would bend every fire a little, and every other check would still pass.
+   * ELI18: We turn the hills, the wind and the start of the fire. The fire must turn with them.
+   */
+  it(`P-rotation: the fire turns with the map when the terrain, the wind and the ignition turn by a quarter (arrival times to ${tol} s, measured; bit for bit was the pre-registered mark)`, () => {
+    // Arrange
     const failures: string[] = [];
     let worst = 0;
     let bitwise = 0;
     let pairs = 0;
+    // Act
     for (const seed of seeds(101, 8, 2)) {
       const c = drawCase(seed, { extent: EXTENT });
       const z = elevationOf(c.terrain);
@@ -61,6 +68,7 @@ describe('P-rotation: turning the terrain, the wind and the ignition by a quarte
     }
     log(`P-rotation: ${pairs} turned runs, ${bitwise} bit for bit, largest arrival difference ${worst} s`);
     record('P-rotation', { pairs, bitForBit: bitwise, largestDifferenceS: worst, toleranceS: tol, preRegisteredToleranceS: M.rotation.toleranceS, failures: failures.length });
+    // Assert
     expect(failures, `rotation failures (a finding, not to be fixed in the solver): ${failures.join('; ')}`).toEqual([]);
   }, 600000);
 });
@@ -68,7 +76,8 @@ describe('P-rotation: turning the terrain, the wind and the ignition by a quarte
 describe('P-moreWind: more wind never slows the head', () => {
   const slack = M.moreWind.slackM;
   const speeds = [10, 20, 30];
-  const sweep = (first: number, count: number, quick: number, withHooks: boolean): void => {
+  /** Runs the seeds at each wind speed; returns one line for each case in which a stronger wind reached less far (beyond the slack). */
+  const sweep = (first: number, count: number, quick: number, withHooks: boolean): string[] => {
     const failures: string[] = [];
     let worstDrop = 0;
     for (const seed of seeds(first, count, quick)) {
@@ -81,17 +90,52 @@ describe('P-moreWind: more wind never slows the head', () => {
       }
     }
     record(`P-moreWind-${withHooks ? 'hooks' : 'free'}`, { cases: seeds(first, count, quick).length, largestDropM: Math.max(0, worstDrop), slackM: slack, failures: failures.length });
-    expect(failures, `more wind slowed the head (a finding, not to be fixed in the solver): ${failures.join('; ')}`).toEqual([]);
+    return failures;
   };
-  it('P-moreWind: random terrains, constant moisture and no surface heating: the farthest burnt cell downwind at 1 h is not nearer with a stronger wind', () => sweep(201, 8, 2, true), 600000);
-  it("P-moreWind: random terrains, the model's own moisture and heating: the farthest burnt cell downwind at 1 h is not nearer with a stronger wind", () => sweep(211, 4, 1, false), 600000);
+  const said = (failures: string[]): string => `more wind slowed the head (a finding, not to be fixed in the solver): ${failures.join('; ')}`;
 
-  it('P-moreWind: flat ground, uniform fuel: SimStats.headRos at 1 h is not lower with a stronger wind', () => {
+  /**
+   * What:  how far downwind the fire has burnt after 1 h at 10, 20 and 30 km/h, on random terrains with constant moisture and no surface heating.
+   * Why:   the wind term could change sign or saturate on some slopes, and only a flat test would be left to see it.
+   * ELI18: We blow harder on the same fire. The fire must not reach less far.
+   */
+  it('P-moreWind: random terrains, constant moisture and no surface heating: the farthest burnt cell downwind at 1 h is not nearer when the wind is stronger', () => {
+    // Arrange
+    const withHooks = true;
+    // Act
+    const failures = sweep(201, 8, 2, withHooks);
+    // Assert
+    expect(failures, said(failures)).toEqual([]);
+  }, 600000);
+
+  /**
+   * What:  the same distance downwind with the model's own litter moisture and surface heating, as in the app.
+   * Why:   the moisture or the heated slopes could turn the wind effect round, and the check with both switched off would not show it.
+   * ELI18: We blow harder on the same fire, and the litter can dry. The fire must not reach less far.
+   */
+  it("P-moreWind: random terrains, the model's own moisture and heating: the farthest burnt cell downwind at 1 h is not nearer when the wind is stronger", () => {
+    // Arrange
+    const withHooks = false;
+    // Act
+    const failures = sweep(211, 4, 1, withHooks);
+    // Assert
+    expect(failures, said(failures)).toEqual([]);
+  }, 600000);
+
+  /**
+   * What:  the Head fire figure (SimStats.headRos) after 1 h on flat ground with uniform fuel, at five wind speeds.
+   * Why:   the figure on the screen could fall while the fire runs faster, because it is read from one cell and not from the front.
+   * ELI18: On flat ground we blow harder. The speed that the app shows must not go down.
+   */
+  it('P-moreWind: flat ground, uniform fuel: SimStats.headRos at 1 h is not lower when the wind is stronger', () => {
+    // Arrange
     const flat = (): number => 500;
     const winds = [5, 10, 20, 30, 40];
+    // Act
     const ros = winds.map((u) => fire({ elevation: flat, ignition: [0, 0], windKmh: u, windFromDeg: 270, hooks }).headRos);
     log(`P-moreWind flat: head rate of spread ${winds.map((u, i) => `${u} km/h ${(ros[i]! * 3.6).toFixed(2)} km/h`).join(', ')}`);
     record('P-moreWind-flat', { winds, headRosKmh: ros.map((v) => v * 3.6) });
+    // Assert
     for (let i = 1; i < winds.length; i++) expect(ros[i]!, `${winds[i]} km/h against ${winds[i - 1]} km/h`).toBeGreaterThanOrEqual(ros[i - 1]!);
   }, 120000);
 });
@@ -99,10 +143,17 @@ describe('P-moreWind: more wind never slows the head', () => {
 describe('P-moreMoisture: more moisture never speeds it', () => {
   const slack = M.moreMoisture.slackS;
   const levels = [6, 10, 14];
-  it(`P-moreMoisture: no cell burns in the wetter run that does not burn in the drier one, and none arrives sooner (${slack} s of rounding)`, () => {
+  /**
+   * What:  the fire of a wetter run stays inside the fire of the drier run: no new cell burns, no cell burns sooner.
+   * Why:   a wetter day could give a faster fire on some terrain, the opposite of what the app teaches.
+   * ELI18: We make the litter wetter. The fire must not reach a place sooner than before.
+   */
+  it(`P-moreMoisture: the fire reaches no cell sooner when the litter is wetter (${slack} s of rounding)`, () => {
+    // Arrange
     const failures: string[] = [];
     let burntOnlyWet = 0;
     let earliestBy = 0;
+    // Act
     for (const seed of seeds(301, 8, 2)) {
       const c = drawCase(seed, { extent: EXTENT, windKmh: [20, 40] });
       const runs = levels.map((m) => fire({ elevation: elevationOf(c.terrain), ignition: c.ignition, windKmh: c.windKmh, windFromDeg: c.windFromDeg, hooks: { moisture: m } }));
@@ -124,17 +175,25 @@ describe('P-moreMoisture: more moisture never speeds it', () => {
       }
     }
     record('P-moreMoisture', { cases: seeds(301, 8, 2).length, cellsBurntOnlyWet: burntOnlyWet, largestEarlierS: earliestBy, slackS: slack, failures: failures.length });
+    // Assert
     expect(failures, `more moisture sped the fire (a finding, not to be fixed in the solver): ${failures.join('; ')}`).toEqual([]);
   }, 600000);
 });
 
 describe('P-firebreak: a firebreak never raises the burnt area', () => {
   const slackCells = Math.round((M.firebreak.slackHa * 1e4) / (CELL * CELL));
-  it(`P-firebreak: the burnt area with a two-cell strip of non-burnable ground across the wind is not larger than without it at any mark (${slackCells} cell of slack)`, () => {
+  /**
+   * What:  the burnt area at every 600 s mark, with and without a strip of bare ground across the wind (the fire must have reached the strip in half of the cases).
+   * Why:   a fire break could make a fire larger somewhere on the map, and nobody would notice from one demonstration.
+   * ELI18: We put a bare strip in front of the fire. The fire must not burn more ground than before.
+   */
+  it(`P-firebreak: the burnt area is not larger at any mark when a two-cell strip of non-burnable ground lies across the wind (${slackCells} cell of slack)`, () => {
+    // Arrange
     const failures: string[] = [];
     let reached = 0;
     let largestRise = 0;
     const cases = seeds(401, 8, 2);
+    // Act
     for (const seed of cases) {
       const c = drawCase(seed, { extent: EXTENT, windKmh: [15, 40], ignitionRadiusM: 200 });
       const r = new Rng(seed + 4001);
@@ -154,6 +213,7 @@ describe('P-firebreak: a firebreak never raises the burnt area', () => {
       });
     }
     record('P-firebreak', { cases: cases.length, stripReached: reached, largestRiseCells: Math.max(0, largestRise), slackCells, failures: failures.length });
+    // Assert
     expect(failures, `a firebreak raised the burnt area (a finding, not to be fixed in the solver): ${failures.join('; ')}`).toEqual([]);
     expect(reached, 'the fire reached the strip in at least half of the cases, so the property was exercised').toBeGreaterThanOrEqual(cases.length / 2);
   }, 600000);
@@ -212,11 +272,18 @@ describe('P-laterChange: a change made at time t leaves every earlier result unc
     },
   ];
 
-  it('P-laterChange: every snapshot at or before t is the same with the change as without it, whether it was known from the start or made in the past (rewind and replay), and the change did something', () => {
+  /**
+   * What:  every snapshot at or before the time of a change, against the run without it (the change must alter the end in half of the cases, or it proves nothing).
+   * Why:   a change could leak into the past through a checkpoint or a random draw, and a replayed run would not be the run the person saw.
+   * ELI18: We change something at a set time. All that happened before must stay the same.
+   */
+  it('P-laterChange: every snapshot at or before t stays the same when a change is made at t, known from the start or made in the past (rewind and replay)', () => {
+    // Arrange
     const failures: string[] = [];
     let compared = 0;
     let effective = 0;
     let total = 0;
+    // Act
     for (const seed of seeds(501, 4, 1)) {
       const c = drawCase(seed, { extent: EXTENT, windKmh: [15, 35] });
       const rng = new Rng(seed + 5001);
@@ -253,6 +320,7 @@ describe('P-laterChange: a change made at time t leaves every earlier result unc
       }
     }
     record('P-laterChange', { cases: total, snapshotsCompared: compared, changeChangedTheEnd: effective, failures: failures.length });
+    // Assert
     expect(failures, `a later change moved an earlier result (a finding, not to be fixed in the solver): ${failures.join('; ')}`).toEqual([]);
     expect(effective, 'the change altered the final snapshot in at least half of the cases, so the property was exercised').toBeGreaterThanOrEqual(total / 2);
   }, 900000);

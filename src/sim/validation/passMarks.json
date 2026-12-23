@@ -36,6 +36,30 @@
       "when": "after the first SLOW convergence run",
       "what": "The mark 'burnt area at 1 h with 5 s and with 2 s is within 10 percent of the automatic step' was NOT met for one of the four seeded synthetic terrains: seed 601 at 2 s gives 130.3 ha against 118.1 ha, 10.4 percent. Every other case is within it (the 5 s step within 3.2 percent everywhere, the 2 s step within 7.3 percent on both bundled sites and on seeds 602 to 604). The mark was not widened; seed 601 at 2 s is pinned as known finding F2 (it passes while the finding stands and fails the day the numbers move).",
       "kind": "a failed mark, reported as a finding and pinned"
+    },
+    {
+      "mark": "moreWind, moreMoisture and fuzz",
+      "when": "2026-12-23, when the checks were brought to the 0.9.0 tree",
+      "what": "The setups said something else than the checks do, and the checks are what ran. moreWind and moreMoisture say 'point ignition at the centre': the ignition is a seeded place within 300 m of the centre in each direction (drawCase in randomCases.ts). fuzz says 'a domain of 900 to 3000 m': the Fast-tier cases also draw 600 m, and the standard-tier cases 900 to 1500 m. No mark changed; the setups are kept as they were written.",
+      "kind": "correction of the description"
+    },
+    {
+      "mark": "fuzz",
+      "when": "2026-12-23, when the checks were brought to the 0.9.0 tree",
+      "what": "The checker also asks that a burning or burnt-out cell never goes back to an earlier burn state (the mark says 'a burnt cell stays burnt'; only the arrival time was held before). The pinned test F-fuzz-F1 was removed: SimStats.headRos is being fixed in the same release. Until the fix is in the same tree the sweep counts and logs the cases above the cap (knownFindingF1Seeds); after it the count must be 0 and the sweep asserts it, as the mark says.",
+      "kind": "stricter, before it was run"
+    },
+    {
+      "mark": "crossEngine",
+      "when": "2026-12-23, when the checks were brought to the 0.9.0 tree",
+      "what": "Written here because the check of 2026-11-08 changed without a revision. The first measurement (Node 22 against Chromium 153, before this tree) found the four synthetic scenarios identical at every mark and the two Katoomba scenarios different at 3600 s: in the Fast tier only the spot fires' last digits, in the Standard tier every field, with the same burnt area, arrival times up to 1.71 s apart and 16 cells burnt in one and not in the other. So the mark 'identical at every mark' was NOT met on real terrain. The check then fails on any difference in a synthetic scenario, and on Katoomba when a summary number is outside the tolerance that the stored file states.",
+      "kind": "a failed mark, reported as a finding; recorded late"
+    },
+    {
+      "mark": "golden",
+      "when": "2026-12-23, when the checks were brought to the 0.9.0 tree, before any golden result is recorded on it",
+      "what": "The engine of a stored file is its Node major version, its V8 (major and minor), the platform and the processor. On that engine: hashes and summaries identical (as first written). On any other engine the hashes are not compared, and every summary number must be within the file's tolerance.crossEngine. That tolerance is set to 0.01 (1 percent) for every file before the first recording; it is a choice, not from a source. If a measurement on another engine is outside it, that is reported, and a wider tolerance is a new revision with its reason.",
+      "kind": "set before recording"
     }
   ],
   "marks": {
@@ -99,7 +123,8 @@
       "claim": "A change in results is measured and explained, not discovered (decision D23).",
       "setup": "Six fixed scenarios: flat uniform fuel, a 15 degree uniform slope, a symmetric ridge, the Katoomba V20 preset at 6 km for 1 h in the fast and in the standard tier, and a flat run with a Wind direction change; the summaries are burnt area at set times, head rate of spread, arrival-time percentiles, ember landing percentiles and the snapshot hash.",
       "mark": "On the machine and Node version that wrote them the snapshot hash is identical and every summary is identical (relative tolerance 0). A number outside its stated tolerance fails the test; the file is regenerated only by npm run golden:update, and the commit that changes a golden value says why.",
-      "toleranceSameEngine": 0
+      "toleranceSameEngine": 0,
+      "toleranceCrossEngine": 0.01
     },
     "crossEngine": {
       "claim": "The same scenario gives the same snapshot in Node and in a browser worker.",

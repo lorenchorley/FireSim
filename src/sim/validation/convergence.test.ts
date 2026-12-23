@@ -52,7 +52,7 @@ function gridFailures(label: string, byCell: Record<number, number>): string[] {
   return out;
 }
 
-describe('convergence on seeded random synthetic terrains (2.4 km; the quick run: seed 601, 30 m against 20 m, step 5 s)', () => {
+describe('convergence on seeded random synthetic terrains (2.4 km; the quick run: seed 601, step 5 s)', () => {
   const run = (seed: number, cellSize: number, maxStepS?: number): number => {
     const c = drawCase(seed, { extent: 2400, windKmh: [15, 35] });
     const f = fire({ elevation: elevationOf(c.terrain), ignition: c.ignition, windKmh: c.windKmh, windFromDeg: c.windFromDeg, cellSize, ...(maxStepS ? { maxStepS } : {}) });
@@ -67,41 +67,75 @@ describe('convergence on seeded random synthetic terrains (2.4 km; the quick run
     return { auto, byStep };
   };
 
-  it('P-stepConvergence: a solver step of 5 s gives the area of the automatic step at 1 h within the band (every seed)', () => {
+  /**
+   * What:  the burnt area at 1 h with a 5 s solver step against the automatic step.
+   * Why:   a step that is too long would change the size of the fire, and a person would read a numerical error as fire behaviour.
+   * ELI18: We take smaller steps in time. The fire must stay about the same size.
+   */
+  it('P-stepConvergence: the burnt area at 1 h stays within the band when the solver step is 5 s instead of automatic (every seed)', () => {
+    // Arrange
     const failures: string[] = [];
+    // Act
     for (const seed of seeds(601, 4, 1)) {
       const r = stepRows(seed, [5]);
       failures.push(...stepFailures(`seed ${seed}`, r.auto, r.byStep));
     }
+    // Assert
     expect(failures, `step refinement outside the band (a finding, not to be fixed in the solver): ${failures.join('; ')}`).toEqual([]);
   }, 900000);
 
-  it.skipIf(!SLOW)('P-stepConvergence: a solver step of 2 s gives the area of the automatic step at 1 h within the band (seeds 602 to 604) [SLOW]', () => {
+  /**
+   * What:  the burnt area at 1 h with a 2 s solver step against the automatic step, on three terrains (seed 601 is the next test).
+   * Why:   a step that is too long would change the size of the fire, and a person would read a numerical error as fire behaviour.
+   * ELI18: We take smaller steps in time. The fire must stay about the same size.
+   */
+  it.skipIf(!SLOW)('P-stepConvergence: the burnt area at 1 h stays within the band when the solver step is 2 s instead of automatic (seeds 602 to 604) [SLOW]', () => {
+    // Arrange
     const failures: string[] = [];
+    // Act
     for (const seed of [602, 603, 604]) {
       const r = stepRows(seed, [2]);
       failures.push(...stepFailures(`seed ${seed}`, r.auto, r.byStep));
     }
+    // Assert
     expect(failures, `step refinement outside the band (a finding, not to be fixed in the solver): ${failures.join('; ')}`).toEqual([]);
   }, 900000);
 
-  // Finding F2 (reported, not fixed here): on the one terrain of seed 601 a 2 s step gives 130.3 ha at 1 h against 118.1 ha for the automatic step, 10.4 percent,
-  // just outside the pre-registered 10 percent (the 5 s step is within 3.2 percent; the other three seeds and both bundled sites are within 7.3 percent at 2 s). Pinned
-  // like the Katoomba forecast fixture of V21: it passes while the finding stands and fails the day the numbers move, so claims.json is updated in that commit.
-  it.skipIf(!SLOW).fails('P-stepConvergence: seed 601, a solver step of 2 s gives the area of the automatic step within 10 percent [known finding F2, SLOW]', () => {
-    const r = stepRows(601, [2]);
-    expect(stepFailures('seed 601', r.auto, r.byStep)).toEqual([]);
+  /**
+   * Finding F2 (reported, not fixed here): on the one terrain of seed 601 a 2 s step gives 130.3 ha at 1 h against 118.1 ha for the automatic step, 10.4
+   * percent, just outside the pre-registered 10 percent (the 5 s step is within 3.2 percent; the other three seeds and both bundled sites are within 7.3
+   * percent at 2 s). The test holds the finding: it fails the day the case comes inside the band, so that claims.json is updated in that commit.
+   *
+   * What:  the one known case outside the step band is still outside it.
+   * Why:   the register would go on naming a finding that no longer exists.
+   * ELI18: One fire changes a little too much with small steps. We know it. The test tells us when that stops.
+   */
+  it.skipIf(!SLOW)('P-stepConvergence: seed 601 is still outside the band when the solver step is 2 s instead of automatic [known finding F2, SLOW]', () => {
+    // Arrange
+    const seed = 601;
+    // Act
+    const r = stepRows(seed, [2]);
+    // Assert
+    expect(stepFailures(`seed ${seed}`, r.auto, r.byStep), 'F2 no longer shows: close it in claims.json and move seed 601 to the test above').toHaveLength(1);
   }, 900000);
 
-  it('P-gridConvergence: cells of 30 m and 20 m (and 10 m under SLOW) give the area of the finest run at 1 h within the band', () => {
+  /**
+   * What:  the burnt area at 1 h with cells of 30 m and 20 m against 10 m.
+   * Why:   the size of a cell could decide the size of the fire, and the choice of detail would teach something false.
+   * ELI18: We use smaller squares. The fire must stay about the same size.
+   */
+  it.skipIf(!SLOW)('P-gridConvergence: the burnt area at 1 h stays within the band of the 10 m run when the cells are 30 m or 20 m (every seed) [SLOW]', () => {
+    // Arrange
     const failures: string[] = [];
+    // Act
     for (const seed of seeds(601, 4, 1)) {
       const byCell: Record<number, number> = {};
-      for (const c of SLOW ? CELLS : [30, 20]) byCell[c] = run(seed, c);
+      for (const c of CELLS) byCell[c] = run(seed, c);
       log(`P-gridConvergence synthetic seed ${seed}: burnt area at 1 h ${Object.entries(byCell).map(([c, a]) => `${a.toFixed(1)} ha (${c} m)`).join(', ')}`);
       record('P-gridConvergence-synthetic', { seed, byCellHa: byCell });
-      if (SLOW) failures.push(...gridFailures(`seed ${seed}`, byCell));
+      failures.push(...gridFailures(`seed ${seed}`, byCell));
     }
+    // Assert
     expect(failures, `grid refinement outside the band (a finding, not to be fixed in the solver): ${failures.join('; ')}`).toEqual([]);
   }, 900000);
 });
@@ -121,21 +155,38 @@ describe.skipIf(!SLOW)('convergence on the bundled sites (6 km, the V20 preset, 
   };
 
   for (const site of SITES) {
-    it(`P-stepConvergence: ${site.site}: a solver step of 5 s and of 2 s gives the area of the automatic step at 1 h within the band`, async () => {
+    /**
+     * What:  the burnt area at 1 h on real terrain with a 5 s and a 2 s solver step against the automatic step.
+     * Why:   a step that is too long would change the size of the fire, and a person would read a numerical error as fire behaviour.
+     * ELI18: We take smaller steps in time. The fire must stay about the same size.
+     */
+    it(`P-stepConvergence: ${site.site}: the burnt area at 1 h stays within the band when the solver step is 5 s or 2 s instead of automatic`, async () => {
+      // Arrange
+      const label = site.site;
+      // Act
       const auto = await area(site, 30);
       const steps: Record<number, number> = { 5: await area(site, 30, 5), 2: await area(site, 30, 2) };
       log(`P-stepConvergence ${site.site}: burnt area at 1 h ${auto.toFixed(1)} ha (automatic), ${Object.entries(steps).map(([s, a]) => `${a.toFixed(1)} ha (${s} s)`).join(', ')}`);
       record(`P-stepConvergence-${site.site}`, { autoHa: auto, byStepHa: steps, d5: steps[5]! / auto - 1, d2: steps[2]! / auto - 1 });
-      const failures = stepFailures(site.site, auto, steps);
+      const failures = stepFailures(label, auto, steps);
+      // Assert
       expect(failures, `step refinement outside the band (a finding, not to be fixed in the solver): ${failures.join('; ')}`).toEqual([]);
     }, 900000);
 
-    it(`P-gridConvergence: ${site.site}: cells of 30 m and 20 m give the area of the 10 m run at 1 h within the band`, async () => {
+    /**
+     * What:  the burnt area at 1 h on real terrain with cells of 30 m and 20 m against 10 m.
+     * Why:   the size of a cell could decide the size of the fire on the places the app ships with.
+     * ELI18: We use smaller squares on a real place. The fire must stay about the same size.
+     */
+    it(`P-gridConvergence: ${site.site}: the burnt area at 1 h stays within the band of the 10 m run when the cells are 30 m or 20 m`, async () => {
+      // Arrange
       const byCell: Record<number, number> = {};
+      // Act
       for (const c of CELLS) byCell[c] = await area(site, c);
       log(`P-gridConvergence ${site.site}: burnt area at 1 h ${Object.entries(byCell).map(([c, a]) => `${a.toFixed(1)} ha (${c} m)`).join(', ')}`);
       record(`P-gridConvergence-${site.site}`, { byCellHa: byCell, d30: byCell[30]! / byCell[10]! - 1, d20: byCell[20]! / byCell[10]! - 1 });
       const failures = gridFailures(site.site, byCell);
+      // Assert
       expect(failures, `grid refinement outside the band (a finding, not to be fixed in the solver): ${failures.join('; ')}`).toEqual([]);
     }, 900000);
   }
