@@ -301,7 +301,7 @@ export class Simulation {
   emitRunEnd(): boolean;                                   // snapshot at exactly the time reached, if the last is older
   rewind(time: number): number;                            // restores the latest checkpoint ≤ time; returns its time
   explain(x: number, y: number, time?: number): CellExplanation;
-  snapshot(): SimSnapshot; stats(): SimStats; perf(): SimPerf;
+  snapshot(): SimSnapshot; stats(): SimStats; perf(): SimPerf;   // the fire as shown: FireSpreadModel.shown()
   readonly time: number; readonly tier: QualityTier; readonly isReady: boolean; readonly logicalNow: number;
 }
 // host.ts — chunked message loop (≤ 40 ms chunks, yields between them) shared by the worker and LocalSimController
@@ -326,6 +326,11 @@ Protocol additions of the integration (both backwards compatible):
   again. The UI session drops its results after that time at once.
 * `setOption` keys `snapshotInterval` (display step, live, no rewind) and `maxStepS` (solver step, a timed record);
   `status` carries `until`; a run-end snapshot follows every completed or paused run (see the coupling loop above).
+* **The fire as it is shown** (0.10.0, `FireSpreadModel.shown()`): the rate stored at a cell that an ignition set alight is the
+  head rate of the fuel model, which the level set's 6 m/s limit does not touch (only grass and heath can pass it). The
+  pictures, `SimStats` and the explain engine read `shown()`, where those cells carry the limit, with the intensity, flame height
+  and convective number that go with it. The solver, the embers and the fire breaks read `field`, as before. Do not show a
+  value read from `field`.
 
 Coupling choices that deviate from the spec text (validation of §15, `src/sim/validation/`; parameters in
 `SIM_PARAMS` / `ATMOS_PARAMS`):
@@ -433,10 +438,10 @@ per air step, so this run should compute in about 63 s (about 342 times real tim
 that; the timeline will say so."* and *"Fast surface-wind model: the detailed 3-D air would take about 15 min on this phone, longer
 than the limit of 10 min for a run like this. Switch in Settings, Performance, or Layers, Use the 3-D atmosphere."*
 
-**Known limitation (not fixed; it predates 0.3.0).** After Build the tier line stays "Auto: ... being timed" (`tierCause`
-`auto-pending`, `autoTune` null) until the first snapshot after Play, because the host posts the t0 snapshot before the spin-up that does
-the timing; the model card and the statistics cannot show "Detailed, N ms" before Play (about 25 s after Build in a paused run). The fix
-needs the host to refresh the engine info after the spin-up (a protocol timing change). `spinUpWallS` includes the 30 timing steps even
+**The tier line before Play (0.10.0).** The host posts the t0 snapshot before the spin-up that does the timing, so the tier line first
+says "Auto: ... being timed" (`tierCause` `auto-pending`, `autoTune` null). When the spin-up is done the host posts a second t0 snapshot,
+which replaces the first in the store: the statistics and the model card then give the measured step without waiting for Play (until
+0.9.0 they waited). A tier without a spin-up (Fast) has one t0 snapshot. `spinUpWallS` includes the 30 timing steps even
 when Auto then picks Fast, and after a switch to the 3-D air the headline reads "Everything else 50 %" because the 900 s re-spin runs in
 the records lap.
 
@@ -721,7 +726,7 @@ when the line moves (a preset's line follows the wind and the fire), turning it 
 `LINE_BY_CENTRE` (so a, b and preset are cleared and the line becomes the longest chord through the middle, out to the model's edges), and
 *Centre on the fire* keeps the bearing and writes the fire as the centre. The words in that panel say "slice" (*Colour the slice by*,
 *Slice direction*, "Looking at the slice from the side."), and a hint above the compass says what turning it does; the diagnosed-wind note
-(`DIAGNOSED_SECTION_NOTE`) still begins "This section shows". `sameLine(a, b)` says whether two states are the same line (azimuth, centre,
+(`DIAGNOSED_SECTION_NOTE`) says "slice" too since 0.10.0. `sameLine(a, b)` says whether two states are the same line (azimuth, centre,
 A, B, preset): `probeAfterLineChange` clears the tool's probe when the line changes from outside the tool, and `watchLineForProbe` (a
 subscription made once by `simScreen.ts`, for the life of the sim screen) applies it to the compass, *Centre on the fire* and *Show me*;
 the tool's own writes already clear it with the line.
@@ -1483,7 +1488,7 @@ checks for them: the Night lighting row is left out, the statistics' display gro
      windows use the 10 m slope of the sharpened terrain, because the mesh's slope would start the pavement a vertex spacing from the
      lip. The mask is RGBA8 at 10 m, and `rockCopy` keeps R as one byte per cell for tree placement.
 
-  **Wiring.** `SceneView.setScenario` runs it when `useHi` (a 10 m terrain that covers the fire grid) and builds
+  **Wiring.** `SceneView.setScenario` runs it when `useHi` (`drawsFromHiRes`: a 10 m terrain that covers the fire grid, 10 m fire cells included since 0.10.0) and builds
   `new TerrainLayer(rg, terrain, shared, aniso, { gradient, meshSlope, mask, detail })`; without a 10 m terrain nothing is sharpened
   (`terrainStats()` is null) and the old path runs. `HeightField` is built from the sharpened mesh, so picking, the camera clamp, flames,
   smoke bases, places and roads agree with what is drawn; the fire, fuel and photo textures stay on their own coordinates (only heights

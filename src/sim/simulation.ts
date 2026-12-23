@@ -1686,14 +1686,15 @@ export class Simulation {
     const d = this.diag ?? this.atm.diagnostics();
     this.diag = d;
     const emberStats: EmberStats = this.embers.stats();
+    const shown = fire.shown();
     return {
       time,
       terrain: this.terrain,
       derived: this.derived,
       features: this.features,
       fuel: this.fuel,
-      fire: fire.field,
-      aux: fire.aux(),
+      fire: shown.field,
+      aux: shown.aux,
       moisture: this.moisture.field,
       moistureAfdrs: this.moisture.afdrs,
       moistureAnomaly: this.moisture.anomaly,
@@ -1729,8 +1730,7 @@ export class Simulation {
   }
 
   private makeStats(): SimStats {
-    const f = this.fire.field;
-    const aux = this.fire.aux();
+    const { field: f, aux } = this.fire.shown();
     const fs = fireStats(f, aux, this.t);
     const es = this.embers.stats();
     const w = this.weatherNow(this.startMs + this.t * 1000);
@@ -1801,7 +1801,7 @@ export class Simulation {
     this.snapWall = wall - (this.lastSnapPerf?.wall ?? 0);
     this.snapSim = sim - (this.lastSnapPerf?.sim ?? 0);
     this.lastSnapPerf = { wall, sim };
-    const f = this.fire.field;
+    const f = this.fire.shown().field;
     const fire = {
       grid: { ...f.grid, origin: { ...f.grid.origin } },
       arrivalTime: f.arrivalTime.slice(),
