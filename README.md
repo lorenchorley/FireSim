@@ -550,7 +550,7 @@ non-fuel as well. Embers do not read the wall mask and still cross it. This rule
 forest, and it is not the same set of ground as the drawn walls: the drawing steepens from 48 degrees on the 10 m slope, the model's
 wall follows the mean over a fire cell. So fire can cross ground that is drawn as a wall, and a steep forested slope can be a wall in
 the model without being drawn as rock. Making a wall mean bare rock, with part-rock cells that slow the fire and vegetated chutes
-that stay open, is the plan's second half (H-sim); it is **not in 0.3.0** and is planned for 0.3.1, so results near cliffs are the same
+that stay open, is the plan's second half (H-sim); it is **not built and is in no planned version**, so results near cliffs are the same
 as in 0.2.2.
 
 **Limits.** A face under about 60 m high is below what a 22 to 40 m mesh can show and still reads as a steep bank; the lighting and
@@ -1634,7 +1634,7 @@ Since 0.8.0 the same protocol can also run over a WebSocket: on a page that a de
   at 400 % the Setup screen no longer fits.
 - Cliffs are a drawing in 0.3.0 (see *Cliffs: what is drawn and what is simulated*): the fire model still treats ground it calls Cliff
   (a slope over 45 degrees on its 20 or 30 m cells, or many steep 10 m sub-cells) as a wall the surface fire cannot enter, whether it is
-  bare rock or forested, and does not read the drawing; rock in the fire model is planned for 0.3.1. A face under about 60 m high still
+  bare rock or forested, and does not read the drawing; rock in the fire model is not built and is in no planned version. A face under about 60 m high still
   reads as a steep bank. The drawing was judged on still frames in software GL, by one reviewer, and its timings were measured in node and
   in Chromium on a desktop, never on a phone, so how long it takes on a phone and how its detail looks there are open.
 - Before the first Play of a run, the model card and the statistics can still say that Auto is timing the phone: the first picture is

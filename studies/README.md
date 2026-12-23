@@ -9,10 +9,10 @@ a plan in [`docs/plans/`](../docs/plans/) first.
 
 | Topic | Question | Status |
 |---|---|---|
-| [cliff-from-photo](cliff-from-photo/) | Can photographs of a cliff improve how FireSim draws it, and what the fire model knows about it? | ongoing, 1 study; a stretch goal in no release |
-| [adaptive-simulation-quality](adaptive-simulation-quality/) | Can the simulation spend more detail where the terrain is complex and where it matters to the fire? | desk analysis done 2026-11-07 (the quality map, nine sites, one scenario each); nothing designed or built; a stretch goal in no release |
-| [simulation-validity](simulation-validity/) | How can we verify that the simulation is valid: against a precomputed high-quality run, other models, real fires, or checks that need no reference? | not started; a stretch goal in no release; recorded, with a first desk search (2026-10-31); nothing run |
-| [desktop-simulation](desktop-simulation/) | Can there be a desktop version that runs more detailed simulations than a phone can? | first measurement done 2026-11-07 (cost against detail, Node, 55 rows); **the host was built in 0.8.0** (`npm run desktop`, `desktop/`; plan section 23); one TypeScript solver on the desktop, the phone a viewer of it (D34); the Desktop detail profile and any speed work are not started and stay stretch goals in no release |
+| [cliff-from-photo](cliff-from-photo/) | Can photographs of a cliff improve how FireSim draws it, and what the fire model knows about it? | 1 study done; parked since 2026-12-23 (D41) until there is a usable cliff photo |
+| [adaptive-simulation-quality](adaptive-simulation-quality/) | Can the simulation spend more detail where the terrain is complex and where it matters to the fire? | desk analysis done 2026-11-07 (the quality map, nine sites, one scenario each); closed unfinished on 2026-12-23 (D41), a provisional "do not build" |
+| [simulation-validity](simulation-validity/) | How can we verify that the simulation is valid: against a precomputed high-quality run, other models, real fires, or checks that need no reference? | the content of release 0.10.0 since 2026-12-23 (D41); the checks are written and unmerged (`docs/plans/wip-lanes/lane-V.mbox`) |
+| [desktop-simulation](desktop-simulation/) | Can there be a desktop version that runs more detailed simulations than a phone can? | first measurement done 2026-11-07 (cost against detail, Node, 55 rows); **the host was built in 0.8.0** (`npm run desktop`, `desktop/`; plan section 23); one TypeScript solver on the desktop, the phone a viewer of it (D34); the Desktop detail setting was built in 0.9.0; speed work is not planned |
 
 ## How a topic is laid out
 
