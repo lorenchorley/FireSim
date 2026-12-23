@@ -1,0 +1,4687 @@
+{
+ "runs": 576,
+ "hours": 2,
+ "tier": "standard",
+ "rule": {
+  "arrivalMin": 15,
+  "areaHa": 20,
+  "areaPct": 25,
+  "crossPts": 50
+ },
+ "verdict": {
+  "embersOn": {
+   "AB.any": {
+    "groups": 11,
+    "of": 12,
+    "sites": 3,
+    "matters": true
+   },
+   "AB.anyHalf": {
+    "groups": 11,
+    "of": 12,
+    "sites": 3,
+    "matters": true
+   },
+   "AB.anyDouble": {
+    "groups": 10,
+    "of": 12,
+    "sites": 3,
+    "matters": true
+   },
+   "AC.any": {
+    "groups": 11,
+    "of": 12,
+    "sites": 3,
+    "matters": true
+   },
+   "AC.anyHalf": {
+    "groups": 11,
+    "of": 12,
+    "sites": 3,
+    "matters": true
+   },
+   "AC.anyDouble": {
+    "groups": 10,
+    "of": 12,
+    "sites": 3,
+    "matters": true
+   },
+   "BC.any": {
+    "groups": 0,
+    "of": 12,
+    "sites": 0,
+    "matters": false
+   },
+   "BC.anyHalf": {
+    "groups": 1,
+    "of": 12,
+    "sites": 1,
+    "matters": false
+   },
+   "BC.anyDouble": {
+    "groups": 0,
+    "of": 12,
+    "sites": 0,
+    "matters": false
+   }
+  },
+  "embersOff": {
+   "AB.any": {
+    "groups": 11,
+    "of": 12,
+    "sites": 3,
+    "matters": true
+   },
+   "AB.anyHalf": {
+    "groups": 11,
+    "of": 12,
+    "sites": 3,
+    "matters": true
+   },
+   "AB.anyDouble": {
+    "groups": 10,
+    "of": 12,
+    "sites": 3,
+    "matters": true
+   },
+   "AC.any": {
+    "groups": 11,
+    "of": 12,
+    "sites": 3,
+    "matters": true
+   },
+   "AC.anyHalf": {
+    "groups": 11,
+    "of": 12,
+    "sites": 3,
+    "matters": true
+   },
+   "AC.anyDouble": {
+    "groups": 10,
+    "of": 12,
+    "sites": 3,
+    "matters": true
+   },
+   "BC.any": {
+    "groups": 0,
+    "of": 12,
+    "sites": 0,
+    "matters": false
+   },
+   "BC.anyHalf": {
+    "groups": 1,
+    "of": 12,
+    "sites": 1,
+    "matters": false
+   },
+   "BC.anyDouble": {
+    "groups": 0,
+    "of": 12,
+    "sites": 0,
+    "matters": false
+   }
+  }
+ },
+ "rows": [
+  {
+   "site": "katoomba",
+   "start": 1,
+   "wind": "up",
+   "embers": true,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 396.15,
+    "areaSd": 228.68509,
+    "area60Ha": 127.2125,
+    "areaAllHa": 396.1625,
+    "arrivalMin": [
+     108.18958,
+     94.275,
+     93.68125
+    ],
+    "arrivalSd": 39.50431,
+    "reached": [
+     1,
+     3,
+     3
+    ],
+    "arrivals300": [
+     null,
+     88.7,
+     null,
+     35.9,
+     null,
+     null,
+     null,
+     29.7
+    ],
+    "crossed": 6,
+    "crossMin": 37.96944,
+    "edgeMin": 46.38333,
+    "touchedEdge": 6,
+    "spots": 6.375
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 753.9875,
+    "areaSd": 7.19651,
+    "area60Ha": 416.2875,
+    "areaAllHa": 824.6875,
+    "arrivalMin": [
+     8.4625,
+     15.08125,
+     19.95208
+    ],
+    "arrivalSd": 0.33882,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.9,
+     14.7,
+     15.3,
+     15,
+     15.3,
+     15.5,
+     15.4,
+     14.6
+    ],
+    "crossed": 8,
+    "crossMin": 9.56042,
+    "edgeMin": 38.15,
+    "touchedEdge": 8,
+    "spots": 15.375
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 827.6125,
+    "areaSd": 15.47121,
+    "area60Ha": 349.5375,
+    "areaAllHa": 886.1,
+    "arrivalMin": [
+     14.41042,
+     18.05833,
+     23.87083
+    ],
+    "arrivalSd": 0.86088,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     18.2,
+     18.8,
+     18.2,
+     17.1,
+     16.6,
+     18.2,
+     19.3,
+     18.2
+    ],
+    "crossed": 8,
+    "crossMin": 14.56458,
+    "edgeMin": 42.61667,
+    "touchedEdge": 8,
+    "spots": 13.875
+   },
+   "AB": {
+    "arrival": {
+     "diff": -79.19375,
+     "sd": 27.9348,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 357.8375,
+     "sd": 161.78483,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 90.32879
+    },
+    "crossing": {
+     "diffPts": 25,
+     "p": 0.46667,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -76.21667,
+     "sd": 27.9404,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 431.4625,
+     "sd": 162.07441,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 108.91392
+    },
+    "crossing": {
+     "diffPts": 25,
+     "p": 0.46667,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": 2.97708,
+     "sd": 0.65418,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 73.625,
+     "sd": 12.06541,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 9.76475
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "katoomba",
+   "start": 1,
+   "wind": "across",
+   "embers": true,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 158.375,
+    "areaSd": 15.88096,
+    "area60Ha": 82.0125,
+    "areaAllHa": 158.375,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 0,
+    "crossMin": null,
+    "edgeMin": 70.31667,
+    "touchedEdge": 6,
+    "spots": 4.25
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 433.2125,
+    "areaSd": 7.03023,
+    "area60Ha": 160.4,
+    "areaAllHa": 488.8875,
+    "arrivalMin": [
+     17.15208,
+     39.11667,
+     81.47083
+    ],
+    "arrivalSd": 1.26205,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     38.8,
+     39.7,
+     40.3,
+     38.8,
+     38.6,
+     39.8,
+     40.4,
+     36.5
+    ],
+    "crossed": 8,
+    "crossMin": 12.44167,
+    "edgeMin": 58.98333,
+    "touchedEdge": 8,
+    "spots": 8.875
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 402.7625,
+    "areaSd": 8.69202,
+    "area60Ha": 146.2125,
+    "areaAllHa": 446.7,
+    "arrivalMin": [
+     34.99583,
+     52.84375,
+     85.72708
+    ],
+    "arrivalSd": 1.08723,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     53.2,
+     51.6,
+     53.9,
+     52.5,
+     52.6,
+     54.8,
+     52,
+     52.2
+    ],
+    "crossed": 8,
+    "crossMin": 34.47708,
+    "edgeMin": 57.26667,
+    "touchedEdge": 8,
+    "spots": 7.5
+   },
+   "AB": {
+    "arrival": {
+     "diff": -80.88333,
+     "sd": 0.89241,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 274.8375,
+     "sd": 12.28066,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 173.53591
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -67.15625,
+     "sd": 0.76878,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 244.3875,
+     "sd": 12.80149,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 154.30939
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": 13.72708,
+     "sd": 1.17789,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": -30.45,
+     "sd": 7.90491,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": -7.02888
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": true,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "katoomba",
+   "start": 2,
+   "wind": "up",
+   "embers": true,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 566.6125,
+    "areaSd": 224.09215,
+    "area60Ha": 96.875,
+    "areaAllHa": 566.6125,
+    "arrivalMin": [
+     94.86667,
+     95.96042,
+     55.37708
+    ],
+    "arrivalSd": 44.57881,
+    "reached": [
+     2,
+     2,
+     6
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     28.4,
+     null,
+     null,
+     19.3
+    ],
+    "crossed": 7,
+    "crossMin": 31.8119,
+    "edgeMin": 56.15,
+    "touchedEdge": 7,
+    "spots": 17.875
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 1494.65,
+    "areaSd": 82.31183,
+    "area60Ha": 348.05,
+    "areaAllHa": 1560,
+    "arrivalMin": [
+     13.12083,
+     17.575,
+     22.19792
+    ],
+    "arrivalSd": 0.99375,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     17.6,
+     16.9,
+     17.2,
+     18.3,
+     18.3,
+     18.3,
+     15.6,
+     18.3
+    ],
+    "crossed": 8,
+    "crossMin": 8.82917,
+    "edgeMin": 44.28333,
+    "touchedEdge": 8,
+    "spots": 27.375
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 1363.2125,
+    "areaSd": 65.23291,
+    "area60Ha": 348.25,
+    "areaAllHa": 1413.4375,
+    "arrivalMin": [
+     12.33333,
+     16.87083,
+     21.58125
+    ],
+    "arrivalSd": 2.22666,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     17.6,
+     18.3,
+     14.4,
+     18.3,
+     12.5,
+     17.2,
+     18.3,
+     18.3
+    ],
+    "crossed": 8,
+    "crossMin": 8.61875,
+    "edgeMin": 42.66667,
+    "touchedEdge": 8,
+    "spots": 26.75
+   },
+   "AB": {
+    "arrival": {
+     "diff": -78.38542,
+     "sd": 31.52981,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 928.0375,
+     "sd": 168.80837,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 163.78698
+    },
+    "crossing": {
+     "diffPts": 12.5,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -79.08958,
+     "sd": 31.56127,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 796.6,
+     "sd": 165.03428,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 140.58991
+    },
+    "crossing": {
+     "diffPts": 12.5,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": -0.70417,
+     "sd": 1.72417,
+     "p": 0.47568,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": -131.4375,
+     "sd": 74.26496,
+     "p": 0.00031,
+     "overSeeds": true,
+     "pct": -8.79386
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "katoomba",
+   "start": 2,
+   "wind": "across",
+   "embers": true,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 577.35,
+    "areaSd": 9.97683,
+    "area60Ha": 192.7125,
+    "areaAllHa": 577.35,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 0,
+    "crossMin": null,
+    "edgeMin": 53.95,
+    "touchedEdge": 8,
+    "spots": 20.5
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 776.45,
+    "areaSd": 10.92755,
+    "area60Ha": 306.325,
+    "areaAllHa": 802.5,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 8.88958,
+    "edgeMin": 53.15,
+    "touchedEdge": 8,
+    "spots": 27
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 753.8125,
+    "areaSd": 16.95199,
+    "area60Ha": 294.8375,
+    "areaAllHa": 776.1125,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 9.09167,
+    "edgeMin": 42.83333,
+    "touchedEdge": 8,
+    "spots": 26.625
+   },
+   "AB": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": 199.1,
+     "sd": 10.463,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 34.48515
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": false,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": 176.4625,
+     "sd": 13.90876,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 30.56422
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": false,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": -22.6375,
+     "sd": 14.26151,
+     "p": 0.00746,
+     "overSeeds": true,
+     "pct": -2.91551
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "kanangra",
+   "start": 1,
+   "wind": "up",
+   "embers": true,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 279.2875,
+    "areaSd": 14.50354,
+    "area60Ha": 21.1125,
+    "areaAllHa": 279.2875,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 62.65208,
+    "edgeMin": 113.71667,
+    "touchedEdge": 1,
+    "spots": 2.625
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 1099.95,
+    "areaSd": 9.41685,
+    "area60Ha": 316.975,
+    "areaAllHa": 1133.3625,
+    "arrivalMin": [
+     7.725,
+     14.19792,
+     19.05417
+    ],
+    "arrivalSd": 0.09446,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.2,
+     14.2,
+     14.3,
+     14.2,
+     14,
+     14.2,
+     14.2,
+     14.2
+    ],
+    "crossed": 8,
+    "crossMin": 6.84375,
+    "edgeMin": 66.05,
+    "touchedEdge": 8,
+    "spots": 5.625
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 1070.6875,
+    "areaSd": 9.87355,
+    "area60Ha": 299.2625,
+    "areaAllHa": 1101.0375,
+    "arrivalMin": [
+     7.32083,
+     14.0125,
+     19.06458
+    ],
+    "arrivalSd": 0.12716,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.1,
+     14.1,
+     14,
+     14.1,
+     13.7,
+     14,
+     14.1,
+     14.1
+    ],
+    "crossed": 8,
+    "crossMin": 6.73125,
+    "edgeMin": 74.43333,
+    "touchedEdge": 8,
+    "spots": 3.75
+   },
+   "AB": {
+    "arrival": {
+     "diff": -105.80208,
+     "sd": 0.0668,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 820.6625,
+     "sd": 12.22763,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 293.84147
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -105.9875,
+     "sd": 0.08992,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 791.4,
+     "sd": 12.40644,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 283.36392
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": -0.18542,
+     "sd": 0.11201,
+     "p": 0.00124,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": -29.2625,
+     "sd": 9.6479,
+     "p": 0.00031,
+     "overSeeds": true,
+     "pct": -2.66035
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "kanangra",
+   "start": 1,
+   "wind": "across",
+   "embers": true,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 743.0875,
+    "areaSd": 12.23665,
+    "area60Ha": 273.7375,
+    "areaAllHa": 743.0875,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 54.275,
+    "edgeMin": 56.05,
+    "touchedEdge": 8,
+    "spots": 3.625
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 954.4,
+    "areaSd": 11.70555,
+    "area60Ha": 365.1125,
+    "areaAllHa": 1101.175,
+    "arrivalMin": [
+     32.82708,
+     96.71875,
+     120
+    ],
+    "arrivalSd": 2.85335,
+    "reached": [
+     8,
+     8,
+     0
+    ],
+    "arrivals300": [
+     93.1,
+     93.8,
+     94.9,
+     98.4,
+     96.7,
+     101.8,
+     96.5,
+     98.6
+    ],
+    "crossed": 8,
+    "crossMin": 18.78333,
+    "edgeMin": 47.85,
+    "touchedEdge": 8,
+    "spots": 5
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 902.5375,
+    "areaSd": 10.08548,
+    "area60Ha": 352.3375,
+    "areaAllHa": 994.9375,
+    "arrivalMin": [
+     32.98333,
+     102.35833,
+     120
+    ],
+    "arrivalSd": 5.19108,
+    "reached": [
+     8,
+     8,
+     0
+    ],
+    "arrivals300": [
+     92.5,
+     105.9,
+     107.1,
+     104.1,
+     104.8,
+     103.4,
+     105,
+     96.2
+    ],
+    "crossed": 8,
+    "crossMin": 21.22917,
+    "edgeMin": 55.53333,
+    "touchedEdge": 8,
+    "spots": 4.125
+   },
+   "AB": {
+    "arrival": {
+     "diff": -23.28125,
+     "sd": 2.01763,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 211.3125,
+     "sd": 11.97405,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 28.4371
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": false
+   },
+   "AC": {
+    "arrival": {
+     "diff": -17.64167,
+     "sd": 3.67065,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 159.45,
+     "sd": 11.21277,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 21.45777
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": true,
+     "area": false,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": false
+   },
+   "BC": {
+    "arrival": {
+     "diff": 5.63958,
+     "sd": 4.18861,
+     "p": 0.02176,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": -51.8625,
+     "sd": 10.92559,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": -5.43404
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "kanangra",
+   "start": 2,
+   "wind": "up",
+   "embers": true,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 1230.4625,
+    "areaSd": 29.84914,
+    "area60Ha": 379.5875,
+    "areaAllHa": 1230.55,
+    "arrivalMin": [
+     7.85,
+     14.13333,
+     18.51458
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.1,
+     14.1,
+     14.1,
+     14.1,
+     14.1,
+     14.1,
+     14.1,
+     14.1
+    ],
+    "crossed": 8,
+    "crossMin": 4.98333,
+    "edgeMin": 72.61667,
+    "touchedEdge": 8,
+    "spots": 3.75
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 1327.8125,
+    "areaSd": 21.52696,
+    "area60Ha": 432.075,
+    "areaAllHa": 1359.7125,
+    "arrivalMin": [
+     7.55,
+     14.32917,
+     16.16875
+    ],
+    "arrivalSd": 0.00772,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3
+    ],
+    "crossed": 8,
+    "crossMin": 4.61667,
+    "edgeMin": 56.8,
+    "touchedEdge": 8,
+    "spots": 6.125
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 1357.35,
+    "areaSd": 24.48778,
+    "area60Ha": 440.275,
+    "areaAllHa": 1388.375,
+    "arrivalMin": [
+     7.55,
+     14.33333,
+     17.24792
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3
+    ],
+    "crossed": 8,
+    "crossMin": 4.61667,
+    "edgeMin": 59.06667,
+    "touchedEdge": 8,
+    "spots": 6
+   },
+   "AB": {
+    "arrival": {
+     "diff": 0.19583,
+     "sd": 0.00546,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 97.35,
+     "sd": 26.02288,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 7.91166
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   },
+   "AC": {
+    "arrival": {
+     "diff": 0.2,
+     "sd": 0,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 126.8875,
+     "sd": 27.30039,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 10.31218
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   },
+   "BC": {
+    "arrival": {
+     "diff": 0.00417,
+     "sd": 0.00546,
+     "p": 0.46667,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": 29.5375,
+     "sd": 23.05495,
+     "p": 0.02409,
+     "overSeeds": false,
+     "pct": 2.22452
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "kanangra",
+   "start": 2,
+   "wind": "across",
+   "embers": true,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 511.7125,
+    "areaSd": 17.772,
+    "area60Ha": 116.8625,
+    "areaAllHa": 511.8875,
+    "arrivalMin": [
+     40.89792,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 23.22917,
+    "edgeMin": 95.86667,
+    "touchedEdge": 8,
+    "spots": 1.375
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 1132.2125,
+    "areaSd": 29.2342,
+    "area60Ha": 134.4,
+    "areaAllHa": 1356.675,
+    "arrivalMin": [
+     42.1875,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 23.22917,
+    "edgeMin": 75.18333,
+    "touchedEdge": 8,
+    "spots": 4
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 1042.8,
+    "areaSd": 52.85917,
+    "area60Ha": 128.625,
+    "areaAllHa": 1223.2,
+    "arrivalMin": [
+     42.17708,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 23.22917,
+    "edgeMin": 66.23333,
+    "touchedEdge": 8,
+    "spots": 4.625
+   },
+   "AB": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": 620.5,
+     "sd": 24.19176,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 121.2595
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": 531.0875,
+     "sd": 39.43308,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 103.78631
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": -89.4125,
+     "sd": 42.71258,
+     "p": 0.00186,
+     "overSeeds": true,
+     "pct": -7.89715
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "grose",
+   "start": 1,
+   "wind": "up",
+   "embers": true,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 33.1,
+    "areaSd": 0,
+    "area60Ha": 24.2,
+    "areaAllHa": 33.1,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 0,
+    "crossMin": null,
+    "edgeMin": null,
+    "touchedEdge": 0,
+    "spots": 0
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 446.0625,
+    "areaSd": 5.36868,
+    "area60Ha": 336.1375,
+    "areaAllHa": 467.725,
+    "arrivalMin": [
+     10.06667,
+     17.05625,
+     24.14792
+    ],
+    "arrivalSd": 0.26517,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     17.2,
+     17.2,
+     17.2,
+     16.4,
+     17.2,
+     17.2,
+     17.2,
+     17.2
+    ],
+    "crossed": 8,
+    "crossMin": 10.99792,
+    "edgeMin": 38,
+    "touchedEdge": 8,
+    "spots": 2.125
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 453.6,
+    "areaSd": 4.63927,
+    "area60Ha": 348.2125,
+    "areaAllHa": 475.1625,
+    "arrivalMin": [
+     10.05208,
+     17.07917,
+     24.27917
+    ],
+    "arrivalSd": 0.29463,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     17.2,
+     17.2,
+     17.2,
+     16.4,
+     17.2,
+     17.2,
+     17.2,
+     17.2
+    ],
+    "crossed": 8,
+    "crossMin": 11,
+    "edgeMin": 37.56667,
+    "touchedEdge": 8,
+    "spots": 1.625
+   },
+   "AB": {
+    "arrival": {
+     "diff": -102.94375,
+     "sd": 0.1875,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 412.9625,
+     "sd": 3.79623,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 1247.62085
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -102.92083,
+     "sd": 0.20833,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 420.5,
+     "sd": 3.28046,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 1270.39275
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": 0.02292,
+     "sd": 0.28028,
+     "p": 0.47459,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": 7.5375,
+     "sd": 5.01725,
+     "p": 0.01243,
+     "overSeeds": false,
+     "pct": 1.68979
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "grose",
+   "start": 1,
+   "wind": "across",
+   "embers": true,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 73.6,
+    "areaSd": 0.33806,
+    "area60Ha": 35.25,
+    "areaAllHa": 73.6,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 0,
+    "crossMin": null,
+    "edgeMin": null,
+    "touchedEdge": 0,
+    "spots": 0
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 577.0125,
+    "areaSd": 36.48363,
+    "area60Ha": 232.725,
+    "areaAllHa": 601.0125,
+    "arrivalMin": [
+     36.9625,
+     102.28333,
+     120
+    ],
+    "arrivalSd": 1.23079,
+    "reached": [
+     8,
+     8,
+     0
+    ],
+    "arrivals300": [
+     103.1,
+     102.2,
+     102.4,
+     99.6,
+     101.6,
+     103.2,
+     103.1,
+     103.1
+    ],
+    "crossed": 8,
+    "crossMin": 31.12292,
+    "edgeMin": 45.51667,
+    "touchedEdge": 8,
+    "spots": 3.25
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 523.55,
+    "areaSd": 18.28536,
+    "area60Ha": 151.025,
+    "areaAllHa": 544.2,
+    "arrivalMin": [
+     37.06667,
+     101.66875,
+     120
+    ],
+    "arrivalSd": 1.08845,
+    "reached": [
+     8,
+     8,
+     0
+    ],
+    "arrivals300": [
+     102.8,
+     102.8,
+     101.4,
+     102.9,
+     100.6,
+     100.1,
+     101,
+     101.8
+    ],
+    "crossed": 8,
+    "crossMin": 33.48333,
+    "edgeMin": 52.55,
+    "touchedEdge": 8,
+    "spots": 3.25
+   },
+   "AB": {
+    "arrival": {
+     "diff": -17.71667,
+     "sd": 0.8703,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 503.4125,
+     "sd": 25.79893,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 683.98438
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -18.33125,
+     "sd": 0.76965,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 449.95,
+     "sd": 12.93191,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 611.34511
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": -0.61458,
+     "sd": 1.1618,
+     "p": 0.30629,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": -53.4625,
+     "sd": 28.85663,
+     "p": 0.00357,
+     "overSeeds": true,
+     "pct": -9.2654
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "grose",
+   "start": 2,
+   "wind": "up",
+   "embers": true,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 146.8875,
+    "areaSd": 255.08877,
+    "area60Ha": 52.65,
+    "areaAllHa": 146.8875,
+    "arrivalMin": [
+     107.41667,
+     108.78958,
+     109.21667
+    ],
+    "arrivalSd": 31.70785,
+    "reached": [
+     1,
+     1,
+     1
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     30.3,
+     null,
+     null,
+     null
+    ],
+    "crossed": 1,
+    "crossMin": 24.71667,
+    "edgeMin": 91.71667,
+    "touchedEdge": 1,
+    "spots": 0.5
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 957.6125,
+    "areaSd": 6.55121,
+    "area60Ha": 457.9125,
+    "areaAllHa": 990.4875,
+    "arrivalMin": [
+     6.33333,
+     14.66458,
+     17.43958
+    ],
+    "arrivalSd": 0.10017,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.7,
+     14.7,
+     14.7,
+     14.7,
+     14.7,
+     14.7,
+     14.7,
+     14.4
+    ],
+    "crossed": 8,
+    "crossMin": 8.82917,
+    "edgeMin": 46.16667,
+    "touchedEdge": 8,
+    "spots": 2.5
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 930.9375,
+    "areaSd": 6.83561,
+    "area60Ha": 403.3625,
+    "areaAllHa": 959.925,
+    "arrivalMin": [
+     6.36667,
+     16.04792,
+     18.83542
+    ],
+    "arrivalSd": 0.00589,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     16.1,
+     16.1,
+     16.1,
+     16,
+     16.1,
+     16.1,
+     16.1,
+     16.1
+    ],
+    "crossed": 8,
+    "crossMin": 9.13333,
+    "edgeMin": 59.85,
+    "touchedEdge": 8,
+    "spots": 2.75
+   },
+   "AB": {
+    "arrival": {
+     "diff": -94.125,
+     "sd": 22.42095,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 810.725,
+     "sd": 180.43448,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 551.93601
+    },
+    "crossing": {
+     "diffPts": 87.5,
+     "p": 0.0014,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -92.74167,
+     "sd": 22.42083,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 784.05,
+     "sd": 180.43975,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 533.77585
+    },
+    "crossing": {
+     "diffPts": 87.5,
+     "p": 0.0014,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": 1.38333,
+     "sd": 0.07096,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": -26.675,
+     "sd": 6.69492,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": -2.78557
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "grose",
+   "start": 2,
+   "wind": "across",
+   "embers": true,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 370.075,
+    "areaSd": 9.55073,
+    "area60Ha": 121.4375,
+    "areaAllHa": 370.075,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 0,
+    "crossMin": null,
+    "edgeMin": 81.25,
+    "touchedEdge": 8,
+    "spots": 3.5
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 535.7,
+    "areaSd": 5.781,
+    "area60Ha": 223.8625,
+    "areaAllHa": 573.275,
+    "arrivalMin": [
+     21.73333,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 26.12917,
+    "edgeMin": 64.16667,
+    "touchedEdge": 8,
+    "spots": 3.25
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 538.2875,
+    "areaSd": 3.1566,
+    "area60Ha": 220.4375,
+    "areaAllHa": 573.0125,
+    "arrivalMin": [
+     21.56667,
+     118.50833,
+     120
+    ],
+    "arrivalSd": 0.585,
+    "reached": [
+     8,
+     8,
+     0
+    ],
+    "arrivals300": [
+     118.1,
+     118.6,
+     119.5,
+     117.5,
+     119,
+     118.3,
+     118.6,
+     118.6
+    ],
+    "crossed": 8,
+    "crossMin": 26.2125,
+    "edgeMin": 73.78333,
+    "touchedEdge": 8,
+    "spots": 2.5
+   },
+   "AB": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": 165.625,
+     "sd": 7.89419,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 44.75444
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": false,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -1.49167,
+     "sd": 0.41366,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 168.2125,
+     "sd": 7.11268,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 45.45362
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": false,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": -1.49167,
+     "sd": 0.41366,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 2.5875,
+     "sd": 4.65747,
+     "p": 0.3007,
+     "overSeeds": false,
+     "pct": 0.48301
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "katoomba",
+   "start": 1,
+   "wind": "up",
+   "embers": false,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 59.5625,
+    "areaSd": 1.53989,
+    "area60Ha": 29.9,
+    "areaAllHa": 59.5625,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 0,
+    "crossMin": null,
+    "edgeMin": null,
+    "touchedEdge": 0,
+    "spots": 1.125
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 754.5875,
+    "areaSd": 9.1293,
+    "area60Ha": 413.475,
+    "areaAllHa": 825.7,
+    "arrivalMin": [
+     8.46667,
+     15.13125,
+     20.075
+    ],
+    "arrivalSd": 0.26643,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.9,
+     14.9,
+     15.3,
+     15,
+     15.3,
+     15.5,
+     15.4,
+     14.8
+    ],
+    "crossed": 8,
+    "crossMin": 9.76667,
+    "edgeMin": 49.28333,
+    "touchedEdge": 8,
+    "spots": 6.75
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 827.6625,
+    "areaSd": 23.45207,
+    "area60Ha": 342.35,
+    "areaAllHa": 886.275,
+    "arrivalMin": [
+     15.35417,
+     18.62083,
+     24.51875
+    ],
+    "arrivalSd": 0.4902,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     18.2,
+     18.9,
+     18.2,
+     19.3,
+     18.9,
+     18.2,
+     19.3,
+     18.2
+    ],
+    "crossed": 8,
+    "crossMin": 15.04375,
+    "edgeMin": 52.13333,
+    "touchedEdge": 8,
+    "spots": 7.125
+   },
+   "AB": {
+    "arrival": {
+     "diff": -104.86875,
+     "sd": 0.1884,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 695.025,
+     "sd": 6.54658,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 1166.88353
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -101.37917,
+     "sd": 0.34662,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 768.1,
+     "sd": 16.61883,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 1289.56978
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": 3.48958,
+     "sd": 0.39452,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 73.075,
+     "sd": 17.79528,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 9.6841
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "katoomba",
+   "start": 1,
+   "wind": "across",
+   "embers": false,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 137.3625,
+    "areaSd": 0.91486,
+    "area60Ha": 79.25,
+    "areaAllHa": 137.3625,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 0,
+    "crossMin": null,
+    "edgeMin": null,
+    "touchedEdge": 0,
+    "spots": 0.375
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 422.05,
+    "areaSd": 5.25955,
+    "area60Ha": 156.275,
+    "areaAllHa": 477.4125,
+    "arrivalMin": [
+     17.15208,
+     38.76667,
+     81.53125
+    ],
+    "arrivalSd": 1.18586,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     38.8,
+     38.8,
+     40.3,
+     39.1,
+     38.3,
+     38.2,
+     40.1,
+     36.5
+    ],
+    "crossed": 8,
+    "crossMin": 12.44167,
+    "edgeMin": 59.73333,
+    "touchedEdge": 8,
+    "spots": 2.125
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 386.1875,
+    "areaSd": 4.42023,
+    "area60Ha": 140.3875,
+    "areaAllHa": 430.2875,
+    "arrivalMin": [
+     35.43958,
+     53.20833,
+     85.425
+    ],
+    "arrivalSd": 1.49388,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     54.3,
+     51.3,
+     51.8,
+     53.6,
+     51.5,
+     54.9,
+     54.8,
+     53.4
+    ],
+    "crossed": 8,
+    "crossMin": 34.71042,
+    "edgeMin": 60.28333,
+    "touchedEdge": 8,
+    "spots": 0.875
+   },
+   "AB": {
+    "arrival": {
+     "diff": -81.23333,
+     "sd": 0.83853,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 284.6875,
+     "sd": 3.77491,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 207.25271
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -66.79167,
+     "sd": 1.05633,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 248.825,
+     "sd": 3.19181,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 181.14478
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": 14.44167,
+     "sd": 1.34869,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": -35.8625,
+     "sd": 4.85805,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": -8.49722
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": true,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "katoomba",
+   "start": 2,
+   "wind": "up",
+   "embers": false,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 46.325,
+    "areaSd": 1.12345,
+    "area60Ha": 17.125,
+    "areaAllHa": 46.325,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 0,
+    "crossMin": null,
+    "edgeMin": null,
+    "touchedEdge": 0,
+    "spots": 2
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 1457.9125,
+    "areaSd": 44.38431,
+    "area60Ha": 275.925,
+    "areaAllHa": 1519.6125,
+    "arrivalMin": [
+     13.45625,
+     18.23333,
+     23.76667
+    ],
+    "arrivalSd": 0.25697,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     17.6,
+     18.3,
+     18.3,
+     18.3,
+     18.3,
+     18.3,
+     18.3,
+     18.3
+    ],
+    "crossed": 8,
+    "crossMin": 8.82917,
+    "edgeMin": 80.5,
+    "touchedEdge": 8,
+    "spots": 6.875
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 1346.2125,
+    "areaSd": 27.4143,
+    "area60Ha": 264.1125,
+    "areaAllHa": 1395.1375,
+    "arrivalMin": [
+     13.45625,
+     18.23333,
+     23.72708
+    ],
+    "arrivalSd": 0.25697,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     17.6,
+     18.3,
+     18.3,
+     18.3,
+     18.3,
+     18.3,
+     18.3,
+     18.3
+    ],
+    "crossed": 8,
+    "crossMin": 8.82917,
+    "edgeMin": 81.93333,
+    "touchedEdge": 8,
+    "spots": 6.75
+   },
+   "AB": {
+    "arrival": {
+     "diff": -101.76667,
+     "sd": 0.1817,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 1411.5875,
+     "sd": 31.3945,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 3047.13977
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -101.76667,
+     "sd": 0.1817,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 1299.8875,
+     "sd": 19.40111,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 2806.01727
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0.25697,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": -111.7,
+     "sd": 36.88842,
+     "p": 0.00031,
+     "overSeeds": true,
+     "pct": -7.66164
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "katoomba",
+   "start": 2,
+   "wind": "across",
+   "embers": false,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 528.95,
+    "areaSd": 5.28015,
+    "area60Ha": 134.25,
+    "areaAllHa": 528.95,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 0,
+    "crossMin": null,
+    "edgeMin": 80.05,
+    "touchedEdge": 8,
+    "spots": 1.875
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 751.35,
+    "areaSd": 6.87688,
+    "area60Ha": 236.4375,
+    "areaAllHa": 777.2125,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 9.08958,
+    "edgeMin": 77.05,
+    "touchedEdge": 8,
+    "spots": 4.125
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 729.2375,
+    "areaSd": 9.51839,
+    "area60Ha": 231.125,
+    "areaAllHa": 751.675,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 9.08958,
+    "edgeMin": 76.78333,
+    "touchedEdge": 8,
+    "spots": 3.625
+   },
+   "AB": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": 222.4,
+     "sd": 6.13072,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 42.04556
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": false,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": 200.2875,
+     "sd": 7.69675,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 37.86511
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": false,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": -22.1125,
+     "sd": 8.30335,
+     "p": 0.00031,
+     "overSeeds": true,
+     "pct": -2.94304
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "kanangra",
+   "start": 1,
+   "wind": "up",
+   "embers": false,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 269.925,
+    "areaSd": 3.75946,
+    "area60Ha": 21.1,
+    "areaAllHa": 269.925,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 62.6,
+    "edgeMin": null,
+    "touchedEdge": 0,
+    "spots": 0
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 1086.525,
+    "areaSd": 10.25068,
+    "area60Ha": 306.1375,
+    "areaAllHa": 1120.075,
+    "arrivalMin": [
+     7.7875,
+     14.2375,
+     19.06042
+    ],
+    "arrivalSd": 0.00772,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.2,
+     14.2,
+     14.3,
+     14.2,
+     14.3,
+     14.2,
+     14.2,
+     14.2
+    ],
+    "crossed": 8,
+    "crossMin": 6.88125,
+    "edgeMin": 99.35,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 1065.225,
+    "areaSd": 8.61158,
+    "area60Ha": 296.8,
+    "areaAllHa": 1095.15,
+    "arrivalMin": [
+     7.30833,
+     14.05208,
+     19.14375
+    ],
+    "arrivalSd": 0.02077,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.1,
+     14.1,
+     14,
+     14.1,
+     14,
+     14,
+     14.1,
+     14.1
+    ],
+    "crossed": 8,
+    "crossMin": 6.75208,
+    "edgeMin": 100.95,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "AB": {
+    "arrival": {
+     "diff": -105.7625,
+     "sd": 0.00546,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 816.6,
+     "sd": 7.72043,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 302.52848
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -105.94792,
+     "sd": 0.01469,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 795.3,
+     "sd": 6.64428,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 294.6374
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": -0.18542,
+     "sd": 0.01567,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": -21.3,
+     "sd": 9.46667,
+     "p": 0.00078,
+     "overSeeds": true,
+     "pct": -1.96038
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "kanangra",
+   "start": 1,
+   "wind": "across",
+   "embers": false,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 749.75,
+    "areaSd": 17.25854,
+    "area60Ha": 266.0875,
+    "areaAllHa": 749.75,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 54.76458,
+    "edgeMin": 68.88333,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 951.725,
+    "areaSd": 17.65161,
+    "area60Ha": 349.7625,
+    "areaAllHa": 1098.2625,
+    "arrivalMin": [
+     32.82917,
+     98.52083,
+     120
+    ],
+    "arrivalSd": 2.14821,
+    "reached": [
+     8,
+     8,
+     0
+    ],
+    "arrivals300": [
+     98.9,
+     102.2,
+     97.5,
+     97.9,
+     95,
+     100,
+     99.4,
+     97.3
+    ],
+    "crossed": 8,
+    "crossMin": 18.78333,
+    "edgeMin": 67.08333,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 904.4125,
+    "areaSd": 12.54517,
+    "area60Ha": 339.4,
+    "areaAllHa": 996.55,
+    "arrivalMin": [
+     32.97708,
+     104.25,
+     120
+    ],
+    "arrivalSd": 0.95884,
+    "reached": [
+     8,
+     8,
+     0
+    ],
+    "arrivals300": [
+     105.1,
+     103.5,
+     103.3,
+     105.2,
+     103.1,
+     104.1,
+     105.7,
+     104.2
+    ],
+    "crossed": 8,
+    "crossMin": 21.25,
+    "edgeMin": 68.03333,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "AB": {
+    "arrival": {
+     "diff": -21.47917,
+     "sd": 1.51902,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 201.975,
+     "sd": 17.45618,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 26.93898
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": false
+   },
+   "AC": {
+    "arrival": {
+     "diff": -15.75,
+     "sd": 0.678,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 154.6625,
+     "sd": 15.08705,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 20.62854
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": true,
+     "area": false,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": false
+   },
+   "BC": {
+    "arrival": {
+     "diff": 5.72917,
+     "sd": 1.66346,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": -47.3125,
+     "sd": 15.31275,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": -4.97124
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "kanangra",
+   "start": 2,
+   "wind": "up",
+   "embers": false,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 1214.55,
+    "areaSd": 31.82923,
+    "area60Ha": 357.8375,
+    "areaAllHa": 1214.6375,
+    "arrivalMin": [
+     7.85,
+     14.13333,
+     18.72917
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.1,
+     14.1,
+     14.1,
+     14.1,
+     14.1,
+     14.1,
+     14.1,
+     14.1
+    ],
+    "crossed": 8,
+    "crossMin": 4.98333,
+    "edgeMin": 95.31667,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 1324.425,
+    "areaSd": 18.20846,
+    "area60Ha": 381.3875,
+    "areaAllHa": 1356.2375,
+    "arrivalMin": [
+     7.55,
+     14.33333,
+     17.25208
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3
+    ],
+    "crossed": 8,
+    "crossMin": 4.61667,
+    "edgeMin": 94.86667,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 1359.3625,
+    "areaSd": 16.6603,
+    "area60Ha": 406.9375,
+    "areaAllHa": 1391.7,
+    "arrivalMin": [
+     7.55,
+     14.33333,
+     17.25
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3,
+     14.3
+    ],
+    "crossed": 8,
+    "crossMin": 4.61667,
+    "edgeMin": 96,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "AB": {
+    "arrival": {
+     "diff": 0.2,
+     "sd": 0,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 109.875,
+     "sd": 25.92921,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 9.04656
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   },
+   "AC": {
+    "arrival": {
+     "diff": 0.2,
+     "sd": 0,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 144.8125,
+     "sd": 25.4034,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 11.92314
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   },
+   "BC": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": 34.9375,
+     "sd": 17.45155,
+     "p": 0.00155,
+     "overSeeds": true,
+     "pct": 2.63794
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "kanangra",
+   "start": 2,
+   "wind": "across",
+   "embers": false,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 501.1,
+    "areaSd": 5.28394,
+    "area60Ha": 116.1625,
+    "areaAllHa": 501.275,
+    "arrivalMin": [
+     40.89792,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 23.22917,
+    "edgeMin": 99.18333,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 1107.375,
+    "areaSd": 12.50551,
+    "area60Ha": 128.875,
+    "areaAllHa": 1331.825,
+    "arrivalMin": [
+     42.18542,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 23.22917,
+    "edgeMin": 84.61667,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 1009.25,
+    "areaSd": 27.35883,
+    "area60Ha": 126.7125,
+    "areaAllHa": 1189.55,
+    "arrivalMin": [
+     42.18333,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 23.22917,
+    "edgeMin": 85.7,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "AB": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": 606.275,
+     "sd": 9.59968,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 120.98882
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": 508.15,
+     "sd": 19.70312,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 101.4069
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": true,
+     "crossing": false
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": -98.125,
+     "sd": 21.2708,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": -8.86105
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "grose",
+   "start": 1,
+   "wind": "up",
+   "embers": false,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 33.1,
+    "areaSd": 0,
+    "area60Ha": 24.2,
+    "areaAllHa": 33.1,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 0,
+    "crossMin": null,
+    "edgeMin": null,
+    "touchedEdge": 0,
+    "spots": 0
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 443.4,
+    "areaSd": 0,
+    "area60Ha": 334.9,
+    "areaAllHa": 465,
+    "arrivalMin": [
+     10.23333,
+     17.15,
+     24.38333
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     17.2,
+     17.2,
+     17.2,
+     17.2,
+     17.2,
+     17.2,
+     17.2,
+     17.2
+    ],
+    "crossed": 8,
+    "crossMin": 11.08333,
+    "edgeMin": 38.88333,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 455.3,
+    "areaSd": 0,
+    "area60Ha": 345,
+    "areaAllHa": 477.1,
+    "arrivalMin": [
+     10.21667,
+     17.18333,
+     24.45
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     17.2,
+     17.2,
+     17.2,
+     17.2,
+     17.2,
+     17.2,
+     17.2,
+     17.2
+    ],
+    "crossed": 8,
+    "crossMin": 11.1,
+    "edgeMin": 38.01667,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "AB": {
+    "arrival": {
+     "diff": -102.85,
+     "sd": 0,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 410.3,
+     "sd": 0,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 1239.57704
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -102.81667,
+     "sd": 0,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 422.2,
+     "sd": 0,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 1275.5287
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": 0.03333,
+     "sd": 0,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 11.9,
+     "sd": 0,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 2.68381
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "grose",
+   "start": 1,
+   "wind": "across",
+   "embers": false,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 73.6,
+    "areaSd": 0.33806,
+    "area60Ha": 35.25,
+    "areaAllHa": 73.6,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 0,
+    "crossMin": null,
+    "edgeMin": null,
+    "touchedEdge": 0,
+    "spots": 0
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 537.175,
+    "areaSd": 12.63937,
+    "area60Ha": 178,
+    "areaAllHa": 560.95,
+    "arrivalMin": [
+     37.05208,
+     103.01667,
+     120
+    ],
+    "arrivalSd": 0.54547,
+    "reached": [
+     8,
+     8,
+     0
+    ],
+    "arrivals300": [
+     103.2,
+     103.2,
+     102,
+     103.7,
+     102.5,
+     103.2,
+     103.5,
+     103
+    ],
+    "crossed": 8,
+    "crossMin": 33.14375,
+    "edgeMin": 56.25,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 520.0125,
+    "areaSd": 17.01684,
+    "area60Ha": 147.5375,
+    "areaAllHa": 540.7625,
+    "arrivalMin": [
+     37.10417,
+     101.84583,
+     120
+    ],
+    "arrivalSd": 0.83864,
+    "reached": [
+     8,
+     8,
+     0
+    ],
+    "arrivals300": [
+     102.9,
+     100.7,
+     101.6,
+     102.9,
+     102.5,
+     101.5,
+     101,
+     101.7
+    ],
+    "crossed": 8,
+    "crossMin": 33.5125,
+    "edgeMin": 60.33333,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "AB": {
+    "arrival": {
+     "diff": -16.98333,
+     "sd": 0.38571,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 463.575,
+     "sd": 8.94058,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 629.85734
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -18.15417,
+     "sd": 0.59301,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 446.4125,
+     "sd": 12.03509,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 606.53872
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": -1.17083,
+     "sd": 0.70741,
+     "p": 0.00684,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": -17.1625,
+     "sd": 14.98877,
+     "p": 0.04009,
+     "overSeeds": false,
+     "pct": -3.19496
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "grose",
+   "start": 2,
+   "wind": "up",
+   "embers": false,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 56.7,
+    "areaSd": 0,
+    "area60Ha": 32.9,
+    "areaAllHa": 56.7,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 0,
+    "crossMin": null,
+    "edgeMin": null,
+    "touchedEdge": 0,
+    "spots": 0
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 955.2625,
+    "areaSd": 5.23339,
+    "area60Ha": 443.6375,
+    "areaAllHa": 987.825,
+    "arrivalMin": [
+     6.33333,
+     14.7,
+     17.45
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     14.7,
+     14.7,
+     14.7,
+     14.7,
+     14.7,
+     14.7,
+     14.7,
+     14.7
+    ],
+    "crossed": 8,
+    "crossMin": 8.91667,
+    "edgeMin": 66.98333,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 932.4625,
+    "areaSd": 3.56809,
+    "area60Ha": 390.4875,
+    "areaAllHa": 961.775,
+    "arrivalMin": [
+     6.36667,
+     16.05,
+     18.83333
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     8,
+     8
+    ],
+    "arrivals300": [
+     16.1,
+     16.1,
+     16.1,
+     16.1,
+     16.1,
+     16.1,
+     16.1,
+     16.1
+    ],
+    "crossed": 8,
+    "crossMin": 9.13333,
+    "edgeMin": 69.16667,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "AB": {
+    "arrival": {
+     "diff": -105.3,
+     "sd": 0,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 898.5625,
+     "sd": 3.70057,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 1584.76631
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -103.95,
+     "sd": 0,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 875.7625,
+     "sd": 2.52302,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 1544.55467
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": true,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": 1.35,
+     "sd": 0,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": -22.8,
+     "sd": 4.47882,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": -2.38678
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  },
+  {
+   "site": "grose",
+   "start": 2,
+   "wind": "across",
+   "embers": false,
+   "enough": true,
+   "A": {
+    "n": 8,
+    "areaHa": 364.4,
+    "areaSd": 1.91684,
+    "area60Ha": 113.95,
+    "areaAllHa": 364.4,
+    "arrivalMin": [
+     120,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     0,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 0,
+    "crossMin": null,
+    "edgeMin": 86.43333,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "B": {
+    "n": 8,
+    "areaHa": 532.4875,
+    "areaSd": 1.95699,
+    "area60Ha": 213.75,
+    "areaAllHa": 569.9,
+    "arrivalMin": [
+     21.73333,
+     120,
+     120
+    ],
+    "arrivalSd": 0,
+    "reached": [
+     8,
+     0,
+     0
+    ],
+    "arrivals300": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "crossed": 8,
+    "crossMin": 26.12708,
+    "edgeMin": 68.65,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "C": {
+    "n": 8,
+    "areaHa": 537.3,
+    "areaSd": 2.57904,
+    "area60Ha": 210.35,
+    "areaAllHa": 571.9625,
+    "arrivalMin": [
+     21.56667,
+     118.5375,
+     120
+    ],
+    "arrivalSd": 0.33497,
+    "reached": [
+     8,
+     8,
+     0
+    ],
+    "arrivals300": [
+     118.4,
+     118.9,
+     118.8,
+     118.1,
+     119,
+     118.5,
+     118.2,
+     118.4
+    ],
+    "crossed": 8,
+    "crossMin": 26.20417,
+    "edgeMin": 77.73333,
+    "touchedEdge": 8,
+    "spots": 0
+   },
+   "AB": {
+    "arrival": {
+     "diff": 0,
+     "sd": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "area": {
+     "diff": 168.0875,
+     "sd": 1.93702,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 46.1272
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": false,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "AC": {
+    "arrival": {
+     "diff": -1.4625,
+     "sd": 0.23686,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 172.9,
+     "sd": 2.27219,
+     "p": 0.00016,
+     "overSeeds": true,
+     "pct": 47.44786
+    },
+    "crossing": {
+     "diffPts": 100,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "matters": {
+     "arrival": false,
+     "area": true,
+     "crossing": true
+    },
+    "any": true,
+    "anyHalf": true,
+    "anyDouble": true
+   },
+   "BC": {
+    "arrival": {
+     "diff": -1.4625,
+     "sd": 0.23686,
+     "p": 0.00016,
+     "overSeeds": true
+    },
+    "area": {
+     "diff": 4.8125,
+     "sd": 2.28924,
+     "p": 0.00155,
+     "overSeeds": true,
+     "pct": 0.90378
+    },
+    "crossing": {
+     "diffPts": 0,
+     "p": 1,
+     "overSeeds": false
+    },
+    "matters": {
+     "arrival": false,
+     "area": false,
+     "crossing": false
+    },
+    "any": false,
+    "anyHalf": false,
+    "anyDouble": false
+   }
+  }
+ ]
+}

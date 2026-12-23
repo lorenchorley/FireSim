@@ -1,0 +1,476 @@
+{
+ "place": {
+  "maxFromCentreM": 1800,
+  "wallFromM": 250,
+  "wallToM": 700,
+  "topWithinM": 400,
+  "riseM": 120,
+  "topMaxSlopeDeg": 25,
+  "roomM": 1000,
+  "sideM": 900,
+  "sideStepM": 60,
+  "apartM": 1200,
+  "pointsM": [
+   60,
+   300,
+   600
+  ],
+  "pointsMaxDropM": 50
+ },
+ "katoomba": {
+  "counts": {
+   "cells": 40000,
+   "canopyValidShare": 1,
+   "fuelRebuildIdentical": true,
+   "inferredCells": 8102,
+   "mappedNonFuel": 0,
+   "chuteCellsC": 17,
+   "wall": {
+    "A": 1811,
+    "B": 0,
+    "C": 298
+   },
+   "wallOnlyByCellSlopeA": 534,
+   "nonFuelOrWater": {
+    "A": 22,
+    "B": 0,
+    "C": 4
+   },
+   "blocked": {
+    "A": 1811,
+    "B": 0,
+    "C": 298
+   },
+   "openedAtoB": 1811,
+   "openedAtoC": 1515,
+   "openedAtoCWithRockUnder01": 982,
+   "openedAtoCWithRock01to05": 533,
+   "closedAtoC": 2,
+   "wallsOfCnotInA": 2,
+   "fuelTypeChangedAtoB": 23,
+   "fuelTypeChangedOutsideTodaysWalls": 0,
+   "landformChanged": 1708,
+   "fuelOnTodaysWalls": {
+    "A": {
+     "DryForestShrubby": 824,
+     "Heath": 744,
+     "WetForest": 97,
+     "Grassland": 4,
+     "NonFuel": 22,
+     "Rainforest": 120
+    },
+    "B": {
+     "DryForestShrubby": 839,
+     "Heath": 747,
+     "WetForest": 98,
+     "Grassland": 7,
+     "Rainforest": 120
+    },
+    "C": {
+     "DryForestShrubby": 839,
+     "Heath": 746,
+     "WetForest": 98,
+     "Grassland": 4,
+     "Rainforest": 120,
+     "NonFuel": 4
+    }
+   }
+  },
+  "starts": [
+   {
+    "x": -345,
+    "y": -885,
+    "z": 691,
+    "up": 90,
+    "top": {
+     "x": 60,
+     "y": -885,
+     "z": 995,
+     "distM": 405
+    },
+    "wallShare": 1,
+    "leftShare": 1,
+    "rightShare": 1,
+    "points": [
+     {
+      "x": 120,
+      "y": -885,
+      "z": 974,
+      "pastTopM": 60
+     },
+     {
+      "x": 360,
+      "y": -885,
+      "z": 988,
+      "pastTopM": 300
+     },
+     {
+      "x": 660,
+      "y": -885,
+      "z": 1004,
+      "pastTopM": 600
+     }
+    ],
+    "windUpFrom": 270,
+    "windAcrossFrom": 0
+   },
+   {
+    "x": -1665,
+    "y": 1695,
+    "z": 814,
+    "up": 112.5,
+    "top": {
+     "x": -1277,
+     "y": 1534,
+     "z": 952,
+     "distM": 420
+    },
+    "wallShare": 0.967741935483871,
+    "leftShare": 0.9333333333333333,
+    "rightShare": 1,
+    "points": [
+     {
+      "x": -1222,
+      "y": 1511,
+      "z": 951,
+      "pastTopM": 60
+     },
+     {
+      "x": -1000,
+      "y": 1419,
+      "z": 991,
+      "pastTopM": 300
+     },
+     {
+      "x": -723,
+      "y": 1305,
+      "z": 1004,
+      "pastTopM": 600
+     }
+    ],
+    "windUpFrom": 292.5,
+    "windAcrossFrom": 22.5
+   }
+  ],
+  "waysUpM": [
+   {
+    "straightM": 465,
+    "A": null,
+    "C": 615,
+    "CwithoutPartRock": 675
+   },
+   {
+    "straightM": 480,
+    "A": null,
+    "C": 525,
+    "CwithoutPartRock": 525
+   }
+  ]
+ },
+ "kanangra": {
+  "counts": {
+   "cells": 40000,
+   "canopyValidShare": 1,
+   "fuelRebuildIdentical": true,
+   "inferredCells": 379,
+   "mappedNonFuel": 0,
+   "chuteCellsC": 72,
+   "wall": {
+    "A": 2951,
+    "B": 0,
+    "C": 455
+   },
+   "wallOnlyByCellSlopeA": 1525,
+   "nonFuelOrWater": {
+    "A": 10,
+    "B": 0,
+    "C": 8
+   },
+   "blocked": {
+    "A": 2951,
+    "B": 0,
+    "C": 455
+   },
+   "openedAtoB": 2951,
+   "openedAtoC": 2500,
+   "openedAtoCWithRockUnder01": 1735,
+   "openedAtoCWithRock01to05": 765,
+   "closedAtoC": 4,
+   "wallsOfCnotInA": 4,
+   "fuelTypeChangedAtoB": 11,
+   "fuelTypeChangedOutsideTodaysWalls": 0,
+   "landformChanged": 2705,
+   "fuelOnTodaysWalls": {
+    "A": {
+     "WetForest": 537,
+     "DryForestGrassy": 818,
+     "Rainforest": 704,
+     "DryForestShrubby": 770,
+     "Heath": 109,
+     "NonFuel": 10,
+     "Grassland": 3
+    },
+    "B": {
+     "WetForest": 538,
+     "DryForestGrassy": 818,
+     "Rainforest": 704,
+     "DryForestShrubby": 771,
+     "Heath": 112,
+     "Grassland": 8
+    },
+    "C": {
+     "WetForest": 538,
+     "DryForestGrassy": 818,
+     "Rainforest": 704,
+     "DryForestShrubby": 771,
+     "Heath": 111,
+     "NonFuel": 8,
+     "Grassland": 1
+    }
+   }
+  },
+  "starts": [
+   {
+    "x": 15,
+    "y": 795,
+    "z": 801,
+    "up": 157.5,
+    "top": {
+     "x": 136,
+     "y": 504,
+     "z": 1033,
+     "distM": 315
+    },
+    "wallShare": 0.9032258064516129,
+    "leftShare": 1,
+    "rightShare": 0.8,
+    "points": [
+     {
+      "x": 159,
+      "y": 449,
+      "z": 1037,
+      "pastTopM": 60
+     },
+     {
+      "x": 250,
+      "y": 227,
+      "z": 1039,
+      "pastTopM": 300
+     },
+     {
+      "x": 365,
+      "y": -50,
+      "z": 1046,
+      "pastTopM": 600
+     }
+    ],
+    "windUpFrom": 337.5,
+    "windAcrossFrom": 247.5
+   },
+   {
+    "x": 1215,
+    "y": 1335,
+    "z": 741,
+    "up": 180,
+    "top": {
+     "x": 1215,
+     "y": 975,
+     "z": 950,
+     "distM": 360
+    },
+    "wallShare": 0.45161290322580644,
+    "leftShare": 0,
+    "rightShare": 0.8666666666666667,
+    "points": [
+     {
+      "x": 1215,
+      "y": 915,
+      "z": 933,
+      "pastTopM": 60
+     },
+     {
+      "x": 1215,
+      "y": 675,
+      "z": 947,
+      "pastTopM": 300
+     },
+     {
+      "x": 1215,
+      "y": 375,
+      "z": 945,
+      "pastTopM": 600
+     }
+    ],
+    "windUpFrom": 0,
+    "windAcrossFrom": 90
+   }
+  ],
+  "waysUpM": [
+   {
+    "straightM": 375,
+    "A": 2051,
+    "C": 422,
+    "CwithoutPartRock": 849
+   },
+   {
+    "straightM": 420,
+    "A": 445,
+    "C": 420,
+    "CwithoutPartRock": 470
+   }
+  ]
+ },
+ "grose": {
+  "counts": {
+   "cells": 40000,
+   "canopyValidShare": 1,
+   "fuelRebuildIdentical": true,
+   "inferredCells": 2717,
+   "mappedNonFuel": 0,
+   "chuteCellsC": 34,
+   "wall": {
+    "A": 1791,
+    "B": 0,
+    "C": 291
+   },
+   "wallOnlyByCellSlopeA": 518,
+   "nonFuelOrWater": {
+    "A": 46,
+    "B": 0,
+    "C": 5
+   },
+   "blocked": {
+    "A": 1791,
+    "B": 0,
+    "C": 291
+   },
+   "openedAtoB": 1791,
+   "openedAtoC": 1501,
+   "openedAtoCWithRockUnder01": 1065,
+   "openedAtoCWithRock01to05": 436,
+   "closedAtoC": 1,
+   "wallsOfCnotInA": 1,
+   "fuelTypeChangedAtoB": 47,
+   "fuelTypeChangedOutsideTodaysWalls": 0,
+   "landformChanged": 1706,
+   "fuelOnTodaysWalls": {
+    "A": {
+     "DryForestShrubby": 948,
+     "Rainforest": 164,
+     "Heath": 572,
+     "DryForestGrassy": 48,
+     "NonFuel": 46,
+     "Grassland": 1,
+     "WetForest": 12
+    },
+    "B": {
+     "DryForestShrubby": 975,
+     "Rainforest": 164,
+     "Heath": 586,
+     "DryForestGrassy": 48,
+     "Grassland": 5,
+     "WetForest": 13
+    },
+    "C": {
+     "DryForestShrubby": 975,
+     "Rainforest": 164,
+     "Heath": 585,
+     "DryForestGrassy": 48,
+     "NonFuel": 5,
+     "Grassland": 1,
+     "WetForest": 13
+    }
+   }
+  },
+  "starts": [
+   {
+    "x": -945,
+    "y": -1305,
+    "z": 628,
+    "up": 225,
+    "top": {
+     "x": -1210,
+     "y": -1570,
+     "z": 975,
+     "distM": 375
+    },
+    "wallShare": 1,
+    "leftShare": 1,
+    "rightShare": 1,
+    "points": [
+     {
+      "x": -1253,
+      "y": -1613,
+      "z": 978,
+      "pastTopM": 60
+     },
+     {
+      "x": -1422,
+      "y": -1782,
+      "z": 967,
+      "pastTopM": 300
+     },
+     {
+      "x": -1634,
+      "y": -1994,
+      "z": 954,
+      "pastTopM": 600
+     }
+    ],
+    "windUpFrom": 45,
+    "windAcrossFrom": 135
+   },
+   {
+    "x": 1035,
+    "y": 735,
+    "z": 597,
+    "up": 292.5,
+    "top": {
+     "x": 689,
+     "y": 879,
+     "z": 883,
+     "distM": 375
+    },
+    "wallShare": 1,
+    "leftShare": 1,
+    "rightShare": 1,
+    "points": [
+     {
+      "x": 633,
+      "y": 901,
+      "z": 878,
+      "pastTopM": 60
+     },
+     {
+      "x": 411,
+      "y": 993,
+      "z": 880,
+      "pastTopM": 300
+     },
+     {
+      "x": 134,
+      "y": 1108,
+      "z": 939,
+      "pastTopM": 600
+     }
+    ],
+    "windUpFrom": 112.5,
+    "windAcrossFrom": 202.5
+   }
+  ],
+  "waysUpM": [
+   {
+    "straightM": 436,
+    "A": null,
+    "C": 424,
+    "CwithoutPartRock": 477
+   },
+   {
+    "straightM": 435,
+    "A": null,
+    "C": 465,
+    "CwithoutPartRock": 465
+   }
+  ]
+ }
+}
