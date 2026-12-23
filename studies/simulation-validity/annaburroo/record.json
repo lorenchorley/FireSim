@@ -23,10 +23,6 @@
     "Natural hazards",
     "Forestry fire management"
   ],
-  "contact": {
-    "contactName": "Andrew Sullivan",
-    "contactDetails": "andrew.sullivan@csiro.au"
-  },
   "dataStartDate": "1986-07-01",
   "dataEndDate": "1986-08-31",
   "keywords": "grassland fire behaviour; field experimentation; Northern Territory;",

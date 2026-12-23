@@ -7,7 +7,8 @@ files were not downloaded, nothing was run, and no number from them is in this r
 
 **What was read.** `https://doi.org/10.25919/ycd3-w209` (the DOI named in the desk research) redirected to the CSIRO Data Access Portal collection
 `https://data.csiro.au/collection/csiro:58746`, and the portal's own metadata service (`https://data.csiro.au/dap/ws/v2/collections/58746`, answered
-HTTP 200 with JSON) gave the record kept in [`record.json`](record.json) as received (re-indented only). The facts that matter, from that record:
+HTTP 200 with JSON) gave the record kept in [`record.json`](record.json) as received (re-indented, and without its `contact` block: a person's
+contact details do not belong in this repository; they are on the CSIRO page). The facts that matter, from that record:
 
 | Field | Value (as the record says) |
 |---|---|
@@ -17,7 +18,6 @@ HTTP 200 with JSON) gave the record kept in [`record.json`](record.json) as rece
 | Files | `fileCount` 2 (the files were not listed or fetched) |
 | Attribution | Gould, Jim; Gomes Da Cruz, Miguel; & Sullivan, Andrew (2023): 1986 Annaburroo Experimental Grassland Fire Data. v1. CSIRO. Data Collection. https://data.csiro.au/collection/csiro:58746 |
 | What it holds | 121 experimental fires in grass at Annaburroo Station (Northern Territory): fuel, weather and fire behaviour measurements used to develop the CSIRO Grassland Fire Spread Model (1998) |
-| Contact | Andrew Sullivan, CSIRO |
 
 **What this means.** The data are public and the licence permits use with attribution, so a grass rate-of-spread test against real fires (the cheapest
 comparison with real fire behaviour, `../README.md` Desk research B2) looks possible. What is **not** known: what the two files contain and in what format,
