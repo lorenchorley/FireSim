@@ -2,8 +2,11 @@
 
 **Since 2026-12-23 (decision D41) this topic is the content of release 0.10.0** ([contract](../../docs/plans/0.10.0/CONTRACT-0.10.0.md)); the status below is the record from before.
 
+**Compared with real grass fires since 2026-12-23:** [`annaburroo/RESULTS.md`](annaburroo/RESULTS.md) ([method](annaburroo/METHOD.md)). The speed formula for grass agrees with 120 measured fires, which were
+also used to make it. A whole run does not: FireSim starts every new fire far too slowly. Forest, slopes, embers and large fires are still compared with nothing.
+
 **Update 2026-11-08 (0.10.0, lane V): started.** The cheap, no-outside-data part was built: properties that must hold, golden scenarios, stress and fuzz, the
-claims register, the per-release card in *How sure are we?*, a tier comparison on real terrain, and a cross-engine check. **Nothing here compares the simulation
+claims register, the per-release card in *How sure are we?*, a tier comparison on real terrain, and a cross-engine check. **Nothing in that part compares the simulation
 with a recorded fire, with another model or with measured wind over hills; the register says so.** What was built and what it found is in
 [`docs/validity/README.md`](../../docs/validity/README.md); the register is [`docs/validity/claims.md`](../../docs/validity/claims.md); the tier comparison is
 [`tiers/`](tiers/README.md); the one external dataset that could be looked at is in [`annaburroo/`](annaburroo/README.md). The sections below are the desk work
@@ -231,11 +234,11 @@ Suggested order; none is started.
 
 ## Log
 
-Rules for adding a study are in [`../README.md`](../README.md). Studies so far: [`tiers/`](tiers/README.md) (idea 21, 2026-11-08) and the look at
-[`annaburroo/`](annaburroo/README.md) (idea 11, metadata only).
+Rules for adding a study are in [`../README.md`](../README.md). Studies so far: [`tiers/`](tiers/README.md) (idea 21) and
+[`annaburroo/`](annaburroo/RESULTS.md) (idea 11, the 1986 grass fires).
 
-- 2026-12-23 (0.10.0): that work was brought to the 0.9.0 tree, checked and finished. The recorded results are made again after the Head fire fix; the comparison with the
-  grass fires (idea 11, version 3 of the dataset) is made in [`annaburroo/`](annaburroo/README.md). State: `docs/validity/README.md`.
+- 2026-12-23 (0.10.0): that work was brought to the 0.9.0 tree, checked and finished. The recorded results and the tier comparison were made again after the Head fire fix. The comparison with the
+  grass fires (idea 11, version 3 of the dataset) is in [`annaburroo/RESULTS.md`](annaburroo/RESULTS.md): the formula meets the marks, the whole run misses them. State: `docs/validity/README.md`.
 - 2026-11-08 (0.10.0, lane V): built the properties (ideas 1 and 17), golden scenarios (3), stress and fuzz (20), the claims register (2) and the
   per-release card (23) in `src/sim/validation/`, `docs/validity/` and the model card; measured the tiers on two bundled sites (21,
   [`tiers/`](tiers/README.md)); added the cross-engine check Node against a Chromium worker (19, `e2e/validity-engines.spec.ts`). Pass marks were written before

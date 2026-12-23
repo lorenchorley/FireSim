@@ -11,7 +11,7 @@ import { version } from '../../../package.json';
 import { describeModel, SPEC_OPEN_ISSUES } from '../../ui/modelInfo';
 import { DEFAULT_SETTINGS } from '../../ui/settings';
 import { pointIgnition, syntheticScenario } from '../testing/scenarios';
-import { buildCard, checkProblem, claimProblems, claimsMarkdown, fill, goldenFiles, loadClaims, loadSources, PENDING_SENTENCE, rel, STATUSES, type Claim, type Sources } from './claimsKit';
+import { buildCard, checkProblem, claimProblems, claimsMarkdown, fill, goldenFiles, loadClaims, cliffMeasures, grassMeasures, loadSources, PENDING_SENTENCE, rel, STATUSES, type Claim, type Sources } from './claimsKit';
 import { GOLDEN_SPECS } from './golden/specs';
 import marksFile from './passMarks.json';
 
@@ -104,7 +104,7 @@ describe('claims register: the entries are sound', () => {
    */
   it('the lines for the card are plain sentences when a claim has one', () => {
     // Arrange
-    const lines = claims.claims.flatMap((c) => [c.cardLine, c.cardFires, c.cardStudy].filter((l): l is string => !!l));
+    const lines = claims.claims.flatMap((c) => [c.cardLine, c.cardFires, c.cardStudy].filter((l): l is string => !!l).map((l) => fill(l, sources)));
     // Act
     const broken = lines.filter((l) => /—|\{\{/.test(l));
     // Assert
@@ -176,15 +176,15 @@ describe('claims register: it covers what the app shows', () => {
   });
 
   /**
-   * What:  the known gap "not validated against recorded fires" has its line for the card.
+   * What:  the known gap "not validated against recorded bushfires" has its line for the card.
    * Why:   the most important limit of the app could go from the screen without a decision.
-   * ELI18: The app must say that nobody compared it with real fires.
+   * ELI18: The app must say that nobody compared it with a real bushfire.
    */
-  it('the register keeps the line on recorded fires when it lists the known gaps', () => {
+  it('the register keeps the line on recorded bushfires when it lists the known gaps', () => {
     // Arrange
     const gaps = claims.claims.filter((c) => c.status === 'known gap');
     // Act
-    const said = gaps.filter((c) => /recorded fires/.test(c.cardLine ?? ''));
+    const said = gaps.filter((c) => /recorded bushfires/.test(c.cardLine ?? ''));
     // Assert
     expect(said.map((c) => c.id)).toContain('C-NOT-VALIDATED');
   });
@@ -204,8 +204,108 @@ describe('claims register: it covers what the app shows', () => {
   });
 });
 
+describe('the comparison with measured grass fires (contract 0.10.0, 4.6 a)', () => {
+  /**
+   * What:  the slow start of a new fire is the first known gap on the card, and it says not to judge the time by it.
+   * Why:   the error is on the unsafe side; lower in a list of ten, nobody would read it.
+   * ELI18: New fires here are too slow. This is dangerous to believe. The card must say it first.
+   */
+  it('buildCard puts the slow start first when it lists the known gaps', () => {
+    // Arrange
+    const src = sources;
+    // Act
+    const first = buildCard(claims, { ...src, run: null, engines: null }, [], []).knownGaps[0];
+    // Assert
+    expect(first).toMatch(/^The first minutes of a fire are too slow\..*Do not use it to judge how much time you have\.$/);
+  });
+
+  const rows = [
+    ['**Formula, observed speed', sources.grass.formula],
+    ['**Grass state chosen by FireSim from the load**, observed speed', sources.grass.formulaOwnState],
+    ['**10 m cells', sources.grass.run],
+    ['30 m cells', sources.grass.run30],
+    ['*Diagnosis:* 10 m cells, slow start taken out | 120 | 34', sources.grass.runNoSlowStart],
+  ] as const;
+  for (const [row, m] of rows) {
+    /**
+     * What:  the measures computed from the tables of the study against the row of its result page.
+     * Why:   the card could say another figure than the study it names.
+     * ELI18: Two pages give the same number. The two numbers must agree.
+     */
+    it(`grassMeasures gives the figures of RESULTS.md when it reads the row "${row.replace(/\*/g, '')}"`, () => {
+      // Arrange
+      const page = readFileSync(rel('studies/simulation-validity/annaburroo/RESULTS.md'), 'utf8').split('\n');
+      const line = page.find((l) => l.startsWith(`| ${row}`))!;
+      // Act
+      const written = line.split('|').slice(2, 6).map((x) => Number(x.replace(/[*+ ]/g, '').replace('−', '-')));
+      // Assert
+      expect([m.fires, m.mape, m.bias, m.within35].map((x) => Math.round(x * 10) / 10)).toEqual(written);
+    });
+  }
+
+  /**
+   * What:  a table without the asked column is an error.
+   * Why:   the figure would become NaN on the card.
+   * ELI18: If the column is not there, the program must stop.
+   */
+  it('grassMeasures throws when a column is missing', () => {
+    // Arrange
+    const csv = 'fire,a\nA,1';
+    // Act
+    const act = (): unknown => grassMeasures(csv, 'a', 'b');
+    // Assert
+    expect(act).toThrow(/a or b is missing/);
+  });
+});
+
+describe('the comparison of the rules for cliffs (contract 0.10.0, 4.6 b)', () => {
+  /**
+   * What:  the line on cliffs is the second known gap on the card, after the slow start, and it warns about the plateau.
+   * Why:   a learner could take an unburnt plateau for a safe place; low in the list nobody would read the warning.
+   * ELI18: In the app, fire does not climb cliffs. Real fire can do it. The card must say it near the top.
+   */
+  it('buildCard puts the cliffs second when it lists the known gaps', () => {
+    // Arrange
+    const src = { ...sources, run: null, engines: null };
+    // Act
+    const second = buildCard(claims, src, [], []).knownGaps[1];
+    // Assert
+    expect(second).toMatch(/^In this app a cliff is a wall.*our assumption.*is not a sign of safety\.$/);
+  });
+
+  /**
+   * What:  the measures computed from the tables of the study against the sentences of its result page.
+   * Why:   the card could say another figure than the study it names.
+   * ELI18: Two pages give the same numbers. The numbers must agree.
+   */
+  it('cliffMeasures gives the figures of RESULTS.md when it reads the groups of the study', () => {
+    // Arrange
+    const page = readFileSync(rel('studies/cliff-effect/RESULTS.md'), 'utf8');
+    // Act
+    const m = sources.cliffs;
+    const said = [`${m.runs} runs, 2026`, `matters in **${m.groupsThatMatter} of ${m.groups}** groups`, `After ${m.hours} hours the fire in C is **${m.areaRatioMin.toFixed(1)} to ${m.areaRatioMax.toFixed(0)} times** as large`];
+    // Assert
+    expect(said.filter((s) => !page.includes(s))).toEqual([]);
+  });
+
+  /**
+   * What:  a study without any group with embers on is an error.
+   * Why:   the card would show "Infinity times".
+   * ELI18: If there is no data, the program must stop.
+   */
+  it('cliffMeasures throws when no group has embers on', () => {
+    // Arrange
+    const study = { runs: 1, hours: 2, rows: [{ embers: false, A: { areaHa: 1 }, C: { areaHa: 2 }, AC: { any: true } }] };
+    // Act
+    const act = (): unknown => cliffMeasures(study);
+    // Assert
+    expect(act).toThrow(/no group with embers on/);
+  });
+});
+
 describe('fill: the figures in a known error', () => {
   const none: Sources = { ...sources, run: null, engines: null };
+  const pairs = sources.conv['kat6']!.pairs[0]!;
 
   /**
    * What:  a figure whose file exists is written in the sentence.
@@ -214,11 +314,11 @@ describe('fill: the figures in a known error', () => {
    */
   it('fill writes the figure when its file is recorded', () => {
     // Arrange
-    const text = 'Cases: {{sweep:fast.cases}}.';
+    const text = `Blocks: {{conv:kat6.${pairs.a}-${pairs.b}.jaccardPct}}.`;
     // Act
     const said = fill(text, none);
     // Assert
-    expect(said).toBe(`Cases: ${sources.sweep.fast.cases}.`);
+    expect(said).toBe(`Blocks: ${Math.round(pairs.jaccard * 100)}.`);
   });
 
   /**
@@ -242,7 +342,7 @@ describe('fill: the figures in a known error', () => {
    */
   it('fill throws when the file is there and the figure is not', () => {
     // Arrange
-    const text = '{{sweep:fast.nothing}}';
+    const text = '{{tiers:nothing}}';
     // Act
     const act = (): string => fill(text, none);
     // Assert
@@ -272,7 +372,7 @@ describe('buildCard: the figures of the card', () => {
         { file: 'src/sim/validation/golden/golden.test.ts', title: 'one: x', fullName: `${stored} one: x`, status: 'passed' },
         { file: 'src/sim/validation/golden/golden.test.ts', title: 'two: x', fullName: `${stored} two: x`, status: 'failed' },
       ],
-      measures: { 'F-fuzz-fast': { from: 1001, cases: 40, failingSeeds, knownFindingF1Seeds: [1027] } },
+      measures: { 'F-fuzz-fast': { from: 1001, cases: 40, failingSeeds, knownFindingF3Seeds: [1027] } },
     },
   });
 
@@ -336,7 +436,7 @@ describe('claims register: what is made from it is current', () => {
   });
 
   /**
-   * What:  the recorded run and the cross-engine result exist, and the run is that of the minor release in package.json.
+   * What:  the recorded run, the cross-engine result and the long sweep exist, and the run is that of the minor release in package.json.
    * Why:   a release could go out with a card that says "not recorded yet", or with the results of the release before.
    * ELI18: Each release must have its own results.
    */
@@ -346,7 +446,7 @@ describe('claims register: what is made from it is current', () => {
     // Act
     const of = sources.run?.release.split('.').slice(0, 2).join('.');
     // Assert
-    expect({ run: of, engines: sources.engines !== null }).toEqual({ run: minor, engines: true });
+    expect({ run: of, engines: sources.engines !== null, sweep: sources.sweep !== null }).toEqual({ run: minor, engines: true, sweep: true });
   });
 
   /**

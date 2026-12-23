@@ -111,6 +111,9 @@ function distanceTo(points: readonly [number, number][], px: number, py: number)
   return best;
 }
 
+/** A shown head rate is taken as left over when the fire has not grown in the time that rate needs to cross this many cells. A choice. */
+export const STALE_CELLS = 5;
+
 /** Checks the fuzz invariants against a stream of snapshots; `problems` collects what broke (the first few of each kind). */
 export class FuzzStream {
   readonly problems: string[] = [];
@@ -124,6 +127,9 @@ export class FuzzStream {
   readonly cap = SPREAD_PARAMS.levelSet.rosMaxMs;
 
   constructor(private readonly c: FuzzCase) {}
+
+  /** Head rates shown with no cell burning, waiting for the time by which the fire should have grown (finding F3). */
+  private shownAlone: { t: number; area: number; rate: number; until: number }[] = [];
 
   /** Known findings (reported, not fixed here): the first few of each. */
   readonly findings: string[] = [];
@@ -187,9 +193,17 @@ export class FuzzStream {
     if (area > domainHa + 1e-6) this.bad('burnt area above the domain', `${area} ha of ${domainHa} ha at ${t} s`);
     if (area < this.prevArea - 1e-9) this.bad('burnt area decreased', `${this.prevArea} to ${area} ha at ${t} s`);
     this.prevArea = Math.max(this.prevArea, area);
-    // Finding F1 (known gap C-HEAD-TILE in claims.json): SimStats.headRos can be above the cap. It is counted and logged apart from the problems until the
-    // fix of src/sim/stats.ts is in the same tree; then this line becomes `this.bad(...)`, as the pass mark (`fuzz`) asks, and the gap is closed.
-    if (s.stats.headRos > this.cap * (1 + 1e-6)) this.finding('F1', `head rate of spread above the cap: ${s.stats.headRos} m/s at ${t} s (cap ${this.cap}), ${s.stats.burningCells} cells burning`);
+    // Finding F1 was here until FireSpreadModel.shown() (0.10.0): the head rate of an ignition cell was shown above the cap.
+    if (s.stats.headRos > this.cap * (1 + 1e-6)) this.bad('head rate of spread above the cap', `${s.stats.headRos} m/s at ${t} s (cap ${this.cap}), ${s.stats.burningCells} cells burning`);
+    // Finding F3 (known gap C-HEAD-TILE in claims.json): a head rate is shown while no cell burns, and the fire does not grow in the time that this rate
+    // needs to cross STALE_CELLS cells. "No cell burns" is not enough: a slow front can be inside a cell whose neighbour has burnt out.
+    this.shownAlone = this.shownAlone.filter((x) => {
+      if (area > x.area) return false;
+      if (t < x.until) return true;
+      this.finding('F3', `head fire of ${x.rate} m/s shown at ${x.t} s with no cell burning, and no growth up to ${t} s`);
+      return false;
+    });
+    if (s.stats.headRos > 0 && s.stats.burningCells === 0) this.shownAlone.push({ t, area, rate: s.stats.headRos, until: t + (STALE_CELLS * this.c.cellM) / s.stats.headRos });
     if (s.stats.maxRos > this.cap * (1 + 1e-6)) this.bad('rate of spread above the cap', `${s.stats.maxRos} m/s at ${t} s (cap ${this.cap})`);
     if (this.prevArrival) {
       for (let k = 0; k < n; k++) {

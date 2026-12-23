@@ -4,7 +4,8 @@
  * some starting later), run headless; every snapshot is held against the invariants of passMarks.json (`fuzz`): no NaN, no negative or
  * impossible area, no runaway growth, a burnt cell never un-burns, time never goes back. The cases come from `drawFuzz(seed)`
  * (fuzzCases.ts), so a failing seed printed here is the reproduction. The quick run takes 8 seeds from 1001, SLOW=1 takes 40 and four
- * standard-tier cases; for a long sweep set FUZZ_FROM and FUZZ_N (for example FUZZ_FROM=3001 FUZZ_N=500) and FUZZ_STD_N. A failure is a finding to
+ * standard-tier cases; for a long sweep set FUZZ_FROM and FUZZ_N
+ * (for example FUZZ_FROM=3001 FUZZ_N=100), FUZZ_STD_FROM and FUZZ_STD_N (0 leaves a tier out), and make the result file with `validity-card.mjs --sweep`. A failure is a finding to
  * report, not something to fix in the solver.
  */
 import { describe, expect, it } from 'vitest';
@@ -19,6 +20,7 @@ const N = Number(process.env['FUZZ_N'] ?? (SLOW ? 40 : 8));
 /** Where the checker's own test looks for its case: independent of FUZZ_FROM, so a sweep does not change it. */
 const FROM_CHECKER = 1001;
 const N_STANDARD = Number(process.env['FUZZ_STD_N'] ?? 4);
+const FROM_STANDARD = Number(process.env['FUZZ_STD_FROM'] ?? 2001);
 
 interface Outcome {
   seed: number;
@@ -75,12 +77,12 @@ describe('F-fuzz: random terrains, weather and ignitions never break the invaria
    * Why:   an extreme but legal setup could give nonsense on the screen, and no ordinary scenario would show it.
    * ELI18: We try many strange fires. No number may be impossible.
    */
-  it(`F-fuzz: no invariant breaks when ${N} seeded fast-tier cases run from seed ${FROM}`, () => {
+  it.skipIf(N === 0)(`F-fuzz: no invariant breaks when ${N} seeded fast-tier cases run from seed ${FROM}`, () => {
     // Arrange
     const none: number[] = [];
     // Act
     const r = sweep(FROM, N, 'fast');
-    record('F-fuzz-fast', { from: FROM, cases: N, snapshots: r.snapshots, failingSeeds: r.failing.map((o) => o.seed), knownFindingF1Seeds: r.known, slowestS: r.slowest });
+    record('F-fuzz-fast', { from: FROM, cases: N, snapshots: r.snapshots, failingSeeds: r.failing.map((o) => o.seed), knownFindingF3Seeds: r.known, slowestS: r.slowest });
     // Assert
     expect(r.failing.map((o) => o.seed), `fuzz invariants broke (a finding to report with these seeds, not to fix in the solver):\n${message(r.failing)}`).toEqual(none);
   }, 3600000);
@@ -90,12 +92,12 @@ describe('F-fuzz: random terrains, weather and ignitions never break the invaria
    * Why:   the 3-D air could blow up in a gale or on a cliff, and the Fast-tier cases would not show it.
    * ELI18: We try strange fires with the full air model. No number may be impossible.
    */
-  it.skipIf(!SLOW)('F-fuzz: no invariant breaks when seeded standard-tier cases run on a small domain with the 3-D air (four, FUZZ_STD_N for more) [SLOW]', () => {
+  it.skipIf(!SLOW || N_STANDARD === 0)('F-fuzz: no invariant breaks when seeded standard-tier cases run on a small domain with the 3-D air (four, FUZZ_STD_N for more) [SLOW]', () => {
     // Arrange
     const none: number[] = [];
     // Act
-    const r = sweep(2001, N_STANDARD, 'standard');
-    record('F-fuzz-standard', { from: 2001, cases: N_STANDARD, snapshots: r.snapshots, failingSeeds: r.failing.map((o) => o.seed), knownFindingF1Seeds: r.known, slowestS: r.slowest });
+    const r = sweep(FROM_STANDARD, N_STANDARD, 'standard');
+    record('F-fuzz-standard', { from: FROM_STANDARD, cases: N_STANDARD, snapshots: r.snapshots, failingSeeds: r.failing.map((o) => o.seed), knownFindingF3Seeds: r.known, slowestS: r.slowest });
     // Assert
     expect(r.failing.map((o) => o.seed), `fuzz invariants broke in the standard tier (a finding to report with these seeds):\n${message(r.failing)}`).toEqual(none);
   }, 3600000);
@@ -129,6 +131,47 @@ describe('FuzzStream: the checker behind the sweep', () => {
     expect(stream.finish()).toEqual([]);
   });
 
+  /** The findings when a head rate of 5 m/s is shown with no cell burning, and the last snapshot comes 600 s later with the area times `growth`. */
+  const alone = (growth: number): string[] => {
+    const { c, a, b } = pair();
+    a.stats.headRos = 5;
+    a.stats.burningCells = 0;
+    b.time = a.time + 600;
+    b.stats.burntAreaHa = a.stats.burntAreaHa * growth;
+    const stream = new FuzzStream(c);
+    stream.push(a);
+    stream.push(b);
+    return stream.findings;
+  };
+
+  /**
+   * What:  a head rate that stays on the screen after the fire has stopped is counted as finding F3.
+   * Why:   the count on the validation card would be zero while the tile is wrong.
+   * ELI18: The fire has stopped, but the screen still shows a speed. The check must see it.
+   */
+  it('FuzzStream counts finding F3 when a head rate is shown, no cell burns and the fire does not grow', () => {
+    // Arrange
+    const growth = 1;
+    // Act
+    const found = alone(growth);
+    // Assert
+    expect(found.join(' | ')).toMatch(/^F3: head fire of 5 m\/s shown/);
+  });
+
+  /**
+   * What:  a head rate shown while the front is still moving is not counted, also when no cell is marked as burning.
+   * Why:   the first version of the count did so in more than half of the cases, and the card would have said it.
+   * ELI18: The fire still moves. The speed on the screen is good. The check must stay quiet.
+   */
+  it('FuzzStream does not count finding F3 when the fire still grows', () => {
+    // Arrange
+    const growth = 1.5;
+    // Act
+    const found = alone(growth);
+    // Assert
+    expect(found).toEqual([]);
+  });
+
   /** Each way to damage the second snapshot, and the words of the problem it must raise. */
   const damages: { name: string; says: RegExp; damage: (a: SimSnapshot, b: SimSnapshot, c: FuzzCase) => void }[] = [
     { name: 'an arrival time is NaN', says: /NaN in arrivalTime/, damage: (_a, b) => void (b.fire.arrivalTime[0] = NaN) },
@@ -140,6 +183,7 @@ describe('FuzzStream: the checker behind the sweep', () => {
     { name: 'a burnt cell loses its arrival time', says: /changed its arrival time/, damage: (a, b) => void (b.fire.arrivalTime[burnt(a)] = Infinity) },
     { name: 'a burnt cell is unburnt again', says: /went back to an earlier state/, damage: (a, b) => void (b.fire.burnState[burnt(a)] = BurnState.Unburnt) },
     { name: 'the largest rate of spread is above the cap', says: /rate of spread above the cap/, damage: (_a, b) => void (b.stats.maxRos = 7) },
+    { name: 'the head rate of spread is above the cap', says: /head rate of spread above the cap/, damage: (_a, b) => void (b.stats.headRos = 7) },
     { name: 'the time goes back', says: /time went back/, damage: (a, b) => void (b.time = a.time - 60) },
     { name: 'a far corner burns at once', says: /runaway growth/, damage: (_a, b) => void (b.fire.arrivalTime[farCell(b)] = 1) },
   ];

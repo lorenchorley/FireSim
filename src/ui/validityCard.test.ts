@@ -134,7 +134,7 @@ describe('validityBlocks', () => {
     // Arrange
     const data = base;
     // Act
-    const gaps = bullets(validityBlocks(data), 'Not known');
+    const gaps = bullets(validityBlocks(data), 'Not known, or known to be wrong');
     // Assert
     expect(gaps).toEqual(data.knownGaps);
   });
@@ -193,7 +193,7 @@ describe('validityBlocks', () => {
     // Act
     const f = facts(validityBlocks(data));
     // Assert
-    expect([f['val-properties']!.note, f['val-golden']!.note, f['val-stress']!.note].join(' | ')).toMatch(/; 1 case came out .* and is kept as a known finding.*\| 1 scenario \(flat.*in the Fast tier\).*\|.*in 1 case \(below\)/);
+    expect([f['val-properties']!.note, f['val-golden']!.note, f['val-stress']!.note].join(' | ')).toMatch(/; 1 case came out .* and is kept as a known finding.*\| 1 scenario \(flat.*in the Fast tier\).*\|.*in 1 case the Head fire speed stayed .* \(below\)/);
   });
 
   /**
@@ -208,6 +208,20 @@ describe('validityBlocks', () => {
     const e = facts(validityBlocks(data))['val-engines']!;
     // Assert
     expect(`${e.value}. ${e.note}`).toMatch(/^4 of 6 identical\. .*4 gave the same result at every mark, the others are not identical \(.* agree within 0\.12 %\)/);
+  });
+
+  /**
+   * What:  the fact on the browser when the scenarios differ too little to show in the summary numbers.
+   * Why:   "agree within 0 %" would say that they are equal, and they are not.
+   * ELI18: The two results are almost equal. The card must not say that they are equal.
+   */
+  it('validityBlocks names the smallest difference it can show when the engines differ by less than that', () => {
+    // Arrange
+    const data = { ...base, engines: { ...base.engines, same: false, scenariosIdentical: 5, maxRelativePct: 0 } };
+    // Act
+    const e = facts(validityBlocks(data))['val-engines']!;
+    // Assert
+    expect(e.note).toMatch(/the others are not identical \(.* show no difference above 0\.01 %\)/);
   });
 
   /**
@@ -271,7 +285,7 @@ describe('describeModel: the validation card in "How sure are we?"', () => {
     // Act
     const text = cardToText(card);
     // Assert
-    for (const s of ['Claims in the register:', 'How far a finer grid changes the answer', 'Not known', 'with itself turned or changed.']) expect(text).toContain(s);
+    for (const s of ['Claims in the register:', 'How far a finer grid changes the answer', 'Not known, or known to be wrong', 'with itself turned or changed.']) expect(text).toContain(s);
   });
 });
 

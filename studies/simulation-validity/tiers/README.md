@@ -3,8 +3,10 @@
 **Question.** The three air tiers (Fast: the forecast wind fitted to the terrain; Standard: 3-D air; High: finer 3-D air) change the wind the fire feels. Nothing
 measured how far they change the fire on real terrain. This is that measurement, once, on two bundled sites.
 
-**Status.** Measured in November, on the tree before 0.9.0 (the commit named in `summary.json` was on a branch that is not in this repository); to be run again for 0.10.0. The numbers are in [`summary.json`](summary.json) (`headline` is the one-sentence form the validation card and the claims register
-quote). **One realisation per row; one shared 4 vCPU machine; no phone, no browser; no tier is shown to be closer to a real fire.**
+**Status.** Measured on 2026-12-23 with the solver of 0.10.0 (the commit is in `summary.json`), Node 24.20 in a Linux container. It was also measured in November, before 0.9.0. The verdicts were the same: 8 of 12 comparisons
+met the mark. The Fast rows were equal. The burnt area of the 3-D rows
+moved by up to 3 percent without embers and up to 23 percent with them, at the hour where it moved most. November used Node 22 and an older tree; which of the two did it was not looked into. The numbers are in [`summary.json`](summary.json) (`headline` is the one-sentence form the validation card and the claims register
+quote). **One realisation per row; one shared machine; no phone, no browser; no tier is shown to be closer to a real fire.**
 
 **Source and licence.** No external input. Terrain, vegetation, canopy and fire history are the bundled files of `public/demo/` (sources and licences in
 `public/demo/provenance.json`). What is committed is output of the repository's own simulation.

@@ -1,5 +1,7 @@
 # 1986 Annaburroo grass fires: can the data be had? (idea 11 of plan 15d)
 
+**Update 2026-12-23: yes, and the comparison is made.** The result is in [`RESULTS.md`](RESULTS.md), the method in [`METHOD.md`](METHOD.md). The text below is the record of the first look, on 2026-11-08.
+
 **Status.** Reached once, on 2026-11-08, from the build sandbox (a restricted proxy): the dataset's public **metadata record** was read. **The data
 files were not downloaded, nothing was run, and no number from them is in this repository.** The orchestrator decides whether to use it.
 

@@ -34,6 +34,8 @@ export interface Claim {
   passMarkSet: 'with the existing check' | 'before the check ran' | 'after measuring' | 'none';
   /** The pass mark(s) of passMarks.json this claim's check was held to; several joined with '+'. */
   passMarkId?: string;
+  /** The committed page that holds a pass mark written before the runs of a study (in place of passMarkId). */
+  passMarkFile?: string;
   knownError: string;
   status: ClaimStatus;
   note: string;
@@ -92,7 +94,72 @@ export interface Sources {
   tiers: TiersFile;
   /** null until the cross-engine check of this release is recorded (e2e/validity-engines.spec.ts). */
   engines: CrossEngineFile | null;
-  sweep: { fast: SweepPart; standard: SweepPart };
+  /** null until the long sweep of this release is recorded (scripts/validity-card.mjs --sweep). */
+  sweep: { fast: SweepPart; standard: SweepPart } | null;
+  /** The comparison with the Annaburroo grass fires, computed from the study's tables. */
+  grass: Record<'formula' | 'formulaOwnState' | 'run' | 'run30' | 'runNoSlowStart', GrassMeasures>;
+  /** What another rule for cliffs changes, computed from the tables of studies/cliff-effect. */
+  cliffs: CliffMeasures;
+}
+
+/** Today's rule for cliffs (every cliff is a wall) against "only bare rock stops the fire", in the groups with embers on. */
+export interface CliffMeasures {
+  /** All runs of the study. */
+  runs: number;
+  hours: number;
+  groups: number;
+  /** Groups where the change is over the decision rule of the study. */
+  groupsThatMatter: number;
+  /** Smallest and largest of the groups: mean burnt area with the other rule over the mean with today's. */
+  areaRatioMin: number;
+  areaRatioMax: number;
+}
+
+/** The part of results/groups.json that the measures need. */
+export interface CliffGroups {
+  runs: number;
+  hours: number;
+  rows: { embers: boolean; A: { areaHa: number }; C: { areaHa: number }; AC: { any: boolean } }[];
+}
+
+export function cliffMeasures(study: CliffGroups): CliffMeasures {
+  const rows = study.rows.filter((r) => r.embers);
+  const ratios = rows.map((r) => r.C.areaHa / r.A.areaHa);
+  if (!rows.length || ratios.some((x) => !Number.isFinite(x))) throw new Error('cliffMeasures: no group with embers on, or a group without an area');
+  return { runs: study.runs, hours: study.hours, groups: rows.length, groupsThatMatter: rows.filter((r) => r.AC.any).length, areaRatioMin: Math.min(...ratios), areaRatioMax: Math.max(...ratios) };
+}
+
+/** How a set of speeds agrees with the measured ones: the measures of studies/simulation-validity/annaburroo/METHOD.md, section 8, in percent. */
+export interface GrassMeasures {
+  fires: number;
+  mape: number;
+  /** Sum of (FireSim - measured) over the sum of the measured. */
+  bias: number;
+  /** The same without its sign, for "x percent too low". */
+  biasSize: number;
+  within35: number;
+  /** Middle value of FireSim / measured. */
+  medianShare: number;
+}
+
+/** The measures of one column of a table of the study against the measured speed in another. */
+export function grassMeasures(csv: string, measured: string, predicted: string): GrassMeasures {
+  const [head, ...rows] = csv.trim().split(/\r?\n/).map((l) => l.split(','));
+  const [o, p] = [head!.indexOf(measured), head!.indexOf(predicted)];
+  const pairs = rows.map((r) => [Number(r[p]), Number(r[o])] as const);
+  if (o < 0 || p < 0 || !pairs.length || pairs.some(([x, y]) => !Number.isFinite(x) || !(y > 0))) throw new Error(`grassMeasures: ${measured} or ${predicted} is missing`);
+  const n = pairs.length;
+  const sum = (f: (x: number, y: number) => number): number => pairs.reduce((a, [x, y]) => a + f(x, y), 0);
+  const share = pairs.map(([x, y]) => x / y).sort((a, b) => a - b);
+  const bias = (100 * sum((x, y) => x - y)) / sum((_, y) => y);
+  return {
+    fires: n,
+    mape: (100 * sum((x, y) => Math.abs(x - y) / y)) / n,
+    bias,
+    biasSize: Math.abs(bias),
+    within35: (100 * sum((x, y) => (Math.abs(x - y) <= 0.35 * y ? 1 : 0))) / n,
+    medianShare: 50 * (share[Math.floor((n - 1) / 2)]! + share[Math.ceil((n - 1) / 2)]!),
+  };
 }
 
 export interface SweepPart {
@@ -100,25 +167,35 @@ export interface SweepPart {
   cases: number;
   snapshots: number;
   casesWithProblems: number;
-  f1Count: number;
-  f1Seeds: number[];
+  /** Finding F3: a head rate is still shown when the fire has stopped (FuzzStream). */
+  f3Count: number;
+  f3Seeds: number[];
 }
 
 const readIfThere = <T>(p: string): T | null => (existsSync(rel(p)) ? readJson<T>(p) : null);
 
 export function loadSources(): Sources {
+  const table = (n: number): string => readFileSync(rel(`studies/simulation-validity/annaburroo/level${n}.csv`), 'utf8');
   return {
+    cliffs: cliffMeasures(readJson<CliffGroups>('studies/cliff-effect/results/groups.json')),
+    grass: {
+      formula: grassMeasures(table(1), 'ros_ms', 'formula_ms'),
+      formulaOwnState: grassMeasures(table(1), 'ros_ms', 'formula_own_state_ms'),
+      run: grassMeasures(table(2), 'whole_fire_ms', 'main_ms'),
+      run30: grassMeasures(table(2), 'whole_fire_ms', 'cell30_ms'),
+      runNoSlowStart: grassMeasures(table(2), 'whole_fire_ms', 'nobuild_ms'),
+    },
     run: readIfThere<RunFile>('src/sim/validation/results/validity-run.json'),
     conv: readJson<Sources['conv']>('studies/desktop-simulation/01-cost-vs-detail/data/convergence-diff.json'),
     tiers: readJson<TiersFile>('studies/simulation-validity/tiers/summary.json'),
     engines: readIfThere<CrossEngineFile>('src/sim/validation/results/cross-engine.json'),
-    sweep: readJson<Sources['sweep']>('src/sim/validation/results/fuzz-sweep.json'),
+    sweep: readIfThere<NonNullable<Sources['sweep']>>('src/sim/validation/results/fuzz-sweep.json'),
   };
 }
 
 const pick = (obj: unknown, path: string[]): unknown => path.reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), obj);
 
-/** One placeholder's value: `run:ID.field`, `conv:set.A-B.areaPct|jaccardPct`, `tiers:path`, `engines:path`, `sweep:path`; a format after `|` (`pct`, `d2`). */
+/** One placeholder's value: `run:ID.field`, `conv:set.A-B.areaPct|jaccardPct`, `tiers:path`, `engines:path`, `sweep:path`, `grass:set.measure`, `cliffs:measure`; a format after `|` (`pct`, `d2`). */
 export function figure(ref: string, src: Sources): string {
   const [spec, fmt] = ref.split('|');
   const [kind, path] = [spec!.slice(0, spec!.indexOf(':')), spec!.slice(spec!.indexOf(':') + 1)];
@@ -136,6 +213,8 @@ export function figure(ref: string, src: Sources): string {
   } else if (kind === 'tiers') v = pick(src.tiers, path.split('.'));
   else if (kind === 'engines') v = pick(src.engines, path.split('.'));
   else if (kind === 'sweep') v = pick(src.sweep, path.split('.'));
+  else if (kind === 'grass') v = pick(src.grass, path.split('.'));
+  else if (kind === 'cliffs') v = pick(src.cliffs, path.split('.'));
   if (v === undefined || v === null) throw new Error(`no figure for {{${ref}}}`);
   if (typeof v === 'number') {
     if (fmt === 'pct') return `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)} percent`;
@@ -148,7 +227,7 @@ export function figure(ref: string, src: Sources): string {
 /** What stands in for a sentence whose figure this release has not recorded yet. */
 export const PENDING_SENTENCE = 'The figures of this release are not recorded yet.';
 
-const isPending = (ref: string, src: Sources): boolean => (ref.startsWith('run:') && src.run === null) || (ref.startsWith('engines:') && src.engines === null);
+const isPending = (ref: string, src: Sources): boolean => (ref.startsWith('run:') && src.run === null) || (ref.startsWith('engines:') && src.engines === null) || (ref.startsWith('sweep:') && src.sweep === null);
 
 /** Fills `{{ref}}` placeholders. A sentence that needs a file not recorded yet is replaced as a whole: half a sentence would read as a result. */
 export function fill(text: string, src: Sources): string {
@@ -197,7 +276,8 @@ export function claimProblems(f: ClaimsFile, passMarkIds: string[]): string[] {
     if (c.status === 'unchecked' && evidence > 0) at('status unchecked but it names checks');
     if (c.checks.length === 0 && c.passMarkSet !== 'none' && c.measurements.length === 0) at('no check, so no pass mark can have been set');
     for (const id of c.passMarkId?.split('+') ?? []) if (!passMarkIds.includes(id)) at(`pass mark ${id} is not in passMarks.json`);
-    if (c.passMarkSet === 'before the check ran' && !c.passMarkId) at('a pre-registered pass mark must name its id in passMarks.json');
+    if (c.passMarkSet === 'before the check ran' && !c.passMarkId && !c.passMarkFile) at('a pre-registered pass mark must name its id in passMarks.json, or the page that holds it');
+    if (c.passMarkFile && !existsSync(rel(c.passMarkFile))) at(`pass mark page ${c.passMarkFile} does not exist`);
     if (c.cardLine && c.status !== 'known gap') at('cardLine is for a known gap');
     if ((c.cardFires || c.cardStudy) && c.status === 'known gap') at('a known gap has no result for the card');
     if ((c.cardFires || c.cardStudy) && evidence === 0) at('a result for the card needs a test or a measurement');
@@ -237,7 +317,7 @@ export function claimsMarkdown(f: ClaimsFile, src: Sources): string {
   for (const c of f.claims) {
     const checks = [...c.checks.map((k) => `\`${k.file}\`: ${k.title || '(the file)'}`), ...c.measurements.map((m) => `measurement \`${m.file}\`: ${m.what}`)];
     lines.push(
-      `| ${c.id} | ${c.status} | ${cell(c.claim)} | ${cell(c.shownIn)} | ${cell(c.source)} | ${cell(c.comparedWith)} | ${checks.length ? cell(checks.join('<br>')) : '**none**'} | ${cell(c.passMark)} (${c.passMarkSet}${c.passMarkId ? `: passMarks.json ${c.passMarkId}` : ''}) | ${cell(fill(c.knownError, src))}${c.note ? ` ${cell(fill(c.note, src))}` : ''} |`,
+      `| ${c.id} | ${c.status} | ${cell(c.claim)} | ${cell(c.shownIn)} | ${cell(c.source)} | ${cell(c.comparedWith)} | ${checks.length ? cell(checks.join('<br>')) : '**none**'} | ${cell(c.passMark)} (${c.passMarkSet}${c.passMarkId ? `: passMarks.json ${c.passMarkId}` : ''}${c.passMarkFile ? `: \`${c.passMarkFile}\`` : ''}) | ${cell(fill(c.knownError, src))}${c.note ? ` ${cell(fill(c.note, src))}` : ''} |`,
     );
   }
   const kinds = f.claims.flatMap((c) => c.insightKinds ?? []);
@@ -263,10 +343,10 @@ export function buildCard(f: ClaimsFile, src: Sources, goldenIds: string[], gold
   const fz = [src.run?.measures['F-fuzz-fast'], src.run?.measures['F-fuzz-standard']].flatMap((r) => (r && !Array.isArray(r) ? [r] : []));
   // The SLOW run's fast cases (1001 to 1040) and the long sweep's (3001 to 3500) are different seeds; the sweep's standard seeds (2001 to 2020) include the run's four.
   const runFast = fz.find((r) => r['from'] === 1001);
-  const cases = Number(runFast?.['cases'] ?? 0) + src.sweep.fast.cases + src.sweep.standard.cases;
+  const cases = Number(runFast?.['cases'] ?? 0) + (src.sweep?.fast.cases ?? 0) + (src.sweep?.standard.cases ?? 0);
   const failing = [...fz.flatMap((r) => (r['failingSeeds'] as number[] | undefined) ?? [])];
-  if (failing.length || src.sweep.fast.casesWithProblems || src.sweep.standard.casesWithProblems) throw new Error(`the stress cases broke an invariant (seeds ${failing.join(', ')}): the words of the card (src/ui/validityCard.ts) do not say that yet`);
-  const f1 = ((runFast?.['knownFindingF1Seeds'] as number[] | undefined)?.length ?? 0) + src.sweep.fast.f1Count + src.sweep.standard.f1Count;
+  if (failing.length || src.sweep?.fast.casesWithProblems || src.sweep?.standard.casesWithProblems) throw new Error(`the stress cases broke an invariant (seeds ${failing.join(', ')}): the words of the card (src/ui/validityCard.ts) do not say that yet`);
+  const f3 = ((runFast?.['knownFindingF3Seeds'] as number[] | undefined)?.length ?? 0) + (src.sweep?.fast.f3Count ?? 0) + (src.sweep?.standard.f3Count ?? 0);
   const ce = src.engines as unknown as { same: boolean; scenariosIdentical: number; scenarios: number; marks: number; browser: string; maxRelative: number } | null;
   const pair = (set: string, a: string, b: string): { areaPct: number; blocksPct: number } => {
     const p = src.conv[set]?.pairs.find((x) => x.a === a && x.b === b);
@@ -279,7 +359,7 @@ export function buildCard(f: ClaimsFile, src: Sources, goldenIds: string[], gold
     claims: { total: f.claims.length, checked: count('checked'), partly: count('partly'), unchecked: count('unchecked'), knownGap: count('known gap') },
     properties: src.run && { total: props.length, hold: props.filter((x) => x.status === 'passed' && !x.title.includes(FINDING)).length, findings },
     goldens: src.run && { total: gt.length, hold: gt.filter((x) => x.status === 'passed').length, tiers: [...new Set(golden.map((g) => g.tier))] },
-    fuzz: src.run && { cases, findings: f1 },
+    fuzz: src.run && src.sweep && { cases, findings: f3 },
     engines: ce && { same: !!ce.same, scenariosIdentical: Number(ce.scenariosIdentical), scenarios: Number(ce.scenarios), marks: Number(ce.marks), browser: String(ce.browser), maxRelativePct: Math.round(Number(ce.maxRelative) * 1e4) / 100 },
     convergence: [
       { site: 'Katoomba', embers: true, cellsM: [30, 10], hours: 4, ...pair('kat6', 'L30', 'L10') },

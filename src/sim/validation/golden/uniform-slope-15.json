@@ -1,0 +1,54 @@
+{
+  "id": "uniform-slope-15",
+  "title": "A 15 degree slope rising to the east, 20 km/h westerly (wind and slope aligned), one point ignition, 1 h, Fast tier",
+  "tier": "fast",
+  "recordedWith": {
+    "key": "Node 24, V8 13.6, linux x64",
+    "node": "v24.20.0",
+    "v8": "13.6.233.17-node.53",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "until": 3600,
+  "marks": [
+    600,
+    1800,
+    3600
+  ],
+  "burntAreaHa": [
+    3.24,
+    33.12,
+    122.4
+  ],
+  "headRosKmh": [
+    1.7529589891433717,
+    3.0871399641036987,
+    0.7667161524295807
+  ],
+  "headRosKmhMax": 7.504714393615723,
+  "arrival": {
+    "cells": 1360,
+    "p10": 1141.5888671875,
+    "p25": 1734.3157958984375,
+    "p50": 2353.53955078125,
+    "p75": 2741.224853515625,
+    "p90": 3105.88427734375
+  },
+  "emberLanding": {
+    "count": 3005,
+    "weight": 2.5499132143604584,
+    "p50": 230.16164094604864,
+    "p90": 848.8920364257108,
+    "p99": 1279.3656110026084
+  },
+  "hashes": [
+    1693208637,
+    3004031939,
+    2721331378
+  ],
+  "hash": 2721331378,
+  "tolerance": {
+    "sameEngine": 0,
+    "crossEngine": 0.01
+  }
+}

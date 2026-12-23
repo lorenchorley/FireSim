@@ -1,5 +1,5 @@
 {
-  "about": "The claims register of FireSim (plan 15d, idea 2; contract 0.10.0, 4.3 item 4): every number and behaviour the app shows a person, with where it is shown, its source, what the check compares it with, the check (a test: file and title), the pass mark, its known error and its status. docs/validity/claims.md and the card in 'How sure are we?' (card.json) are both made from this file and the measured results by scripts/validity-card.mjs. claims.test.ts fails when a check named here does not exist, when a status says more than its checks allow, or when the card or the page is out of date. Text in double braces is replaced with a figure read from a file (run, conv, tiers, engines, sweep); nothing else in a known error is a measured figure of this release. When the file is not recorded yet, the sentence that holds the figure says so.",
+  "about": "The claims register of FireSim (plan 15d, idea 2; contract 0.10.0, 4.3 item 4): every number and behaviour the app shows a person, with where it is shown, its source, what the check compares it with, the check (a test: file and title), the pass mark, its known error and its status. docs/validity/claims.md and the card in 'How sure are we?' (card.json) are both made from this file and the measured results by scripts/validity-card.mjs. claims.test.ts fails when a check named here does not exist, when a status says more than its checks allow, or when the card or the page is out of date. Text in double braces is replaced with a figure read from a file (run, conv, tiers, engines, sweep, grass, cliffs); nothing else in a known error is a measured figure of this release. When the file is not recorded yet, the sentence that holds the figure says so.",
   "scope": "In: the model card (How this simulation works, all seven sections), the Head fire and other statistics tiles, the insight cards by kind, the Help glossary's numbers, the wind and air displays' statements about what they show, the cliff drawing's statement about the numbers. Out for now (not yet listed): the Setup screen's wording, the Data sets screen's statements of provenance (partly held by truthAudit.test.ts and the scenario dataset tests), the colours and legends.",
   "statuses": {
     "checked": "A test compares the number or behaviour with its source (a formula, a published rule of thumb, an exact property) and passes. It says nothing about real fires unless 'comparedWith' says so.",
@@ -256,31 +256,133 @@
       ],
       "passMark": "the vectors of the spec (for example Vesta 2012 U10 30, FHS_s 3.5 gives 1402 m/h)",
       "passMarkSet": "with the existing check",
-      "knownError": "Not known for grass, heath and pine against fires. The heath 2024 refit's published source is not identified (spec section 16 item 2); the pine model is a simplification [H]; the grass models carry about 21 percent error on 120 field fires in the literature (a search summary, the paper was not read). No Annaburroo test (see C-ANNABURROO).",
+      "knownError": "Grass: compared with 120 measured fires, see C-ANNABURROO, C-FIRE-START and C-GRASS-STATE. Not known for heath and pine against fires. The heath 2024 refit's published source is not identified (spec section 16 item 2); the pine model is a simplification [H]; a published paper gives the grass formula 17 to 21 percent on the same fires (METHOD.md of that study).",
       "status": "partly",
       "note": "",
       "measurements": []
     },
     {
-      "id": "C-ANNABURROO",
+      "id": "C-FIRE-START",
       "area": "Fire spread",
-      "claim": "(Not shown. The one cheapest comparison with a real fire, the 1986 Annaburroo grass fires, has not been made.)",
-      "shownIn": "not shown: this is a gap the card names",
-      "source": "studies/simulation-validity/annaburroo/; contract 0.10.0, 4.6 a (decision D42)",
-      "comparedWith": "nothing",
-      "checks": [],
-      "passMark": "written by the lane that makes the comparison, in studies/simulation-validity/annaburroo/, before the runs",
-      "passMarkSet": "none",
-      "knownError": "Not known until the comparison is in this tree.",
-      "status": "known gap",
-      "note": "Place for the result: the comparison with the 1986 experiments (CSIRO, DOI 10.25919/ycd3-w209, 121 fires, CC BY 4.0) is part of 0.10.0 and is made in its own folder. The same fires were used to develop the grass formula, so agreement will show that the formula is coded and applied well, not that it predicts new fires; it says nothing about forest, slopes or embers. When the result is here, the status changes, cardLine goes and cardFires says the result, whatever it is.",
-      "measurements": [
+      "claim": "Every new fire starts slowly and then speeds up to its full rate of spread.",
+      "shownIn": "every run: the first minutes after an ignition or a new spot fire; the Head fire tile; the arrival times",
+      "source": "src/fire/spread/params.ts, build (spec section 7.8): a Canadian constant for fires that start from a point (0.115 per minute); docs/research/03-australian-fire-models.md, open question 5: 'There is no Australian model'",
+      "comparedWith": "120 measured grass fires, lit as lines of 30 to 200 m (Annaburroo, 1986)",
+      "checks": [
         {
-          "file": "studies/simulation-validity/annaburroo/record.json",
-          "what": "the portal's public metadata record of the dataset (licence and access only; no data were fetched)"
+          "file": "src/fire/spread/math.test.ts",
+          "title": "§7.8 build-up"
+        },
+        {
+          "file": "src/fire/spread/math.test.ts",
+          "title": "line ignitions start at b₀ = min(0.9, L/500)"
         }
       ],
-      "cardLine": "The speed of grass fires has not been compared yet with the 1986 Annaburroo experiments, which are public."
+      "passMark": "whole runs: typical error at most 30 percent, bias within 20 percent, at least 68 percent of the fires within 35 percent",
+      "passMarkSet": "before the check ran",
+      "passMarkFile": "studies/simulation-validity/annaburroo/METHOD.md",
+      "knownError": "All three marks missed. Whole runs with 10 m cells: typical error {{grass:run.mape|d0}} percent, bias {{grass:run.bias|d0}} percent, {{grass:run.within35|d0}} percent of the fires within 35 percent; the middle fire ran at {{grass:run.medianShare|d0}} percent of its measured speed. The cause is this rule: the real fires reached their mean speed in about one minute, and the rule needs about 20 minutes to reach 90 percent of full speed from a point (about 16 for a line of 200 m). THE ERROR IS ON THE UNSAFE SIDE. With the rule taken out, the speed in the second half of the runs agrees with the measured one.",
+      "status": "known gap",
+      "note": "The tests hold the code to the rule, not the rule to fires. The rule acts on every fuel and on every ignition; only grass fires lit as lines were compared, so its error for forest fires and for fires that start from a point is not known. Whether to change the rule, and to what, is a separate decision.",
+      "measurements": [
+        {
+          "file": "studies/simulation-validity/annaburroo/level2.csv",
+          "what": "the measured speed of 120 fires beside the speed of whole runs, with and without the slow start"
+        },
+        {
+          "file": "studies/simulation-validity/annaburroo/RESULTS.md",
+          "what": "how fast the real fires reached their mean speed, by the time since ignition"
+        }
+      ],
+      "cardLine": "The first minutes of a fire are too slow. New grass fires here ran at about {{grass:run.medianShare|d0}} % of the speed of {{grass:run.fires}} real ones that lasted 1 to 7 minutes: the real fires reached their mean speed in about a minute, and a new fire here needs up to 20 minutes. Do not use it to judge how much time you have."
+    },
+    {
+      "id": "C-CLIFF-WALL",
+      "area": "Fire spread",
+      "claim": "Fire on the ground cannot climb a cliff. Every fire cell whose slope is over 45 degrees, or with enough ground of 60 degrees or steeper inside it, is a wall, also where trees cover it. Only embers cross it; a fire can also go round it.",
+      "shownIn": "every run near an escarpment: where the fire stops, and what stays unburnt above",
+      "source": "src/terrain/analysis.ts (Landform.Cliff, 45 degrees), src/fire/terrainFeatures.ts (P.cliff: 30 percent of the cell over 60 degrees, or its 90th percentile at 60 or more), src/fire/spread/params.ts (cliffNonFlammable). An assumption of FireSim, not taken from measurements",
+      "comparedWith": "two other rules in the same model (no cliffs; only bare rock stops the fire). Not with real fires",
+      "checks": [
+        {
+          "file": "src/fire/terrainFeatures.test.ts",
+          "title": "mesa walls are cliffs"
+        }
+      ],
+      "passMark": "a decision rule, not a mark for being right: the choice matters if, in at least 3 groups at 2 sites, it changes the arrival by 15 minutes, the area by 25 percent and 20 ha, or the crossing in half of the runs, and by more than the seeds do",
+      "passMarkSet": "before the check ran",
+      "passMarkFile": "studies/cliff-effect/METHOD.md",
+      "knownError": "The choice changes the results a lot: in {{cliffs:groupsThatMatter}} of {{cliffs:groups}} groups with embers on ({{cliffs:runs}} runs in all, embers on and off). When only bare rock stops the fire, the burnt area after {{cliffs:hours}} hours is {{cliffs:areaRatioMin|d1}} to {{cliffs:areaRatioMax|d0}} times as large. The runs are six starts below escarpments (Katoomba, Kanangra, Grose), chosen where a wall should matter most, on one hot, windy day. Which rule is nearer to real fires is not known: it needs an expert.",
+      "status": "known gap",
+      "note": "The test holds which cells are walls, not whether real fires stop there. The study says how much the rule matters, not which rule is right. Very steep ground is outside the validated range of the slope rule, so the difference may be too large.",
+      "measurements": [
+        {
+          "file": "studies/cliff-effect/RESULTS.md",
+          "what": "three rules for cliffs at six starts, 576 runs"
+        },
+        {
+          "file": "studies/cliff-effect/results/groups.json",
+          "what": "the figures of each group"
+        }
+      ],
+      "cardLine": "In this app a cliff is a wall: fire on the ground cannot climb it, only embers cross it. This is our assumption, not a measurement. For fires lit below cliffs, letting only bare rock stop the fire made the burnt area {{cliffs:areaRatioMin|d1}} to {{cliffs:areaRatioMax|d0}} times as large after {{cliffs:hours}} hours. A plateau that stays unburnt above a cliff is not a sign of safety."
+    },
+    {
+      "id": "C-GRASS-STATE",
+      "area": "Fire spread",
+      "claim": "The state of the grass (natural, grazed or eaten out) follows from the fuel load.",
+      "shownIn": "the fuel line of a tapped place ('grass 5.1 t/ha (grazed)'); the speed of every grass fire",
+      "source": "FBI Technical Guide: natural from 6 t/ha, grazed from 3 t/ha, else eaten out (src/fuel/fuelMap.ts grassStateFromLoad)",
+      "comparedWith": "the state noted for 120 measured grass fires (Annaburroo, 1986)",
+      "checks": [
+        {
+          "file": "src/fuel/fuelMap.test.ts",
+          "title": "grass state from the grass load"
+        }
+      ],
+      "passMark": "none for this comparison (reported beside the main one); against the marks of the formula it fails",
+      "passMarkSet": "none",
+      "knownError": "The heaviest of these fires had 5.9 t/ha, so FireSim calls none of them natural, and 69 were in uncut grass. With the state it chooses, the formula has a typical error of {{grass:formulaOwnState.mape|d0}} percent and a bias of {{grass:formulaOwnState.bias|d0}} percent, with {{grass:formulaOwnState.within35|d0}} percent of the fires within 35 percent. With the noted state the bias is {{grass:formula.bias|d1}} percent. The error is on the unsafe side.",
+      "status": "known gap",
+      "note": "A light uncut grass burns like uncut grass, not like grazed grass. Nothing was changed in FireSim.",
+      "measurements": [
+        {
+          "file": "studies/simulation-validity/annaburroo/level1.csv",
+          "what": "the measured speed of 120 fires beside the speed of the formula"
+        }
+      ],
+      "cardLine": "The app takes light grass for grazed or eaten out, because it decides from the fuel load. On {{grass:formulaOwnState.fires}} measured fires this made the speeds about {{grass:formulaOwnState.biasSize|d0}} % too low."
+    },
+    {
+      "id": "C-ANNABURROO",
+      "area": "Fire spread",
+      "claim": "The speed of a grass fire at full spread follows the CSIRO grassland formula, and that formula agrees with measured fires.",
+      "shownIn": "model card, row fire; the validation card, 'Compared with measured fires'",
+      "source": "studies/simulation-validity/annaburroo/RESULTS.md; contract 0.10.0, 4.6 a (decision D42). Data: Gould, Cruz and Sullivan (2023), CSIRO, DOI 10.25919/ycd3-w209, CC BY 4.0",
+      "comparedWith": "the measured speed of 120 experimental grass fires (Annaburroo, 1986), with the measured wind, moisture, curing and state of the grass",
+      "checks": [
+        {
+          "file": "src/sim/validation/claims.test.ts",
+          "title": "grassMeasures gives the figures of RESULTS.md"
+        }
+      ],
+      "passMark": "typical error at most 30 percent, bias within 20 percent, at least 68 percent of the fires within 35 percent",
+      "passMarkSet": "before the check ran",
+      "knownError": "Formula alone (marks met): typical error {{grass:formula.mape|d0}} percent, bias {{grass:formula.bias|d1}} percent, {{grass:formula.within35|d1}} percent of the fires within 35 percent. Whole run, 10 m cells (marks missed): typical error {{grass:run.mape|d0}} percent, bias {{grass:run.bias|d0}} percent, {{grass:run.within35|d0}} percent of the fires within 35 percent (cause: C-FIRE-START).",
+      "status": "partly",
+      "note": "These fires were used to make the formula. So this shows that the formula is coded and applied well, not that it predicts new fires. The rule '20 percent of the wind' meets the same marks. It says nothing about forest, slopes, embers or large fires. The runs are in the study and are not run again by a test.",
+      "measurements": [
+        {
+          "file": "studies/simulation-validity/annaburroo/level1.csv",
+          "what": "the measured speed of 120 fires beside the speed of the formula"
+        },
+        {
+          "file": "studies/simulation-validity/annaburroo/level2.csv",
+          "what": "the measured speed of 120 fires beside the speed of whole runs, with and without the slow start"
+        }
+      ],
+      "passMarkFile": "studies/simulation-validity/annaburroo/METHOD.md",
+      "cardFires": "Grass fires at full speed: the speed formula agrees with {{grass:formula.fires}} measured fires (typical error {{grass:formula.mape|d0}} %, no lean to fast or slow). These fires were used to make the formula, so this shows that it is applied well, not that it predicts new fires. A whole run does not agree: it is much too slow in the first minutes (see “Not known, or known to be wrong”)."
     },
     {
       "id": "C-HINDCAST-PEER",
@@ -317,12 +419,16 @@
         {
           "file": "src/sim/validation/fuzz.test.ts",
           "title": "F-fuzz: random terrains, weather and ignitions never break the invariants"
+        },
+        {
+          "file": "src/sim/headFireCap.test.ts",
+          "title": "SimSnapshot.fire.ros stays at or below the speed limit"
         }
       ],
       "passMark": "forest head at most 15 km/h and every front at most 6 m/s; in the fuzz no cell is reached sooner than its distance from the nearest ignition divided by the cap (embers off, 2 cells of slack), and the largest ROS stat is at most the cap",
       "passMarkSet": "before the check ran",
       "passMarkId": "fuzz",
-      "knownError": "The front respects the cap in every fuzz case: {{run:F-fuzz-fast.cases}} fast-tier and {{run:F-fuzz-standard.cases}} standard-tier in the run, and in the long sweep {{sweep:fast.cases}} fast-tier and {{sweep:standard.cases}} standard-tier ({{sweep:fast.snapshots}} and {{sweep:standard.snapshots}} snapshots). The figure the Head fire tile shows does not: it was above the cap in {{sweep:fast.f1Count}} of the sweep's fast cases and {{sweep:standard.f1Count}} of its standard cases (C-HEAD-TILE).",
+      "knownError": "The front, the largest rate and the Head fire figure respect the cap in every fuzz case: {{run:F-fuzz-fast.cases}} fast-tier and {{run:F-fuzz-standard.cases}} standard-tier in the run, and in the long sweep {{sweep:fast.cases}} fast-tier and {{sweep:standard.cases}} standard-tier ({{sweep:fast.snapshots}} and {{sweep:standard.snapshots}} snapshots). The solver still stores a higher rate for a cell that an ignition set alight; what is shown is held to the cap (FireSpreadModel.shown()).",
       "status": "partly",
       "note": "",
       "measurements": []
@@ -332,12 +438,16 @@
       "area": "Statistics",
       "claim": "The 'Head fire' tile shows the head rate of spread and the direction it runs.",
       "shownIn": "stats sheet, Head fire tile (src/ui/screens/sim/sheet.ts)",
-      "source": "src/sim/stats.ts (the freshest front cell with the highest stored rate)",
+      "source": "src/sim/stats.ts (the freshest front cell with the highest rate, read from FireSpreadModel.shown())",
       "comparedWith": "the level-set cap, and 'no active head' when nothing burns",
       "checks": [
         {
           "file": "src/sim/validation.test.ts",
           "title": "head ROS is plausible for the conditions"
+        },
+        {
+          "file": "src/sim/headFireCap.test.ts",
+          "title": "SimStats.headRos stays at or below the speed limit when a line is lit"
         },
         {
           "file": "src/sim/validation/fuzz.test.ts",
@@ -347,11 +457,11 @@
       "passMark": "the head rate never exceeds the 6 m/s cap and the tile says 'no active head' once the front has died (the first is in passMarks.json fuzz, written before the run)",
       "passMarkSet": "before the check ran",
       "passMarkId": "fuzz",
-      "knownError": "Finding F1: the tile read the stored rate of an ignition cell, which is not held to the cap. Seed 1027 (a line fire on steep ground) showed 28.2 m/s for the first minutes, and seed 1030 kept a value for minutes with no cell burning. The front itself never outruns the cap. In the sweep of November it was above the cap in {{sweep:fast.f1Count}} of {{sweep:fast.cases}} fast-tier and {{sweep:standard.f1Count}} of {{sweep:standard.cases}} standard-tier cases.",
+      "knownError": "The speed is never above the cap: finding F1 (28.2 m/s shown in one case) is fixed in 0.10.0, and the stress cases fail on it now. Finding F3 stays: the tile can keep the last speed after the fire has stopped, when it should say 'no active head'. That was so in at least {{sweep:fast.f3Count}} of {{sweep:fast.cases}} fast-tier and {{sweep:standard.f3Count}} of {{sweep:standard.cases}} standard-tier stress cases. (Counted when no cell burns and the fire does not grow in the time the shown speed needs to cross 5 cells.) In seed 1030 the tile kept 6 m/s, the limit.",
       "status": "known gap",
-      "note": "Being fixed for 0.10.0 on its own branch. Until the fix is in this tree the sweep counts the cases (knownFindingF1Seeds) and does not fail on them; after it the sweep asserts none, and this claim is closed.",
+      "note": "The second half of the pass mark is not met, so the claim stays open. Found again on 2026-12-23 when F1 was closed; the solver and the statistics were not touched here.",
       "measurements": [],
-      "cardLine": "The Head fire figure can read above the speed limit of the model for a few minutes after a line fire on steep ground, and keeps its last value after the front has died out (a known problem, not yet fixed)."
+      "cardLine": "The Head fire speed can stay on the screen after the fire has stopped."
     },
     {
       "id": "C-FRONT-SHAPE",
@@ -457,7 +567,7 @@
       "passMarkId": "tiers",
       "knownError": "{{tiers:headline}}",
       "status": "partly",
-      "note": "Measured in November on the tree before 0.9.0, to be run again for this release. A stored measurement, one realisation per row; there is no test that re-runs it. That 3-D air is more accurate than the fitted wind is not shown.",
+      "note": "Run again on 2026-12-23 with the solver of this release. A stored measurement, one realisation per row; there is no test that re-runs it. That 3-D air is more accurate than the fitted wind is not shown.",
       "measurements": [
         {
           "file": "studies/simulation-validity/tiers/summary.json",
@@ -1257,8 +1367,8 @@
       "passMarkSet": "before the check ran",
       "passMarkId": "golden",
       "knownError": "A guard against change, not against error: a golden value can be wrong and stay the same.",
-      "status": "partly",
-      "note": "No result is stored on this tree yet (the Head fire fix changes every hash), so the comparison is skipped; the test 'every scenario has a stored file' fails from version 0.10.0 on without them. With the first recording the status becomes checked.",
+      "status": "checked",
+      "note": "Recorded on 2026-12-23 with Node 24 on Linux, after the Head fire fix. The four made-up scenarios gave the same hashes as the November results (Node 22), so neither the fix nor the new engine changed them.",
       "measurements": []
     },
     {
@@ -1378,13 +1488,13 @@
       "passMarkSet": "with the existing check",
       "knownError": "V1 to V22 hold the code to its specification and to published rules of thumb. None compares a result with a recorded fire, with another model or (before 0.10.0) with a finer run of itself.",
       "status": "partly",
-      "note": "0.10.0 adds the properties, the fixed scenarios, the stress cases and the tier measurement behind the card; the sentence itself is unchanged.",
+      "note": "0.10.0 adds the properties, the fixed scenarios, the stress cases, the tier measurement and the comparison with grass fires behind the card; the sentence itself is unchanged.",
       "measurements": []
     },
     {
       "id": "C-NOT-VALIDATED",
       "area": "How sure",
-      "claim": "(The honest gap the card must state: the simulation is not validated against recorded fires, against another model, or against measured wind over hills.)",
+      "claim": "(The honest gap the card must state: the simulation is not validated against recorded bushfires, against another model, or against measured wind over hills.)",
       "shownIn": "the validation card, 'How sure are we?'",
       "source": "studies/simulation-validity/README.md",
       "comparedWith": "nothing",
@@ -1395,7 +1505,7 @@
       "status": "known gap",
       "note": "",
       "measurements": [],
-      "cardLine": "Not validated against recorded fires, against another fire model, or against measured wind over hills."
+      "cardLine": "Not validated against recorded bushfires, against another fire model, or against measured wind over hills."
     },
     {
       "id": "C-CLIFF-DRAWING",
@@ -1403,35 +1513,27 @@
       "claim": "In the 3-D view cliff faces are drawn steeper than the data and show ledges and stains; the simulation, the slope overlay and every number use the data as received.",
       "shownIn": "Help glossary 'Cliff look'; Layers; model card, row display",
       "source": "docs/plans/air-slice-wind-detail-honest-speed.md section 9d (H-look, rule 10)",
-      "comparedWith": "nothing: it holds by construction (the sharpening lives in src/render and the simulation does not import it)",
+      "comparedWith": "the terrain it is given, before and after",
       "checks": [
         {
           "file": "src/render/cliffFuzz.test.ts",
           "title": "cliffSharpen on random terrains"
+        },
+        {
+          "file": "src/render/cliffDrawing.test.ts",
+          "title": "never changes the terrain it is given"
+        },
+        {
+          "file": "src/render/cliffDrawing.test.ts",
+          "title": "drawsFromHiRes says yes when the fire cells are as fine as the 10 m terrain"
         }
       ],
-      "passMark": "the sharpening is bounded, deterministic and never a NaN on random terrains (it does not test that the simulation ignores it)",
+      "passMark": "the sharpening is bounded, deterministic and never a NaN on random terrains; it does not change the terrain it is given; it is drawn at every fire cell size, 10 m included",
       "passMarkSet": "with the existing check",
-      "knownError": "No test shows the snapshot and the slopes identical with and without the drawing. The Terrain card and the Help say that cliff faces are drawn steeper; in 0.9.0 that is not so with 10 m fire cells (Desktop detail Finest), where the drawing did not sharpen them (found by reading on 2026-12-23; the fix is on its own branch for 0.10.0).",
+      "knownError": "No test compares a whole run with and without the drawing; it holds because the drawing works on a copy that the simulation never reads. The missing sharpening with 10 m fire cells (0.9.0) is fixed in 0.10.0.",
       "status": "partly",
       "note": "",
       "measurements": []
-    },
-    {
-      "id": "C-CLIFF-EFFECT",
-      "area": "Terrain and cliffs",
-      "claim": "(Not shown. How much the way cliffs are treated changes the fire: a cell with enough cliff in it burns with less fuel, and nobody has measured what that does to the result.)",
-      "shownIn": "not shown: this is a gap the card names",
-      "source": "plan 9d (H-sim); contract 0.10.0, 4.6 b (decision D42)",
-      "comparedWith": "nothing yet",
-      "checks": [],
-      "passMark": "the decision rule is written by the lane that makes the runs, in studies/cliff-effect/, before the runs",
-      "passMarkSet": "none",
-      "knownError": "Not known until the measurement is in this tree.",
-      "status": "known gap",
-      "note": "Place for the result: three treatments of the cliffs of Katoomba, Kanangra and Grose, each compared with the spread between seeds. It will say how much the choice matters, not which treatment is right: that needs an expert (D17). When the result is here, cardLine goes and cardStudy says the result.",
-      "measurements": [],
-      "cardLine": "How much the treatment of cliffs changes a fire has not been measured, and no expert has said which treatment is right."
     },
     {
       "id": "C-WIND-DISPLAY",

@@ -1,0 +1,591 @@
+{
+  "release": "0.10.0",
+  "ranAt": "2026-12-23T17:17:25.943Z",
+  "node": "v24.20.0",
+  "platform": "linux x64",
+  "command": "FIRESIM_VALIDITY_OUT=run.jsonl SLOW=1 npx vitest run src/sim/validation/properties.test.ts src/sim/validation/convergence.test.ts src/sim/validation/fuzz.test.ts src/sim/validation/golden/golden.test.ts --reporter=json",
+  "tests": [
+    {
+      "file": "src/sim/validation/convergence.test.ts",
+      "title": "P-stepConvergence: the burnt area at 1 h stays within the band when the solver step is 5 s instead of automatic (every seed)",
+      "fullName": "convergence on seeded random synthetic terrains (2.4 km; the quick run: seed 601, step 5 s) P-stepConvergence: the burnt area at 1 h stays within the band when the solver step is 5 s instead of automatic (every seed)",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/convergence.test.ts",
+      "title": "P-stepConvergence: the burnt area at 1 h stays within the band when the solver step is 2 s instead of automatic (seeds 602 to 604) [SLOW]",
+      "fullName": "convergence on seeded random synthetic terrains (2.4 km; the quick run: seed 601, step 5 s) P-stepConvergence: the burnt area at 1 h stays within the band when the solver step is 2 s instead of automatic (seeds 602 to 604) [SLOW]",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/convergence.test.ts",
+      "title": "P-stepConvergence: seed 601 is still outside the band when the solver step is 2 s instead of automatic [known finding F2, SLOW]",
+      "fullName": "convergence on seeded random synthetic terrains (2.4 km; the quick run: seed 601, step 5 s) P-stepConvergence: seed 601 is still outside the band when the solver step is 2 s instead of automatic [known finding F2, SLOW]",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/convergence.test.ts",
+      "title": "P-gridConvergence: the burnt area at 1 h stays within the band of the 10 m run when the cells are 30 m or 20 m (every seed) [SLOW]",
+      "fullName": "convergence on seeded random synthetic terrains (2.4 km; the quick run: seed 601, step 5 s) P-gridConvergence: the burnt area at 1 h stays within the band of the 10 m run when the cells are 30 m or 20 m (every seed) [SLOW]",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/convergence.test.ts",
+      "title": "P-stepConvergence: katoomba: the burnt area at 1 h stays within the band when the solver step is 5 s or 2 s instead of automatic",
+      "fullName": "convergence on the bundled sites (6 km, the V20 preset, embers off, 1 h) [SLOW] P-stepConvergence: katoomba: the burnt area at 1 h stays within the band when the solver step is 5 s or 2 s instead of automatic",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/convergence.test.ts",
+      "title": "P-gridConvergence: katoomba: the burnt area at 1 h stays within the band of the 10 m run when the cells are 30 m or 20 m",
+      "fullName": "convergence on the bundled sites (6 km, the V20 preset, embers off, 1 h) [SLOW] P-gridConvergence: katoomba: the burnt area at 1 h stays within the band of the 10 m run when the cells are 30 m or 20 m",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/convergence.test.ts",
+      "title": "P-stepConvergence: warrumbungles: the burnt area at 1 h stays within the band when the solver step is 5 s or 2 s instead of automatic",
+      "fullName": "convergence on the bundled sites (6 km, the V20 preset, embers off, 1 h) [SLOW] P-stepConvergence: warrumbungles: the burnt area at 1 h stays within the band when the solver step is 5 s or 2 s instead of automatic",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/convergence.test.ts",
+      "title": "P-gridConvergence: warrumbungles: the burnt area at 1 h stays within the band of the 10 m run when the cells are 30 m or 20 m",
+      "fullName": "convergence on the bundled sites (6 km, the V20 preset, embers off, 1 h) [SLOW] P-gridConvergence: warrumbungles: the burnt area at 1 h stays within the band of the 10 m run when the cells are 30 m or 20 m",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "F-fuzz: no invariant breaks when 40 seeded fast-tier cases run from seed 1001",
+      "fullName": "F-fuzz: random terrains, weather and ignitions never break the invariants F-fuzz: no invariant breaks when 40 seeded fast-tier cases run from seed 1001",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "F-fuzz: no invariant breaks when seeded standard-tier cases run on a small domain with the 3-D air (four, FUZZ_STD_N for more) [SLOW]",
+      "fullName": "F-fuzz: random terrains, weather and ignitions never break the invariants F-fuzz: no invariant breaks when seeded standard-tier cases run on a small domain with the 3-D air (four, FUZZ_STD_N for more) [SLOW]",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream reports nothing when the snapshots are as the engine made them",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream reports nothing when the snapshots are as the engine made them",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream counts finding F3 when a head rate is shown, no cell burns and the fire does not grow",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream counts finding F3 when a head rate is shown, no cell burns and the fire does not grow",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream does not count finding F3 when the fire still grows",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream does not count finding F3 when the fire still grows",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream names the problem when an arrival time is NaN",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream names the problem when an arrival time is NaN",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream names the problem when a rate of spread is NaN",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream names the problem when a rate of spread is NaN",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream names the problem when a statistic is not finite",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream names the problem when a statistic is not finite",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream names the problem when the burnt area is negative",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream names the problem when the burnt area is negative",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream names the problem when the burnt area is larger than the domain",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream names the problem when the burnt area is larger than the domain",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream names the problem when the burnt area falls",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream names the problem when the burnt area falls",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream names the problem when a burnt cell loses its arrival time",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream names the problem when a burnt cell loses its arrival time",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream names the problem when a burnt cell is unburnt again",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream names the problem when a burnt cell is unburnt again",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream names the problem when the largest rate of spread is above the cap",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream names the problem when the largest rate of spread is above the cap",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream names the problem when the head rate of spread is above the cap",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream names the problem when the head rate of spread is above the cap",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream names the problem when the time goes back",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream names the problem when the time goes back",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/fuzz.test.ts",
+      "title": "FuzzStream names the problem when a far corner burns at once",
+      "fullName": "FuzzStream: the checker behind the sweep FuzzStream names the problem when a far corner burns at once",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/properties.test.ts",
+      "title": "P-rotation: the fire turns with the map when the terrain, the wind and the ignition turn by a quarter (arrival times to 0.01 s, measured; bit for bit was the pre-registered mark)",
+      "fullName": "P-rotation: turning the terrain, the wind and the ignition by a quarter turn turns the result P-rotation: the fire turns with the map when the terrain, the wind and the ignition turn by a quarter (arrival times to 0.01 s, measured; bit for bit was the pre-registered mark)",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/properties.test.ts",
+      "title": "P-moreWind: random terrains, constant moisture and no surface heating: the farthest burnt cell downwind at 1 h is not nearer when the wind is stronger",
+      "fullName": "P-moreWind: more wind never slows the head P-moreWind: random terrains, constant moisture and no surface heating: the farthest burnt cell downwind at 1 h is not nearer when the wind is stronger",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/properties.test.ts",
+      "title": "P-moreWind: random terrains, the model's own moisture and heating: the farthest burnt cell downwind at 1 h is not nearer when the wind is stronger",
+      "fullName": "P-moreWind: more wind never slows the head P-moreWind: random terrains, the model's own moisture and heating: the farthest burnt cell downwind at 1 h is not nearer when the wind is stronger",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/properties.test.ts",
+      "title": "P-moreWind: flat ground, uniform fuel: SimStats.headRos at 1 h is not lower when the wind is stronger",
+      "fullName": "P-moreWind: more wind never slows the head P-moreWind: flat ground, uniform fuel: SimStats.headRos at 1 h is not lower when the wind is stronger",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/properties.test.ts",
+      "title": "P-moreMoisture: the fire reaches no cell sooner when the litter is wetter (1 s of rounding)",
+      "fullName": "P-moreMoisture: more moisture never speeds it P-moreMoisture: the fire reaches no cell sooner when the litter is wetter (1 s of rounding)",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/properties.test.ts",
+      "title": "P-firebreak: the burnt area is not larger at any mark when a two-cell strip of non-burnable ground lies across the wind (1 cell of slack)",
+      "fullName": "P-firebreak: a firebreak never raises the burnt area P-firebreak: the burnt area is not larger at any mark when a two-cell strip of non-burnable ground lies across the wind (1 cell of slack)",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/properties.test.ts",
+      "title": "P-laterChange: every snapshot at or before t stays the same when a change is made at t, known from the start or made in the past (rewind and replay)",
+      "fullName": "P-laterChange: a change made at time t leaves every earlier result unchanged P-laterChange: every snapshot at or before t stays the same when a change is made at t, known from the start or made in the past (rewind and replay)",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "every scenario has a stored file when the recipes are read",
+      "fullName": "golden scenarios: the stored files and the recipes agree every scenario has a stored file when the recipes are read",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "flat-uniform: the stored file describes the scenario when it is read back",
+      "fullName": "golden scenarios: the stored files and the recipes agree flat-uniform: the stored file describes the scenario when it is read back",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "uniform-slope-15: the stored file describes the scenario when it is read back",
+      "fullName": "golden scenarios: the stored files and the recipes agree uniform-slope-15: the stored file describes the scenario when it is read back",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "ridge: the stored file describes the scenario when it is read back",
+      "fullName": "golden scenarios: the stored files and the recipes agree ridge: the stored file describes the scenario when it is read back",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "wind-change: the stored file describes the scenario when it is read back",
+      "fullName": "golden scenarios: the stored files and the recipes agree wind-change: the stored file describes the scenario when it is read back",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "katoomba-v20-fast: the stored file describes the scenario when it is read back",
+      "fullName": "golden scenarios: the stored files and the recipes agree katoomba-v20-fast: the stored file describes the scenario when it is read back",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "katoomba-v20-standard: the stored file describes the scenario when it is read back",
+      "fullName": "golden scenarios: the stored files and the recipes agree katoomba-v20-standard: the stored file describes the scenario when it is read back",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "differences finds nothing when the same scenario runs twice",
+      "fullName": "golden scenarios: the comparison notices a change (the test of the test) differences finds nothing when the same scenario runs twice",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "differences names the number when a summary number moves by a millionth on the same engine",
+      "fullName": "golden scenarios: the comparison notices a change (the test of the test) differences names the number when a summary number moves by a millionth on the same engine",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "differences names the number when one hash differs on the same engine",
+      "fullName": "golden scenarios: the comparison notices a change (the test of the test) differences names the number when one hash differs on the same engine",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "differences names the number when an ember percentile is missing on the same engine",
+      "fullName": "golden scenarios: the comparison notices a change (the test of the test) differences names the number when an ember percentile is missing on the same engine",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "differences ignores the hashes when the file was recorded by another engine",
+      "fullName": "golden scenarios: the comparison notices a change (the test of the test) differences ignores the hashes when the file was recorded by another engine",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "differences reports a number outside the cross-engine tolerance when the file was recorded by another engine",
+      "fullName": "golden scenarios: the comparison notices a change (the test of the test) differences reports a number outside the cross-engine tolerance when the file was recorded by another engine",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "sameEngine says yes when only the minor Node version and the V8 build differ",
+      "fullName": "golden scenarios: the comparison notices a change (the test of the test) sameEngine says yes when only the minor Node version and the V8 build differ",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "sameEngine says no when the Node major version differs",
+      "fullName": "golden scenarios: the comparison notices a change (the test of the test) sameEngine says no when the Node major version differs",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "sameEngine says no when the V8 version differs",
+      "fullName": "golden scenarios: the comparison notices a change (the test of the test) sameEngine says no when the V8 version differs",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "sameEngine says no when the platform differs",
+      "fullName": "golden scenarios: the comparison notices a change (the test of the test) sameEngine says no when the platform differs",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "sameEngine says no when the processor differs",
+      "fullName": "golden scenarios: the comparison notices a change (the test of the test) sameEngine says no when the processor differs",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "flat-uniform: the run is the stored one when nothing has changed the results (Flat ground, uniform dry forest, 20 km/h westerly, one point ignition, 1 h, Fast tier)",
+      "fullName": "golden scenarios: a run gives the stored summary and snapshot hash flat-uniform: the run is the stored one when nothing has changed the results (Flat ground, uniform dry forest, 20 km/h westerly, one point ignition, 1 h, Fast tier)",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "uniform-slope-15: the run is the stored one when nothing has changed the results (A 15 degree slope rising to the east, 20 km/h westerly (wind and slope aligned), one point ignition, 1 h, Fast tier)",
+      "fullName": "golden scenarios: a run gives the stored summary and snapshot hash uniform-slope-15: the run is the stored one when nothing has changed the results (A 15 degree slope rising to the east, 20 km/h westerly (wind and slope aligned), one point ignition, 1 h, Fast tier)",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "ridge: the run is the stored one when nothing has changed the results (A symmetric 25 degree ridge of 300 m across a 20 km/h westerly, a fire line at its windward base, 2 h, Fast tier)",
+      "fullName": "golden scenarios: a run gives the stored summary and snapshot hash ridge: the run is the stored one when nothing has changed the results (A symmetric 25 degree ridge of 300 m across a 20 km/h westerly, a fire line at its windward base, 2 h, Fast tier)",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "wind-change: the run is the stored one when nothing has changed the results (Flat, 36 km/h westerly turning to come from the south at 20 minutes (a Wind direction change), one point ignition, 1 h, Fast tier)",
+      "fullName": "golden scenarios: a run gives the stored summary and snapshot hash wind-change: the run is the stored one when nothing has changed the results (Flat, 36 km/h westerly turning to come from the south at 20 minutes (a Wind direction change), one point ignition, 1 h, Fast tier)",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "katoomba-v20-fast: the run is the stored one when nothing has changed the results (Katoomba, the V20 preset (hot north-westerly, the change two hours in), 6 km, from the escarpment, 1 h, Fast tier)",
+      "fullName": "golden scenarios: a run gives the stored summary and snapshot hash katoomba-v20-fast: the run is the stored one when nothing has changed the results (Katoomba, the V20 preset (hot north-westerly, the change two hours in), 6 km, from the escarpment, 1 h, Fast tier)",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "katoomba-v20-standard: the run is the stored one when nothing has changed the results (Katoomba, the V20 preset, 6 km, from the escarpment, 1 h, Standard tier (3-D air))",
+      "fullName": "golden scenarios: a run gives the stored summary and snapshot hash katoomba-v20-standard: the run is the stored one when nothing has changed the results (Katoomba, the V20 preset, 6 km, from the escarpment, 1 h, Standard tier (3-D air))",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "flat-uniform: the hashes are those of a direct run when the host runs to each mark in turn",
+      "fullName": "golden scenarios: the worker's message loop gives the hashes of a direct run in Node (the control of the cross-engine check) flat-uniform: the hashes are those of a direct run when the host runs to each mark in turn",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "uniform-slope-15: the hashes are those of a direct run when the host runs to each mark in turn",
+      "fullName": "golden scenarios: the worker's message loop gives the hashes of a direct run in Node (the control of the cross-engine check) uniform-slope-15: the hashes are those of a direct run when the host runs to each mark in turn",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "ridge: the hashes are those of a direct run when the host runs to each mark in turn",
+      "fullName": "golden scenarios: the worker's message loop gives the hashes of a direct run in Node (the control of the cross-engine check) ridge: the hashes are those of a direct run when the host runs to each mark in turn",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "wind-change: the hashes are those of a direct run when the host runs to each mark in turn",
+      "fullName": "golden scenarios: the worker's message loop gives the hashes of a direct run in Node (the control of the cross-engine check) wind-change: the hashes are those of a direct run when the host runs to each mark in turn",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "katoomba-v20-fast: the hashes are those of a direct run when the host runs to each mark in turn",
+      "fullName": "golden scenarios: the worker's message loop gives the hashes of a direct run in Node (the control of the cross-engine check) katoomba-v20-fast: the hashes are those of a direct run when the host runs to each mark in turn",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "katoomba-v20-standard: the hashes are those of a direct run when the host runs to each mark in turn",
+      "fullName": "golden scenarios: the worker's message loop gives the hashes of a direct run in Node (the control of the cross-engine check) katoomba-v20-standard: the hashes are those of a direct run when the host runs to each mark in turn",
+      "status": "passed"
+    },
+    {
+      "file": "src/sim/validation/golden/golden.test.ts",
+      "title": "golden:update refuses to run when CI is set",
+      "fullName": "npm run golden:update golden:update refuses to run when CI is set",
+      "status": "passed"
+    }
+  ],
+  "measures": {
+    "P-stepConvergence-synthetic": [
+      {
+        "seed": 601,
+        "autoHa": 118.08,
+        "byStepHa": {
+          "5": 121.86
+        }
+      },
+      {
+        "seed": 602,
+        "autoHa": 87.75,
+        "byStepHa": {
+          "5": 87.75
+        }
+      },
+      {
+        "seed": 603,
+        "autoHa": 37.35,
+        "byStepHa": {
+          "5": 37.35
+        }
+      },
+      {
+        "seed": 604,
+        "autoHa": 30.96,
+        "byStepHa": {
+          "5": 31.23
+        }
+      },
+      {
+        "seed": 602,
+        "autoHa": 87.75,
+        "byStepHa": {
+          "2": 87.75
+        }
+      },
+      {
+        "seed": 603,
+        "autoHa": 37.35,
+        "byStepHa": {
+          "2": 37.35
+        }
+      },
+      {
+        "seed": 604,
+        "autoHa": 30.96,
+        "byStepHa": {
+          "2": 31.32
+        }
+      },
+      {
+        "seed": 601,
+        "autoHa": 118.08,
+        "byStepHa": {
+          "2": 130.32
+        }
+      }
+    ],
+    "P-rotation": {
+      "pairs": 24,
+      "bitForBit": 6,
+      "largestDifferenceS": 0.001708984375,
+      "toleranceS": 0.01,
+      "preRegisteredToleranceS": 0,
+      "failures": 0
+    },
+    "P-gridConvergence-synthetic": [
+      {
+        "seed": 601,
+        "byCellHa": {
+          "10": 139.59,
+          "20": 135.04,
+          "30": 118.08
+        }
+      },
+      {
+        "seed": 602,
+        "byCellHa": {
+          "10": 87.01,
+          "20": 87.56,
+          "30": 87.75
+        }
+      },
+      {
+        "seed": 603,
+        "byCellHa": {
+          "10": 38.57,
+          "20": 37.68,
+          "30": 37.35
+        }
+      },
+      {
+        "seed": 604,
+        "byCellHa": {
+          "10": 31.44,
+          "20": 31.16,
+          "30": 30.96
+        }
+      }
+    ],
+    "F-fuzz-fast": {
+      "from": 1001,
+      "cases": 40,
+      "snapshots": 1517,
+      "failingSeeds": [],
+      "knownFindingF3Seeds": [
+        1030
+      ],
+      "slowestS": 1.2578022119999996
+    },
+    "P-moreWind-hooks": {
+      "cases": 8,
+      "largestDropM": 0,
+      "slackM": 30,
+      "failures": 0
+    },
+    "F-fuzz-standard": {
+      "from": 2001,
+      "cases": 4,
+      "snapshots": 98,
+      "failingSeeds": [],
+      "knownFindingF3Seeds": [],
+      "slowestS": 1.4444816219999994
+    },
+    "P-moreWind-free": {
+      "cases": 4,
+      "largestDropM": 0,
+      "slackM": 30,
+      "failures": 0
+    },
+    "P-moreWind-flat": {
+      "winds": [
+        5,
+        10,
+        20,
+        30,
+        40
+      ],
+      "headRosKmh": [
+        0.2152604028582573,
+        0.40605482161045076,
+        0.7155077397823334,
+        0.9996665954589844,
+        1.0565105438232423
+      ]
+    },
+    "P-moreMoisture": {
+      "cases": 8,
+      "cellsBurntOnlyWet": 0,
+      "largestEarlierS": 0,
+      "slackS": 1,
+      "failures": 0
+    },
+    "P-stepConvergence-katoomba": {
+      "autoHa": 156.06,
+      "byStepHa": {
+        "2": 167.49,
+        "5": 156.87
+      },
+      "d5": 0.00519031141868509,
+      "d2": 0.07324106113033446
+    },
+    "P-firebreak": {
+      "cases": 8,
+      "stripReached": 8,
+      "largestRiseCells": 0,
+      "slackCells": 1,
+      "failures": 0
+    },
+    "P-laterChange": {
+      "cases": 12,
+      "snapshotsCompared": 420,
+      "changeChangedTheEnd": 11,
+      "failures": 0
+    },
+    "P-gridConvergence-katoomba": {
+      "byCellHa": {
+        "10": 196.64,
+        "20": 213.32,
+        "30": 156.06
+      },
+      "d30": -0.20636696501220497,
+      "d20": 0.08482506102522369
+    },
+    "P-stepConvergence-warrumbungles": {
+      "autoHa": 599.13,
+      "byStepHa": {
+        "2": 628.56,
+        "5": 598.77
+      },
+      "d5": -0.0006008712633318591,
+      "d2": 0.04912122577737721
+    },
+    "P-gridConvergence-warrumbungles": {
+      "byCellHa": {
+        "10": 541.14,
+        "20": 595.08,
+        "30": 599.13
+      },
+      "d30": 0.1071626566138153,
+      "d20": 0.09967845659163999
+    }
+  }
+}

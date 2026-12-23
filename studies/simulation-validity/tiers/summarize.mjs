@@ -36,7 +36,7 @@ const PAIRS = [
 ];
 const out = {
   about:
-    'How far the Fast, Standard and High tiers differ on real terrain with a fire (plan 15d idea 21). Node runs of the real Simulation on the bundled sites with the V20 preset and the ignitions of the desktop study (studies/desktop-simulation/01-cost-vs-detail), seed 1, 6 km, ONE REALISATION PER ROW, one 4 vCPU shared machine, no phone, no browser. Embers on and off: with embers the random draws change with every setting, so differences mix the air, the cell and chance; without embers they are the air and the cell only. A difference between tiers is a difference between model settings: nothing here says which is closer to a real fire.',
+    'How far the Fast, Standard and High tiers differ on real terrain with a fire (plan 15d idea 21). Node runs of the real Simulation on the bundled sites with the V20 preset and the ignitions of the desktop study (studies/desktop-simulation/01-cost-vs-detail), seed 1, 6 km, ONE REALISATION PER ROW, one shared machine, no phone, no browser. Embers on and off: with embers the random draws change with every setting, so differences mix the air, the cell and chance; without embers they are the air and the cell only. A difference between tiers is a difference between model settings: nothing here says which is closer to a real fire.',
   passMark: marks,
   commit: commit ?? null,
   sites: {},

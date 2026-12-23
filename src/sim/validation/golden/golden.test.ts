@@ -5,16 +5,12 @@
  * `golden`); on another engine the numbers are compared within the file's cross-engine tolerance and the hash is not compared. A failure here is
  * a change in results (decision D23): read the diff that `npm run golden:update` prints, and the commit that rewrites a golden file says why.
  * The Standard-tier scenario runs under SLOW=1.
- *
- * NOT RECORDED YET on the 0.10.0 tree: until the first `npm run golden:update` there is no file, and the comparisons with a file are skipped. They
- * cannot stay so: the test "every scenario has a stored file" fails once package.json says 0.10.0 or as soon as one file exists.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { version } from '../../../../package.json';
 import { LocalSimController } from '../../client';
 import { SLOW, log } from '../harness';
 import marksFile from '../passMarks.json';
@@ -27,8 +23,6 @@ const root = resolve(dir, '../../../..');
 const load = (id: string): GoldenRecord => JSON.parse(readFileSync(resolve(dir, `${id}.json`), 'utf8')) as GoldenRecord;
 const files = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '')).sort();
 const stored = GOLDEN_SPECS.filter((s) => existsSync(resolve(dir, `${s.id}.json`)));
-/** Before the first recording: no file at all, and the release that needs them is not out. */
-const PENDING = files.length === 0 && /^0\.[0-9]\./.test(version);
 
 /** One direct run of each scenario in this process, shared by the tests that need it. */
 const runs = new Map<string, Promise<GoldenRecord>>();
@@ -45,7 +39,7 @@ describe('golden scenarios: the stored files and the recipes agree', () => {
    * Why:   a scenario without a file is never compared, and a release could go out without its reference.
    * ELI18: Each test fire must have its saved result.
    */
-  it.skipIf(PENDING)('every scenario has a stored file when the results have been recorded, and must have one from version 0.10.0 on', () => {
+  it('every scenario has a stored file when the recipes are read', () => {
     // Arrange
     const ids = GOLDEN_SPECS.map((s) => s.id).sort();
     // Act
