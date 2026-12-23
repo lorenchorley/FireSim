@@ -115,4 +115,14 @@ standard air. Its runs are not used in the results. It decides only these three 
 3. **Which air, and how many seeds:** the whole set must fit in about 90 minutes with 6 processes. First choice: the standard air (what the app uses by default),
    two starts, 8 seeds. If that does not fit: the fast air (what a slow phone uses) for the full set, with as many seeds as fit, up to 16, and a check on the standard air at one site.
 
-*Filled in after the pilot:* not yet.
+**Filled in after the pilot (48 runs, none failed) and before the main runs:**
+
+1. **2 hours.** With no cliffs and the wind up, the fire reached the farthest point after 20 to 21 minutes in all 8 runs. So a run ends two hours after the start of the fire.
+2. **The seed does change a run without embers**, but little: with embers off, two seeds gave areas 0 to 5 % apart. The random numbers left are burning debris that rolls down
+   steep ground, the pulses of fire that runs sideways on lee slopes, and the chance that fire jumps a road or a creek. So the runs without embers get as many seeds as the others.
+3. **The standard air, two starts, 8 seeds (1 to 8): 576 runs.** A run of 4 h took 46 to 115 s on the standard air (6 at a time), 9 to 30 s on the fast air. At 2 h
+   the set should take about 65 minutes. Nothing planned has to be left out.
+
+Seen in the pilot, and said here because it was seen before the main runs: the treatments differ a lot at this start. **The rule of section 6 was not changed.** Also seen: the
+fire reaches the edge of the 6 km area after 37 to 111 minutes where it gets above the cliff. From then on its area is cut off, and the area at the end
+understates the difference. So the area at 60 minutes is reported next to the area at the end. The end still decides.
