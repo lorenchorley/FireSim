@@ -7,6 +7,7 @@ import type { SimSnapshot } from '../../../core/types';
 import { Simulation } from '../../simulation';
 import { snapshotHash } from '../../testing/hash';
 import { quantile } from '../harness';
+import marksFile from '../passMarks.json';
 import type { GoldenSpec } from './specs';
 
 /**
@@ -15,11 +16,42 @@ import type { GoldenSpec } from './specs';
  */
 export const GOLDEN_HASH_SKIP: readonly string[] = ['stats.msPerSimMinute', 'insights', 'layers.landing'];
 
+/** The JavaScript engine that made a record. The hash is only exact on the same one: another V8 may round exp, pow or sin differently in the last digit. */
+export interface Engine {
+  /** One line a person can compare: Node major version, V8 major and minor, platform, processor (`engineKey`). */
+  key: string;
+  node: string;
+  v8: string;
+  platform: string;
+  arch: string;
+}
+
+/** "Node 24, V8 13.6, linux x64": what must be equal for the hashes to be compared. */
+export function engineKey(e: Omit<Engine, 'key'>): string {
+  return `Node ${e.node.replace(/^v/, '').split('.')[0]}, V8 ${e.v8.split('.').slice(0, 2).join('.')}, ${e.platform} ${e.arch}`;
+}
+
+/** The engine running now. */
+export function thisEngine(): Engine {
+  const e = { node: process.version, v8: process.versions.v8, platform: process.platform as string, arch: process.arch as string };
+  return { key: engineKey(e), ...e };
+}
+
+export interface Tolerance {
+  /** Relative tolerance on every summary number on the engine that recorded the file: 0, identical (passMarks.json `golden`). */
+  sameEngine: number;
+  /** The same on any other engine, where the hashes are not compared (passMarks.json `golden`, toleranceCrossEngine, and its revisions). */
+  crossEngine: number;
+}
+
+/** What a new file states: the pass marks written before the first recording. */
+export const DEFAULT_TOLERANCE: Tolerance = { sameEngine: marksFile.marks.golden.toleranceSameEngine, crossEngine: marksFile.marks.golden.toleranceCrossEngine };
+
 export interface GoldenRecord {
   id: string;
   title: string;
   tier: string;
-  recordedWith: { node: string; v8: string; platform: string; arch: string };
+  recordedWith: Engine;
   until: number;
   marks: number[];
   /** Burnt area (ha) at each mark. */
@@ -34,8 +66,7 @@ export interface GoldenRecord {
   /** snapshotHash (leaving out GOLDEN_HASH_SKIP) at each mark. */
   hashes: number[];
   hash: number;
-  /** Relative tolerance on every summary number. 0 = identical (same machine and Node); the cross-engine figure is filled from e2e/validity-engines.spec.ts. */
-  tolerance: { sameEngine: number; crossEngine: number | null };
+  tolerance: Tolerance;
 }
 
 const weighted = (ev: { d: number; w: number }[], q: number): number | null => {
@@ -50,7 +81,7 @@ const weighted = (ev: { d: number; w: number }[], q: number): number | null => {
   return s[s.length - 1]!.d;
 };
 
-export async function runGolden(spec: GoldenSpec, tolerance: GoldenRecord['tolerance'] = { sameEngine: 0, crossEngine: null }): Promise<GoldenRecord> {
+export async function runGolden(spec: GoldenSpec, tolerance: Tolerance = DEFAULT_TOLERANCE): Promise<GoldenRecord> {
   const scenario = await spec.build();
   const marks = new Set(spec.marks);
   const at = new Map<number, { area: number; head: number; hash: number }>();
@@ -79,7 +110,7 @@ export async function runGolden(spec: GoldenSpec, tolerance: GoldenRecord['toler
     id: spec.id,
     title: spec.title,
     tier: spec.tier,
-    recordedWith: { node: process.version, v8: process.versions.v8, platform: process.platform, arch: process.arch },
+    recordedWith: thisEngine(),
     until: spec.until,
     marks: [...spec.marks],
     burntAreaHa: rows.map((r) => r.area),
@@ -113,11 +144,16 @@ export function summaryOf(r: GoldenRecord): [string, number | null][] {
   ];
 }
 
-/** Whether a stored record was written by this Node on this kind of machine (the hash is then expected to be identical, not just close). */
-export const sameEngineAs = (r: GoldenRecord): boolean => r.recordedWith.platform === process.platform && r.recordedWith.arch === process.arch && r.recordedWith.node.split('.')[0] === process.version.split('.')[0];
+/** Whether two records were made by the same engine (their hashes are then expected to be identical, not just close). */
+export const sameEngine = (a: GoldenRecord, b: GoldenRecord): boolean => engineKey(a.recordedWith) === engineKey(b.recordedWith);
 
-/** What differs between a stored and a fresh record: the hashes (exact, on the same engine) and every summary number beyond `tolerance` (relative). */
-export function differences(stored: GoldenRecord, fresh: GoldenRecord, tolerance = stored.tolerance.sameEngine): string[] {
+/**
+ * What differs between a stored and a fresh record. On the engine that recorded the file: every hash, and every summary number beyond
+ * `tolerance.sameEngine`. On another engine: the summary numbers beyond `tolerance.crossEngine`; the hashes say nothing there.
+ */
+export function differences(stored: GoldenRecord, fresh: GoldenRecord): string[] {
+  const same = sameEngine(stored, fresh);
+  const tolerance = same ? stored.tolerance.sameEngine : stored.tolerance.crossEngine;
   const out: string[] = [];
   const a = summaryOf(stored);
   const b = summaryOf(fresh);
@@ -133,6 +169,6 @@ export function differences(stored: GoldenRecord, fresh: GoldenRecord, tolerance
     const rel = Math.abs(y - x) / Math.max(Math.abs(x), 1e-12);
     if (rel > tolerance) out.push(`${name}: ${x} stored, ${y} now (${(100 * (y - x) / (x || 1)).toFixed(4)} percent, tolerance ${100 * tolerance} percent)`);
   }
-  if (sameEngineAs(stored)) stored.hashes.forEach((h, i) => h !== fresh.hashes[i] && out.push(`snapshot hash at ${stored.marks[i]} s: ${h} stored, ${fresh.hashes[i]} now`));
+  if (same) stored.hashes.forEach((h, i) => h !== fresh.hashes[i] && out.push(`snapshot hash at ${stored.marks[i]} s: ${h} stored, ${fresh.hashes[i]} now`));
   return out;
 }

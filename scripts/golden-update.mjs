@@ -9,13 +9,15 @@
  *   - runs every scenario of src/sim/validation/golden/specs.ts (or the one named by --only) with the real `Simulation` through the
  *     repository's own Vite (no new dependency), compares with the stored file and PRINTS THE DIFF (every summary number and snapshot hash
  *     that changed, old and new);
+ *   - says when this engine (Node major version, V8, platform) is not the one that recorded the file: the hashes are then new even when the
+ *     fire is the same, so record on the engine of the release gate (Linux, the Node version of the build image), not on a laptop;
  *   - writes the files unless --dry is given. Without any difference it writes nothing and says so.
- * The cross-engine tolerance stored in a file (tolerance.crossEngine) is kept, never overwritten: it comes from e2e/validity-engines.spec.ts.
- * Heavy (about a minute of one core; the Standard tier is the slow one): run it under the shared lock on the build machine.
+ * The tolerances stored in a file are kept, never overwritten; a new file takes those of passMarks.json (`golden`).
+ * It takes about a minute of one core (the Standard tier is the slow one).
  */
 import { createServer } from 'vite';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,7 +45,7 @@ const server = await createServer({
 let changed = 0;
 try {
   const { GOLDEN_SPECS } = await server.ssrLoadModule('/src/sim/validation/golden/specs.ts');
-  const { runGolden, differences } = await server.ssrLoadModule('/src/sim/validation/golden/run.ts');
+  const { runGolden, differences, sameEngine } = await server.ssrLoadModule('/src/sim/validation/golden/run.ts');
   const specs = GOLDEN_SPECS.filter((s) => !only || s.id === only);
   if (only && !specs.length) throw new Error(`no golden scenario "${only}" (have ${GOLDEN_SPECS.map((s) => s.id).join(', ')})`);
   for (const spec of specs) {
@@ -57,9 +59,11 @@ try {
       console.log('  NEW (no stored file)');
       changed++;
     } else {
-      const diff = differences({ ...stored, tolerance: { ...stored.tolerance, sameEngine: 0 } }, fresh, 0);
-      // The hash line is only produced for the same engine; show the hashes for a different machine too.
-      stored.hashes.forEach((h, i) => h !== fresh.hashes[i] && !diff.some((d) => d.startsWith(`snapshot hash at ${stored.marks[i]} s`)) && diff.push(`snapshot hash at ${stored.marks[i]} s: ${h} stored, ${fresh.hashes[i]} now`));
+      const same = sameEngine(stored, fresh);
+      if (!same) console.log(`  recorded by ${stored.recordedWith.key}; this is ${fresh.recordedWith.key}`);
+      const diff = differences({ ...stored, tolerance: { sameEngine: 0, crossEngine: 0 } }, fresh);
+      // `differences` leaves the hashes out on another engine; the person who rewrites the file sees them all the same.
+      if (!same) stored.hashes.forEach((h, i) => h !== fresh.hashes[i] && diff.push(`snapshot hash at ${stored.marks[i]} s: ${h} stored, ${fresh.hashes[i]} now`));
       if (!diff.length) {
         console.log('  unchanged');
         continue;
@@ -70,7 +74,7 @@ try {
     }
     if (flag('dry')) continue;
     writeFileSync(file, `${JSON.stringify(fresh, null, 2)}\n`);
-    console.log(`  wrote ${file.replace(`${root}/`, '')}`);
+    console.log(`  wrote ${relative(root, file).split('\\').join('/')}`);
   }
   const ids = new Set(GOLDEN_SPECS.map((s) => s.id));
   for (const f of readdirSync(dir).filter((n) => n.endsWith('.json'))) if (!ids.has(f.replace(/\.json$/, ''))) console.log(`note: ${f} has no scenario in specs.ts any more (delete it)`);
