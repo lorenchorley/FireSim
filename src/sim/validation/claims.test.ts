@@ -11,7 +11,7 @@ import { version } from '../../../package.json';
 import { describeModel, SPEC_OPEN_ISSUES } from '../../ui/modelInfo';
 import { DEFAULT_SETTINGS } from '../../ui/settings';
 import { pointIgnition, syntheticScenario } from '../testing/scenarios';
-import { buildCard, checkProblem, claimProblems, claimsMarkdown, fill, goldenFiles, loadClaims, grassMeasures, loadSources, PENDING_SENTENCE, rel, STATUSES, type Claim, type Sources } from './claimsKit';
+import { buildCard, checkProblem, claimProblems, claimsMarkdown, fill, goldenFiles, loadClaims, cliffMeasures, grassMeasures, loadSources, PENDING_SENTENCE, rel, STATUSES, type Claim, type Sources } from './claimsKit';
 import { GOLDEN_SPECS } from './golden/specs';
 import marksFile from './passMarks.json';
 
@@ -255,6 +255,51 @@ describe('the comparison with measured grass fires (contract 0.10.0, 4.6 a)', ()
     const act = (): unknown => grassMeasures(csv, 'a', 'b');
     // Assert
     expect(act).toThrow(/a or b is missing/);
+  });
+});
+
+describe('the comparison of the rules for cliffs (contract 0.10.0, 4.6 b)', () => {
+  /**
+   * What:  the line on cliffs is the second known gap on the card, after the slow start, and it warns about the plateau.
+   * Why:   a learner could take an unburnt plateau for a safe place; low in the list nobody would read the warning.
+   * ELI18: In the app, fire does not climb cliffs. Real fire can do it. The card must say it near the top.
+   */
+  it('buildCard puts the cliffs second when it lists the known gaps', () => {
+    // Arrange
+    const src = { ...sources, run: null, engines: null };
+    // Act
+    const second = buildCard(claims, src, [], []).knownGaps[1];
+    // Assert
+    expect(second).toMatch(/^In this app a cliff is a wall.*our assumption.*is not a sign of safety\.$/);
+  });
+
+  /**
+   * What:  the measures computed from the tables of the study against the sentences of its result page.
+   * Why:   the card could say another figure than the study it names.
+   * ELI18: Two pages give the same numbers. The numbers must agree.
+   */
+  it('cliffMeasures gives the figures of RESULTS.md when it reads the groups of the study', () => {
+    // Arrange
+    const page = readFileSync(rel('studies/cliff-effect/RESULTS.md'), 'utf8');
+    // Act
+    const m = sources.cliffs;
+    const said = [`${m.runs} runs, 2026`, `matters in **${m.groupsThatMatter} of ${m.groups}** groups`, `After ${m.hours} hours the fire in C is **${m.areaRatioMin.toFixed(1)} to ${m.areaRatioMax.toFixed(0)} times** as large`];
+    // Assert
+    expect(said.filter((s) => !page.includes(s))).toEqual([]);
+  });
+
+  /**
+   * What:  a study without any group with embers on is an error.
+   * Why:   the card would show "Infinity times".
+   * ELI18: If there is no data, the program must stop.
+   */
+  it('cliffMeasures throws when no group has embers on', () => {
+    // Arrange
+    const study = { runs: 1, hours: 2, rows: [{ embers: false, A: { areaHa: 1 }, C: { areaHa: 2 }, AC: { any: true } }] };
+    // Act
+    const act = (): unknown => cliffMeasures(study);
+    // Assert
+    expect(act).toThrow(/no group with embers on/);
   });
 });
 

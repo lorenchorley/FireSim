@@ -98,6 +98,35 @@ export interface Sources {
   sweep: { fast: SweepPart; standard: SweepPart } | null;
   /** The comparison with the Annaburroo grass fires, computed from the study's tables. */
   grass: Record<'formula' | 'formulaOwnState' | 'run' | 'run30' | 'runNoSlowStart', GrassMeasures>;
+  /** What another rule for cliffs changes, computed from the tables of studies/cliff-effect. */
+  cliffs: CliffMeasures;
+}
+
+/** Today's rule for cliffs (every cliff is a wall) against "only bare rock stops the fire", in the groups with embers on. */
+export interface CliffMeasures {
+  /** All runs of the study. */
+  runs: number;
+  hours: number;
+  groups: number;
+  /** Groups where the change is over the decision rule of the study. */
+  groupsThatMatter: number;
+  /** Smallest and largest of the groups: mean burnt area with the other rule over the mean with today's. */
+  areaRatioMin: number;
+  areaRatioMax: number;
+}
+
+/** The part of results/groups.json that the measures need. */
+export interface CliffGroups {
+  runs: number;
+  hours: number;
+  rows: { embers: boolean; A: { areaHa: number }; C: { areaHa: number }; AC: { any: boolean } }[];
+}
+
+export function cliffMeasures(study: CliffGroups): CliffMeasures {
+  const rows = study.rows.filter((r) => r.embers);
+  const ratios = rows.map((r) => r.C.areaHa / r.A.areaHa);
+  if (!rows.length || ratios.some((x) => !Number.isFinite(x))) throw new Error('cliffMeasures: no group with embers on, or a group without an area');
+  return { runs: study.runs, hours: study.hours, groups: rows.length, groupsThatMatter: rows.filter((r) => r.AC.any).length, areaRatioMin: Math.min(...ratios), areaRatioMax: Math.max(...ratios) };
 }
 
 /** How a set of speeds agrees with the measured ones: the measures of studies/simulation-validity/annaburroo/METHOD.md, section 8, in percent. */
@@ -148,6 +177,7 @@ const readIfThere = <T>(p: string): T | null => (existsSync(rel(p)) ? readJson<T
 export function loadSources(): Sources {
   const table = (n: number): string => readFileSync(rel(`studies/simulation-validity/annaburroo/level${n}.csv`), 'utf8');
   return {
+    cliffs: cliffMeasures(readJson<CliffGroups>('studies/cliff-effect/results/groups.json')),
     grass: {
       formula: grassMeasures(table(1), 'ros_ms', 'formula_ms'),
       formulaOwnState: grassMeasures(table(1), 'ros_ms', 'formula_own_state_ms'),
@@ -165,7 +195,7 @@ export function loadSources(): Sources {
 
 const pick = (obj: unknown, path: string[]): unknown => path.reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), obj);
 
-/** One placeholder's value: `run:ID.field`, `conv:set.A-B.areaPct|jaccardPct`, `tiers:path`, `engines:path`, `sweep:path`, `grass:set.measure`; a format after `|` (`pct`, `d2`). */
+/** One placeholder's value: `run:ID.field`, `conv:set.A-B.areaPct|jaccardPct`, `tiers:path`, `engines:path`, `sweep:path`, `grass:set.measure`, `cliffs:measure`; a format after `|` (`pct`, `d2`). */
 export function figure(ref: string, src: Sources): string {
   const [spec, fmt] = ref.split('|');
   const [kind, path] = [spec!.slice(0, spec!.indexOf(':')), spec!.slice(spec!.indexOf(':') + 1)];
@@ -184,6 +214,7 @@ export function figure(ref: string, src: Sources): string {
   else if (kind === 'engines') v = pick(src.engines, path.split('.'));
   else if (kind === 'sweep') v = pick(src.sweep, path.split('.'));
   else if (kind === 'grass') v = pick(src.grass, path.split('.'));
+  else if (kind === 'cliffs') v = pick(src.cliffs, path.split('.'));
   if (v === undefined || v === null) throw new Error(`no figure for {{${ref}}}`);
   if (typeof v === 'number') {
     if (fmt === 'pct') return `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)} percent`;

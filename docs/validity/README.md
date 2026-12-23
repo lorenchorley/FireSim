@@ -22,6 +22,7 @@ The register of every claim is [`claims.md`](claims.md) (made from `src/sim/vali
 | **Across engines** | `e2e/validity-engines.spec.ts`, `scripts/validity-engines-export.mjs` | Does the same scenario give the same snapshot in Node and in a Chromium Web Worker? | `npx playwright test e2e/validity-engines.spec.ts` (builds, serves, runs Chromium) |
 | **Tiers** | `studies/simulation-validity/tiers/` | How far do Fast, Standard and High differ on real terrain with a fire? | see its README (20 rows, about half an hour) |
 | **Real grass fires** | `studies/simulation-validity/annaburroo/`, figures computed in `claimsKit.ts` | Does FireSim give the speeds measured in 120 grass fires (1986)? | see its `RESULTS.md` |
+| **Rules for cliffs** | `studies/cliff-effect/`, figures computed in `claimsKit.ts` | How much does the result change if a cliff is not a wall? | see its `RESULTS.md` |
 | **The register and the card** | `src/sim/validation/claims.json`, `claims.test.ts`, `claimsKit.ts`, `scripts/validity-card.mjs`, `src/ui/validityCard.ts` | Does every claim name a check that exists? Is the card made from the register and the run, with no figure typed by hand? | `node scripts/validity-card.mjs` remakes `card.json` and `claims.md` |
 
 ## The pass marks were written first
@@ -39,6 +40,8 @@ a mark **set after measuring**, a **narrowing** and a **failed mark reported as 
   formula agrees with them, a whole run gives about 28 % of the measured speed. The cause is the slow start given to each new fire (`build` in `src/fire/spread/params.ts`), a Canadian constant for fires that start
   from a point. Claim `C-FIRE-START`; it stands first among the known gaps on the card. Whether to change the rule is a decision still to be made.
 - **Light grass is taken for grazed or eaten out**, because the state of the grass follows from the fuel load. On the same fires this makes the formula about 25 % too slow (`C-GRASS-STATE`).
+- **A cliff is a wall, and that matters a lot.** Fire on the ground cannot climb it; only embers cross it. This is an assumption. With "only bare rock stops the fire" the burnt area after 2 hours is 1.1 to 14 times as large at
+  six starts below escarpments ([result](../../studies/cliff-effect/RESULTS.md)). Which rule is nearer to real fires is not known. Claim `C-CLIFF-WALL`, second among the known gaps on the card.
 - **F1, closed: the Head fire figure could be above the model's speed limit** (28.2 m/s against 6 m/s in fuzz seed 1027). Fixed in 0.10.0 (`FireSpreadModel.shown()`). The stress cases fail on it now.
 - **F3, open: the Head fire tile can show a speed while no cell burns**, when it should say "no active head". It was behind F1 and stayed when F1 was fixed. In fuzz seed 1030 the tile shows 6 m/s, the
   limit, in minutes with nothing burning. @F3@ The sweep counts it and does not fail on it (`C-HEAD-TILE`). To reproduce: `drawFuzz(1030)`, compare `stats.headRos` with `stats.burningCells`.
@@ -73,7 +76,6 @@ after it, as long as no result of the solver changes: `golden.test.ts` shows tha
 
 | Claim | Waits for | When it is here |
 |---|---|---|
-| `C-CLIFF-EFFECT` | the measurement of what cliffs change (`studies/cliff-effect/`) | in `claims.json`: `status` (not `known gap`), `knownError`, `measurements` (the result file), `cardStudy` in place of `cardLine`; then `node scripts/validity-card.mjs` |
 | `C-CARDS-SAFETY` | the answers of an instructor, not the review sheet | stays a known gap, "not reviewed", until the answers are in the text |
 
 ## Not built, and why

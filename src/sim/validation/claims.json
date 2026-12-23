@@ -1,5 +1,5 @@
 {
-  "about": "The claims register of FireSim (plan 15d, idea 2; contract 0.10.0, 4.3 item 4): every number and behaviour the app shows a person, with where it is shown, its source, what the check compares it with, the check (a test: file and title), the pass mark, its known error and its status. docs/validity/claims.md and the card in 'How sure are we?' (card.json) are both made from this file and the measured results by scripts/validity-card.mjs. claims.test.ts fails when a check named here does not exist, when a status says more than its checks allow, or when the card or the page is out of date. Text in double braces is replaced with a figure read from a file (run, conv, tiers, engines, sweep, grass); nothing else in a known error is a measured figure of this release. When the file is not recorded yet, the sentence that holds the figure says so.",
+  "about": "The claims register of FireSim (plan 15d, idea 2; contract 0.10.0, 4.3 item 4): every number and behaviour the app shows a person, with where it is shown, its source, what the check compares it with, the check (a test: file and title), the pass mark, its known error and its status. docs/validity/claims.md and the card in 'How sure are we?' (card.json) are both made from this file and the measured results by scripts/validity-card.mjs. claims.test.ts fails when a check named here does not exist, when a status says more than its checks allow, or when the card or the page is out of date. Text in double braces is replaced with a figure read from a file (run, conv, tiers, engines, sweep, grass, cliffs); nothing else in a known error is a measured figure of this release. When the file is not recorded yet, the sentence that holds the figure says so.",
   "scope": "In: the model card (How this simulation works, all seven sections), the Head fire and other statistics tiles, the insight cards by kind, the Help glossary's numbers, the wind and air displays' statements about what they show, the cliff drawing's statement about the numbers. Out for now (not yet listed): the Setup screen's wording, the Data sets screen's statements of provenance (partly held by truthAudit.test.ts and the scenario dataset tests), the colours and legends.",
   "statuses": {
     "checked": "A test compares the number or behaviour with its source (a formula, a published rule of thumb, an exact property) and passes. It says nothing about real fires unless 'comparedWith' says so.",
@@ -295,6 +295,37 @@
         }
       ],
       "cardLine": "The first minutes of a fire are too slow. New grass fires here ran at about {{grass:run.medianShare|d0}} % of the speed of {{grass:run.fires}} real ones that lasted 1 to 7 minutes: the real fires reached their mean speed in about a minute, and a new fire here needs up to 20 minutes. Do not use it to judge how much time you have."
+    },
+    {
+      "id": "C-CLIFF-WALL",
+      "area": "Fire spread",
+      "claim": "Fire on the ground cannot climb a cliff. Every fire cell whose slope is over 45 degrees, or with enough ground of 60 degrees or steeper inside it, is a wall, also where trees cover it. Only embers cross it; a fire can also go round it.",
+      "shownIn": "every run near an escarpment: where the fire stops, and what stays unburnt above",
+      "source": "src/terrain/analysis.ts (Landform.Cliff, 45 degrees), src/fire/terrainFeatures.ts (P.cliff: 30 percent of the cell over 60 degrees, or its 90th percentile at 60 or more), src/fire/spread/params.ts (cliffNonFlammable). An assumption of FireSim, not taken from measurements",
+      "comparedWith": "two other rules in the same model (no cliffs; only bare rock stops the fire). Not with real fires",
+      "checks": [
+        {
+          "file": "src/fire/terrainFeatures.test.ts",
+          "title": "mesa walls are cliffs"
+        }
+      ],
+      "passMark": "a decision rule, not a mark for being right: the choice matters if, in at least 3 groups at 2 sites, it changes the arrival by 15 minutes, the area by 25 percent and 20 ha, or the crossing in half of the runs, and by more than the seeds do",
+      "passMarkSet": "before the check ran",
+      "passMarkFile": "studies/cliff-effect/METHOD.md",
+      "knownError": "The choice changes the results a lot: in {{cliffs:groupsThatMatter}} of {{cliffs:groups}} groups with embers on ({{cliffs:runs}} runs in all, embers on and off). When only bare rock stops the fire, the burnt area after {{cliffs:hours}} hours is {{cliffs:areaRatioMin|d1}} to {{cliffs:areaRatioMax|d0}} times as large. The runs are six starts below escarpments (Katoomba, Kanangra, Grose), chosen where a wall should matter most, on one hot, windy day. Which rule is nearer to real fires is not known: it needs an expert.",
+      "status": "known gap",
+      "note": "The test holds which cells are walls, not whether real fires stop there. The study says how much the rule matters, not which rule is right. Very steep ground is outside the validated range of the slope rule, so the difference may be too large.",
+      "measurements": [
+        {
+          "file": "studies/cliff-effect/RESULTS.md",
+          "what": "three rules for cliffs at six starts, 576 runs"
+        },
+        {
+          "file": "studies/cliff-effect/results/groups.json",
+          "what": "the figures of each group"
+        }
+      ],
+      "cardLine": "In this app a cliff is a wall: fire on the ground cannot climb it, only embers cross it. This is our assumption, not a measurement. For fires lit below cliffs, letting only bare rock stop the fire made the burnt area {{cliffs:areaRatioMin|d1}} to {{cliffs:areaRatioMax|d0}} times as large after {{cliffs:hours}} hours. A plateau that stays unburnt above a cliff is not a sign of safety."
     },
     {
       "id": "C-GRASS-STATE",
@@ -1503,22 +1534,6 @@
       "status": "partly",
       "note": "",
       "measurements": []
-    },
-    {
-      "id": "C-CLIFF-EFFECT",
-      "area": "Terrain and cliffs",
-      "claim": "(Not shown. How much the way cliffs are treated changes the fire: a cell with enough cliff in it burns with less fuel, and nobody has measured what that does to the result.)",
-      "shownIn": "not shown: this is a gap the card names",
-      "source": "plan 9d (H-sim); contract 0.10.0, 4.6 b (decision D42)",
-      "comparedWith": "nothing yet",
-      "checks": [],
-      "passMark": "the decision rule in studies/cliff-effect/METHOD.md, written before the runs; the study is still running",
-      "passMarkSet": "none",
-      "knownError": "Not known until the measurement is in this tree.",
-      "status": "known gap",
-      "note": "Place for the result: three treatments of the cliffs of Katoomba, Kanangra and Grose, each compared with the spread between seeds. It will say how much the choice matters, not which treatment is right: that needs an expert (D17). When the result is here, cardLine goes and cardStudy says the result.",
-      "measurements": [],
-      "cardLine": "How much the treatment of cliffs changes a fire has not been measured, and no expert has said which treatment is right."
     },
     {
       "id": "C-WIND-DISPLAY",
