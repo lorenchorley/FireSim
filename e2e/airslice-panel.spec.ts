@@ -15,7 +15,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { acceptNotice, openMenu } from './helpers';
+import { acceptNotice, frame, openMenu } from './helpers';
 
 async function build(page: Page, detail: 'Fast' | 'Normal'): Promise<void> {
   await page.goto('/?debug=1');
@@ -266,14 +266,27 @@ test('reduced motion: arrows instead of streaks, and a picture that holds still'
   await expect.poll(async () => (await paint(canvas)).sum).not.toBe(a.sum);
 });
 
+/**
+ * What:  the picture of the side view, before and after some frames of the page.
+ * Why:   the streaks could stand still, and the wind would look like no wind.
+ * ELI18: The streaks show the wind. They move while you look at them.
+ */
 test('streaks move while the panel is on screen (and not under reduced motion)', async ({ page }) => {
   test.setTimeout(420_000);
+  // Arrange
   await build(page, 'Normal');
   await expect.poll(() => airKind(page), { timeout: 60_000 }).not.toBeNull();
   const canvas = await openSlice(page);
   await expect(canvas).toHaveAttribute('data-motion', 'streaks');
+  // Act: the page's frames are counted and not seconds, because the streaks move with them, and beside other browsers the software GL can leave seconds between two.
   const a = await paint(canvas);
-  await expect.poll(async () => (await paint(canvas)).sum, { timeout: 5000 }).not.toBe(a.sum);
+  let shown = 0;
+  while (shown < 60 && (await paint(canvas)).sum === a.sum) {
+    await frame(page);
+    shown++;
+  }
+  // Assert
+  expect((await paint(canvas)).sum, `the streaks have moved after ${shown} frames of the page`).not.toBe(a.sum);
 });
 
 test('fast tier: Temp and Smoke are off with the reason and the button, the footer says diagnosed, and the rest works', async ({ page }) => {

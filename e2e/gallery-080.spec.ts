@@ -12,7 +12,7 @@
 import type { Page } from '@playwright/test';
 import { installDesktopStub, failLink } from './desktopStub';
 import { expect, test } from './fixtures';
-import { acceptNotice, animationsDone, pickTool } from './helpers';
+import { acceptNotice, animationsDone, pickTool, settledAt } from './helpers';
 
 test.use({ deviceScaleFactor: 2, actionTimeout: 45_000 });
 
@@ -29,7 +29,7 @@ async function markFire(page: Page): Promise<void> {
   await pickTool(page, 'fire');
   await expect(page.getByTestId('fire-panel')).toBeVisible();
   await page.evaluate(() => (window as unknown as { __firesim: { view: { flyTo(x: number, y: number, d: number): void } } }).__firesim.view.flyTo(-2170, 900, 2500));
-  await page.waitForTimeout(1500);
+  await settledAt(page, -2170, 900);
   await page.getByTestId('use-crosshair').click();
   await page.getByTestId('confirm-fire').click();
   await expect(page.getByTestId('fire-panel')).toContainText('Marked');

@@ -55,6 +55,8 @@ type View = {
   vegetation: { animating: boolean; placing: boolean } | null;
   wind: { animating: boolean };
   activity: { setLimit(ms: number): void };
+  /** When the view's loop last ran (page time, ms), whether or not it drew. */
+  lastFrame: number;
   section: { arrows: Batch; halo: Batch };
 };
 type Session = { state: { get(): { snapshot: { atmosphere?: { kind?: string } } | null; viewTime: number; headTime: number; playing: boolean } }; play(): void; pause(): void; scrub(t: number): void };
@@ -117,14 +119,24 @@ const pauseRun = async (page: Page): Promise<void> => {
   await expect.poll(() => page.evaluate(() => (window as unknown as Handle).__firesim.session.state.get().playing)).toBe(false);
 };
 
-/** The renderer has drawn nothing in the last `ms`: two readings of its frame counter that far apart are equal. Polled until it is true (the idle stop takes its time). */
+/**
+ * The renderer has drawn nothing in the last `ms`, although the view's loop has run: two readings of its frame counter that far apart are equal, and the loop
+ * has had a frame of its own in between. Beside other browsers the loop's frames can be further apart than `ms`, and a view that still has a frame to draw
+ * then looks stopped. Polled until it is true (the idle stop takes its time).
+ */
 async function expectStopped(page: Page, what: string, ms = 1500): Promise<void> {
+  const look = (): Promise<{ drawn: number; ran: number }> =>
+    page.evaluate(() => {
+      const v = (window as unknown as Handle).__firesim.view;
+      return { drawn: v.renderer.info.render.frame, ran: v.lastFrame };
+    });
   await expect
     .poll(
       async () => {
-        const a = await frames(page);
+        const a = await look();
         await page.waitForTimeout(ms);
-        return (await frames(page)) - a;
+        const b = await look();
+        return b.ran - a.ran > 100 ? b.drawn - a.drawn : 'the loop has not run'; // (100 ms: well over the 31 ms that the loop itself leaves between two frames of an animation)
       },
       { message: `${what}: no frame drawn in ${ms} ms`, timeout: 90_000, intervals: [200] },
     )

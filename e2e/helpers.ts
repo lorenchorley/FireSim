@@ -106,6 +106,51 @@ export async function zoomView(page: Page, dir: 'in' | 'out', taps = 1): Promise
   await expect(page.getByTestId('view-menu')).toHaveAttribute('aria-expanded', 'false');
 }
 
+// ───────────── camera ─────────────
+
+/** What `settledAt` reads of the view: its `projectToScreen`, and the private members that say it is on its way (`rig`: the 3-D view, `anim`: the 2-D map). */
+interface MovingView {
+  projectToScreen(x: number, y: number): [number, number] | null;
+  rig?: { flying: boolean; gliding: boolean; insets: Record<string, number>; insetsShown: Record<string, number> };
+  anim?: unknown;
+}
+
+/**
+ * Where a ground point is on the screen once the camera is at rest: no flight, no glide, the map's centre moved clear of the panels, and the view's own
+ * loop has run a whole frame since without moving the point. Use it after a `flyTo`, before a tap or "Mark at crosshair". A fixed wait, or two equal
+ * positions some time apart, is not enough: with software drawing a second can pass with no frame, so a camera that has not started yet looks at rest.
+ */
+export async function settledAt(page: Page, x: number, y: number): Promise<[number, number]> {
+  let last: [number, number] | null = null;
+  let found: [number, number] | null = null;
+  await expect
+    .poll(
+      async () => {
+        const look = await page.evaluate(
+          async ([px, py]) => {
+            const v = (window as unknown as { __firesim: { view: MovingView } }).__firesim.view;
+            const sides = ['top', 'right', 'bottom', 'left'];
+            const moving = (): boolean => (v.rig ? v.rig.flying || v.rig.gliding || sides.some((k) => v.rig!.insets[k] !== v.rig!.insetsShown[k]) : !!v.anim);
+            const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
+            const before = moving();
+            await nextFrame();
+            await nextFrame(); // between two of the page's frames the view's loop has had its own, drawing included
+            return { moving: before || moving(), at: v.projectToScreen(px!, py!) };
+          },
+          [x, y],
+        );
+        const rest = !look.moving && !!look.at && !!last && Math.hypot(look.at[0] - last[0], look.at[1] - last[1]) < 0.5;
+        if (rest) found = look.at;
+        last = look.moving ? null : look.at;
+        return rest;
+      },
+      // The screen measures its panels again 320 ms after their last change (simScreen.ts), and the map's centre follows: the two looks are further apart than that.
+      { message: `the camera to come to rest with (${x}, ${y}) on the screen`, timeout: 60_000, intervals: [350] },
+    )
+    .toBe(true);
+  return found!;
+}
+
 // ───────────── speed ─────────────
 
 /** Choose a playback speed (x real time, or Infinity = as fast as possible) in the speed popover, then close it. */

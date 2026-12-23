@@ -68,6 +68,8 @@ interface Host {
 }
 
 const hosts = new Set<Host>();
+/** The app gives this device's engine 90 s to build the model again (`START_TIMEOUT_MS`, src/ui/desktopRestart.ts): a computer that takes longer than Playwright's 5 s is slow, not wrong. */
+const RESTART = { timeout: 95_000 };
 const pause = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /** `node desktop/run.mjs --port 0 --code ABCD2345 …` as a child process; resolves with its address once the banner is printed. */
@@ -361,6 +363,11 @@ test('3. a wrong code: said next to the box, nothing is built, no session; after
   }
 });
 
+/**
+ * What:  a run on the desktop whose host is killed, then Continue on this device.
+ * Why:   a person whose desktop stops would lose the scenario, or get a run that changed computers without a word.
+ * ELI18: The desktop stops. The app says so. You press a button, and the same run starts again on your device.
+ */
 test('4. the host is killed mid-run: the chip says the link closed, nothing switches by itself, the last picture stays; Continue on this device restarts the same scenario here with the fire and the wind change, and Play computes locally', async ({ page, context }) => {
   test.setTimeout(360_000);
   const t0 = Date.now();
@@ -430,7 +437,7 @@ test('4. the host is killed mid-run: the chip says the link closed, nothing swit
 
     // the tap: the same scenario again, here, from the start, with what was marked
     await go.click();
-    await expect(page.getByTestId('engine-banner')).toHaveText('Running on this device again, from the start.');
+    await expect(page.getByTestId('engine-banner')).toHaveText('Running on this device again, from the start.', RESTART);
     await expect(chipEl).toBeHidden();
     const restarted = await state(page);
     expect(restarted).toMatchObject({ viewTime: 0, playing: false, error: null });
@@ -455,6 +462,11 @@ test('4. the host is killed mid-run: the chip says the link closed, nothing swit
   }
 });
 
+/**
+ * What:  the same restart when the page fetched nothing after the link opened.
+ * Why:   the restart could need a file from the computer that is gone.
+ * ELI18: The desktop stops. The app has all that it needs to start again on your device.
+ */
 test('4b. the host dies and nothing was opened or fetched since the link opened: Continue on this device still starts the run here (the standby engine and the warmed chunks)', async ({ page }) => {
   test.setTimeout(240_000);
   const host = await startHost();
@@ -465,7 +477,7 @@ test('4b. the host dies and nothing was opened or fetched since the link opened:
     await host.kill();
     await expect(page.getByTestId('error-chip')).toContainText('The desktop connection closed.', { timeout: 30_000 });
     await page.getByTestId('continue-here').click();
-    await expect(page.getByTestId('engine-banner')).toHaveText('Running on this device again, from the start.');
+    await expect(page.getByTestId('engine-banner')).toHaveText('Running on this device again, from the start.', RESTART);
     await expect.poll(async () => (await state(page)).error, { message: 'the page\'s own engine starts without an error', timeout: 10_000 }).toBeNull();
     await page.waitForTimeout(3000);
     expect((await state(page)).error, 'still no error after the engine had time to start').toBeNull();
@@ -476,6 +488,11 @@ test('4b. the host dies and nothing was opened or fetched since the link opened:
   }
 });
 
+/**
+ * What:  a run through this computer's network address with --lan, and the same address without --lan.
+ * Why:   the host could be open to the network when nobody asked for it, or closed to the phone when somebody did.
+ * ELI18: A phone can use the desktop only if you started it with --lan.
+ */
 test('5. --lan: the page opened through the non-loopback IPv4 address (as a phone would) runs on the desktop engine; without --lan that address is not reachable', async ({ page, context }) => {
   test.skip(!lanIp, 'this machine has no non-loopback IPv4 address, so there is nothing to open the page through');
   test.setTimeout(300_000);
@@ -499,7 +516,8 @@ test('5. --lan: the page opened through the non-loopback IPv4 address (as a phon
         resolve(e.code ?? 'error');
       });
     });
-    expect(refused, `the default host listens on 127.0.0.1 only; ${lanIp}:${closed.port}`).toBe('ECONNREFUSED');
+    // Linux refuses a closed port at once. Windows tries again for some seconds, or its firewall drops the request and there is no answer: nobody gets in either way.
+    expect(['ECONNREFUSED', 'ETIMEDOUT', 'timeout'], `the default host listens on 127.0.0.1 only; ${lanIp}:${closed.port}`).toContain(refused);
   } finally {
     await closed.stop();
   }

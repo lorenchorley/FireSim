@@ -436,6 +436,11 @@ test('2-D map: no tabs (the tool is one line)', async ({ page }) => {
   await expect(page.getByTestId('slice-tabs')).toHaveCount(0);
 });
 
+/**
+ * What:  the two tabs of the Air slices tool: their size, their keys, the controls they share with Layers, and their words at 200 % text.
+ * Why:   the Map view could change something else than Layers does, or its words could be cut at a large text size.
+ * ELI18: The tool has two tabs. Both work with a finger and with keys. All words stay whole when the text is large.
+ */
 test('Side view and Map view tabs: the header fits, the Map view is the Layers panel’s arrows controls (one state, both ways), a placement is dropped, the tab is kept, and Turn off the slice works from it', async ({ page }) => {
   test.setTimeout(480_000);
   await watchPopups(page);
@@ -626,7 +631,8 @@ test('Side view and Map view tabs: the header fits, the Map view is the Layers p
     await fontScale(page, 1);
   }
   // The check can fail: with the old rules put back (a word may break anywhere, the tabs may shrink below a word, the header does not wrap) the screen the
-  // reviewer found damaged, 844x390 at 200 % text, is reported with a word broken inside itself.
+  // reviewer found damaged, 844x390 at 200 % text, is reported with a word broken inside itself. How far a tab shrinks there depends on the fonts of the
+  // machine, so the tab's label is given a width of its own, one em: "view" is wider than that in any font, so it has to break.
   await page.setViewportSize({ width: 844, height: 390 });
   await fontScale(page, 2);
   await reopen('map');
@@ -634,6 +640,7 @@ test('Side view and Map view tabs: the header fits, the Map view is the Layers p
     content: `.wg-options .chip-radio .chip-text { white-space: normal !important; overflow-wrap: anywhere !important; }
       .wg-options .chips { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
       .slice-tabs .segmented-text { overflow-wrap: anywhere !important; hyphens: auto !important; }
+      .slice-tabs .segmented-main { display: block !important; width: 1em !important; min-width: 0 !important; white-space: normal !important; overflow-wrap: anywhere !important; }
       .panel-head .slice-tabs { min-width: 0 !important; }
       .slice-head-main { flex-wrap: nowrap !important; }`,
   });
