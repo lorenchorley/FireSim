@@ -68,10 +68,12 @@ try {
   const src = kit.loadSources();
   const ids = kit.goldenFiles();
   const golden = ids.map((id) => JSON.parse(readFileSync(resolve(root, `src/sim/validation/golden/${id}.json`), 'utf8')));
+  // Both are made before either is written: a run that lacks a figure stops here and leaves the two files as they were.
   const card = kit.buildCard(claims, src, ids, golden);
+  const page = kit.claimsMarkdown(claims, src);
   writeFileSync(resolve(root, 'src/sim/validation/card.json'), `${JSON.stringify(card, null, 2)}\n`);
   mkdirSync(resolve(root, 'docs/validity'), { recursive: true });
-  writeFileSync(resolve(root, 'docs/validity/claims.md'), kit.claimsMarkdown(claims, src));
+  writeFileSync(resolve(root, 'docs/validity/claims.md'), page);
   const run = card.run ? `${card.properties.hold} of ${card.properties.total} properties hold, ${card.properties.findings} known finding(s); ${card.goldens.hold} of ${card.goldens.total} goldens` : 'the run of this release is not recorded yet';
   console.log(`wrote src/sim/validation/card.json (${run}) and docs/validity/claims.md (${claims.claims.length} claims)`);
 } finally {
