@@ -10,7 +10,7 @@
   With half the sizes of the rule it is 11 of 12, with double the sizes 10 of 12. So the answer does not hang on the sizes I chose.
 - **Minutes.** With the wind blowing up to the cliff, the fire is 300 m past the top after **14 to 18 minutes** in C. In A, at five of the six starts, it gets there
   **at least 76 to 106 minutes later** on average, or not within the 2 hours. At the sixth start there is no difference.
-- **Hectares.** After 2 hours the fire in C is **1.1 to 14 times** as large as in A. The middle value is about 2.3 times.
+- **Hectares.** After 2 hours the fire in C is **1.1 to 14 times** as large as in A. The middle value is about 2.2 times.
 - **Crossing.** At four of the six starts today's walls close the escarpment completely inside the 6 km area. There the fire got above in **14 of 64** runs of A with embers on, in **0 of 64** with embers
   off, and in **all 128** runs of C. So today only embers take a fire up these cliffs, and only with the wind blowing up to them (0 of 32 with the wind across).
 - **The bare-rock rule is close to having no cliffs.** B and C do not differ by the rule in any group. In C the rock is a broken line, and the fire goes through the gaps.
