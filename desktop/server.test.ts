@@ -378,6 +378,42 @@ describe('frames', () => {
     await waitFor(() => h.sessions === 0, 3000, 'the session to end');
   });
 
+  /**
+   * What:  the close code that a client reads when it sends 16 MiB to a host that takes 300 kB, and reads only when all of it has left.
+   * Why:   a host that drops the socket at once resets the connection, and the client sees 1006 (a broken link) and not the reason.
+   * ELI18: A client sends a message that is too large. The host tells the client why it closes the connection.
+   */
+  it('the host lets the client read 1009 when the client is still sending the frame that is too large', async () => {
+    // Arrange
+    const { h } = await host({ maxFrameBytes: 300_000 });
+    const { c } = await join_(h.port);
+    c.ws.pause();
+    // Act
+    c.ws.send(new Uint8Array(16 * 1024 * 1024));
+    await waitFor(() => c.ws.bufferedAmount === 0 || c.ws.readyState !== c.ws.OPEN, 10_000, 'the whole frame to leave');
+    c.ws.resume();
+    // Assert
+    expect((await c.closed).code).toBe(1009);
+  }, 20_000);
+
+  /**
+   * What:  how long the host stays with a client that announces a frame that is too large, does not answer the close and goes on sending.
+   * Why:   the time given to the close would let a client hold a connection, and send to it, for as long as it likes.
+   * ELI18: A client ignores the close and continues to send. The host stops the connection soon.
+   */
+  it('the host drops the connection within a few seconds when the client ignores the close of a frame that is too large', async () => {
+    // Arrange
+    const { h } = await host({ maxFrameBytes: 300_000 });
+    const { c } = await join_(h.port);
+    c.ws.pause(); // the close is not read, so it is not answered
+    announce(c, 1024 ** 3);
+    const sending = setInterval(() => void (!socketOf(c).destroyed && socketOf(c).write(Buffer.alloc(16 * 1024))), 20);
+    // Act
+    await waitFor(() => socketOf(c)?.destroyed ?? true, 8000, 'the host to drop the connection').finally(() => clearInterval(sending));
+    // Assert
+    expect(h.sessions).toBe(0);
+  }, 20_000);
+
   it('carries a message the size of a scenario (tens of MB) in one frame, at the default limit', async () => {
     const { h, engines } = await host();
     const { c } = await join_(h.port);
