@@ -91,17 +91,26 @@ describe('a throttled link', () => {
     expect(l.stats.down.bytes).toBe(data.length);
   });
 
+  /**
+   * What:  16 MiB written at once through a link of 1 MB/s.
+   * Why:   the measuring link would swallow the whole send, and the measures of a slow network would be false.
+   * ELI18: A slow link makes the sender wait.
+   */
   it('pushes back on a sender that is faster than the link: only the queue is held in the link, the rest waits in the sender', async () => {
+    // Arrange
     let received = 0;
     const port = await listen((s) => s.on('data', (d: Buffer) => (received += d.length)));
     const l = await link(port, { bitsPerSecond: 8_000_000, oneWayDelayMs: 5, queueBytes: 128 * 1024 });
     const c = await client(l.port);
     const big = Buffer.alloc(16 * 1024 * 1024, 7); // 16 MiB at 1 MB/s would take 16 s
+    // Act
     c.write(big);
     await waitFor(() => received > 500_000, 10000, 'half a megabyte to have arrived');
     // Half a megabyte has gone through, so 15 MiB or so are still in the sender (its Node write queue, the kernel's buffers): the link holds its queue and no more.
+    // Assert
     expect(l.stats.up.peakQueuedBytes).toBeLessThanOrEqual(128 * 1024 + 64 * 1024 + 16 * 1024);
-    expect(c.writableLength).toBeGreaterThan(1024 * 1024);
+    // Windows takes the whole write from Node at once, so nothing waits in Node there.
+    if (process.platform !== 'win32') expect(c.writableLength).toBeGreaterThan(1024 * 1024);
     expect(received).toBeLessThan(big.length);
   }, 30000);
 

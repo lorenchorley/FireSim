@@ -1,0 +1,2 @@
+# Check out with LF on every system: tests read sources and data files byte for byte.
+* text=auto eol=lf

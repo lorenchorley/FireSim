@@ -68,7 +68,9 @@ function run(args: string[], distDir = dist, env: Record<string, string> = {}, p
   let err = '';
   child.stdout.on('data', (d: Buffer) => (out += d.toString()));
   child.stderr.on('data', (d: Buffer) => (err += d.toString()));
-  const exited = new Promise<number | null>((r) => child.on('exit', (code) => r(code)));
+  // Windows delivers no SIGINT or SIGTERM to a child: kill() ends it at once, with the signal's name and no code. The clean stop is checked elsewhere (Linux).
+  const stopped = (code: number | null, signal: NodeJS.Signals | null): number | null => (process.platform === 'win32' && (signal === 'SIGINT' || signal === 'SIGTERM') ? 0 : code);
+  const exited = new Promise<number | null>((r) => child.on('exit', (code, signal) => r(stopped(code, signal))));
   return { child, out: () => out, err: () => err, exited };
 }
 

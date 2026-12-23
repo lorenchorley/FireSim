@@ -17,6 +17,8 @@ let server: Server;
 let port: number;
 const SECRET = 'TOP-SECRET-OUTSIDE-THE-APP';
 
+let fileLinks = true;
+
 beforeAll(async () => {
   base = mkdtempSync(join(tmpdir(), 'firesim-static-'));
   root = join(base, 'dist');
@@ -33,9 +35,14 @@ beforeAll(async () => {
   writeFileSync(join(root, '.git', 'config'), 'secret');
   writeFileSync(join(base, 'secret.txt'), SECRET);
   writeFileSync(join(base, 'dist-evil.txt'), SECRET); // a sibling whose name starts with the root's
-  symlinkSync(join(base, 'secret.txt'), join(root, 'link-out.txt'));
-  symlinkSync(base, join(root, 'dir-out'));
-  symlinkSync(join(root, 'assets', 'style-abc123.css'), join(root, 'link-in.css'));
+  symlinkSync(base, join(root, 'dir-out'), 'junction'); // a junction on Windows (no rights needed), a plain link elsewhere
+  try {
+    symlinkSync(join(base, 'secret.txt'), join(root, 'link-out.txt'));
+    symlinkSync(join(root, 'assets', 'style-abc123.css'), join(root, 'link-in.css'));
+  } catch (e) {
+    if (process.platform !== 'win32' || (e as NodeJS.ErrnoException).code !== 'EPERM') throw e;
+    fileLinks = false; // Windows without the right to make file links
+  }
   server = createServer((req, res) => {
     serveStatic(root, req, res).catch(() => res.destroy());
   });
@@ -157,13 +164,22 @@ describe('static files', () => {
     }
   });
 
+  /**
+   * What:  links inside the app's folder that lead out of it, and one that stays inside.
+   * Why:   a link would hand any file of the computer to the network.
+   * ELI18: The host does not follow a link to a file outside the app.
+   */
   it('does not follow a link that leads out of the app, and does follow one that stays in', async () => {
-    for (const p of ['/link-out.txt', '/dir-out/secret.txt', '/dir-out/dist-evil.txt']) {
+    // Arrange
+    const outside = ['/link-out.txt', '/dir-out/secret.txt', '/dir-out/dist-evil.txt'];
+    for (const p of outside) {
+      // Act
       const r = await get(p);
+      // Assert
       expect(r.status, p).toBe(404);
       expect(r.body).not.toContain(SECRET);
     }
-    expect((await get('/link-in.css')).status).toBe(200);
+    if (fileLinks) expect((await get('/link-in.css')).status).toBe(200);
   });
 
   it('does not serve dot files', async () => {
