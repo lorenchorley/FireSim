@@ -39,11 +39,20 @@ export function runFlat(o: FlatRun): Record<string, number | string> {
     ignitions: [line([[x0, -o.lineM / 2], [x0, o.lineM / 2]])],
   });
   const g = scenario.terrain.grid;
-  // Run past the last mapped edge, so that the cell after the front has an arrival time to interpolate with.
-  const r = runSim(scenario, { until: o.tEndS + 900, moisturePct: o.moisture, keepSnaps: false });
-  const tArr = r.sim.snapshot().fire.arrivalTime;
   const edge = 0.75 * o.cell; // the strip that FireSim lights on each side of the line
   const row = Math.round(-g.y0 / g.cellSize) * g.nx;
+  const r = runSim(scenario, { until: o.tEndS, moisturePct: o.moisture, keepSnaps: false });
+  // Go on until one more cell of the centre row has burnt: its arrival time is needed to interpolate. Going on in pieces never changes a result.
+  let tArr = r.sim.snapshot().fire.arrivalTime;
+  const lastArrival = (): number => {
+    let t = 0;
+    for (let i = 0; i < g.nx; i++) if (g.x0 + i * g.cellSize - x0 > edge && Number.isFinite(tArr[row + i]!)) t = Math.max(t, tArr[row + i]!);
+    return t;
+  };
+  while (lastArrival() <= o.tEndS && r.sim.time < o.tEndS + 1800) {
+    r.sim.advance(r.sim.time + 30);
+    tArr = r.sim.snapshot().fire.arrivalTime;
+  }
   /** Advance (m) of the front on the centre row from the lit edge, at time t (s): linear between the arrivals at cell centres. */
   const advance = (t: number): number => {
     let dA = edge;
