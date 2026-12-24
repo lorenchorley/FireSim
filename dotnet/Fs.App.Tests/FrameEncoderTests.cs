@@ -50,4 +50,30 @@ public sealed class FrameEncoderTests
         // Assert
         Assert.AreEqual("{\"a\":{\"$num\":\"NaN\"},\"b\":{\"$num\":\"Infinity\"},\"c\":{\"$num\":\"-0\"}}", header);
     }
+
+    /// <summary>
+    /// What:  a shared type is written with the names of the TypeScript: its union words, its "kind" and its pairs.
+    /// Why:   the map would not know what an ignition or a brush edit is.
+    /// ELI18: The message uses the same words as the map program.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Frames")]
+    public void Encode_SharedType_UsesTheTypeScriptWords()
+    {
+        // Arrange
+        var value = new
+        {
+            ignition = new Ignition { Id = "i", Kind = IgnitionKind.Line, Points = [(1, 2)], Time = 0, Origin = IgnitionOrigin.Backburn },
+            edit = (ScenarioEdit)new FuelEdit { Id = "e", Shape = new BrushShape.Circle { X = 0, Y = 0, Radius = 5 }, SetType = FuelType.Water },
+        };
+
+        // Act
+        var (header, _) = Split(new FrameEncoder().Encode(value));
+
+        // Assert
+        Assert.AreEqual(
+            "{\"ignition\":{\"id\":\"i\",\"kind\":\"line\",\"points\":[[1,2]],\"time\":0,\"origin\":\"backburn\"}," +
+            "\"edit\":{\"kind\":\"fuel\",\"shape\":{\"kind\":\"circle\",\"x\":0,\"y\":0,\"radius\":5},\"setType\":1,\"id\":\"e\"}}",
+            header);
+    }
 }

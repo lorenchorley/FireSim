@@ -12,7 +12,7 @@ public sealed class MockEngineTests
         var request = new ScenarioRequest
         {
             Name = "Katoomba",
-            Centre = new LatLon(-33.715, 150.285),
+            Centre = new LatLon { Lat = -33.715, Lon = 150.285 },
             Extent = 6000,
             DemoSiteId = "katoomba",
             Weather = new WeatherMode.Preset("hot-nw-sw-change", start),
@@ -27,14 +27,14 @@ public sealed class MockEngineTests
         var cards = new List<Insight>();
         SimSnapshot? last = null;
         var done = new TaskCompletionSource();
-        sim.Snapshot += s =>
+        sim.OnSnapshot(s =>
         {
             last = s;
             cards.AddRange(s.Insights);
             if (s.Time >= 6 * 3600) done.TrySetResult();
-        };
+        });
         var forecast = await sim.Init(await Katoomba());
-        sim.Ignite(new Ignition("i1", IgnitionKind.Point, [[-800, -600]], 0, IgnitionOrigin.Observed, 60));
+        sim.Ignite(new Ignition { Id = "i1", Kind = IgnitionKind.Point, Points = [(-800, -600)], Time = 0, Origin = IgnitionOrigin.Observed, Radius = 60 });
         sim.Run(6 * 3600);
         await done.Task.WaitAsync(TimeSpan.FromSeconds(60));
         return (sim, last!, forecast, cards);
@@ -115,7 +115,7 @@ public sealed class MockEngineTests
         var forecast = await sim.Init(scenario);
 
         // Assert
-        Assert.AreEqual("wind-change", forecast.FirstOrDefault()?.Kind);
+        Assert.AreEqual(InsightKind.WindChange, forecast.FirstOrDefault()?.Kind);
     }
 
     /// <summary>

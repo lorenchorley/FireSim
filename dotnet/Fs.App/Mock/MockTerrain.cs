@@ -143,8 +143,8 @@ internal static class MockTerrain
                 dzdx[k] = (z[ir] - z[il]) / (h * ((i < nx - 1 ? 1 : 0) + (i > 0 ? 1 : 0)));
                 dzdy[k] = (z[ju] - z[jd]) / (h * ((j < ny - 1 ? 1 : 0) + (j > 0 ? 1 : 0)));
                 var grad = double.Hypot(dzdx[k], dzdy[k]);
-                slope[k] = (float)(Math.Atan(grad) * Units.RAD);
-                aspect[k] = grad > 1e-4 ? (float)Units.WrapDeg(Math.Atan2(-dzdx[k], -dzdy[k]) * Units.RAD) : float.NaN;
+                slope[k] = (float)(Math.Atan(grad) * Units.Rad);
+                aspect[k] = grad > 1e-4 ? (float)Units.WrapDeg(Math.Atan2(-dzdx[k], -dzdy[k]) * Units.Rad) : float.NaN;
                 curvature[k] = -(z[il] + z[ir] + z[jd] + z[ju] - 4 * z[k]) / (h * h);
                 int i0 = Math.Max(0, i - r), i1 = Math.Min(nx, i + r + 1), j0 = Math.Max(0, j - r), j1 = Math.Min(ny, j + r + 1);
                 var mean = (sum[j1 * (nx + 1) + i1] - sum[j0 * (nx + 1) + i1] - sum[j1 * (nx + 1) + i0] + sum[j0 * (nx + 1) + i0]) / ((i1 - i0) * (j1 - j0));

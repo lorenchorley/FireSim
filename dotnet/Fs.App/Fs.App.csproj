@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fs.Map\Fs.Map.csproj" />
+    <ProjectReference Include="..\Fs.Solver\Fs.Solver.csproj" />
   </ItemGroup>
 
   <ItemGroup>

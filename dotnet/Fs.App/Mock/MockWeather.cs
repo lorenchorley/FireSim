@@ -52,7 +52,7 @@ public static class MockWeather
 
         return new WeatherSeries
         {
-            Kind = kind, Source = source, Location = location, Timezone = Format.DEFAULT_TZ, Hours = output,
+            Kind = kind, Source = source, Location = location, Timezone = Format.DEFAULT_TZ, Hours = [.. output],
             DroughtFactor = shape.DroughtFactor, Kbdi = shape.DroughtFactor * 15,
         };
     }

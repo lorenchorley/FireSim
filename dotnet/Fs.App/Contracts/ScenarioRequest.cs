@@ -1,4 +1,4 @@
-// What the screens ask the scenario builder for. From src/scenario/request.ts.
+// What the screens ask the scenario builder for. From src/scenario/request.ts; here until Fs.Scenario has these types.
 namespace Fs.App.Contracts;
 
 public abstract record WeatherMode

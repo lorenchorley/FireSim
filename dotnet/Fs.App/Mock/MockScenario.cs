@@ -13,7 +13,7 @@ public sealed class MockScenarioBuilder(IClock clock) : IScenarioBuilder
         List<string> warnings = ["Mock mode: fuel, weather and fire behaviour are synthetic (for testing the interface)."];
         void Report(string step, double fraction, string message) => onProgress(new BuildProgress(step, fraction, message, [.. warnings]));
         Task Sleep(int ms) => Task.Delay((int)(ms * Pace), cancel);
-        var options = request.Options ?? new SimOptions();
+        var options = request.Options ?? SimOptions.Default();
 
         Report("terrain", 0.02, "Loading elevation…");
         var grid = Grids.MakeGridSpec(request.Centre, request.Extent, options.FireCellSize);
@@ -56,6 +56,8 @@ public sealed class MockScenarioBuilder(IClock clock) : IScenarioBuilder
             Weather = series,
             StartTime = start,
             Duration = request.Duration,
+            Ignitions = [],
+            Edits = [],
             Options = options,
         };
         Report("done", 1, "Model ready");

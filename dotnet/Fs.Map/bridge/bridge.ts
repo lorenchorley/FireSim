@@ -111,10 +111,16 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     },
 
     setLayers: (partial: Partial<LayerState>) => view.setLayers(partial),
-    setIgnitions: (ignitions: Any[], spots: Any[]) => view.setIgnitions(ignitions, spots),
-    setInsights: (insights: Any[]) => view.setInsights(insights),
+    /** frame: { ignitions, spots }. */
+    setIgnitions(frame: Uint8Array): void {
+      const m = decodeValue(frame) as Any;
+      view.setIgnitions(m.ignitions, m.spots);
+    },
+    /** frame: { insights }. */
+    setInsights: (frame: Uint8Array) => view.setInsights((decodeValue(frame) as Any).insights),
     setContext: (frame: Uint8Array) => view.setContext(decodeValue(frame) as Any),
-    focusInsight: (insight: Any, fly: boolean) => view.focusInsight(insight, fly),
+    /** frame: { insight }, the insight left out to clear. */
+    focusInsight: (frame: Uint8Array, fly: boolean) => view.focusInsight((decodeValue(frame) as Any).insight ?? null, fly),
     pickGround: (x: number, y: number) => view.pickGround(x, y),
     projectToScreen: (x: number, y: number) => view.projectToScreen(x, y),
     flyTo: (x: number, y: number, distance?: number | null) => view.flyTo(x, y, distance ?? undefined),
@@ -171,8 +177,8 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
 }
 
 /** The weather chart of the timeline panel on a canvas; `timeAt` turns a pointer position into a time. */
-export function weatherChart(canvas: HTMLCanvasElement, input: ChartInput) {
-  const chart = drawWeatherChart(canvas, input);
+export function weatherChart(canvas: HTMLCanvasElement, frame: Uint8Array) {
+  const chart = drawWeatherChart(canvas, decodeValue(frame) as ChartInput);
   return { timeAt: (clientX: number) => chart.timeAt(clientX) };
 }
 

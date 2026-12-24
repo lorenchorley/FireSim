@@ -72,7 +72,7 @@ public static class MockFire
         double adj = 0;
         if (double.IsFinite(asp) && slope > 5)
         {
-            var northness = Math.Cos(asp * DEG);
+            var northness = Math.Cos(asp * Deg);
             var day = hourLocal > 9 && hourLocal < 18 ? 1 : 0.3;
             adj -= northness * 1.6 * day * Math.Min(1, slope / 25);
         }
@@ -125,10 +125,10 @@ public static class MockFire
         var lb = LengthBreadth(kmh);
         var e = Math.Sqrt(Math.Max(0, 1 - 1 / (lb * lb)));
         var windTo = WrapDeg(wind.Dir + 180);
-        var phi = AngleDiffDeg(az, windTo) * DEG;
+        var phi = AngleDiffDeg(az, windTo) * Deg;
         var fW = WindFactor(kmh) * (1 - e) / (1 - e * Math.Cos(phi));
-        var s = terrain.Dzdx[k] * Math.Sin(az * DEG) + terrain.Dzdy[k] * Math.Cos(az * DEG);
-        var thetaD = Math.Atan(s) * RAD;
+        var s = terrain.Dzdx[k] * Math.Sin(az * Deg) + terrain.Dzdy[k] * Math.Cos(az * Deg);
+        var thetaD = Math.Atan(s) * Rad;
         var fS = SlopeFactor(thetaD);
         double fT = 1;
         if (options.MountainPhenomena && thetaD > 24 && (terrain.Curvature[k] < 0 || terrain.Tpi[k] < -5)) fT = 1 + Math.Min(0.8, (thetaD - 24) / 12);
@@ -143,7 +143,7 @@ public static class MockFire
             : lw > 0.3 ? SpreadDriver.Wind
             : fM > 1.3 ? SpreadDriver.DryFuel
             : SpreadDriver.Fuel;
-        return new DirectionalRate(ros, new SpreadFactors(basis, fW, fM, fF, fS, fT), driver, thetaD);
+        return new DirectionalRate(ros, new SpreadFactors { Base = basis, Wind = fW, Moisture = fM, Fuel = fF, Slope = fS, Terrain = fT }, driver, thetaD);
     }
 
     /// <summary>Arrival times from the seeds up to the horizon: a time-dependent Dijkstra over 16 neighbours.</summary>
@@ -167,7 +167,7 @@ public static class MockFire
         long order = 0;
         void Push(double time, int k) => heap.Enqueue(k, (time, order++));
 
-        var stencil = Stencil.Select(s => (s.Di, s.Dj, D: double.Hypot(s.Di, s.Dj) * cellSize, Az: WrapDeg(Math.Atan2(s.Di, s.Dj) * RAD))).ToArray();
+        var stencil = Stencil.Select(s => (s.Di, s.Dj, D: double.Hypot(s.Di, s.Dj) * cellSize, Az: WrapDeg(Math.Atan2(s.Di, s.Dj) * Rad))).ToArray();
 
         foreach (var s in input.Seeds)
         {
@@ -209,7 +209,7 @@ public static class MockFire
             var moisture = CellMoisture(terrain, fuel, k, wNow!, hourLocal, input.MoistureDelta?[k] ?? 0);
             var best = DirectionalRos(input, k, WrapDeg(wind.Dir + 180), wind, moisture);
             var bestAz = WrapDeg(wind.Dir + 180);
-            var up = WrapDeg(Math.Atan2(terrain.Dzdx[k], terrain.Dzdy[k]) * RAD);
+            var up = WrapDeg(Math.Atan2(terrain.Dzdx[k], terrain.Dzdy[k]) * Rad);
             if (terrain.SlopeDeg[k] > 3)
             {
                 var u = DirectionalRos(input, k, up, wind, moisture);

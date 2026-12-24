@@ -4,8 +4,8 @@ namespace Fs.App.Core;
 
 public static class Units
 {
-    public const double DEG = Math.PI / 180;
-    public const double RAD = 180 / Math.PI;
+    public const double Deg = Math.PI / 180;
+    public const double Rad = 180 / Math.PI;
 
     public static double KmhToMs(double kmh) => kmh / 3.6;
     public static double MsToKmh(double ms) => ms * 3.6;
@@ -31,14 +31,14 @@ public static class Units
     /// <summary>Wind FROM a direction to the components (u east, v north) of the air motion.</summary>
     public static (double U, double V) WindToUV(double speed, double dirFromDeg)
     {
-        var r = dirFromDeg * DEG;
+        var r = dirFromDeg * Deg;
         return (-speed * Math.Sin(r), -speed * Math.Cos(r));
     }
 
     public static (double Speed, double Dir) UvToWind(double u, double v)
     {
         var speed = double.Hypot(u, v);
-        return speed < 1e-9 ? (0, 0) : (speed, WrapDeg(Math.Atan2(-u, -v) * RAD));
+        return speed < 1e-9 ? (0, 0) : (speed, WrapDeg(Math.Atan2(-u, -v) * Rad));
     }
 
     private static readonly string[] Compass16 = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];

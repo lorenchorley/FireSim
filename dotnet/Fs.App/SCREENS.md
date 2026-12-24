@@ -42,8 +42,9 @@ It is rebuilt when `bridge/`, `build-map.mjs` or `src/**/*.ts` change.
     binary frame (`IFrameEncoder`). Canvas drawing stays in JavaScript: add an export to `bridge/bridge.ts`
     (`weatherChart`, `heatPreview`, `sliceDraw`, `slicePanelModel` are there) rather than porting pixels to C#.
 
-`Contracts/` holds the screens' view of the data and the engine (`ISimController`, `IScenarioBuilder`,
-`IServiceSource`). Today `MockServiceSource` answers with and without `?mock=1`; wiring the real solver and builder
+The data and the engine interface are those of `Fs.Solver` (`Fs.Solver.Core`, `ISimController` of `Fs.Solver.Sim`);
+`Contracts/` adds what the solver has no part in (`IScenarioBuilder`, `ScenarioRequest`, `IServiceSource`, the device).
+`Core/Units.cs`, `Core/Rng.cs` and `Core/Grids.cs` stand in for solver code that is still a skeleton. Today `MockServiceSource` answers with and without `?mock=1`; wiring the real solver and builder
 means registering another `IServiceSource`.
 
 ## Every file of `src/ui`
@@ -67,7 +68,7 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 | `format.ts` | `Format.cs` | done |
 | `labels.ts` | `Labels.cs` | done |
 | `content.ts` | `Content.cs` | part: the safety notice only |
-| `brushGeometry.ts` | `BrushGeometry.cs` | done, without its tests |
+| `brushGeometry.ts` | `BrushGeometry.cs` | done, without its tests (a point is `(X, Y)`) |
 | `weatherCalc.ts` | `WeatherCalc.cs` | part: dew point, FFDI, ratings, wind changes |
 | `weatherSeries.ts` | `WeatherSeries.cs` | part: `manualSeries` is missing |
 | `mockSim.ts`, `mockFire.ts`, `mockScenario.ts`, `mocks.ts` | `Mock/` | done on synthetic ground (no bundled elevation, no data-set list) |

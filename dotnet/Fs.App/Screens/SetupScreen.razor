@@ -27,7 +27,7 @@
         return Host.BuildAndRun(new ScenarioRequest
         {
             Name = "Katoomba – Narrow Neck & Megalong escarpment",
-            Centre = new LatLon(-33.715, 150.285),
+            Centre = new LatLon { Lat = -33.715, Lon = 150.285 },
             Extent = 6000,
             DemoSiteId = "katoomba",
             Weather = new WeatherMode.Preset("hot-nw-sw-change", Format.ZonedTime(date, 11)),

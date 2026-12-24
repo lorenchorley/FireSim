@@ -46,10 +46,13 @@ public sealed class SceneView : IAsyncDisposable
 
     /// <summary>A partial LayerState of src/render/layers.ts, for example new { overlay = "slope" }.</summary>
     public ValueTask SetLayers(object partial) => _map.InvokeVoidAsync("setLayers", partial);
-    public ValueTask SetIgnitions(object ignitions, object spots) => _map.InvokeVoidAsync("setIgnitions", ignitions, spots);
-    public ValueTask SetInsights(object insights) => _map.InvokeVoidAsync("setInsights", insights);
+    /// <summary>frame: { ignitions, spots }.</summary>
+    public ValueTask SetIgnitions(byte[] frame) => _map.InvokeVoidAsync("setIgnitions", frame);
+    /// <summary>frame: { insights }.</summary>
+    public ValueTask SetInsights(byte[] frame) => _map.InvokeVoidAsync("setInsights", frame);
     public ValueTask SetContext(byte[] frame) => _map.InvokeVoidAsync("setContext", frame);
-    public ValueTask FocusInsight(object? insight, bool fly) => _map.InvokeVoidAsync("focusInsight", insight, fly);
+    /// <summary>frame: { insight }, the insight left out to clear.</summary>
+    public ValueTask FocusInsight(byte[] frame, bool fly) => _map.InvokeVoidAsync("focusInsight", frame, fly);
     public ValueTask<double[]?> PickGround(double clientX, double clientY) => _map.InvokeAsync<double[]?>("pickGround", clientX, clientY);
     public ValueTask<double[]?> ProjectToScreen(double x, double y) => _map.InvokeAsync<double[]?>("projectToScreen", x, y);
     public ValueTask FlyTo(double x, double y, double? distance = null) => _map.InvokeVoidAsync("flyTo", x, y, distance);
@@ -88,8 +91,8 @@ public sealed class SceneView : IAsyncDisposable
     /// <summary>A small north-up picture of one heat map of the current scenario, drawn into an element (datasetViz).</summary>
     public ValueTask<bool> HeatPreview(object hostElement, string overlay, string title) => _map.InvokeAsync<bool>("heatPreview", hostElement, overlay, title);
 
-    /// <summary>The weather chart (src/ui/screens/sim/weatherChart.ts). input: its ChartInput.</summary>
-    public async Task<IJSObjectReference> WeatherChart(object canvasElement, object input) => await _module.InvokeAsync<IJSObjectReference>("weatherChart", canvasElement, input);
+    /// <summary>The weather chart (src/ui/screens/sim/weatherChart.ts). frame: its ChartInput.</summary>
+    public async Task<IJSObjectReference> WeatherChart(object canvasElement, byte[] frame) => await _module.InvokeAsync<IJSObjectReference>("weatherChart", canvasElement, frame);
 
     public async ValueTask DisposeAsync()
     {

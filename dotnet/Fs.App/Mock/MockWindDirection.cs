@@ -50,7 +50,7 @@ internal static class MockWindDirection
         {
             var t0 = startMs + e.Time * 1000;
             var to = Units.WrapDeg(e.Dir);
-            var from = SwingsAt(swings, t0) ?? (series.Hours.Count > 0 ? Units.WrapDeg(WeatherSeriesHelpers.WeatherAt(series, t0).WindDir10) : to);
+            var from = SwingsAt(swings, t0) ?? (series.Hours.Length > 0 ? Units.WrapDeg(WeatherSeriesHelpers.WeatherAt(series, t0).WindDir10) : to);
             swings.Add(new Swing(e.Id, t0, from, to));
         }
 
@@ -59,7 +59,7 @@ internal static class MockWindDirection
 
     public static WeatherSeries Apply(WeatherSeries series, double startMs, IReadOnlyList<WindDirectionEdit> edits)
     {
-        if (edits.Count == 0 || series.Hours.Count == 0) return series;
+        if (edits.Count == 0 || series.Hours.Length == 0) return series;
         var swings = PlanSwings(series, startMs, edits);
         if (swings.Count == 0) return series;
         var times = new HashSet<double>();
@@ -70,11 +70,27 @@ internal static class MockWindDirection
         }
 
         var have = series.Hours.Select(h => h.Time).ToHashSet();
-        var added = times.Where(t => !have.Contains(t)).Select(t => WeatherSeriesHelpers.WeatherAt(series, t) with { Time = t });
+        var added = times.Where(t => !have.Contains(t)).Select(t => Stamped(series, t));
         var first = swings[0].T0;
         var hours = series.Hours.Concat(added).OrderBy(h => h.Time)
-            .Select(h => h.Time < first || SwingsAt(swings, h.Time) is not { } d ? h : h with { WindDir10 = d })
-            .ToList();
-        return series with { Hours = hours };
+            .Select(h => h.Time < first || SwingsAt(swings, h.Time) is not { } d ? h : Turned(h, d))
+            .ToArray();
+        var turned = series.Copy();
+        turned.Hours = hours;
+        return turned;
+    }
+
+    private static WeatherHour Stamped(WeatherSeries series, double t)
+    {
+        var h = WeatherSeriesHelpers.WeatherAt(series, t).Copy();
+        h.Time = t;
+        return h;
+    }
+
+    private static WeatherHour Turned(WeatherHour hour, double dir)
+    {
+        var h = hour.Copy();
+        h.WindDir10 = dir;
+        return h;
     }
 }

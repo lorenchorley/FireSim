@@ -1,6 +1,9 @@
 global using Fs.App;
 global using Fs.App.Contracts;
 global using Fs.App.Core;
+global using Fs.Solver.Core;
+global using Fs.Solver.Sim;
+global using Units = Fs.App.Core.Units;
 global using Fs.App.Mock;
 global using Microsoft.VisualStudio.TestTools.UnitTesting;
 

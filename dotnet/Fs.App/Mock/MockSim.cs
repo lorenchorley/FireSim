@@ -13,13 +13,13 @@ public sealed class MockSimController : ISimController
     /// <summary>Simulated seconds computed per tick at least.</summary>
     private const double TickSimS = 600;
 
-    private static readonly Dictionary<string, string> Confidence = new()
+    private static readonly Dictionary<InsightKind, InsightConfidence> Confidence = new()
     {
-        ["upslope-run"] = "physics", ["downslope-backing"] = "physics", ["gully-chimney"] = "rule-of-thumb",
-        ["eruptive-slope"] = "model-estimate", ["ridge-crest"] = "rule-of-thumb", ["lee-slope-eddy"] = "sub-grid",
-        ["vorticity-lateral-spread"] = "sub-grid", ["spotting"] = "model-estimate", ["spot-fire"] = "model-estimate",
-        ["mass-spotting"] = "model-estimate", ["wind-change"] = "rule-of-thumb", ["moist-gully"] = "rule-of-thumb",
-        ["aspect-dry-fuel"] = "physics", ["heavy-fuel"] = "physics", ["recent-burn"] = "physics", ["crown-fire"] = "rule-of-thumb",
+        [InsightKind.UpslopeRun] = InsightConfidence.Physics, [InsightKind.DownslopeBacking] = InsightConfidence.Physics, [InsightKind.GullyChimney] = InsightConfidence.RuleOfThumb,
+        [InsightKind.EruptiveSlope] = InsightConfidence.ModelEstimate, [InsightKind.RidgeCrest] = InsightConfidence.RuleOfThumb, [InsightKind.LeeSlopeEddy] = InsightConfidence.SubGrid,
+        [InsightKind.VorticityLateralSpread] = InsightConfidence.SubGrid, [InsightKind.Spotting] = InsightConfidence.ModelEstimate, [InsightKind.SpotFire] = InsightConfidence.ModelEstimate,
+        [InsightKind.MassSpotting] = InsightConfidence.ModelEstimate, [InsightKind.WindChange] = InsightConfidence.RuleOfThumb, [InsightKind.MoistGully] = InsightConfidence.RuleOfThumb,
+        [InsightKind.AspectDryFuel] = InsightConfidence.Physics, [InsightKind.HeavyFuel] = InsightConfidence.Physics, [InsightKind.RecentBurn] = InsightConfidence.Physics, [InsightKind.CrownFire] = InsightConfidence.RuleOfThumb,
     };
 
     private readonly Lock _gate = new();
@@ -48,17 +48,47 @@ public sealed class MockSimController : ISimController
     /// <summary>Last quality tier requested (recorded only).</summary>
     public QualityTier? Quality { get; private set; }
 
-    public event Action<IReadOnlyList<Insight>>? Ready;
-    public event Action<SimSnapshot>? Snapshot;
-    public event Action<SimStatus>? Status;
+    private event Action<Insight[]>? Ready;
+    private event Action<SimSnapshot>? Snapshot;
+    private event Action<SimStatus>? Status;
 #pragma warning disable CS0067 // The demo engine has no errors to report.
-    public event Action<string>? Error;
+    private event Action<string>? Error;
 #pragma warning restore CS0067
-    public event Action<double>? Rewound;
+    private event Action<double>? Rewound;
 
-    public async Task<IReadOnlyList<Insight>> Init(ScenarioData scenario)
+    public Action OnReady(Action<Insight[]> cb)
     {
-        List<Insight> forecast;
+        Ready += cb;
+        return () => Ready -= cb;
+    }
+
+    public Action OnSnapshot(Action<SimSnapshot> cb)
+    {
+        Snapshot += cb;
+        return () => Snapshot -= cb;
+    }
+
+    public Action OnStatus(Action<SimStatus> cb)
+    {
+        Status += cb;
+        return () => Status -= cb;
+    }
+
+    public Action OnError(Action<string> cb)
+    {
+        Error += cb;
+        return () => Error -= cb;
+    }
+
+    public Action OnRewound(Action<double> cb)
+    {
+        Rewound += cb;
+        return () => Rewound -= cb;
+    }
+
+    public async Task<Insight[]> Init(ScenarioData scenario)
+    {
+        Insight[] forecast;
         lock (_gate)
         {
             Pause();
@@ -79,7 +109,7 @@ public sealed class MockSimController : ISimController
             RebuildFuel();
             _windChanges = WeatherCalc.DetectWindChanges(scenario.Weather.Hours)
                 .Where(c => c.Time > scenario.StartTime && c.Time < scenario.StartTime + scenario.Duration * 1000).ToList();
-            forecast = _windChanges.Select(WindChangeForecast).ToList();
+            forecast = _windChanges.Select(WindChangeForecast).ToArray();
         }
 
         await Task.Delay(30);
@@ -134,7 +164,14 @@ public sealed class MockSimController : ISimController
     {
         lock (_gate)
         {
-            var e = edit is WindDirectionEdit w ? w with { Time = Direction.Time(w.Time, _scenario?.Duration ?? double.PositiveInfinity) } : edit;
+            var e = edit;
+            if (edit is WindDirectionEdit w)
+            {
+                var copy = (WindDirectionEdit)w.Copy();
+                copy.Time = Direction.Time(w.Time, _scenario?.Duration ?? double.PositiveInfinity);
+                e = copy;
+            }
+
             var at = e is WindDirectionEdit d ? d.Time : time;
             _edits = _edits.Where(x => x.Edit.Id != e.Id).ToList();
             _edits.Add((e, at));
@@ -184,10 +221,11 @@ public sealed class MockSimController : ISimController
         Rewound?.Invoke(_time);
     }
 
-    public void SetOption(SimOptionKey key, double value)
+    public void SetOption(SimOptionKey key, SimOptionValue option)
     {
         lock (_gate)
         {
+            var value = option.Flag is { } flag ? flag ? 1 : 0 : option.Number;
             switch (key)
             {
                 case SimOptionKey.Coupling: _options.Coupling = value; break;
@@ -236,7 +274,7 @@ public sealed class MockSimController : ISimController
     private void EmitStatus(bool running)
     {
         if (_disposed) return;
-        Status?.Invoke(new SimStatus(_time, running, running ? Math.Max(_step, TickSimS) / (TickMs / 1000.0) : 0, _target));
+        Status?.Invoke(new SimStatus { Time = _time, Running = running, Speed = running ? Math.Max(_step, TickSimS) / (TickMs / 1000.0) : 0, Until = _target });
     }
 
     private void Tick()
@@ -306,12 +344,16 @@ public sealed class MockSimController : ISimController
     private WeatherSeries TurnedSeries(List<WindDirectionEdit> list)
     {
         var sc = _scenario!;
-        var turned = Direction.Apply(sc.Weather, sc.StartTime, list);
+        var turned = Direction.Apply(sc.Weather, sc.StartTime, list).Copy();
         var have = sc.Weather.Hours.Select(h => h.Time).ToHashSet();
-        return turned with
+        turned.Hours = turned.Hours.Select(h =>
         {
-            Hours = turned.Hours.Select(h => have.Contains(h.Time) ? h : h with { WindSpeed10 = WeatherSeriesHelpers.WeatherAt(sc.Weather, h.Time).WindSpeed10 }).ToList(),
-        };
+            if (have.Contains(h.Time)) return h;
+            var added = h.Copy();
+            added.WindSpeed10 = WeatherSeriesHelpers.WeatherAt(sc.Weather, h.Time).WindSpeed10;
+            return added;
+        }).ToArray();
+        return turned;
     }
 
     private List<Seed> Seeds()
@@ -322,7 +364,7 @@ public sealed class MockSimController : ISimController
         {
             if (ign.Kind == IgnitionKind.Point)
             {
-                var (x, y) = (ign.Points[0][0], ign.Points[0][1]);
+                var (x, y) = ign.Points[0];
                 var r = ign.Radius ?? cs;
                 s.Add(new Seed(x, y, ign.Time));
                 for (var a = 0; a < 8; a++) s.Add(new Seed(x + r * Math.Cos(a * Math.PI / 4), y + r * Math.Sin(a * Math.PI / 4), ign.Time));
@@ -330,13 +372,13 @@ public sealed class MockSimController : ISimController
             else
             {
                 var pts = ign.Points;
-                for (var p = 0; p < pts.Count - (ign.Kind == IgnitionKind.Area ? 0 : 1); p++)
+                for (var p = 0; p < pts.Length - (ign.Kind == IgnitionKind.Area ? 0 : 1); p++)
                 {
                     var a = pts[p];
-                    var b = pts[(p + 1) % pts.Count];
-                    var length = double.Hypot(b[0] - a[0], b[1] - a[1]);
+                    var b = pts[(p + 1) % pts.Length];
+                    var length = double.Hypot(b.X - a.X, b.Y - a.Y);
                     var steps = (int)Math.Max(1, Math.Ceiling(length / cs));
-                    for (var t = 0; t <= steps; t++) s.Add(new Seed(a[0] + (b[0] - a[0]) * t / steps, a[1] + (b[1] - a[1]) * t / steps, ign.Time));
+                    for (var t = 0; t <= steps; t++) s.Add(new Seed(a.X + (b.X - a.X) * t / steps, a.Y + (b.Y - a.Y) * t / steps, ign.Time));
                 }
             }
         }
@@ -404,7 +446,7 @@ public sealed class MockSimController : ISimController
             var y = by + dist * Math.Cos(az * Math.PI / 180);
             var cell = Grids.CellAt(g, x, y);
             if (cell < 0 || !MockFire.IsBurnable((FuelType)_fuel!.Type[cell]) || res.Arrival[cell] < t + 400) continue;
-            output.Add(new SpotFire(output.Count + 1, x, y, t + 180, dist, dist * 1.08));
+            output.Add(new SpotFire { Id = output.Count + 1, X = x, Y = y, Time = t + 180, Distance = dist, Travel = dist * 1.08 });
         }
 
         return output;
@@ -518,8 +560,9 @@ public sealed class MockSimController : ISimController
             MsPerSimMinute = _msPerSimMinute,
         };
         // No atmosphere, layers or fire wind: the demo engine has no air. Nothing is faked.
-        var snap = new SimSnapshot { Time = t, Fire = fire, Moisture = moisture, Embers = embers, SpotFires = spots, Stats = stats, Engine = EngineInfoNow(embers.Count) };
-        return snap with { Insights = DetectInsights(prevT, t, snap, headK) };
+        var snap = new SimSnapshot { Time = t, Fire = fire, Moisture = moisture, Embers = embers, SpotFires = [.. spots], Stats = stats, Insights = [], Engine = EngineInfoNow(embers.Count) };
+        snap.Insights = [.. DetectInsights(prevT, t, snap, headK)];
+        return snap;
     }
 
     /// <summary>The demo engine's EngineInfo, flagged Mock: there is no atmosphere model, so those numbers are 0.</summary>
@@ -527,30 +570,42 @@ public sealed class MockSimController : ISimController
     {
         var sc = _scenario!;
         var g = sc.Terrain.Grid;
-        var requested = sc.Options.Tier;
-        var tier = Quality ?? requested ?? QualityTier.Standard;
+        var requested = sc.Options.Tier ?? TierRequest.Auto;
+        var tier = Quality ?? (requested == TierRequest.Auto ? QualityTier.Standard : Enum.Parse<QualityTier>(requested.ToString()));
         var hours = sc.Weather.Hours;
-        var stamp = hours.Count > 1 ? (hours[1].Time - hours[0].Time) / 1000 : 3600;
+        var stamp = hours.Length > 1 ? (hours[1].Time - hours[0].Time) / 1000 : 3600;
         return new EngineInfo
         {
             Mock = true,
             Tier = tier,
-            TierRequested = requested?.ToString().ToLowerInvariant() ?? "auto",
-            TierCause = Quality is not null ? "changed" : requested is null ? "auto-default" : "requested",
+            TierRequested = requested,
+            TierCause = Quality is not null ? TierCause.Changed : requested == TierRequest.Auto ? TierCause.AutoDefault : TierCause.Requested,
             TierReason = "Demo engine: the tier is recorded but changes nothing (there is no atmosphere model).",
-            Atmosphere = new("diagnostic", 0, 0, 0, 0, 0, 0, 1, null, null, false, "none", false),
-            Fire = new(g.Nx, g.Ny, g.CellSize, null, 0, 0, [0, 0]),
-            Embers = new(_options.Embers, activeEmbers, _maxEmbers, null, 0, 0, []),
-            Cadence = new(_step, 0, 0, 0, 0, 0, 0, 0, double.IsFinite(stamp) && stamp > 0 ? stamp : 3600, "linear"),
-            Run = new(sc.Options.Seed, false, null, 0, null, 0, 0, 0),
-            Models = new([], _options.Coupling, _options.Mountain, _options.Embers, false, "refit2024"),
+            Atmosphere = new EngineAtmosphereInfo
+            {
+                Kind = AtmosphereEngineKind.Diagnostic, Nx = 0, Ny = 0, Nz = 0, DxM = 0, DzFirstM = 0, TopM = 0, Stretch = 1,
+                SpunUp = false, UpperAir = UpperAirSource.None, ViewDecimated = false,
+            },
+            Fire = new EngineFireInfo { Nx = g.Nx, Ny = g.Ny, CellM = g.CellSize, MaxSpreadRate = 0, ForestHeadCapMs = 0, ValidSlopeDeg = (0, 0) },
+            Embers = new EngineEmberInfo { On = _options.Embers, Active = activeEmbers, Max = _maxEmbers, SubStepMinS = 0, SubStepMaxS = 0, Classes = [] },
+            Cadence = new EngineCadenceInfo
+            {
+                DisplayStepS = _step, SolverMaxStepS = 0, SolverBoundS = 0, SolverFloorS = 0, MoistureUpdateS = 0, DetectorsS = 0,
+                CheckpointS = 0, CheckpointRing = 0, WeatherStampS = double.IsFinite(stamp) && stamp > 0 ? stamp : 3600, WeatherInterpolation = "linear",
+            },
+            Run = new EngineRunInfo { Seed = sc.Options.Seed, Deterministic = false, Steps = 0, Checkpoints = 0, CheckpointBytes = 0, SpinUpS = 0 },
+            Models = new EngineModelsInfo
+            {
+                Spread = [], Coupling = _options.Coupling, MountainPhenomena = _options.Mountain, EmbersOn = _options.Embers,
+                Pyrogenic = false, HeathModel = HeathModel.Refit2024,
+            },
         };
     }
 
     private EmberParticles MakeEmbers(double t, List<int> burning, double windMs, double windDir)
     {
         var sc = _scenario!;
-        if (!_options.Embers || burning.Count == 0) return new EmberParticles(0, []);
+        if (!_options.Embers || burning.Count == 0) return new EmberParticles { Count = 0, Data = [] };
         var res = _result!;
         var g = sc.Terrain.Grid;
         var rng = new Rng(Math.Floor(t) + 17);
@@ -576,37 +631,40 @@ public sealed class MockSimController : ISimController
             data[e * 4 + 3] = (float)(1 - frac * 0.8);
         }
 
-        return new EmberParticles(count, data);
+        return new EmberParticles { Count = count, Data = data };
     }
 
     // ── insights ──
 
-    private Insight NewInsight(string kind, InsightSeverity severity, double time, double x, double y, string title, string body, string? safety, IReadOnlyList<InsightFactor> factors, string? source = null)
+    private Insight NewInsight(InsightKind kind, InsightSeverity severity, double time, double x, double y, string title, string body, string? safety, InsightFactor[] factors, string? source = null)
     {
         _insightSeq += 1;
+        var word = Wire<InsightKind>.Name(kind);
         // Detector key as in the spec: spatial cards on 500 m tiles, domain cards once per domain.
-        var key = kind is "wind-change" or "high-drought" or "general"
-            ? FormattableString.Invariant($"{kind}:domain:{JsRound(time / 3600)}")
-            : FormattableString.Invariant($"{kind}:{Math.Floor(x / 500)}:{Math.Floor(y / 500)}");
+        var key = kind is InsightKind.WindChange or InsightKind.HighDrought or InsightKind.General
+            ? FormattableString.Invariant($"{word}:domain:{JsRound(time / 3600)}")
+            : FormattableString.Invariant($"{word}:{Math.Floor(x / 500)}:{Math.Floor(y / 500)}");
         return new Insight
         {
-            Id = FormattableString.Invariant($"mock-{kind}-{JsRound(time)}-{_insightSeq}"),
+            Id = FormattableString.Invariant($"mock-{word}-{JsRound(time)}-{_insightSeq}"),
             Kind = kind, Severity = severity, Time = time, X = x, Y = y, Title = title, Body = body, Safety = safety,
-            Factors = factors, Source = source, Confidence = Confidence.GetValueOrDefault(kind, "model-estimate"), Key = key,
+            Factors = factors, Source = source, Confidence = Confidence.GetValueOrDefault(kind, InsightConfidence.ModelEstimate), Key = key,
         };
     }
+
+    private static InsightFactor Factor(string label, string value, string? effect = null) => new() { Label = label, Value = value, Effect = effect };
 
     private Insight WindChangeForecast(WindChange c)
     {
         var sc = _scenario!;
         var t = (c.Time - sc.StartTime) / 1000;
-        return NewInsight("wind-change", InsightSeverity.Watch, t, 0, 0,
+        return NewInsight(InsightKind.WindChange, InsightSeverity.Watch, t, 0, 0,
             $"Wind change at {FormatClock(c.Time, sc.Weather.Timezone)}",
             $"The forecast has the wind swinging from {CompassName(c.FromDir)} to {CompassName(c.ToDir)} at about {JsRound(c.SpeedAfterKmh)} km/h. When it does, the long flank of any fire becomes a wide head fire.",
             "Plan where the fire will run after the change and who needs to know. Education only. LACES first.",
             [
-                new("Direction", $"{CompassName(c.FromDir)} → {CompassName(c.ToDir)}", $"{JsRound(Math.Abs(c.Turn))}° turn"),
-                new("Wind after", $"{JsRound(c.SpeedAfterKmh)} km/h"),
+                Factor("Direction", $"{CompassName(c.FromDir)} → {CompassName(c.ToDir)}", $"{JsRound(Math.Abs(c.Turn))}° turn"),
+                Factor("Wind after", $"{JsRound(c.SpeedAfterKmh)} km/h"),
             ],
             "Cheney et al. 2001 (dead man zone); Lahaye et al. 2018");
     }
@@ -630,17 +688,18 @@ public sealed class MockSimController : ISimController
             var inS = start - raised;
             var clock = FormatClock(c.T0, sc.Weather.Timezone);
             var kmh = JsRound(MsToKmh(post));
-            var card = NewInsight("wind-change", InsightSeverity.Watch, raised, x, y,
+            var card = NewInsight(InsightKind.WindChange, InsightSeverity.Watch, raised, x, y,
                 "Your wind change: this flank becomes the head",
                 $"You set the wind to swing from the {CompassWord(c.From)} to the {CompassWord(c.To)}, starting at about {clock}{(inS >= 60 ? $" (in {FormatDuration(inS)})" : "")}. " +
                 $"It takes {Direction.WindTurnS / 60} minutes to turn, and the wind will then be about {kmh} km/h. When it has turned, the long side of the fire facing the new wind becomes the front and runs at full speed almost at once.",
                 "Know the change time; move off the flank that will become the head, or into the black, before it. Education only. LACES first. Follow your Crew Leader.",
                 [
-                    new("New wind", $"from the {CompassWord(c.To)}, about {kmh} km/h", $"{JsRound(shift)}° turn"),
-                    new("Change time", $"about {clock}"),
+                    Factor("New wind", $"from the {CompassWord(c.To)}, about {kmh} km/h", $"{JsRound(shift)}° turn"),
+                    Factor("Change time", $"about {clock}"),
                 ],
                 "Cheney 2001; Linton coroner 2002");
-            output.Add(card with { Key = $"wind-change:user:{c.Id}" });
+            card.Key = $"wind-change:user:{c.Id}";
+            output.Add(card);
         }
 
         return output;
@@ -672,13 +731,13 @@ public sealed class MockSimController : ISimController
             var ct = (c.Time - sc.StartTime) / 1000;
             if (hasFire && ct - 1800 > prevT && ct - 1800 <= t && Cool(FormattableString.Invariant($"wc-{c.Time}"), t, 1e9))
             {
-                output.Add(NewInsight("dead-man-zone", InsightSeverity.Danger, ct - 1800, hx, hy,
+                output.Add(NewInsight(InsightKind.DeadManZone, InsightSeverity.Danger, ct - 1800, hx, hy,
                     "Wind change in 30 minutes",
                     $"At {FormatClock(c.Time, tz)} the wind swings from {CompassName(c.FromDir)} to {CompassName(c.ToDir)}. The {CompassName(WrapDeg(c.ToDir + 180))}-facing flank becomes the head fire and will move out at full speed almost at once. Ground it would reach within about 5 minutes is the dead man zone.",
                     "Get into the black or a safety refuge before the change. Make sure everyone knows the time of the change. Education only. LACES first. Follow your Crew Leader.",
                     [
-                        new("New wind", $"{CompassName(c.ToDir)} {JsRound(c.SpeedAfterKmh)} km/h", $"{JsRound(Math.Abs(c.Turn))}° turn"),
-                        new("Fire edge length", $"{snap.Stats.PerimeterKm.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)} km"),
+                        Factor("New wind", $"{CompassName(c.ToDir)} {JsRound(c.SpeedAfterKmh)} km/h", $"{JsRound(Math.Abs(c.Turn))}° turn"),
+                        Factor("Fire edge length", $"{snap.Stats.PerimeterKm.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)} km"),
                     ],
                     "Cheney, Gould & McCaw 2001; Linton 1998 coronial findings"));
             }
@@ -697,48 +756,48 @@ public sealed class MockSimController : ISimController
 
         if (slopeF > 2.2 && thetaUp > 24 && _options.Mountain && Cool("eruptive", t, 5400))
         {
-            output.Add(NewInsight("eruptive-slope", InsightSeverity.Danger, t, hx, hy,
+            output.Add(NewInsight(InsightKind.EruptiveSlope, InsightSeverity.Danger, t, hx, hy,
                 "Steep slope: flames may stick",
                 $"The head is climbing a slope of about {JsRound(thetaUp)}°. Above about 24° flames lie down onto the fuel ahead and the fire can accelerate on its own, without any change in the weather. Models under-predict here — treat {rosTxt} as the low end.",
                 "Never be above a fire on a slope this steep. Escape routes go downhill, sideways or into the black. Education only. LACES first. Follow your Crew Leader.",
-                [new("Slope", $"{JsRound(thetaUp)}°", $"{FormatMultiplier(slopeF)} spread"), new("Spread now", rosTxt)],
+                [Factor("Slope", $"{JsRound(thetaUp)}°", $"{FormatMultiplier(slopeF)} spread"), Factor("Spread now", rosTxt)],
                 "Wu et al. 2000; Viegas 2005; IRPG 2025 p. 35"));
         }
         else if (slopeF > 1.6 && Cool("upslope", t, 3600))
         {
-            output.Add(NewInsight("upslope-run", InsightSeverity.Watch, t, hx, hy,
+            output.Add(NewInsight(InsightKind.UpslopeRun, InsightSeverity.Watch, t, hx, hy,
                 "Fire running uphill",
                 $"The fire is climbing a slope of about {JsRound(thetaUp)}°. Uphill, flames lean into the fuel above and pre-heat it, so it spreads about {FormatMultiplier(slopeF)} faster than on flat ground: {rosTxt} instead of about {FormatRos(flat)}.",
                 "Never position yourself upslope of a fire. Your escape route should not go uphill.",
                 [
-                    new("Slope", $"{JsRound(thetaUp)}°", $"{FormatMultiplier(slopeF)} spread"),
-                    new("Wind", $"{JsRound(MsToKmh(snap.Stats.Weather.WindSpeed10))} km/h", FormatMultiplier(windF)),
+                    Factor("Slope", $"{JsRound(thetaUp)}°", $"{FormatMultiplier(slopeF)} spread"),
+                    Factor("Wind", $"{JsRound(MsToKmh(snap.Stats.Weather.WindSpeed10))} km/h", FormatMultiplier(windF)),
                 ],
                 "McArthur 1967; Noble et al. 1980"));
         }
 
         foreach (var s in snap.SpotFires.Where(s => s.Time > prevT && s.Time <= t))
         {
-            var first = snap.SpotFires.Count == 1 || Equals(snap.SpotFires[0], s);
+            var first = snap.SpotFires.Length == 1 || Equals(snap.SpotFires[0], s);
             var far = s.Distance > 500;
-            output.Add(NewInsight(first ? "spotting" : "spot-fire", far ? InsightSeverity.Danger : InsightSeverity.Watch, s.Time, s.X, s.Y,
+            output.Add(NewInsight(first ? InsightKind.Spotting : InsightKind.SpotFire, far ? InsightSeverity.Danger : InsightSeverity.Watch, s.Time, s.X, s.Y,
                 first ? "Embers starting spot fires" : $"Spot fire {FormatDistance(s.Distance)} ahead",
                 $"Burning bark carried by the {JsRound(MsToKmh(snap.Stats.Weather.WindSpeed10))} km/h wind has started a new fire about {FormatDistance(s.Distance)} ahead of the front, in dry fuel. New fires can start in front of you, not just at the edge.",
                 far ? "Post a lookout that can see downwind. A spot fire below you will run uphill to meet the main fire. Education only. LACES first. Follow your Crew Leader." : "Post a lookout that can see downwind of the fire.",
                 [
-                    new("Distance ahead", FormatDistance(s.Distance)),
-                    new("Litter moisture", $"{snap.Stats.DeadFuelMoistureMean.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}%"),
+                    Factor("Distance ahead", FormatDistance(s.Distance)),
+                    Factor("Litter moisture", $"{snap.Stats.DeadFuelMoistureMean.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}%"),
                 ],
                 "Storey et al. 2020; doc 06"));
         }
 
         if (((Landform)terrain.Landform[headK] == Landform.Ridge || terrain.Tpi[headK] > 25) && Cool("ridge", t, 5400))
         {
-            output.Add(NewInsight("ridge-crest", InsightSeverity.Watch, t, hx, hy,
+            output.Add(NewInsight(InsightKind.RidgeCrest, InsightSeverity.Watch, t, hx, hy,
                 "Fire reaching the ridge",
                 "At the ridge top the fire meets stronger wind, and embers are thrown over into the next valley. Fires often start on the far side before the main fire arrives.",
                 "If you are on the ridge or in the next valley, post a lookout facing the far side too.",
-                [new("Height above surroundings", $"{JsRound(terrain.Tpi[headK])} m")],
+                [Factor("Height above surroundings", $"{JsRound(terrain.Tpi[headK])} m")],
                 "Sharples 2009; doc 02"));
         }
 
@@ -746,42 +805,42 @@ public sealed class MockSimController : ISimController
         if (wet >= 0 && Cool("moist", t, 7200))
         {
             var litter = JsRound(snap.Moisture[wet]);
-            output.Add(NewInsight("moist-gully", InsightSeverity.Info, t, g.X0 + wet % g.Nx * g.CellSize, g.Y0 + wet / g.Nx * g.CellSize,
+            output.Add(NewInsight(InsightKind.MoistGully, InsightSeverity.Info, t, g.X0 + wet % g.Nx * g.CellSize, g.Y0 + wet / g.Nx * g.CellSize,
                 "Shady gully: wetter, but not safe",
                 $"Litter in this {Labels.FUEL_LABELS[(FuelType)fuel.Type[wet]].ToLowerInvariant()} is about {litter}% moisture, so the fire is creeping here. In drought or strong wind, gullies like this burn too.",
                 "Do not rely on a moist gully to stop a fire tomorrow.",
-                [new("Litter moisture", $"{litter}%")],
+                [Factor("Litter moisture", $"{litter}%")],
                 "Nyman et al. 2015; doc 04"));
         }
 
         if (snap.Stats.ConvectiveNumber > 10 && Cool("plume", t, 7200))
         {
-            output.Add(NewInsight("plume-dominated", InsightSeverity.Watch, t, hx, hy,
+            output.Add(NewInsight(InsightKind.PlumeDominated, InsightSeverity.Watch, t, hx, hy,
                 "The fire is making its own weather",
                 $"The fire's heat is now stronger than the wind (convective number about {JsRound(snap.Stats.ConvectiveNumber)}). Smoke goes straight up and winds near the fire are pulled towards it from all sides. Normal wind-based predictions become unreliable.",
                 "Expect erratic winds near the fire. Watch the column for collapse.",
-                [new("Byram convective number", $"{JsRound(snap.Stats.ConvectiveNumber)}", "> 10 plume-dominated")],
+                [Factor("Byram convective number", $"{JsRound(snap.Stats.ConvectiveNumber)}", "> 10 plume-dominated")],
                 "Morvan & Frangieh 2018; doc 07"));
         }
 
         var hour = LocalHour(sc.StartTime + t * 1000, tz);
         if ((hour >= 20 || hour < 5) && Cool("night", t, 6 * 3600))
         {
-            output.Add(NewInsight("night-slowdown", InsightSeverity.Info, t, hx, hy,
+            output.Add(NewInsight(InsightKind.NightSlowdown, InsightSeverity.Info, t, hx, hy,
                 "Night: the fire slows, the ridges don’t",
                 "After dark, humidity rises and cool air drains down the slopes, so most of the fire quietens. Ridge tops above the cold air and the mid-slope thermal belt can stay active all night.",
                 "Night work still needs lookouts; expect the fire to pick up again mid-morning.",
-                [new("Local time", FormatClock(sc.StartTime + t * 1000, tz))],
+                [Factor("Local time", FormatClock(sc.StartTime + t * 1000, tz))],
                 "Sharples 2009; Holden & Jolly 2011"));
         }
 
         if (hour >= 13 && hour < 17 && snap.Stats.Ffdi > 25 && Cool("afternoon", t, 6 * 3600))
         {
-            output.Add(NewInsight("afternoon-peak", InsightSeverity.Watch, t, hx, hy,
+            output.Add(NewInsight(InsightKind.AfternoonPeak, InsightSeverity.Watch, t, hx, hy,
                 "Peak burning period",
                 $"It is {FormatClock(sc.StartTime + t * 1000, tz)}: the hottest, driest part of the day. Litter moisture is about {snap.Stats.DeadFuelMoistureMean.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}% and the FFDI is about {JsRound(snap.Stats.Ffdi)}.",
                 "The critical burn period is 14:00–17:00. Re-check your escape routes.",
-                [new("FFDI", $"{JsRound(snap.Stats.Ffdi)}", snap.Stats.FireDangerRating), new("Temperature", $"{JsRound(snap.Stats.Weather.Temperature)} °C")],
+                [Factor("FFDI", $"{JsRound(snap.Stats.Ffdi)}", snap.Stats.FireDangerRating), Factor("Temperature", $"{JsRound(snap.Stats.Weather.Temperature)} °C")],
                 "IRPG 2025 common denominators"));
         }
 
@@ -825,7 +884,7 @@ public sealed class MockSimController : ISimController
         if (burnt)
         {
             var f = res.Factors.AsSpan(k * 6, 6);
-            factors = new SpreadFactors(f[0], f[1], f[2], f[3], f[4], f[5]);
+            factors = new SpreadFactors { Base = f[0], Wind = f[1], Moisture = f[2], Fuel = f[3], Slope = f[4], Terrain = f[5] };
             ros = res.Ros[k];
             driver = (SpreadDriver)res.Driver[k];
         }
@@ -869,7 +928,7 @@ public sealed class MockSimController : ISimController
             X = x, Y = y, Elevation = terrain.Elevation[k], SlopeDeg = slope, AspectDeg = aspect, Landform = lf, FuelType = type,
             FuelSummary = fuelSummary, DeadFuelMoisture = moisture, TimeSinceFire = tsf, WindSpeed10 = wind.Speed, WindDir10 = wind.Dir,
             ArrivalTime = burnt ? res.Arrival[k] : double.PositiveInfinity, Ros = ros, Intensity = burnt ? res.Intensity[k] : 0,
-            FlameHeight = burnt ? res.FlameHeight[k] : 0, Driver = driver, Factors = factors, Narrative = narrative,
+            FlameHeight = burnt ? res.FlameHeight[k] : 0, Driver = driver, Factors = factors, Narrative = [.. narrative],
         };
     }
 
@@ -888,19 +947,19 @@ public sealed class MockSimController : ISimController
     /// <summary>Visit every cell whose centre lies inside a fuel edit's shape.</summary>
     public static void ForEachCellIn(GridSpec g, FuelEdit edit, Action<int> visit)
     {
-        IReadOnlyList<double[]> ring = edit.Shape switch
+        IReadOnlyList<(double X, double Y)> ring = edit.Shape switch
         {
-            CircleShape c => BrushGeometry.StrokeToPolygon([[c.X, c.Y]], c.Radius),
-            PolygonShape p => p.Points,
+            BrushShape.Circle c => BrushGeometry.StrokeToPolygon([(c.X, c.Y)], c.Radius),
+            BrushShape.Polygon p => p.Points,
             _ => [],
         };
         double x0 = double.PositiveInfinity, x1 = double.NegativeInfinity, y0 = double.PositiveInfinity, y1 = double.NegativeInfinity;
         foreach (var p in ring)
         {
-            x0 = Math.Min(x0, p[0]);
-            x1 = Math.Max(x1, p[0]);
-            y0 = Math.Min(y0, p[1]);
-            y1 = Math.Max(y1, p[1]);
+            x0 = Math.Min(x0, p.X);
+            x1 = Math.Max(x1, p.X);
+            y0 = Math.Min(y0, p.Y);
+            y1 = Math.Max(y1, p.Y);
         }
 
         var i0 = (int)Math.Max(0, Math.Floor((x0 - g.X0) / g.CellSize));
