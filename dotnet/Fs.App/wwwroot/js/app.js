@@ -1,5 +1,32 @@
 // The few things of the screens that only the page can do: history, keys, focus, storage, position, files.
 
+// What the debug statistics read of the page's past, so it is recorded from the start: uncaught errors and long tasks.
+const errors = [];
+let longTasks = null;
+window.addEventListener('error', (e) => errors.push(`error: ${e.message}${e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno})` : ''}`));
+window.addEventListener('unhandledrejection', (e) => errors.push(`unhandled rejection: ${e.reason?.message ?? String(e.reason)}`));
+try {
+  const seen = [];
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries()) seen.push([e.startTime, e.duration]);
+    if (seen.length > 128) seen.splice(0, seen.length - 128);
+  }).observe({ type: 'longtask' });
+  longTasks = seen;
+} catch { /* the browser does not report long tasks */ }
+
+/** `longTasks` is null when the browser does not report them ("not available", not "none"). */
+export function pageRecord() {
+  const m = performance.memory;
+  return {
+    errors: errors.slice(),
+    longTasks: longTasks ? longTasks.slice() : null,
+    nowMs: performance.now(),
+    heap: m && typeof m.usedJSHeapSize === 'number' ? { usedBytes: m.usedJSHeapSize, totalBytes: m.totalJSHeapSize ?? null, limitBytes: m.jsHeapSizeLimit ?? null } : null,
+    hidden: document.hidden,
+    tzOffsetMin: -new Date().getTimezoneOffset(),
+  };
+}
+
 export function start(dotnet) {
   const call = (name, ...args) => void dotnet.invokeMethodAsync(name, ...args).catch(() => {});
   window.addEventListener('popstate', () => call('OnPopState'));
