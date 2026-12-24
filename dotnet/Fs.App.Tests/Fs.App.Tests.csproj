@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fs.App\Fs.App.csproj" />
+    <!-- The desktop host, started in-process by the one test of the link from end to end. -->
+    <ProjectReference Include="..\Fs.Host\Fs.Host.csproj" />
   </ItemGroup>
 
 </Project>
