@@ -23,6 +23,14 @@ public interface IRunReport
     SliceRecordingFacts? SliceRecording => null;
     /// <summary>What the 3-D view says about itself; null where it cannot (the 2-D map, no run).</summary>
     Task<ViewFacts?> ViewFacts() => Task.FromResult<ViewFacts?>(null);
+
+    // For the Data sets screen.
+    /// <summary>The map layers a record can be shown on (bridge datasetTargets).</summary>
+    Task<ShowTarget[]> DatasetTargets(string? layerId, string? overlay, string status, bool hasImagery) => Task.FromResult(Array.Empty<ShowTarget>());
+    /// <summary>The small heat-map picture of one overlay, drawn into `host` (bridge heatPreview).</summary>
+    Task<bool> HeatPreview(Microsoft.AspNetCore.Components.ElementReference host, string overlay, string title) => Task.FromResult(false);
+    /// <summary>The working memory with the engine's own tier; null leaves the one of the build.</summary>
+    WorkingMemory? CurrentWorkingMemory() => null;
 }
 
 public sealed record ViewFacts(FrameStatsInfo? Frames, QualityInfo? Quality, TerrainDrawStats? Terrain, bool TerrainKnown, WindGlyphStats? WindGlyphs);
