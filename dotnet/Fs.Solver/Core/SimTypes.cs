@@ -517,10 +517,10 @@ public sealed class PerfStep
 
 public sealed class PerfLimitedBy
 {
-    public required int CflH { get; set; }
-    public required int CflV { get; set; }
-    public required int Cap { get; set; }
-    public required int User { get; set; }
+    public required double CflH { get; set; }
+    public required double CflV { get; set; }
+    public required double Cap { get; set; }
+    public required double User { get; set; }
 }
 
 public sealed class PerfStepQuality
