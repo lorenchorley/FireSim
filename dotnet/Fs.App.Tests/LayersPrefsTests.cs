@@ -46,7 +46,7 @@ public sealed class LayersPrefsTests
     public void Sanitize_SavedLayers_KeepsOnlyWellFormedOnes(string saved, string kept)
     {
         // Arrange
-        var record = $$"""{"v":1,"layers":{{saved}}}""";
+        var record = "{\"v\":1,\"layers\":" + saved + "}";
 
         // Act
         var result = Sanitize(record);
@@ -91,7 +91,7 @@ public sealed class LayersPrefsTests
     public void Sanitize_ANightLook_KeepsOnlyAKnownOne(string saved, string? kept)
     {
         // Arrange
-        var record = $$"""{"v":1,"layers":{},"nightLook":{{saved}}}""";
+        var record = "{\"v\":1,\"layers\":{},\"nightLook\":" + saved + "}";
 
         // Act
         var result = Sanitize(record);
@@ -180,7 +180,7 @@ public sealed class LayersPrefsTests
     public void RestorePatch_ASavedChoice_IsAppliedOnlyWhereItWorks(string overlay, bool hasImagery, string? expectedOverlay, bool? expectedImagery)
     {
         // Arrange
-        var saved = Sanitize($$"""{"v":1,"layers":{"overlay":"{{overlay}}","imagery":true}}""");
+        var saved = Sanitize("{\"v\":1,\"layers\":{\"imagery\":true,\"overlay\":\"" + overlay + "\"}}");
 
         // Act
         var patch = LayersPrefs.RestorePatch(saved, Catalog, hasImagery);

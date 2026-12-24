@@ -50,6 +50,10 @@
 </div>
 
 @code {
+    /// <summary>"2d" shows the simple map, which draws fast in a test browser.</summary>
+    [SupplyParameterFromQuery(Name = "map")] private string? Kind { get; set; }
+    [SupplyParameterFromQuery(Name = "quality")] private string? Quality { get; set; }
+
     private const string Tz = "Australia/Sydney";
 
     private ElementReference _host;
@@ -74,7 +78,7 @@
         await Store.Load();
         Settings.Init();
         await Page.Invoke("booted");
-        _view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions { Kind = "3d" });
+        _view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions { Kind = Kind ?? "3d", Quality = Quality });
         _scenario = await new MockScenarioBuilder(Clock) { Pace = 0 }.BuildScenario(
             new ScenarioRequest { Name = "Demo", Centre = new LatLon { Lat = -33.62, Lon = 150.3 }, Extent = 5000, Weather = new WeatherMode.Now(), Duration = 6 * 3600, Online = false }, _ => { });
         await _view.SetScenario(Frames.Encode(new { scenario = _scenario }));
