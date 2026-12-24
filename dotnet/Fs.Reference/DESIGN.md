@@ -46,14 +46,19 @@ Arakawa C, Lorenz levels. Horizontal cells are square. Levels are stretched smoo
 | Term | Scheme | Order | Source |
 |---|---|---|---|
 | Time, slow terms | three-stage Runge-Kutta | 3 linear, 2 otherwise | Wicker and Skamarock 2002 |
-| Time, sound and gravity waves | small steps: horizontal forward-backward, vertical implicit (tridiagonal), all stages use the same small step | 2 (off-centring adds a small 1st order part, see 2.4) | KSD07 |
+| Time, sound and gravity waves | small steps: horizontal forward-backward, vertical implicit (tridiagonal), all stages use the same small step | 2 (filters: 2.4) | KSD07 |
 | Advection horizontal, vertical | upwind-biased fluxes | 5, 3 in smooth flow; 2 for the finite volume means | Wicker and Skamarock 2002 |
 | Pressure force, metric terms, turbulence | centred | 2 | |
 
 So the core is second order. It is **measured**, not assumed (section 7).
 
 ### 2.4 Filters
-Off-centring of the implicit solve and forward weighting of the pressure (divergence damping), as in KSD07 and in WRF (Skamarock et al. 2008), which use the constant 0.1. That constant is first order in time and removed the sound waves of check A5 (error of `w` 29 % at 1000 m). Here both are `0.01 s⁻¹ · small step`, at most 0.1, so they vanish with the step. The value is the largest of those tried (0, 0.01, 0.05, 0.2, 1) that keeps the errors of A5 close to those without a filter. A layer below the top damps `w` (Klemp, Dudhia and Hassiotis 2008). There is no other smoothing.
+Two filters act on sound, as in KSD07 and in WRF (Skamarock et al. 2008), but not with their constant strength of 0.1: that is first order in time and removed the sound waves of check A5 (error of `w` 29 % at 1000 m, order 0.8).
+
+- Off-centring of the implicit solve: `0.01 s⁻¹ · small step`, at most 0.1. It vanishes with the step.
+- Forward weighting of the pressure (divergence damping), 0.1, on the change of pressure less its mean over the neighbours. Waves of two cells are damped fully, long waves almost not (the idea of the fourth order divergence damping of Zängl et al. 2015). Without it the hill of check A8 blew up at a step of 4 s.
+
+The command `filters` measures both choices. A layer below the top damps `w` (Klemp, Dudhia and Hassiotis 2008). There is no other smoothing.
 
 ### 2.5 Steep ground
 - The state that is subtracted (`p̄, ρ̄, θ̄`) is the day's own sounding, evaluated at each cell's **true height**. When the air is that sounding, `p'` and `ρ'` are exactly 0 and nothing moves, on any slope. What is left is the error of the *departure* from the sounding; check A2 measures it.
@@ -149,6 +154,6 @@ Written before the first run. A mark is not changed to make a run pass; a miss i
 | F7 | 1 and 6 threads | the same | same bits |
 
 ## 8. Sources
-Baldauf and Brdar 2013, QJRMS 139, 1977. Chopp 2001, SIAM J. Sci. Comput. 23, 230. Clinco et al. 2024, arXiv 2404.19559. Conde, Fekete and Shadid 2018, arXiv 1806.08693. Davies 1976, QJRMS 102, 405. Gal-Chen and Somerville 1975, J. Comput. Phys. 17, 209. Hairer, Nørsett and Wanner 1993, Solving ODEs I. Jiang and Peng 2000, SIAM J. Sci. Comput. 21, 2126. Klemp 2011, MWR 139, 2163. Klemp, Dudhia and Hassiotis 2008, MWR 136, 3987. Klemp, Skamarock and Dudhia 2007, MWR 135, 2897. Lilly 1962, Tellus 14, 148. Mandel, Beezley and Kochanski 2011, GMD 4, 591. Mason and Callen 1986, JFM 162, 439. Mason and Thomson 1992, JFM 242, 51. Ooyama 1990, JAS 47, 2580. Osher and Sethian 1988, J. Comput. Phys. 79, 12. Osher and Shu 1991, SIAM J. Numer. Anal. 28, 907. Peng et al. 1999, J. Comput. Phys. 155, 410. Reddy et al. 2021, arXiv 2204.03160 (table of fronts). Restelli and Giraldo 2009, SIAM J. Sci. Comput. 31, 2231. Roache 1994, J. Fluids Eng. 116, 405. Saye 2014, Commun. Appl. Math. Comput. Sci. 9, 107. Schär et al. 2002, MWR 130, 2459. Skamarock et al. 2008, NCAR/TN-475+STR. Smagorinsky 1963, MWR 91, 99. Straka et al. 1993, Int. J. Numer. Meth. Fluids 17, 1. Wicker and Skamarock 2002, MWR 130, 2088.
+Baldauf and Brdar 2013, QJRMS 139, 1977. Chopp 2001, SIAM J. Sci. Comput. 23, 230. Clinco et al. 2024, arXiv 2404.19559. Conde, Fekete and Shadid 2018, arXiv 1806.08693. Davies 1976, QJRMS 102, 405. Gal-Chen and Somerville 1975, J. Comput. Phys. 17, 209. Hairer, Nørsett and Wanner 1993, Solving ODEs I. Jiang and Peng 2000, SIAM J. Sci. Comput. 21, 2126. Klemp 2011, MWR 139, 2163. Klemp, Dudhia and Hassiotis 2008, MWR 136, 3987. Klemp, Skamarock and Dudhia 2007, MWR 135, 2897. Lilly 1962, Tellus 14, 148. Mandel, Beezley and Kochanski 2011, GMD 4, 591. Mason and Callen 1986, JFM 162, 439. Mason and Thomson 1992, JFM 242, 51. Ooyama 1990, JAS 47, 2580. Osher and Sethian 1988, J. Comput. Phys. 79, 12. Osher and Shu 1991, SIAM J. Numer. Anal. 28, 907. Peng et al. 1999, J. Comput. Phys. 155, 410. Reddy et al. 2021, arXiv 2204.03160 (table of fronts). Restelli and Giraldo 2009, SIAM J. Sci. Comput. 31, 2231. Roache 1994, J. Fluids Eng. 116, 405. Saye 2014, Commun. Appl. Math. Comput. Sci. 9, 107. Schär et al. 2002, MWR 130, 2459. Skamarock et al. 2008, NCAR/TN-475+STR. Smagorinsky 1963, MWR 91, 99. Straka et al. 1993, Int. J. Numer. Meth. Fluids 17, 1. Wicker and Skamarock 2002, MWR 130, 2088. Zängl et al. 2015, QJRMS 141, 563.
 
 Read for this design: Restelli and Giraldo 2009, Reddy et al., Clinco et al., Conde et al. (the numbers quoted above). The others are cited from knowledge of the method, not re-read.
