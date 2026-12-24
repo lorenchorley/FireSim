@@ -45,7 +45,7 @@ else if (_ready)
         {
             <section data-testid="sim">
                 <div style="position:relative;min-height:170px">
-                    <DesktopSimLink Session="_run" MakeController="_controllers.CreateLocalController" Announce="text => _announced = text" Exit="Leave" />
+                    <DesktopSimLink Session="_run" MakeController="_controllers.CreateLocalController" Announce="Announced" Exit="Leave" />
                 </div>
                 <p data-testid="dev-announced">@_announced</p>
                 <p>
@@ -175,6 +175,12 @@ else if (_ready)
         var controller = new DesktopControllerFactory(_controllers, Slot).CreateController();
         _run = new DevSession(scenario, controller, () => _ = InvokeAsync(StateHasChanged));
         await controller.Init(scenario);
+    }
+
+    private void Announced(string text)
+    {
+        _announced = text;
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private void Leave()
