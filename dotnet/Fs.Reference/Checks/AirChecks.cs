@@ -258,9 +258,9 @@ public static class AirChecks
     public static CheckResult Hill(bool fine)
     {
         var clock = Stopwatch.StartNew();
-        double c = HillError(250, 250, 2);
+        double c = HillError(250, 250, 4);
         var m = new List<Measure> { new("relative error of w, 4 cells in the half width", c, "<= 0.10", c <= 0.10) };
-        if (fine) { double f = HillError(125, 125, 1); m.Add(new("8 cells", f, "<= 0.05", f <= 0.05)); m.Add(new("order", Order(c, f), "reported", true)); }
+        if (fine) { double f = HillError(125, 125, 2); m.Add(new("8 cells", f, "<= 0.05", f <= 0.05)); m.Add(new("order", Order(c, f), "reported", true)); }
         return Done("A8", "wind over a low hill", clock, [.. m]);
     }
 
