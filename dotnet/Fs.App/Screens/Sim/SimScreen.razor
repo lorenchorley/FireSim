@@ -6,6 +6,22 @@
 
 <div class="screen sim-screen hand-right" data-testid="sim">
     <div class="scene-host" data-testid="scene" @ref="_host"></div>
+    @* SLOT U5/V "air-marks": marks of the air views over the map (they go with their own component, not into the U3 annotations svg). *@
+    <SimSlot Name="air-marks" />
+    @* SLOT U5/V "air-views": the new air views that sit over the map. *@
+    <SimSlot Name="air-views" />
+    @* SLOT U5 "map-legend": the legend card (.map-legend), a direct child of .sim-screen. *@
+    <SimSlot Name="map-legend" />
+    @* SLOT U5 "wind-detail": the Wind detail chip and its sheet (windDetailChip.ts), direct children of .sim-screen. *@
+    <SimSlot Name="wind-detail" />
+    @* SLOT U6 "desktop-link": what desktopSlot.decorate adds (desktop bar, "Continue on this device") and the Desktop detail label. *@
+    <SimSlot Name="desktop-link" />
+    <div class="panel-host">
+        @* SLOT U5 "layers-panel" (tool 'layers'), "wind-panel" (tool 'wind'), "air-panel" (tool 'air'): the body of the tool panel. *@
+        <SimSlot Name="layers-panel" />
+        <SimSlot Name="wind-panel" />
+        <SimSlot Name="air-panel" />
+    </div>
     <div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; background: var(--surface)">
         <h1 class="sr-only" tabindex="-1" data-focus-home>@Scenario.Name</h1>
         <p data-testid="not-ported" style="flex: 1 1 100%">The simulation screen is not ported to .NET yet: map and demo engine only.</p>
