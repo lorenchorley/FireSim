@@ -43,7 +43,7 @@ One line for each decision. The reasons and the alternatives are in section 3 of
 | D43 | Do all the planned work now, in parallel, and ask every question at the end. Taken to include the download of the grass-fire data and the long runs in a limited container | Owner | In progress |
 | D44 | Accuracy first: correct the slow start of new fires, in 0.10.0, from published measurements | Owner | Study done. The rule goes into the C# version when the conditions of the contract, section 8, are met |
 | D45 | Accuracy first: the intensity key and the word list follow the stricter NSW RFS table of 2014 | Owner | In progress |
-| D46 | Research what is known about fire on the escarpments. The cliff rule changes only as far as the evidence goes | Owner | In progress |
+| D46 | Research what is known about fire on the escarpments. The cliff rule changes only as far as the evidence goes | Owner | Study done: steep slopes with forest stop being walls in the C# version (contract, section 8) |
 | D47 | The host clean-up goes ahead without the memory attacks, because the tool that should run them refused. It changes no behaviour and tests guard it. The attacks stay an open gap, and come before the changes of behaviour in 0.11.0 when they can be run | Agent, asked by the owner to decide | In progress |
 | D48 | The original brief is not in the repository. The plans are checked against what is present | Owner | In force |
 | D49 | Port everything to .NET now: solver, data, screens, desktop host and program, then the phone. No more work on the web application, which is frozen as the reference. Replaces D34 and the .NET part of D41 | Owner | In progress |

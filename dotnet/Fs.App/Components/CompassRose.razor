@@ -1,0 +1,47 @@
+@implements IAsyncDisposable
+@inject Page Page
+<div class="rose-wrap">
+    <span class="field-label">@Label</span>
+    <div class="rose" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="359" aria-label="@Label" aria-valuenow="@Core.Units.JsRound(Value).ToString(System.Globalization.CultureInfo.InvariantCulture)"
+         aria-valuetext="@CompassDial.ValueText(Value, From)" data-testid="@TestId" @ref="_dial" @onkeydown="Key">@((MarkupString)CompassDial.Svg(Value, From, Size))</div>
+    <output class="rose-readout-text">@CompassDial.Readout(Value, From)</output>
+</div>
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public double Value { get; set; }
+    [Parameter] public EventCallback<double> ValueChanged { get; set; }
+    /// <summary>True: a wind arrow blowing from the rim to the centre; false: a bearing needle.</summary>
+    [Parameter] public bool From { get; set; } = true;
+    [Parameter] public int Size { get; set; } = 220;
+    [Parameter] public string? TestId { get; set; }
+    private ElementReference _dial;
+    private DotNetObjectReference<CompassRose>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        await Page.Invoke("rose", _dial, _self);
+    }
+
+    [JSInvokable]
+    public Task OnDirection(double deg) => InvokeAsync(async () =>
+    {
+        await Set(deg);
+        StateHasChanged();
+    });
+
+    private Task Key(KeyboardEventArgs e) => CompassDial.Key(Value, e.Key) is { } next ? Set(next) : Task.CompletedTask;
+
+    private Task Set(double deg)
+    {
+        Value = deg;
+        return ValueChanged.InvokeAsync(deg);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _self?.Dispose();
+        return ValueTask.CompletedTask;
+    }
+}

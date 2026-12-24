@@ -1,0 +1,1694 @@
+{
+"fesm-legend.json": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/legend?f=json",
+"fetchedOn": "2026-12-24",
+"bytes": 23497,
+"sha256": "228ec6e609fa4a392571ecb89e238c7947f7aa1233b316949f52c94192090033"
+},
+"fesm-katoomba-2016.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16724113.370%2C-3996135.026%2C16735185.978%2C-3985062.416&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A1&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16724113.369718736,
+-3996135.0256821527,
+16735185.9780155,
+-3985062.4155665664
+]
+},
+"fesm-katoomba-2017.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16724113.370%2C-3996135.026%2C16735185.978%2C-3985062.416&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A2&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5831,
+"sha256": "8a3189fc07f2a8f34be737a71e286b66505fd6e93afdbad965a62978f9ab2340",
+"bbox": [
+16724113.369718736,
+-3996135.0256821527,
+16735185.9780155,
+-3985062.4155665664
+]
+},
+"fesm-katoomba-2018.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16724113.370%2C-3996135.026%2C16735185.978%2C-3985062.416&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A3&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16724113.369718736,
+-3996135.0256821527,
+16735185.9780155,
+-3985062.4155665664
+]
+},
+"fesm-katoomba-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16724113.370%2C-3996135.026%2C16735185.978%2C-3985062.416&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 71597,
+"sha256": "9c0ff22290e3e14c31b224d08dac6da4908e2c41c233f8299355eb76f2f76c66",
+"bbox": [
+16724113.369718736,
+-3996135.0256821527,
+16735185.9780155,
+-3985062.4155665664
+]
+},
+"fesm-katoomba-2020.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16724113.370%2C-3996135.026%2C16735185.978%2C-3985062.416&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A5&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16724113.369718736,
+-3996135.0256821527,
+16735185.9780155,
+-3985062.4155665664
+]
+},
+"fesm-katoomba-2021.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16724113.370%2C-3996135.026%2C16735185.978%2C-3985062.416&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A6&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16724113.369718736,
+-3996135.0256821527,
+16735185.9780155,
+-3985062.4155665664
+]
+},
+"fesm-katoomba-2022.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16724113.370%2C-3996135.026%2C16735185.978%2C-3985062.416&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A7&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16724113.369718736,
+-3996135.0256821527,
+16735185.9780155,
+-3985062.4155665664
+]
+},
+"fesm-katoomba-2023.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16724113.370%2C-3996135.026%2C16735185.978%2C-3985062.416&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A8&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16724113.369718736,
+-3996135.0256821527,
+16735185.9780155,
+-3985062.4155665664
+]
+},
+"fesm-katoomba-2024.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16724113.370%2C-3996135.026%2C16735185.978%2C-3985062.416&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A9&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16724113.369718736,
+-3996135.0256821527,
+16735185.9780155,
+-3985062.4155665664
+]
+},
+"fesm-katoomba-2025.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16724113.370%2C-3996135.026%2C16735185.978%2C-3985062.416&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A10&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16724113.369718736,
+-3996135.0256821527,
+16735185.9780155,
+-3985062.4155665664
+]
+},
+"fesm-grose-2016.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16729128.858%2C-3983422.250%2C16740189.244%2C-3972361.862&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A1&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16729128.857903266,
+-3983422.2503263317,
+16740189.244002366,
+-3972361.86241655
+]
+},
+"fesm-grose-2017.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16729128.858%2C-3983422.250%2C16740189.244%2C-3972361.862&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A2&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16729128.857903266,
+-3983422.2503263317,
+16740189.244002366,
+-3972361.86241655
+]
+},
+"fesm-grose-2018.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16729128.858%2C-3983422.250%2C16740189.244%2C-3972361.862&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A3&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16729128.857903266,
+-3983422.2503263317,
+16740189.244002366,
+-3972361.86241655
+]
+},
+"fesm-grose-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16729128.858%2C-3983422.250%2C16740189.244%2C-3972361.862&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 231833,
+"sha256": "ac5e25d11c7c7452d1608aef558e315928b65b0e4b1b85169e9c060baa384396",
+"bbox": [
+16729128.857903266,
+-3983422.2503263317,
+16740189.244002366,
+-3972361.86241655
+]
+},
+"fesm-grose-2020.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16729128.858%2C-3983422.250%2C16740189.244%2C-3972361.862&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A5&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16729128.857903266,
+-3983422.2503263317,
+16740189.244002366,
+-3972361.86241655
+]
+},
+"fesm-grose-2021.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16729128.858%2C-3983422.250%2C16740189.244%2C-3972361.862&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A6&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16729128.857903266,
+-3983422.2503263317,
+16740189.244002366,
+-3972361.86241655
+]
+},
+"fesm-grose-2022.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16729128.858%2C-3983422.250%2C16740189.244%2C-3972361.862&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A7&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16729128.857903266,
+-3983422.2503263317,
+16740189.244002366,
+-3972361.86241655
+]
+},
+"fesm-grose-2023.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16729128.858%2C-3983422.250%2C16740189.244%2C-3972361.862&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A8&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16729128.857903266,
+-3983422.2503263317,
+16740189.244002366,
+-3972361.86241655
+]
+},
+"fesm-grose-2024.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16729128.858%2C-3983422.250%2C16740189.244%2C-3972361.862&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A9&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16729128.857903266,
+-3983422.2503263317,
+16740189.244002366,
+-3972361.86241655
+]
+},
+"fesm-grose-2025.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16729128.858%2C-3983422.250%2C16740189.244%2C-3972361.862&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A10&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16729128.857903266,
+-3983422.2503263317,
+16740189.244002366,
+-3972361.86241655
+]
+},
+"fesm-tomah-2016.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16739709.973%2C-3971391.511%2C16750758.833%2C-3960342.649&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A1&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16739709.972564232,
+-3971391.510730444,
+16750758.832592124,
+-3960342.648899523
+]
+},
+"fesm-tomah-2017.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16739709.973%2C-3971391.511%2C16750758.833%2C-3960342.649&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A2&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16739709.972564232,
+-3971391.510730444,
+16750758.832592124,
+-3960342.648899523
+]
+},
+"fesm-tomah-2018.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16739709.973%2C-3971391.511%2C16750758.833%2C-3960342.649&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A3&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16739709.972564232,
+-3971391.510730444,
+16750758.832592124,
+-3960342.648899523
+]
+},
+"fesm-tomah-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16739709.973%2C-3971391.511%2C16750758.833%2C-3960342.649&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 229488,
+"sha256": "5fdc5adca33173b6672b94a8098369c40665ed6c660b8d9813b73725a8f26e68",
+"bbox": [
+16739709.972564232,
+-3971391.510730444,
+16750758.832592124,
+-3960342.648899523
+]
+},
+"fesm-tomah-2020.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16739709.973%2C-3971391.511%2C16750758.833%2C-3960342.649&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A5&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16739709.972564232,
+-3971391.510730444,
+16750758.832592124,
+-3960342.648899523
+]
+},
+"fesm-tomah-2021.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16739709.973%2C-3971391.511%2C16750758.833%2C-3960342.649&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A6&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16739709.972564232,
+-3971391.510730444,
+16750758.832592124,
+-3960342.648899523
+]
+},
+"fesm-tomah-2022.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16739709.973%2C-3971391.511%2C16750758.833%2C-3960342.649&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A7&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16739709.972564232,
+-3971391.510730444,
+16750758.832592124,
+-3960342.648899523
+]
+},
+"fesm-tomah-2023.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16739709.973%2C-3971391.511%2C16750758.833%2C-3960342.649&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A8&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16739709.972564232,
+-3971391.510730444,
+16750758.832592124,
+-3960342.648899523
+]
+},
+"fesm-tomah-2024.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16739709.973%2C-3971391.511%2C16750758.833%2C-3960342.649&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A9&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16739709.972564232,
+-3971391.510730444,
+16750758.832592124,
+-3960342.648899523
+]
+},
+"fesm-tomah-2025.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16739709.973%2C-3971391.511%2C16750758.833%2C-3960342.649&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A10&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16739709.972564232,
+-3971391.510730444,
+16750758.832592124,
+-3960342.648899523
+]
+},
+"fesm-kanangra-2016.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16705727.801%2C-4033014.859%2C16716836.115%2C-4021906.544&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A1&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16705727.80104457,
+-4033014.8591972827,
+16716836.11472789,
+-4021906.5436712583
+]
+},
+"fesm-kanangra-2017.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16705727.801%2C-4033014.859%2C16716836.115%2C-4021906.544&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A2&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16705727.80104457,
+-4033014.8591972827,
+16716836.11472789,
+-4021906.5436712583
+]
+},
+"fesm-kanangra-2018.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16705727.801%2C-4033014.859%2C16716836.115%2C-4021906.544&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A3&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16705727.80104457,
+-4033014.8591972827,
+16716836.11472789,
+-4021906.5436712583
+]
+},
+"fesm-kanangra-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16705727.801%2C-4033014.859%2C16716836.115%2C-4021906.544&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 251503,
+"sha256": "69e871ea185e38d1763b0e01bcd2b0e05e7c0d1540fc67707129a6584cc1dbc1",
+"bbox": [
+16705727.80104457,
+-4033014.8591972827,
+16716836.11472789,
+-4021906.5436712583
+]
+},
+"fesm-kanangra-2020.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16705727.801%2C-4033014.859%2C16716836.115%2C-4021906.544&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A5&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16705727.80104457,
+-4033014.8591972827,
+16716836.11472789,
+-4021906.5436712583
+]
+},
+"fesm-kanangra-2021.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16705727.801%2C-4033014.859%2C16716836.115%2C-4021906.544&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A6&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16705727.80104457,
+-4033014.8591972827,
+16716836.11472789,
+-4021906.5436712583
+]
+},
+"fesm-kanangra-2022.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16705727.801%2C-4033014.859%2C16716836.115%2C-4021906.544&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A7&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16705727.80104457,
+-4033014.8591972827,
+16716836.11472789,
+-4021906.5436712583
+]
+},
+"fesm-kanangra-2023.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16705727.801%2C-4033014.859%2C16716836.115%2C-4021906.544&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A8&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16705727.80104457,
+-4033014.8591972827,
+16716836.11472789,
+-4021906.5436712583
+]
+},
+"fesm-kanangra-2024.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16705727.801%2C-4033014.859%2C16716836.115%2C-4021906.544&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A9&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16705727.80104457,
+-4033014.8591972827,
+16716836.11472789,
+-4021906.5436712583
+]
+},
+"fesm-kanangra-2025.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16705727.801%2C-4033014.859%2C16716836.115%2C-4021906.544&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A10&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16705727.80104457,
+-4033014.8591972827,
+16716836.11472789,
+-4021906.5436712583
+]
+},
+"fesm-thredbo-2016.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16502951.670%2C-4375370.856%2C16514409.299%2C-4363913.226&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A1&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16502951.670305856,
+-4375370.856388589,
+16514409.298979087,
+-4363913.225629689
+]
+},
+"fesm-thredbo-2017.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16502951.670%2C-4375370.856%2C16514409.299%2C-4363913.226&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A2&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16502951.670305856,
+-4375370.856388589,
+16514409.298979087,
+-4363913.225629689
+]
+},
+"fesm-thredbo-2018.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16502951.670%2C-4375370.856%2C16514409.299%2C-4363913.226&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A3&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16502951.670305856,
+-4375370.856388589,
+16514409.298979087,
+-4363913.225629689
+]
+},
+"fesm-thredbo-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16502951.670%2C-4375370.856%2C16514409.299%2C-4363913.226&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16502951.670305856,
+-4375370.856388589,
+16514409.298979087,
+-4363913.225629689
+]
+},
+"fesm-thredbo-2020.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16502951.670%2C-4375370.856%2C16514409.299%2C-4363913.226&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A5&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16502951.670305856,
+-4375370.856388589,
+16514409.298979087,
+-4363913.225629689
+]
+},
+"fesm-thredbo-2021.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16502951.670%2C-4375370.856%2C16514409.299%2C-4363913.226&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A6&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16502951.670305856,
+-4375370.856388589,
+16514409.298979087,
+-4363913.225629689
+]
+},
+"fesm-thredbo-2022.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16502951.670%2C-4375370.856%2C16514409.299%2C-4363913.226&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A7&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16502951.670305856,
+-4375370.856388589,
+16514409.298979087,
+-4363913.225629689
+]
+},
+"fesm-thredbo-2023.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16502951.670%2C-4375370.856%2C16514409.299%2C-4363913.226&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A8&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16502951.670305856,
+-4375370.856388589,
+16514409.298979087,
+-4363913.225629689
+]
+},
+"fesm-thredbo-2024.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16502951.670%2C-4375370.856%2C16514409.299%2C-4363913.226&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A9&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16502951.670305856,
+-4375370.856388589,
+16514409.298979087,
+-4363913.225629689
+]
+},
+"fesm-thredbo-2025.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16502951.670%2C-4375370.856%2C16514409.299%2C-4363913.226&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A10&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16502951.670305856,
+-4375370.856388589,
+16514409.298979087,
+-4363913.225629689
+]
+},
+"fesm-gospers-2016.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16759225.550%2C-3898140.649%2C16770205.077%2C-3887161.120&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A1&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16759225.549692806,
+-3898140.6493961555,
+16770205.07724119,
+-3887161.1200904073
+]
+},
+"fesm-gospers-2017.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16759225.550%2C-3898140.649%2C16770205.077%2C-3887161.120&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A2&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16759225.549692806,
+-3898140.6493961555,
+16770205.07724119,
+-3887161.1200904073
+]
+},
+"fesm-gospers-2018.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16759225.550%2C-3898140.649%2C16770205.077%2C-3887161.120&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A3&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16759225.549692806,
+-3898140.6493961555,
+16770205.07724119,
+-3887161.1200904073
+]
+},
+"fesm-gospers-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16759225.550%2C-3898140.649%2C16770205.077%2C-3887161.120&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 195663,
+"sha256": "d2da470d169221cdb5e3058d5ffb2728c8e217b99e1c20a491fecf0b9fff947b",
+"bbox": [
+16759225.549692806,
+-3898140.6493961555,
+16770205.07724119,
+-3887161.1200904073
+]
+},
+"fesm-gospers-2020.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16759225.550%2C-3898140.649%2C16770205.077%2C-3887161.120&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A5&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16759225.549692806,
+-3898140.6493961555,
+16770205.07724119,
+-3887161.1200904073
+]
+},
+"fesm-gospers-2021.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16759225.550%2C-3898140.649%2C16770205.077%2C-3887161.120&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A6&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16759225.549692806,
+-3898140.6493961555,
+16770205.07724119,
+-3887161.1200904073
+]
+},
+"fesm-gospers-2022.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16759225.550%2C-3898140.649%2C16770205.077%2C-3887161.120&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A7&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 9430,
+"sha256": "056ddd530eb2bb73a392c15e5afb8c75d857120275b7a8ade77e8b9df1c516e5",
+"bbox": [
+16759225.549692806,
+-3898140.6493961555,
+16770205.07724119,
+-3887161.1200904073
+]
+},
+"fesm-gospers-2023.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16759225.550%2C-3898140.649%2C16770205.077%2C-3887161.120&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A8&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 20680,
+"sha256": "ab712912e19e5dd5bdb7b45ff44a660f94aeef81242623020badf0cde440978a",
+"bbox": [
+16759225.549692806,
+-3898140.6493961555,
+16770205.07724119,
+-3887161.1200904073
+]
+},
+"fesm-gospers-2024.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16759225.550%2C-3898140.649%2C16770205.077%2C-3887161.120&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A9&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16759225.549692806,
+-3898140.6493961555,
+16770205.07724119,
+-3887161.1200904073
+]
+},
+"fesm-gospers-2025.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16759225.550%2C-3898140.649%2C16770205.077%2C-3887161.120&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A10&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16759225.549692806,
+-3898140.6493961555,
+16770205.07724119,
+-3887161.1200904073
+]
+},
+"fesm-budawangs-2016.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16722333.780%2C-4217194.605%2C16733625.983%2C-4205902.400&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A1&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16722333.780025663,
+-4217194.605238379,
+16733625.98298478,
+-4205902.400310768
+]
+},
+"fesm-budawangs-2017.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16722333.780%2C-4217194.605%2C16733625.983%2C-4205902.400&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A2&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16722333.780025663,
+-4217194.605238379,
+16733625.98298478,
+-4205902.400310768
+]
+},
+"fesm-budawangs-2018.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16722333.780%2C-4217194.605%2C16733625.983%2C-4205902.400&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A3&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16722333.780025663,
+-4217194.605238379,
+16733625.98298478,
+-4205902.400310768
+]
+},
+"fesm-budawangs-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16722333.780%2C-4217194.605%2C16733625.983%2C-4205902.400&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 253264,
+"sha256": "c9fc1a4bca817b94e30ce91d2f3d8fc95d33480e4fd98c57ba0e4eb495e76c52",
+"bbox": [
+16722333.780025663,
+-4217194.605238379,
+16733625.98298478,
+-4205902.400310768
+]
+},
+"fesm-budawangs-2020.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16722333.780%2C-4217194.605%2C16733625.983%2C-4205902.400&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A5&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16722333.780025663,
+-4217194.605238379,
+16733625.98298478,
+-4205902.400310768
+]
+},
+"fesm-budawangs-2021.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16722333.780%2C-4217194.605%2C16733625.983%2C-4205902.400&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A6&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16722333.780025663,
+-4217194.605238379,
+16733625.98298478,
+-4205902.400310768
+]
+},
+"fesm-budawangs-2022.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16722333.780%2C-4217194.605%2C16733625.983%2C-4205902.400&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A7&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16722333.780025663,
+-4217194.605238379,
+16733625.98298478,
+-4205902.400310768
+]
+},
+"fesm-budawangs-2023.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16722333.780%2C-4217194.605%2C16733625.983%2C-4205902.400&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A8&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16722333.780025663,
+-4217194.605238379,
+16733625.98298478,
+-4205902.400310768
+]
+},
+"fesm-budawangs-2024.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16722333.780%2C-4217194.605%2C16733625.983%2C-4205902.400&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A9&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16722333.780025663,
+-4217194.605238379,
+16733625.98298478,
+-4205902.400310768
+]
+},
+"fesm-budawangs-2025.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16722333.780%2C-4217194.605%2C16733625.983%2C-4205902.400&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A10&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16722333.780025663,
+-4217194.605238379,
+16733625.98298478,
+-4205902.400310768
+]
+},
+"fesm-barrington-2016.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16856129.422%2C-3776624.217%2C16866997.119%2C-3765756.519&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A1&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16856129.422234416,
+-3776624.2166437823,
+16866997.11867988,
+-3765756.5185132455
+]
+},
+"fesm-barrington-2017.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16856129.422%2C-3776624.217%2C16866997.119%2C-3765756.519&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A2&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16856129.422234416,
+-3776624.2166437823,
+16866997.11867988,
+-3765756.5185132455
+]
+},
+"fesm-barrington-2018.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16856129.422%2C-3776624.217%2C16866997.119%2C-3765756.519&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A3&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16856129.422234416,
+-3776624.2166437823,
+16866997.11867988,
+-3765756.5185132455
+]
+},
+"fesm-barrington-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16856129.422%2C-3776624.217%2C16866997.119%2C-3765756.519&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 59556,
+"sha256": "a53ffce2af82c73557dedab124bcbdca2e34a5426c69a0aa83ea84e03209099a",
+"bbox": [
+16856129.422234416,
+-3776624.2166437823,
+16866997.11867988,
+-3765756.5185132455
+]
+},
+"fesm-barrington-2020.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16856129.422%2C-3776624.217%2C16866997.119%2C-3765756.519&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A5&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16856129.422234416,
+-3776624.2166437823,
+16866997.11867988,
+-3765756.5185132455
+]
+},
+"fesm-barrington-2021.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16856129.422%2C-3776624.217%2C16866997.119%2C-3765756.519&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A6&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16856129.422234416,
+-3776624.2166437823,
+16866997.11867988,
+-3765756.5185132455
+]
+},
+"fesm-barrington-2022.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16856129.422%2C-3776624.217%2C16866997.119%2C-3765756.519&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A7&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16856129.422234416,
+-3776624.2166437823,
+16866997.11867988,
+-3765756.5185132455
+]
+},
+"fesm-barrington-2023.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16856129.422%2C-3776624.217%2C16866997.119%2C-3765756.519&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A8&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16856129.422234416,
+-3776624.2166437823,
+16866997.11867988,
+-3765756.5185132455
+]
+},
+"fesm-barrington-2024.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16856129.422%2C-3776624.217%2C16866997.119%2C-3765756.519&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A9&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16856129.422234416,
+-3776624.2166437823,
+16866997.11867988,
+-3765756.5185132455
+]
+},
+"fesm-barrington-2025.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16856129.422%2C-3776624.217%2C16866997.119%2C-3765756.519&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A10&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16856129.422234416,
+-3776624.2166437823,
+16866997.11867988,
+-3765756.5185132455
+]
+},
+"fesm-warrumbungles-2016.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16583442.113%2C-3674555.698%2C16594218.923%2C-3663778.888&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A1&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16583442.113495834,
+-3674555.6984384577,
+16594218.922531424,
+-3663778.8877753145
+]
+},
+"fesm-warrumbungles-2017.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16583442.113%2C-3674555.698%2C16594218.923%2C-3663778.888&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A2&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16583442.113495834,
+-3674555.6984384577,
+16594218.922531424,
+-3663778.8877753145
+]
+},
+"fesm-warrumbungles-2018.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16583442.113%2C-3674555.698%2C16594218.923%2C-3663778.888&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A3&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16583442.113495834,
+-3674555.6984384577,
+16594218.922531424,
+-3663778.8877753145
+]
+},
+"fesm-warrumbungles-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16583442.113%2C-3674555.698%2C16594218.923%2C-3663778.888&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16583442.113495834,
+-3674555.6984384577,
+16594218.922531424,
+-3663778.8877753145
+]
+},
+"fesm-warrumbungles-2020.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16583442.113%2C-3674555.698%2C16594218.923%2C-3663778.888&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A5&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16583442.113495834,
+-3674555.6984384577,
+16594218.922531424,
+-3663778.8877753145
+]
+},
+"fesm-warrumbungles-2021.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16583442.113%2C-3674555.698%2C16594218.923%2C-3663778.888&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A6&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16583442.113495834,
+-3674555.6984384577,
+16594218.922531424,
+-3663778.8877753145
+]
+},
+"fesm-warrumbungles-2022.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16583442.113%2C-3674555.698%2C16594218.923%2C-3663778.888&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A7&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16583442.113495834,
+-3674555.6984384577,
+16594218.922531424,
+-3663778.8877753145
+]
+},
+"fesm-warrumbungles-2023.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16583442.113%2C-3674555.698%2C16594218.923%2C-3663778.888&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A8&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16583442.113495834,
+-3674555.6984384577,
+16594218.922531424,
+-3663778.8877753145
+]
+},
+"fesm-warrumbungles-2024.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16583442.113%2C-3674555.698%2C16594218.923%2C-3663778.888&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A9&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16583442.113495834,
+-3674555.6984384577,
+16594218.922531424,
+-3663778.8877753145
+]
+},
+"fesm-warrumbungles-2025.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16583442.113%2C-3674555.698%2C16594218.923%2C-3663778.888&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A10&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16583442.113495834,
+-3674555.6984384577,
+16594218.922531424,
+-3663778.8877753145
+]
+},
+"fesm-region-0-0-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16709685.954%2C-4013135.624%2C16720774.976%2C-4002046.600&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 227347,
+"sha256": "4610d76bf82b5a46055248f03fc4b0ad29a4fb9cb196b16572357f5d23519099",
+"bbox": [
+16709685.954297274,
+-4013135.623688201,
+16720774.975805398,
+-4002046.600350296
+]
+},
+"fesm-region-1-0-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16720513.442%2C-4013135.624%2C16731602.464%2C-4002046.600&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 256178,
+"sha256": "b2407e3a29b12550781e3db37e1066f37698fedd74a5a3aa977c01d4036ea715",
+"bbox": [
+16720513.442155948,
+-4013135.623688201,
+16731602.463664073,
+-4002046.600350296
+]
+},
+"fesm-region-2-0-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16731340.930%2C-4013135.624%2C16742429.952%2C-4002046.600&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 220475,
+"sha256": "fd68598b355844c1b72b8fa951cb6906aed4e91330ed7fee8d856a6db5c1e91d",
+"bbox": [
+16731340.930014618,
+-4013135.623688201,
+16742429.951522741,
+-4002046.600350296
+]
+},
+"fesm-region-3-0-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16742168.418%2C-4013135.624%2C16753257.439%2C-4002046.600&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 195207,
+"sha256": "063c33be1a55c96e2e7677cefc685a2b4225e36cb385a49671f84ca3e678f92b",
+"bbox": [
+16742168.41787329,
+-4013135.623688201,
+16753257.439381413,
+-4002046.600350296
+]
+},
+"fesm-region-4-0-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16752995.906%2C-4013135.624%2C16764084.927%2C-4002046.600&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 37716,
+"sha256": "00417816e3784bf6fc330f61dfb5a04ddefc54a71d8fc1c86983c23b1195f7da",
+"bbox": [
+16752995.905731963,
+-4013135.623688201,
+16764084.927240089,
+-4002046.600350296
+]
+},
+"fesm-region-0-1-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16709691.195%2C-4002287.552%2C16720769.735%2C-3991209.011&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 156033,
+"sha256": "448dff7ccc2b81a61f40b8afb476cc1fa31d04c2fd8d265825289f934af6b1a8",
+"bbox": [
+16709691.19546565,
+-4002287.5519828484,
+16720769.734637024,
+-3991209.010988701
+]
+},
+"fesm-region-1-1-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16720518.683%2C-4002287.552%2C16731597.222%2C-3991209.011&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 195478,
+"sha256": "9e4931e4e28cf801bc508770ab8a831c28f0111d045fa56b16871199ce271ed9",
+"bbox": [
+16720518.683324324,
+-4002287.5519828484,
+16731597.222495697,
+-3991209.010988701
+]
+},
+"fesm-region-2-1-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16731346.171%2C-4002287.552%2C16742424.710%2C-3991209.011&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 101092,
+"sha256": "e0af255c48b4df9864e01821c62c3112921c18b9aaa870dad460048cd63b4626",
+"bbox": [
+16731346.171182994,
+-4002287.5519828484,
+16742424.710354367,
+-3991209.010988701
+]
+},
+"fesm-region-3-1-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16742173.659%2C-4002287.552%2C16753252.198%2C-3991209.011&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 82674,
+"sha256": "ba8adfc142b3feb127282d6566547c26c00a7d159a67cbe36b44898450a01dc9",
+"bbox": [
+16742173.659041665,
+-4002287.5519828484,
+16753252.198213039,
+-3991209.010988701
+]
+},
+"fesm-region-4-1-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16753001.147%2C-4002287.552%2C16764079.686%2C-3991209.011&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 18500,
+"sha256": "5eb74a44a102501300e116fd1fe77f2bf9a60cb0acfe8cb75bc3d2cf178bc0c0",
+"bbox": [
+16753001.146900339,
+-4002287.5519828484,
+16764079.686071713,
+-3991209.010988701
+]
+},
+"fesm-region-0-2-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16709696.416%2C-3991449.735%2C16720764.514%2C-3980381.635&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5459,
+"sha256": "ae34d41f4a5cd484c00bf50cd6a45a2fdb1eaa0a503da92b8f431fb07da0ce4a",
+"bbox": [
+16709696.415701348,
+-3991449.7351998608,
+16720764.514401324,
+-3980381.634684069
+]
+},
+"fesm-region-1-2-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16720523.904%2C-3991449.735%2C16731592.002%2C-3980381.635&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 9465,
+"sha256": "d6dd2b9916760dcfd354254c6e3ca7553ddc78ac5548b924875c0967a50c2fab",
+"bbox": [
+16720523.90356002,
+-3991449.7351998608,
+16731592.002259998,
+-3980381.634684069
+]
+},
+"fesm-region-2-2-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16731351.391%2C-3991449.735%2C16742419.490%2C-3980381.635&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 114090,
+"sha256": "21223e8212cc19714343df93ffb91420f406ea83f8ce80f2587387977685a70d",
+"bbox": [
+16731351.391418692,
+-3991449.7351998608,
+16742419.49011867,
+-3980381.634684069
+]
+},
+"fesm-region-3-2-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16742178.879%2C-3991449.735%2C16753246.978%2C-3980381.635&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 55034,
+"sha256": "22e16f1b82793642a326e41b9afeb0e26b8a419806bc77d03a2a8bd03216b22d",
+"bbox": [
+16742178.879277363,
+-3991449.7351998608,
+16753246.97797734,
+-3980381.634684069
+]
+},
+"fesm-region-4-2-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16753006.367%2C-3991449.735%2C16764074.466%2C-3980381.635&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5511,
+"sha256": "3cb039bce738a39c68efa9d1e2c74cd792f8c70154645b1b893e0574a953208d",
+"bbox": [
+16753006.367136035,
+-3991449.7351998608,
+16764074.465836015,
+-3980381.634684069
+]
+},
+"fesm-region-0-3-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16709701.615%2C-3980622.132%2C16720759.315%2C-3969564.431&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 5421,
+"sha256": "5d2ed089e91a528728847922e053561d455fc5b9f62243b0a1c9ea1ea252d0c5",
+"bbox": [
+16709701.615084298,
+-3980622.132382214,
+16720759.315018374,
+-3969564.430639237
+]
+},
+"fesm-region-1-3-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16720529.103%2C-3980622.132%2C16731586.803%2C-3969564.431&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 135276,
+"sha256": "3028b0ba2006e204ae2aa2009a115622769d1315aa4269df456420b1764dd4e7",
+"bbox": [
+16720529.102942972,
+-3980622.132382214,
+16731586.80287705,
+-3969564.430639237
+]
+},
+"fesm-region-2-3-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16731356.591%2C-3980622.132%2C16742414.291%2C-3969564.431&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 252451,
+"sha256": "ff1875840eb3f0131271032940f145222199cb4bfe7d746c2eb48eccf55a371f",
+"bbox": [
+16731356.590801641,
+-3980622.132382214,
+16742414.290735718,
+-3969564.430639237
+]
+},
+"fesm-region-3-3-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16742184.079%2C-3980622.132%2C16753241.779%2C-3969564.431&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 219746,
+"sha256": "047454ff7df289759a261f4e1ae38a4476e9024a40af3035ffeb32eb531e5697",
+"bbox": [
+16742184.078660313,
+-3980622.132382214,
+16753241.77859439,
+-3969564.430639237
+]
+},
+"fesm-region-4-3-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16753011.567%2C-3980622.132%2C16764069.266%2C-3969564.431&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 129114,
+"sha256": "ead2875efc7d6e356a452ec35ca2db69bacdc4f3d8f58d18572f0ecfe0946a75",
+"bbox": [
+16753011.566518987,
+-3980622.132382214,
+16764069.266453065,
+-3969564.430639237
+]
+},
+"fesm-region-0-4-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16709706.794%2C-3969804.703%2C16720754.136%2C-3958757.358&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 57914,
+"sha256": "dbe172e62a3210f27972cd7c5b547d08e671b9001db465aa95d22e9f234e2d75",
+"bbox": [
+16709706.793693943,
+-3969804.702729278,
+16720754.13640873,
+-3958757.3582124636
+]
+},
+"fesm-region-1-4-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16720534.282%2C-3969804.703%2C16731581.624%2C-3958757.358&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 248400,
+"sha256": "1f27162ae130829bbfc0a70e8ee4add8ef0eb805c7618ac0548f3915a2526973",
+"bbox": [
+16720534.281552615,
+-3969804.702729278,
+16731581.624267405,
+-3958757.3582124636
+]
+},
+"fesm-region-2-4-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16731361.769%2C-3969804.703%2C16742409.112%2C-3958757.358&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 267191,
+"sha256": "9c7a674f8109af8254c64fcd4e0c9f4ed7a8a5a6583aee599f1e2a230e034c45",
+"bbox": [
+16731361.769411286,
+-3969804.702729278,
+16742409.112126077,
+-3958757.3582124636
+]
+},
+"fesm-region-3-4-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16742189.257%2C-3969804.703%2C16753236.600%2C-3958757.358&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 226020,
+"sha256": "f5297971a39f4e33be428eef39b7cee1e247d705590df1428fceb317b8ed2fcb",
+"bbox": [
+16742189.257269956,
+-3969804.702729278,
+16753236.599984745,
+-3958757.3582124636
+]
+},
+"fesm-region-4-4-2019.png": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/FESM/MapServer/export?bbox=16753016.745%2C-3969804.703%2C16764064.088%2C-3958757.358&bboxSR=3857&imageSR=3857&size=922%2C922&layers=show%3A4&format=png32&transparent=true&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 221376,
+"sha256": "426d63da08d5562e6b377fb01d25bc4fff9b1035cd18d16fdd5ad3e7dfb87fa8",
+"bbox": [
+16753016.74512863,
+-3969804.702729278,
+16764064.08784342,
+-3958757.3582124636
+]
+},
+"history-region.geojson": {
+"url": "https://mapprod3.environment.nsw.gov.au/arcgis/rest/services/Fire/NPWS_Fire_History/MapServer/0/query",
+"fetchedOn": "2026-12-24",
+"bytes": 1130585,
+"sha256": "9547fcad5f073b26671d29e87e62fa52ce1ba5c10798e02603467d23a1e56173"
+},
+"dem-region-0-0.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16709685.954%2C-4013135.624%2C16720774.976%2C-4002046.600&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "870db5dc4818bc562c3e33529466b3e95712f0a4eb23254a1ebd5903d4a3b6c0",
+"bbox": [
+16709685.953,
+-4013135.6239999994,
+16720774.977,
+-4002046.5999999996
+]
+},
+"dem-region-1-0.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16720513.442%2C-4013135.624%2C16731602.464%2C-4002046.600&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "a48a3178a3a15ef68b5d4e3a334d438df8e499edd6e035dfc3f79a43a354fb96",
+"bbox": [
+16720513.441,
+-4013135.6239999994,
+16731602.465,
+-4002046.5999999996
+]
+},
+"dem-region-2-0.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16731340.930%2C-4013135.624%2C16742429.952%2C-4002046.600&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "4e2a0f5ed2cc7c3318f32d45c4adbc00a2ca553c870b9e6ef31ab797cf2f15f4",
+"bbox": [
+16731340.929,
+-4013135.6239999994,
+16742429.953,
+-4002046.5999999996
+]
+},
+"dem-region-3-0.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16742168.418%2C-4013135.624%2C16753257.439%2C-4002046.600&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "182fa4e015e45f403d6bf3cfe32050bac18c1b1ae34234c971fdb68f637204fc",
+"bbox": [
+16742168.4165,
+-4013135.6239999994,
+16753257.4405,
+-4002046.5999999996
+]
+},
+"dem-region-4-0.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16752995.906%2C-4013135.624%2C16764084.927%2C-4002046.600&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "20fc9fbc876a4311b98e22f0d66913aa43e88d2fe4fafc27a5e9ba085783eaac",
+"bbox": [
+16752995.904499998,
+-4013135.6239999994,
+16764084.928499999,
+-4002046.5999999996
+]
+},
+"dem-region-0-1.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16709691.195%2C-4002287.552%2C16720769.735%2C-3991209.011&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "c53cf5c33de630788ec8f6b1e854e9798e12aceac115c6cbd3ed72ae07827e80",
+"bbox": [
+16709691.1945,
+-4002287.552,
+16720769.7355,
+-3991209.011
+]
+},
+"dem-region-1-1.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16720518.683%2C-4002287.552%2C16731597.222%2C-3991209.011&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "4b415ac5f7a3df7280f6530fd7b7629fbb84534b69cdf6c5c2536629693332e7",
+"bbox": [
+16720518.682,
+-4002287.552,
+16731597.223000001,
+-3991209.011
+]
+},
+"dem-region-2-1.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16731346.171%2C-4002287.552%2C16742424.710%2C-3991209.011&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "de9084364e7be3f25e3552f8edbcd62678240261e6e4b388f1ce8f50c0d76ac2",
+"bbox": [
+16731346.17,
+-4002287.552,
+16742424.711,
+-3991209.011
+]
+},
+"dem-region-3-1.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16742173.659%2C-4002287.552%2C16753252.198%2C-3991209.011&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "0d9511ec25abe038b3ce141df82e192e5a88de5466412841ffef5a5018f32a60",
+"bbox": [
+16742173.658,
+-4002287.552,
+16753252.199000001,
+-3991209.011
+]
+},
+"dem-region-4-1.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16753001.147%2C-4002287.552%2C16764079.686%2C-3991209.011&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "d3483a221141f26f2b224e71a873949e6f793bf915ad16003d477a0c4869e9d5",
+"bbox": [
+16753001.146,
+-4002287.552,
+16764079.686999999,
+-3991209.011
+]
+},
+"dem-region-0-2.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16709696.416%2C-3991449.735%2C16720764.514%2C-3980381.635&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "2efbb6732845b1e1122f51bacc64a76930d3f1f9a8a8355baf41afeb99182f38",
+"bbox": [
+16709696.415,
+-3991449.735,
+16720764.514999999,
+-3980381.635
+]
+},
+"dem-region-1-2.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16720523.904%2C-3991449.735%2C16731592.002%2C-3980381.635&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "5bbb87cde78415777ed352f7423dbbcef3fa70794e3b6cab7847a6fd8bfa495e",
+"bbox": [
+16720523.902999999,
+-3991449.735,
+16731592.002999999,
+-3980381.635
+]
+},
+"dem-region-2-2.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16731351.391%2C-3991449.735%2C16742419.490%2C-3980381.635&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "2468693e2a25a32840897dc3b6834ee19e49231fb2c8febae480b90b52a134d9",
+"bbox": [
+16731351.3905,
+-3991449.735,
+16742419.4905,
+-3980381.635
+]
+},
+"dem-region-3-2.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16742178.879%2C-3991449.735%2C16753246.978%2C-3980381.635&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "944a7ad1c8dda63b6be469cdb98e70503a4a03558b06de95ca3ea462a34e2f6f",
+"bbox": [
+16742178.8785,
+-3991449.735,
+16753246.9785,
+-3980381.635
+]
+},
+"dem-region-4-2.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16753006.367%2C-3991449.735%2C16764074.466%2C-3980381.635&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "b75bb82a6109c68b5c0b068755c023dff98c5a0994fe760b025e71d2504036bd",
+"bbox": [
+16753006.3665,
+-3991449.735,
+16764074.4665,
+-3980381.635
+]
+},
+"dem-region-0-3.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16709701.615%2C-3980622.132%2C16720759.315%2C-3969564.431&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "b38fc1307b76fea02cd97183086f2fba173530ee5b17f1d871fd4e85eea0f408",
+"bbox": [
+16709701.6145,
+-3980622.132,
+16720759.315499999,
+-3969564.431
+]
+},
+"dem-region-1-3.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16720529.103%2C-3980622.132%2C16731586.803%2C-3969564.431&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "b64746d6dc2847241221db44a8a656192192a7b81713aa584c26fbb9bce5908d",
+"bbox": [
+16720529.1025,
+-3980622.132,
+16731586.8035,
+-3969564.431
+]
+},
+"dem-region-2-3.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16731356.591%2C-3980622.132%2C16742414.291%2C-3969564.431&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "b9edd0b2efe9d19571a4a4f46a2da0db33ad1762e39631408a2dbbbf864c4f2e",
+"bbox": [
+16731356.590499999,
+-3980622.132,
+16742414.291499998,
+-3969564.431
+]
+},
+"dem-region-3-3.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16742184.079%2C-3980622.132%2C16753241.779%2C-3969564.431&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "00c3078db1df75958b32dd5c335384079faea70afacca73c96e68712df2b646b",
+"bbox": [
+16742184.078499999,
+-3980622.132,
+16753241.7795,
+-3969564.431
+]
+},
+"dem-region-4-3.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16753011.567%2C-3980622.132%2C16764069.266%2C-3969564.431&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "dee0c34d7c518346376bdfd14eb447d57e1da980566dccb46ad5271647e7e299",
+"bbox": [
+16753011.566,
+-3980622.132,
+16764069.267,
+-3969564.431
+]
+},
+"dem-region-0-4.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16709706.794%2C-3969804.703%2C16720754.136%2C-3958757.358&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "4da834c16d3572d5ed8873b72ccfbff8150652c9245418eed6a3dc338b876733",
+"bbox": [
+16709706.7925,
+-3969804.703,
+16720754.137500001,
+-3958757.358
+]
+},
+"dem-region-1-4.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16720534.282%2C-3969804.703%2C16731581.624%2C-3958757.358&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "9d468d0d53d921c8f59a83dae7c8b1140732b32d0ad0dd5badfcb5b84d5415b4",
+"bbox": [
+16720534.2805,
+-3969804.703,
+16731581.625500001,
+-3958757.358
+]
+},
+"dem-region-2-4.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16731361.769%2C-3969804.703%2C16742409.112%2C-3958757.358&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "9dc67ec064b3642b53198d3a7b340b6ca749cf658f6d9822e0557c67afce707a",
+"bbox": [
+16731361.768,
+-3969804.703,
+16742409.113,
+-3958757.358
+]
+},
+"dem-region-3-4.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16742189.257%2C-3969804.703%2C16753236.600%2C-3958757.358&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "453686a16a02e740429755a9b8e38ed848332dce5aea55035170063029d21490",
+"bbox": [
+16742189.256000001,
+-3969804.703,
+16753236.601000002,
+-3958757.358
+]
+},
+"dem-region-4-4.tif": {
+"url": "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage?bbox=16753016.745%2C-3969804.703%2C16764064.088%2C-3958757.358&bboxSR=3857&imageSR=3857&size=922%2C922&format=tiff&pixelType=F32&noData=-9999&noDataInterpretation=esriNoDataMatchAny&interpolation=RSP_BilinearInterpolation&f=image",
+"fetchedOn": "2026-12-24",
+"bytes": 4196004,
+"sha256": "00273899d4c17bbeaa5c914c3f9e9897f592dd330f22005dbe6f3be617366ac2",
+"bbox": [
+16753016.743999999,
+-3969804.703,
+16764064.089,
+-3958757.358
+]
+}
+}
