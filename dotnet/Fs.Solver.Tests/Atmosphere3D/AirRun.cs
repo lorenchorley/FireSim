@@ -2,10 +2,12 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using Fs.Kernel.Air;
 using Fs.Solver.Atmosphere;
 using Fs.Solver.Core;
 using Fs.Solver.Sim;
 using Fs.Solver.Sim.Remote;
+using Fs.Solver.Terrain;
 using Fs.Solver.Tests.Probes;
 
 namespace Fs.Solver.Tests.Atmosphere3D;
