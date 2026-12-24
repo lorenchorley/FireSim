@@ -1,0 +1,54 @@
+@* Test page of the air views and the playback: /dev/air?run=NAME&map=3d|2d&theme=light|dark *@
+@page "/dev/air"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject IFrameEncoder Frames
+@inject RunShelf Shelf
+<link rel="stylesheet" href="dev.css" />
+<div class="dev-air" data-testid="dev-air" data-ready="@(_snapshot is not null)">
+    <div class="dev-map"><div class="scene-host" @ref="_host"></div></div>
+    <div class="dev-bar"><RunPlaybackBar View="_view" Run="_run" OnTime="Follow" /></div>
+    <div class="dev-side">
+        <p class="hint">Test page. Runs: @foreach (var n in Shelf.Names) {<a href="/dev/air?run=@n">@n</a>@(" ")}</p>
+        <AirParticlesPanel View="_view" Picture="_index" />
+        <FrontSectionPanel View="_view" Snapshot="_snapshot" />
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "run")] private string? Name { get; set; }
+    [SupplyParameterFromQuery(Name = "map")] private string? Map { get; set; }
+
+    private ElementReference _host;
+    private Fs.Map.SceneView? _view;
+    private IStoredRun? _run;
+    private IReadOnlyList<double> _times = [];
+    private SimSnapshot? _snapshot;
+    private int _index = -1;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        var (scenario, run) = await Shelf.Open(Name);
+        var view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions { Kind = Map == "2d" ? "2d" : "3d", Debug = true });
+        await view.SetScenario(Frames.Encode(new { scenario }));
+        (_view, _run, _times) = (view, run, run.Times);
+        StateHasChanged();
+    }
+
+    /// <summary>The section belongs to a stored picture: the one that the shown time has reached.</summary>
+    private async Task Follow(double time)
+    {
+        if (_run is null) return;
+        var index = PlaybackPlan.At(_times, time);
+        if (index == _index) return;
+        _index = index;
+        _snapshot = await _run.Snapshot(index);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_view is not null) await _view.DisposeAsync();
+    }
+}

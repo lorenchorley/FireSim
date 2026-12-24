@@ -8,6 +8,7 @@ builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
 builder.WebHost.UseStaticWebAssets(); // the files of Fs.App and Fs.Map, also outside the Development environment
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddFireSimApp();
+builder.Services.AddSingleton<Fs.Web.RunShelf>(); // the pages under /dev/
 
 var app = builder.Build();
 app.UseAntiforgery();

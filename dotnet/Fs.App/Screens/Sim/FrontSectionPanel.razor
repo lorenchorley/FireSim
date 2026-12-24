@@ -1,0 +1,121 @@
+@* The air averaged along the fire front, from the side: Analysis/FrontSection.cs calculates, the map bundle draws. New in .NET. *@
+@implements IAsyncDisposable
+@inject IFrameEncoder Frames
+<link rel="stylesheet" href="_content/Fs.App/css/air.css" />
+<section class="air-panel" data-testid="front-section">
+    <h3 class="air-title">Air along the fire front</h3>
+    <p class="hint">A side view of the air, taken as the mean over a length of the front. Small swirls cancel out; what stays is how the fire and the hills move the air.</p>
+    @if (_section is null)
+    {
+        <p class="air-note" role="status" data-testid="section-why">@AirWords.NoSection(Snapshot)</p>
+    }
+    <div class="air-section" hidden="@(_section is null)">
+        <canvas class="air-canvas" @ref="_canvas" role="img" aria-label="@Label" data-testid="section-canvas"></canvas>
+        <div class="air-ramp">
+            <div style="background: linear-gradient(to right, @string.Join(", ", AirColours.Section))"></div>
+            <span>Sinking @AirWords.Speed(_full)</span><span>Level</span><span>Rising @AirWords.Speed(_full)</span>
+        </div>
+    </div>
+    <Slider Label="Length of front" Min="100" Max="1500" Step="100" Value="_width" ValueChanged="Width" Format="@Format.FormatMetres" TestId="section-width"
+            Hint="@(_section is { } used && used.UsedWidthM < _width ? $"Only {Format.FormatMetres(used.UsedWidthM)} of it has a fire edge now." : null)" />
+    <Toggle Label="Take away the main wind" Description="@(_change ? "The arrows show how the wind differs from its mean at each height." : "The arrows show the whole wind.")" Value="_change" ValueChanged="Change" TestId="section-change" />
+    @if (_section is not null)
+    {
+        <dl class="air-facts" data-testid="section-facts">
+            @foreach (var (what, value) in AirWords.Section(_section))
+            {
+                <div><dt>@what</dt><dd>@value</dd></div>
+            }
+        </dl>
+        <details class="air-more">
+            <summary>What is calculated, what is drawing</summary>
+            <p>Calculated: the mean of the simulated air at each distance from the fire edge and each height above the ground. "At the ground" is up to 100 m high, from 100 to 600 m away from the front.</p>
+            <p>Drawing: the colours between the calculated points, and the arrows. Heights are stretched. The ground is the smooth ground of the air calculation. Empty parts lie outside the calculated air.</p>
+        </details>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Fs.Map.SceneView? View { get; set; }
+    /// <summary>The picture the map shows. The section follows it.</summary>
+    [Parameter, EditorRequired] public SimSnapshot? Snapshot { get; set; }
+
+    private ElementReference _canvas;
+    private FrontSection? _section;
+    private SimSnapshot? _of;
+    private double _width = 400;
+    private double _full = 1;
+    private bool _change = true;
+    private bool _draw;
+    private bool _busy;
+    private bool _gone;
+
+    private string Label => _section is { } s
+        ? $"Side view of the mean air at {Format.FormatElapsed(s.Time)}. {string.Join(". ", AirWords.Section(s).Select(f => $"{f.What}: {f.Value}"))}."
+        : "No section";
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(Snapshot, _of)) Calculate();
+    }
+
+    private void Calculate()
+    {
+        _of = Snapshot;
+        _section = Snapshot is { } s ? FrontSection.Of(s.Fire, s.Atmosphere, s.Time, new FrontSectionOptions { WidthM = _width }) : null;
+        if (_section is { } r)
+        {
+            var most = Math.Max(Math.Abs(r.Rising.SpeedMs), Math.Abs(r.Sinking.SpeedMs));
+            _full = new[] { 0.5, 1, 2, 5, 10, 20 }.FirstOrDefault(f => f >= most, 20);
+        }
+
+        _draw = true;
+    }
+
+    private void Width(double metres)
+    {
+        _width = metres;
+        Calculate();
+    }
+
+    private void Change(bool on) => (_change, _draw) = (on, true);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_draw || _busy || View is null) return;
+        _busy = true;
+        try
+        {
+            // The newest section only: a slow page never gets a queue.
+            while (_draw && !_gone)
+            {
+                _draw = false;
+                var s = _section;
+                await (await View.Air()).Strip(s?.Corners());
+                if (s is null) continue;
+                await View.FrontSection(_canvas, Frames.Encode(new { distance = s.Distance, height = s.Height, ground = s.Ground, across = _change ? s.Change : s.Across, up = s.Up, full = _full }));
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+        try
+        {
+            if (View is not null) await (await View.Air()).Strip(null);
+        }
+        catch (Exception e) when (e is JSDisconnectedException or JSException or ObjectDisposedException)
+        {
+            // The map is gone, and the strip with it.
+        }
+    }
+}
