@@ -328,7 +328,7 @@ public static class SliceToolModel
         var name = end == SliceEnd.A ? "Start (A)" : "End (B)";
         ToolStep Done(SlicePoint a, SlicePoint b) => new(
             Cleared(s),
-            cs with { Enabled = true, A = a.ToArray(), B = b.ToArray(), Preset = null, Field = cs.Field ?? "speed" },
+            cs with { Enabled = true, A = a.ToTuple(), B = b.ToTuple(), Preset = null, Field = cs.Field ?? "speed" },
             own is not null ? $"{name} moved. The side view follows the new line." : "Line placed. The side view shows it.");
         if (own is { } line) return (end == SliceEnd.A ? Done(p, line.B) : Done(line.A, p), verdict);
         var draft = s.Draft.With(end, p);
