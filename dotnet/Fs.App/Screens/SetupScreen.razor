@@ -152,7 +152,7 @@
                             <span class="list-lead"><Icon Name="@Labels.DatasetIcon(row.Id, RoleWord(row.Role))" /></span>
                             <span class="list-body"><span class="list-title">@row.Title</span><span class="list-sub">@row.Provider</span></span>
                             <span class="list-trail plan-trail">
-                                @if (row.Badge.Kind == "origin") {<OriginChip Origin="@row.Badge.Origin!" Text="@row.Badge.Label" />}
+                                @if (row.Badge.Kind == "origin") {<OriginChip Origin="@(row.Badge.Origin!)" Text="@row.Badge.Label" />}
                                 else {<Badge Text="@row.Badge.Label" Tone="@(row.Badge.Tone ?? "neutral")" />}
                                 @if (row.Size.Length > 0) {<span class="plan-size t-num">@row.Size</span>}
                             </span>
