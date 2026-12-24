@@ -209,17 +209,6 @@ export function weatherChartHeight(element?: Element): number {
   return chartHeight(element);
 }
 
-/** The modelled litter moisture of each weather hour (the Weather tab of the simulation screen). */
-export function litterEstimates(hours: Parameters<typeof litterEstimate>[0][], tz: string): number[] {
-  return hours.map((w) => litterEstimate(w, tz));
-}
-
-/** The picture of a map icon as the map draws it ("user", "ignition", "spot", "info", "watch" or "danger"). */
-export function iconGlyph(name: string): string {
-  const icons: Record<string, Icon> = { user: Icon.User, ignition: Icon.Ignition, spot: Icon.Spot, info: Icon.Info, watch: Icon.Watch, danger: Icon.Danger };
-  return iconGlyphUrl(icons[name] ?? Icon.Info);
-}
-
 /** The section averaged along the fire front, drawn on a canvas. frame: a SectionFrame (air/sectionDraw.ts). */
 export function frontSection(canvas: HTMLCanvasElement, frame: Uint8Array): void {
   const css = getComputedStyle(canvas);
@@ -233,4 +222,15 @@ export function frontSection(canvas: HTMLCanvasElement, frame: Uint8Array): void
     font: `12px ${css.fontFamily}`,
   };
   drawSection(canvas, decodeValue(frame) as unknown as SectionFrame, look);
+}
+
+/** The modelled litter moisture of each weather hour (the Weather tab of the simulation screen). */
+export function litterEstimates(hours: Parameters<typeof litterEstimate>[0][], tz: string): number[] {
+  return hours.map((w) => litterEstimate(w, tz));
+}
+
+/** The picture of a map icon as the map draws it ("user", "ignition", "spot", "info", "watch" or "danger"). */
+export function iconGlyph(name: string): string {
+  const icons: Record<string, Icon> = { user: Icon.User, ignition: Icon.Ignition, spot: Icon.Spot, info: Icon.Info, watch: Icon.Watch, danger: Icon.Danger };
+  return iconGlyphUrl(icons[name] ?? Icon.Info);
 }
