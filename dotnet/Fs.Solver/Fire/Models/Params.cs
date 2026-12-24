@@ -33,9 +33,30 @@ public sealed class FireModelOptions
         Mk2Mixing = Mk2Mixing.Coded, HeathModel = HeathModel.Refit2024, EatenOutLowWind = EatenOutLowWind.Spark, FbiTables = FbiTablesVariant.Fbitg,
     };
 
-    public static void SetFireModelOptions(FireModelOptionsPatch opts) => throw new NotImplementedException();
-    public static FireModelOptions GetFireModelOptions() => throw new NotImplementedException();
-    public static void ResetFireModelOptions() => throw new NotImplementedException();
+    // The options of the allocation-free kernel: one object for the whole process, as in the TypeScript.
+    static readonly FireModelOptions s_kernelOptions = Default();
+
+    /// <summary>Sets the switches used by the kernel.</summary>
+    public static void SetFireModelOptions(FireModelOptionsPatch opts)
+    {
+        if (opts.Mk2Mixing is { } m) s_kernelOptions.Mk2Mixing = m;
+        if (opts.HeathModel is { } h) s_kernelOptions.HeathModel = h;
+        if (opts.EatenOutLowWind is { } e) s_kernelOptions.EatenOutLowWind = e;
+        if (opts.FbiTables is { } f) s_kernelOptions.FbiTables = f;
+    }
+
+    /// <summary>The current switches (the live object: change it with <see cref="SetFireModelOptions"/>).</summary>
+    public static FireModelOptions GetFireModelOptions() => s_kernelOptions;
+
+    /// <summary>Restores the default switches.</summary>
+    public static void ResetFireModelOptions()
+    {
+        FireModelOptions d = Default();
+        s_kernelOptions.Mk2Mixing = d.Mk2Mixing;
+        s_kernelOptions.HeathModel = d.HeathModel;
+        s_kernelOptions.EatenOutLowWind = d.EatenOutLowWind;
+        s_kernelOptions.FbiTables = d.FbiTables;
+    }
 }
 
 /// <summary><c>Partial&lt;FireModelOptions&gt;</c>.</summary>
