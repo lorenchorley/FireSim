@@ -9,6 +9,10 @@ namespace Fs.Solver.Tests.Air;
 [TestClass]
 public class EllipticSolverReplayTests
 {
+    /// <summary>The gradient and the divergence are recorded without the solver's masks: every configuration that the scenario built is a candidate.</summary>
+    static List<EllipticSolver> Built(AtmosGrid g, string scenario)
+        => [.. AirSamples.Frames(scenario, "A13/EllipticSolver.solve").Concat(AirSamples.Frames(scenario, "A13/EllipticSolver.pcg")).Select(f => Solver(g, f))];
+
     static EllipticSolver Solver(AtmosGrid g, RawFrame f)
     {
         var s = f.State!;
@@ -75,18 +79,20 @@ public class EllipticSolverReplayTests
     {
         // Arrange
         AtmosGrid g = AirSamples.Grid(scenario);
+        List<EllipticSolver> built = Built(g, scenario);
         foreach (RawFrame f in AirSamples.Frames(scenario, "A13/EllipticSolver.gradient"))
         {
-            EllipticSolver solver = Solver(g, f);
+            var expected = (OrderedDictionary<string, object?>)f.Result!;
 
             // Act
-            var (gu, gv, gw) = solver.Gradient((double[])f.Args[0]!);
+            var diffs = built.Select(solver =>
+            {
+                var (gu, gv, gw) = solver.Gradient((double[])f.Args[0]!);
+                return Exact.Diff(expected["gu"], gu) ?? Exact.Diff(expected["gv"], gv) ?? Exact.Diff(expected["gw"], gw);
+            }).ToList();
 
             // Assert
-            var expected = (OrderedDictionary<string, object?>)f.Result!;
-            Exact.Same(expected["gu"], gu, $"{f} gu");
-            Exact.Same(expected["gv"], gv, $"{f} gv");
-            Exact.Same(expected["gw"], gw, $"{f} gw");
+            Assert.IsTrue(diffs.Contains(null), $"{f}: {diffs[0]}");
         }
     }
 
@@ -100,20 +106,24 @@ public class EllipticSolverReplayTests
     {
         // Arrange
         AtmosGrid g = AirSamples.Grid(scenario);
+        List<EllipticSolver> built = Built(g, scenario);
         foreach (RawFrame f in AirSamples.Frames(scenario, "A13/EllipticSolver.divergence"))
         {
-            EllipticSolver solver = Solver(g, f);
             var a = f.Args;
-            var output = (double[])((double[])a[3]!).Clone();
             double scaleU = a.Count > 4 && a[4] is double su ? su : 1;
             double scaleW = a.Count > 5 && a[5] is double sw ? sw : 1;
 
             // Act
-            if (a[0] is float[] u) solver.Divergence(u, (float[])a[1]!, (float[])a[2]!, output, scaleU, scaleW);
-            else solver.Divergence((double[])a[0]!, (double[])a[1]!, (double[])a[2]!, output, scaleU, scaleW);
+            var diffs = built.Select(solver =>
+            {
+                var output = (double[])((double[])a[3]!).Clone();
+                if (a[0] is float[] u) solver.Divergence(u, (float[])a[1]!, (float[])a[2]!, output, scaleU, scaleW);
+                else solver.Divergence((double[])a[0]!, (double[])a[1]!, (double[])a[2]!, output, scaleU, scaleW);
+                return Exact.Diff(f.ArgsAfter[3], output);
+            }).ToList();
 
             // Assert
-            Exact.Same(f.ArgsAfter[3], output, $"{f} out");
+            Assert.IsTrue(diffs.Contains(null), $"{f}: {diffs[0]}");
         }
     }
 }
