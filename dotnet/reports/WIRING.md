@@ -35,3 +35,4 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Solver tests | The replay of the explanations needs `FS_EXPLAIN_REC` (how to record: `dotnet/ts-export/explain`) |
 | Desktop link | Each shell registers its `DesktopShell`. Port `desktop-real` and `host-browser` (e2e) once the host runs the real engine. The owner's phone check of the link comes before any change of its behaviour |
 | Simulation screen | `IRunReport.CurrentWorkingMemory` is not given (no memory card): `MemoryModel` is in `Fs.Scenario`, which `Fs.App` does not reference |
+| Simulation screen, real builder | The aerial photo is asked for only when `Services.ScenarioSource` is "real" (`SimImagery.Site`). `bridge.ts` must get it, and `SCREENS.md` pictures with the photo and its credit are not taken yet |

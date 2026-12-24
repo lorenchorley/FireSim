@@ -190,8 +190,7 @@
         }
 
         _view = view;
-        // No demoSiteId: the demo ground is synthetic, so the site's real aerial photo would not fit it.
-        var attribution = await view.SetScenario(Frames.Encode(new { scenario = Scenario }));
+        var attribution = await view.SetScenario(Frames.Encode(new { scenario = Scenario, demoSiteId = SimImagery.Site(Scenario.Id, Host.Services.ScenarioSource) }));
         _hasImagery = attribution is not null;
         var profile = SettingsModel.PerformanceProfileOf(settings.Performance);
         _layers.Set(l => l with { Smoke = profile.Smoke, Vegetation = profile.Vegetation, Imagery = _hasImagery });

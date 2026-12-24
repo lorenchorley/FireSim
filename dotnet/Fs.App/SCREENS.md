@@ -101,8 +101,8 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 | `src/ui` | Target | State |
 |---|---|---|
 | `screens/sim/simScreen.ts` | `Screens/Sim/SimScreen.razor`, `.razor.js`, its tabs and sheets | done on the demo engine; the air, layers, wind and legend parts are named slots (`SimSlot`: `air-marks`, `air-views`, `map-legend`, `wind-detail`, `desktop-link`, `layers-panel`, `wind-panel`, `air-panel`) |
-| `session.ts`, `snapshotStore.ts` | `Session.cs`, `SnapshotStore.cs` | done; wind direction changes use `Mock/MockWindDirection` until `Fs.Solver.Scenario.WindDirection` is ported |
-| `runController.ts`, `runEvents.ts` | `RunController.cs`, `RunEvents.cs` | `runController` comes with the desktop link (lane U6); `runEvents` to do, it needs `EventLog` |
+| `session.ts`, `snapshotStore.ts` | `Session.cs`, `SnapshotStore.cs` | done |
+| `runController.ts`, `runEvents.ts` | `RunController.cs`, `RunEvents.cs` | `runController` comes with the desktop link (lane U6); `runEvents` done |
 | `paceModel.ts`, `paceSheetModel.ts`, `paceTypes.ts`, `recordingWords.ts`, `insightGroups.ts` | same names in PascalCase | done |
 | `showMe.ts`, `fuelPresets.ts`, `fuelDisplay.ts` | same names in PascalCase | done |
 | `legends.ts` | `Legends.cs` | lane U5 |
@@ -123,4 +123,7 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 | Words of all four | `Analysis/AirWords.cs`, `Analysis/AirColours.cs` | done |
 
 What is calculated and what is only drawing is written at the top of each file, and in the panels in words for the user.
+In the simulation screen all four are in the panel "Air and runs" (menu; `Screens/Sim/AirRunsPanel.razor`, the run on screen as a
+stored run in `StoreRuns.cs`). The replay opens on demand, only while paused. A run kept to compare is a copy of 24 pictures at
+most and a quarter of the history budget.
 Test pages: `/dev/air?run=NAME` and `/dev/compare?a=NAME&b=NAME` in Fs.Web; `--runs=FOLDER` gives them recorded runs.
