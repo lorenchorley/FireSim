@@ -195,7 +195,7 @@ internal static class Make
     public static SimStats Stats(double time, double burnt = 0) => new()
     {
         Time = time, BurntAreaHa = burnt, BurningCells = 0, PerimeterKm = 0, MaxRos = 0, MaxIntensity = 0, HeadDir = 0, HeadRos = 0,
-        ActiveEmbers = 0, SpotFires = 0, EmbersLeftDomain = 0, ConvectiveNumber = 0, Weather = Hour(0), DeadFuelMoistureMean = 8, Ffdi = 20,
+        ActiveEmbers = 0, SpotFires = 0, EmbersLeftDomain = 0, ConvectiveNumber = 0, Weather = Hour(0), DeadFuelMoistureMean = 8, Ffdi = 20, FireDangerRating = "High", MsPerSimMinute = 1,
     };
 
     public static SimSnapshot Snapshot(double time, Insight[]? insights = null) => new()
