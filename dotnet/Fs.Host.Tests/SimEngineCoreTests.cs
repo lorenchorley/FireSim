@@ -118,7 +118,7 @@ public sealed class SimEngineCoreTests
         foreach (var m in messages) core.Handle(m.Type, Codec.EncodeMessage(m));
         while (port.Next.TryDequeue(out var next)) next();
         // Assert
-        var said = port.Frames.Select(Codec.DecodeMessage).ToList();
+        var said = port.Frames.Select(f => Codec.DecodeMessage(f)).ToList();
         var forecast = said.OfType<FromWorker.Ready>().Single().ForecastInsights.Select(i => i.Id);
         Assert.IsNotEmpty(said.OfType<FromWorker.Snapshot>().Last().SimSnapshot.Insights.Select(i => i.Id).Except(forecast), string.Join("; ", port.Errors));
     }
