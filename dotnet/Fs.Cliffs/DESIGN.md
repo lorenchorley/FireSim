@@ -131,7 +131,7 @@ The first judged run stopped at Budawangs because the test's scene picker wanted
   plain terrain, not 40 %. With exact distances and no smoothing the same steps reached 34 to 91 % on the four scenes, so the geometry is right and the errors in the distances are the limit.
 - **M6: the depth networks do not know the ledges.** On the drawn scenes their detail goes with the true shape hardly at all (correlation -0.18 to 0.18), and they
   often exaggerate it: walls are moved by 0.9 to 3.4 m where the truth moves them by 1.2 to 2.0 m. The surface is then 1.4 to 2 times as wrong as the plain terrain. The drawn scenes are not photos,
-  and their colour bands do not follow the ledges, so a real photo may go better. There is no measured cliff to show that it does.
+  their colour bands do not follow the ledges, and ground nearer than 60 m is left out, so that some show sky under a near slope (Tomah 1, the 53 %). A real photo may go better. There is no measured cliff to show that it does.
 
 So the network's relief is **off unless the user asks for it** (`CliffRequest.NetworkRelief`), and is then never called "seen". The network still helps to find the camera.
 What adds shape by default is the reading: the *places* of ledges, overhangs and cracks come from the photo, their *depth* is an assumption (3, 3 and 2 m).
