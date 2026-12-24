@@ -21,6 +21,8 @@ internal sealed class ModelReplay(Recording rec)
     private float[] _dirY = [];
     private readonly List<string> _differences = [];
     private StepTape? _tape;
+    // A step of the app ends with its minute tasks, when it has them: the tape is read after those.
+    private bool _tapeDue;
 
     public int Calls { get; private set; }
     public int Steps { get; private set; }
@@ -47,10 +49,19 @@ internal sealed class ModelReplay(Recording rec)
             Call(doc.RootElement);
             if (_differences.Count > 0) break;
         }
+        if (_differences.Count == 0) EndStep();
         return _differences;
     }
 
     private void Differ(string what) => _differences.Add($"call {Calls}: {what}");
+
+    private void EndStep()
+    {
+        if (!_tapeDue) return;
+        _tapeDue = false;
+        foreach (string d in _tape!.Differences(Steps - 1, _model.Field, _rng.State)) Differ(d);
+        TapeSteps++;
+    }
 
     private void Call(JsonElement e)
     {
@@ -60,6 +71,8 @@ internal sealed class ModelReplay(Recording rec)
             Construct(e);
             return;
         }
+        // These calls belong to the next step of the app.
+        if (op is "ignite" or "igniteAt" or "refreshMoistureCache" or "refreshMasks" or "prepare" or "step" or "stepFixed" or "refreshFuel") EndStep();
         switch (op)
         {
             case "setTime":
@@ -136,12 +149,9 @@ internal sealed class ModelReplay(Recording rec)
         }
         Calls++;
         CompareState(op, e.GetProperty("state"));
+        if (op == "minuteTasks") EndStep();
         if (op != "step") return;
-        if (_tape is not null)
-        {
-            foreach (string d in _tape.Differences(Steps - 1, _model.Field, _rng.State)) Differ(d);
-            TapeSteps++;
-        }
+        _tapeDue = _tape is not null;
         if (Steps == RestoreAfterStep) Restore();
     }
 
