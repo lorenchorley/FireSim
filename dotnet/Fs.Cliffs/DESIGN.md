@@ -13,10 +13,10 @@ and lean, and the photo gives only what the 10 m terrain cannot hold: ledges, re
 |---|---|---|---|---|
 | 1 | Photo | Decode, turn upright, read EXIF (position, direction, focal length, date), then keep **pixels only** | where and when, if the file says so | that EXIF is right: it is a start value |
 | 2 | Cliffs | Steep cells of the 10 m terrain, joined, at least 20 m high; top and foot along the fall line | where the terrain has a cliff | a cliff that the terrain does not have |
-| 3 | Camera | Start from EXIF or from the user's two points. Then a damped least-squares fit of direction, lens and (little) position: skyline of the photo against the horizon computed from the terrain, and points marked by the user | direction and lens, with the error left over in pixels | a camera when the fit fails: then it stops and says so |
+| 3 | Camera | Start from EXIF or from the user's two points. Then a damped least-squares fit of direction, lens and (little) position: skyline of the photo against the horizon computed from the terrain, points marked by the user, and near and far as the depth network sees them | direction and lens, with the error left over in pixels | a camera when the fit fails: then it stops and says so |
 | 4 | Depth | A small network on this computer (ONNX Runtime, CPU) gives "near or far" for each pixel | relative relief | metres |
 | 5 | Scale | Fit `1/distance = a * network + b` against the distances of the terrain seen from the camera, robust, with local `a` and `b` | relief in metres, as a guess | the lean of a wall |
-| 6 | Relief | Difference between photo and terrain, turned into a **horizontal** shift of the wall; the part that is only offset or lean is removed on each fall line; zero at top and foot | shape between top and foot | any change of top, foot or height |
+| 6 | Relief | Difference between photo and terrain, turned into a **horizontal** shift of the wall; only detail between about 4 m and 12 m in size is kept, because the terrain already knows the broader shape better; zero at top and foot | shape between top and foot | any change of top, foot or height |
 | 7 | Reading (optional) | A language model names rock, plants, water, ledges, overhangs, cracks in the picture | where in the picture they are | how deep they are: depth is then marked *partly seen* |
 | 8 | Surface | The steep 10 m squares are cut out and replaced by a fine mesh with the same rim | to join without gaps | - |
 | 9 | File | One file for each site, checked on load | - | - |

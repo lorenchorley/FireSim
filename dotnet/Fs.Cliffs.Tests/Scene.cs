@@ -255,10 +255,11 @@ public sealed class Scene
     /// <summary>
     /// Horizontal distance (RMS, m) from the true shape, for the made surface and for the plain terrain, over the same places: those that the surface calls
     /// "seen". Each wall is looked at square on, in steps of 45 degrees, with 1 m pixels. Steps of over 20 m are other walls behind, and are left out.
+    /// Also: how the movement that was made goes with the true one (correlation), and how large it is (standard deviation, m).
     /// </summary>
-    public (double Made, double Plain, int Pixels) ShapeError(CliffMesh mesh, CliffFinder cliffs, Confidence wanted = Confidence.Seen)
+    public (double Made, double Plain, int Pixels, double Correlation, double Spread) ShapeError(CliffMesh mesh, CliffFinder cliffs, Confidence wanted = Confidence.Seen)
     {
-        double sm = 0, sp = 0; int n = 0;
+        double sm = 0, sp = 0, st = 0, sq = 0, mt = 0, mq = 0; int n = 0;
         var cut = new HashSet<int>(mesh.Cells.Select(q => (int)q));
         var g = Terrain.Grid;
         var dir = new int[mesh.TriangleCount];
@@ -302,9 +303,11 @@ public sealed class Scene
                 double em = made.Depth[k] - truth.Depth[k], ep = plain.Depth[k] - truth.Depth[k];
                 if (Math.Abs(em) > 20 || Math.Abs(ep) > 20) continue;
                 sm += em * em; sp += ep * ep; n++;
+                double moved = ep - em; st += ep * moved; sq += moved * moved; mt += ep; mq += moved;
             }
         }
-        return (Math.Sqrt(sm / Math.Max(1, n)), Math.Sqrt(sp / Math.Max(1, n)), n);
+        double spread = Math.Sqrt(sq / n - mq * mq / n / n);
+        return (Math.Sqrt(sm / Math.Max(1, n)), Math.Sqrt(sp / Math.Max(1, n)), n, (st / n - mt / n * mq / n) / (spread * Math.Sqrt(sp / n - mt * mt / n / n)), spread);
     }
 }
 

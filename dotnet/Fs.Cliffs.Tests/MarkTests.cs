@@ -119,10 +119,10 @@ public sealed class MarkTests
             var (cliffs, cells, seen, fit) = Fit(s, s.Camera, s.DistortedTruth());
             scale.Add(CliffError(s, cliffs, fit));
             var mesh = CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, fit, null);
-            var (made, plain, pixels) = s.ShapeError(mesh, cliffs);
-            var (made2, plain2, pixels2) = s.ShapeError(mesh, cliffs, Confidence.PartlySeen);
+            var (made, plain, pixels, goes, spread) = s.ShapeError(mesh, cliffs);
+            var (made2, plain2, pixels2, _, _) = s.ShapeError(mesh, cliffs, Confidence.PartlySeen);
             shape.Add(made / plain);
-            Say($"M3 {n}: distance {scale[^1]:P2}, correlation {fit.Correlation:0.000}. M5: made {made:0.00} m, plain {plain:0.00} m, {made / plain:P0} on {pixels} m2; partly seen {made2:0.00} of {plain2:0.00} m on {pixels2} m2; {cells.Length} squares");
+            Say($"M3 {n}: distance {scale[^1]:P2}, correlation {fit.Correlation:0.000}. M5: made {made:0.00} m, plain {plain:0.00} m, {made / plain:P0} on {pixels} m2 (correlation with the true shape {goes:0.00}, moved {spread:0.00} m); partly seen {made2:0.00} of {plain2:0.00} m on {pixels2} m2; {cells.Length} squares");
         }
 
         // Assert
@@ -154,10 +154,10 @@ public sealed class MarkTests
             var (_, cells, seen, fit) = Fit(s, pose.Camera, near);
             bool used = fit.Correlation >= DepthFit.MinCorrelation && fit.MedianError <= DepthFit.MaxMedianError;
             var mesh = CliffSurface.Build(s.Terrain, cliffs, cells, pose.Camera, seen, fit, null);
-            var (made, plain, pixels) = s.ShapeError(mesh, cliffs);
-            var (madeT, plainT, _) = s.ShapeError(CliffSurface.Build(s.Terrain, cliffs, CliffSurface.ChooseCells(s.Terrain, cliffs, s.Camera, seen), s.Camera, seen, trueFit, null), cliffs);
+            var (made, plain, pixels, goes, spread) = s.ShapeError(mesh, cliffs);
+            var (madeT, plainT, _, _, _) = s.ShapeError(CliffSurface.Build(s.Terrain, cliffs, CliffSurface.ChooseCells(s.Terrain, cliffs, s.Camera, seen), s.Camera, seen, trueFit, null), cliffs);
             shape.Add(used ? made / plain : 1);
-            Say($"M4 {network.ModelId} {n}: distance {scale[^1]:P2}, correlation {trueFit.Correlation:0.000}, fit {trueFit.MedianError:P1}. M6: camera {Wrong(pose.Camera, s.Camera):0.00} degrees and {(pose.Camera.Position - s.Camera.Position).Length:0} m off, relief used {used}, made {made:0.00} m, plain {plain:0.00} m, {made / plain:P0} on {pixels} m2; with the true camera {madeT / plainT:P0}");
+            Say($"M4 {network.ModelId} {n}: distance {scale[^1]:P2}, correlation {trueFit.Correlation:0.000}, fit {trueFit.MedianError:P1}. M6: camera {Wrong(pose.Camera, s.Camera):0.00} degrees and {(pose.Camera.Position - s.Camera.Position).Length:0} m off, relief used {used}, made {made:0.00} m, plain {plain:0.00} m, {made / plain:P0} on {pixels} m2 (correlation with the true shape {goes:0.00}, moved {spread:0.00} m); with the true camera {madeT / plainT:P0}");
         }
 
         // Assert

@@ -74,30 +74,6 @@ try
                 return 0;
             }
         case "make": return await Make();
-        case "dev-fit": //TEMP
-            {
-                var t = SiteTerrain.Load(Need("--site"));
-                var photo = Picture.Decode(File.ReadAllBytes(Need("--photo")));
-                var n = Numbers(Need("--cam"), 7);
-                var c = new Camera(new(n[0], n[1], n[2]), n[3], n[4], n[5], photo.Width / 2.0 / Math.Tan(n[6] * Math.PI / 360), photo.Width, photo.Height);
-                var b = new DepthBuffer(photo.Width, photo.Height); b.AddTerrain(c, t, 60);
-                var find = new CliffFinder(t);
-                var tiles = new List<Picture>();
-                Picture Show(Func<int, double> f) { var p = new Picture(photo.Width, photo.Height); for (int k = 0; k < b.Id.Length; k++) { double v = f(k); if (!double.IsFinite(v)) continue; double r = Math.Clamp(v, -1, 1); (p.Rgb[k * 3], p.Rgb[k * 3 + 1], p.Rgb[k * 3 + 2]) = r < 0 ? ((byte)(255 * (1 + r)), (byte)(255 * (1 + r)), (byte)255) : ((byte)255, (byte)(255 * (1 - r)), (byte)(255 * (1 - r))); } return p; }
-                foreach (var m in (DepthModel[])[DepthModel.V2Small, DepthModel.V3Base])
-                {
-                    using var net = new OnnxDepthNetwork(m, new ModelStore(Need("--models")).Find(m)!);
-                    var near = net.Estimate(photo).ResizedTo(photo.Width, photo.Height);
-                    var sky = Skyline.Find(photo); var use = new bool[b.Id.Length];
-                    for (int k = 0; k < use.Length; k++) use[k] = !(k / photo.Width < sky.Row[k % photo.Width] + 2);
-                    var fitted = DepthFit.Make(near, b, use);
-                    var e = Enumerable.Range(0, b.Id.Length).Where(k => use[k] && b.Id[k] >= 0 && find.Label[b.Id[k]] > 0 && b.Depth[k] < 1500).Select(k => Math.Abs(fitted.Distance[k] / b.Depth[k] - 1)).Order().ToArray();
-                    Console.WriteLine($"{m.Id}: correlation {fitted.Correlation:0.000}, median {fitted.MedianError:P1}; cliffs {e[e.Length / 2]:P1}, 90% {e[e.Length * 9 / 10]:P1}");
-                    tiles.Add(Show(k => b.Id[k] < 0 ? double.NaN : (fitted.Distance[k] / b.Depth[k] - 1) * 3));
-                }
-                File.WriteAllBytes(Need("--out"), Picture.Sheet(2, [.. tiles]).ToPng());
-                return 0;
-            }
         default: return Fail("Unknown command. See `fs-cliffs help`.");
     }
 }
