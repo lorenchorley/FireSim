@@ -2,7 +2,7 @@
 
 Written 2026-12-24. This is the plan that is being carried out. It rests on [`../dotnet-option-b-plan.md`](../dotnet-option-b-plan.md) (option B: C# solver, Razor screens, the 3-D map drawn by Three.js) and on its measurements in [`../../../dotnet/reports/`](../../../dotnet/reports/). Where the two differ, this page applies.
 
-**What the owner asked for on 2026-12-24.** Port everything to .NET now, and do no more work on the web application. Make the desktop application more realistic and more detailed. Make a simulation on the desktop that is accurate enough to check the application's own simulation. Build the cliffs made from photos into the desktop application, with fixed algorithms and a language model through the owner's own Claude account. Work in parallel, with subagents.
+**What the owner asked for on 2026-12-24.** Port everything to .NET now, and do no more work on the web application. Make the desktop application more realistic and more detailed. Make a simulation on the desktop that is accurate enough to check the application's own simulation. Build the cliffs made from photos into the desktop application, with fixed algorithms and a language model through the owner's own Claude account. Work in parallel, with subagents. Added the same day: at the end, 20 graphical improvements to pick from (section 11).
 
 ## 1. What "everything" means
 
@@ -15,7 +15,7 @@ Written 2026-12-24. This is the plan that is being carried out. It rests on [`..
 | Desktop host: `desktop/` | ASP.NET Core | `dotnet/Fs.Host` |
 | Desktop application: a page in a browser | A Windows program with its own window | `dotnet/Fs.Desktop` |
 | Android shell: Capacitor | .NET MAUI, the same Razor screens | `dotnet/Fs.Shell` |
-| 3-D map: `src/render` (WebGL, Three.js, shaders) | **Stays as it is**, built once as a fixed script that the Razor screens call | `dotnet/Fs.Map` |
+| 3-D map: `src/render` (WebGL, Three.js, shaders) | **Stays as it is** during the port (section 11 adds to it afterwards), built once as a fixed script that the Razor screens call | `dotnet/Fs.Map` |
 
 The map stays in JavaScript because it runs on the graphics card through WebGL, inside the web view. .NET has no equivalent there. This is what option B says too.
 
@@ -63,6 +63,7 @@ The C# maths library gives the same bits as Node 22 in 23.4 million calls ([`1-f
 | **C** | Cliffs from photos (section 7) | - |
 | **W** | The Windows program: its window, the engine inside it, packaging | U1, P8 |
 | **A** | The Android application in MAUI | W |
+| **G** | Last goal: 20 graphical improvements to pick from (section 11) | W, V |
 
 ## 5. The reference simulation
 
@@ -118,3 +119,7 @@ A merge into `develop` that changes `dotnet/` needs, in the container: a build w
 ## 10. What was measured before and still counts
 
 The old plan stopped because C# was only 4 to 9 % faster than the best TypeScript. The port does not promise speed on one core. What it gives is one language, real threads on the desktop, and a program instead of a page. The speed is measured again when the whole solver runs.
+
+## 11. The last goal: 20 graphical improvements
+
+When the desktop application runs a whole fire on the map, 20 graphical improvements are built, from cartoon to as real as possible, and shown in a gallery where the owner picks. They cover every part of the picture, above all the fire, the smoke and the embers. The list, the rules and the lanes are in [`GRAPHICS.md`](GRAPHICS.md).
