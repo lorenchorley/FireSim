@@ -1,5 +1,6 @@
 // JavaScript's number conversions: ToInt32, Math.round, Math.fround, Math.imul and the typed-array stores. No TypeScript file.
 // The only file of this project, with FsMath.cs in Fs.Kernel, that may cast a float to an integer (dotnet/.editorconfig).
+
 namespace Fs.Solver;
 
 public static class FsConv
@@ -9,6 +10,8 @@ public static class FsConv
     /// <summary>ECMAScript ToUint32 (<c>x &gt;&gt;&gt; 0</c>): truncate, then wrap modulo 2^32; NaN and infinities give 0.</summary>
     public static uint ToUint32(double x)
     {
+        // The case of every index and count, without the remainder below (a library call): truncation and wrap are the casts.
+        if (x >= -2147483648.0 && x < 2147483648.0) return unchecked((uint)(int)x);
         if (!double.IsFinite(x)) return 0;
         double m = Math.Truncate(x) % Two32;
         if (m < 0) m += Two32;
@@ -16,7 +19,7 @@ public static class FsConv
     }
 
     /// <summary>ECMAScript ToInt32 (<c>x | 0</c>).</summary>
-    public static int ToInt32(double x) => unchecked((int)ToUint32(x));
+    public static int ToInt32(double x) => x >= -2147483648.0 && x < 2147483648.0 ? (int)x : unchecked((int)ToUint32(x));
 
     /// <summary>JavaScript <c>Math.round</c>: halves go up; the sign of zero is kept.</summary>
     public static double Round(double x)
