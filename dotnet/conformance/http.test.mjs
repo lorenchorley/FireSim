@@ -1,7 +1,7 @@
 // The guards of plain requests: Host, /__firesim/host, static files and the one-use link.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CODE, get, start } from './support.mjs';
+import { CODE, get, HOST, start } from './support.mjs';
 
 const PROBE = '{"app":"firesim-desktop-host","protocol":2,"requiresCode":true}';
 const APPS = ['https://localhost', 'capacitor://localhost'];
@@ -24,8 +24,9 @@ test('H02 an IP literal, localhost and the names of the computer are taken', asy
 
 test('H03 a request without a Host header is refused', async (t) => {
   const h = await start(t);
+  // HTTP/1.1 requires the header: Node's server and Kestrel both answer 400 before the host is asked.
   const r = await get(h, '/__firesim/host', { host: null });
-  assert.ok(r.status === 421 || r.status === 400, `status ${r.status}`);
+  assert.equal(r.status, 400);
 });
 
 test('P01 the probe says exactly what the host is and nothing more', async (t) => {
@@ -78,7 +79,8 @@ test('F01 a path that leaves the folder or cannot be read is 400', async (t) => 
   for (const path of ['/..%2f..%2fsecret.txt', '/%2e%2e%2fsecret.txt', '/assets/..%2f..%2fsecret.txt', '/a%5cb', '/a%00b', '/%zz', '/%c3']) {
     const r = await get(h, path);
     assert.equal(r.status, 400, path);
-    assert.equal(r.body, 'Bad request\n', path);
+    // A NUL in the path: Kestrel refuses it itself, with the same status and no body.
+    assert.equal(r.body, HOST === 'cs' && path === '/a%00b' ? '' : 'Bad request\n', path);
   }
 });
 

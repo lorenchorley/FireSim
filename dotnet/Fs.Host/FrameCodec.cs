@@ -30,6 +30,7 @@ internal static class FrameCodec
 
     private sealed class Check(long bodyBytes)
     {
+        private readonly long _length = bodyBytes;
         private long _budget = bodyBytes;
         private int _arrays;
         private readonly List<(long Start, long End)> _ranges = [];
@@ -74,7 +75,7 @@ internal static class FrameCodec
                 && o.TryGetValue("o", out var at) && SafeCount(at, out offset) && o.TryGetValue("n", out var count) && SafeCount(count, out n);
             if (!ok) throw new Refused("The frame has a malformed typed array.");
             var bytes = n * (double)size;
-            if (offset % 8 != 0 || offset + bytes > bodyBytes || bytes > _budget) throw new Refused("A typed array of the frame lies outside its body.");
+            if (offset % 8 != 0 || offset + bytes > _length || bytes > _budget) throw new Refused("A typed array of the frame lies outside its body.");
             _budget -= (long)bytes;
             if (bytes > 0) _ranges.Add((offset, offset + (long)bytes));
         }
