@@ -52,9 +52,9 @@ public sealed class MockSimController : ISimController
     private event Action<Insight[]>? Ready;
     private event Action<SimSnapshot>? Snapshot;
     private event Action<SimStatus>? Status;
-#pragma warning disable CS0067 // The demo engine has no errors to report.
+#pragma warning disable CS0414 // The demo engine has no errors to report.
     private event Action<string>? Error;
-#pragma warning restore CS0067
+#pragma warning restore CS0414
     private event Action<double>? Rewound;
 
     public Action OnReady(Action<Insight[]> cb)
