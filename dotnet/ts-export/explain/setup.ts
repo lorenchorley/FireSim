@@ -1,9 +1,46 @@
 // vitest setup file: replaces InsightEngine by a subclass that records every call (see record.ts).
 import { expect, vi } from 'vitest';
 import { basename } from 'node:path';
-import { ask, collect, openRecording, write } from './record';
+import { INSIGHT_KINDS, INSIGHT_RULES } from '../../../src/explain/registry';
+import { ask, collect, openRecording, recording, write } from './record';
 
 openRecording(basename(expect.getState().testPath ?? 'unknown', '.test.ts'));
+
+// Every card a rule writes is also written again with its values moved, to reach the number formats.
+let state = 0x1234567;
+const rnd = (): number => {
+  state = (state + 0x6d2b79f5) | 0;
+  let t = Math.imul(state ^ (state >>> 15), 1 | state);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const move = (v: number): number => {
+  const how = Math.floor(rnd() * 10);
+  return how === 0 ? v : how === 1 ? 0 : how === 2 ? -v : how === 3 ? v * 1000 : how === 4 ? Math.round(v * 2) / 2 + 0.05 : how === 5 ? v + rnd() - 0.5 : how === 6 ? NaN : v * rnd() * 4;
+};
+for (const kind of INSIGHT_KINDS) {
+  const rule = INSIGHT_RULES[kind] as { render: (c: any) => unknown };
+  const real = rule.render;
+  let left = 300;
+  rule.render = (c: any) => {
+    const out = real(c);
+    if (recording() && left > 0) {
+      write({ op: 'render', kind, candidate: c, out });
+      for (let i = 0; i < 12 && left > 0; i++, left--) {
+        const d = structuredClone(c) as { values: Record<string, number | string> };
+        for (const [k, v] of Object.entries(d.values)) if (typeof v === 'number' && rnd() < 0.6) d.values[k] = move(v);
+        const keys = Object.keys(d.values);
+        if (keys.length && rnd() < 0.1) delete d.values[keys[Math.floor(rnd() * keys.length)]!];
+        try {
+          write({ op: 'render', kind, candidate: d, out: real(d) });
+        } catch {
+          // A template that refuses the moved values has nothing to compare.
+        }
+      }
+    }
+    return out;
+  };
+}
 
 vi.mock('../../../src/explain/engine', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../src/explain/engine')>();

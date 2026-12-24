@@ -1,8 +1,7 @@
-// Made-up situations for the comparison: random worlds run through the engine (recorded by setup.ts), random card values
-// through every card template, and random inputs through the pure functions. Seeded: the same file at every run.
+// Made-up situations for the comparison: random worlds run through the engine (recorded by setup.ts) and random inputs
+// through the pure functions. Seeded: the same file at every run.
 import { describe, expect, it } from 'vitest';
 import { InsightEngine } from '../../../src/explain/engine';
-import { INSIGHT_KINDS, INSIGHT_RULES } from '../../../src/explain/registry';
 import * as text from '../../../src/explain/text';
 import { refugeCheck, toblerKmh, walkingSpeedKmh } from '../../../src/explain/safety';
 import { TestWorld } from '../../../src/explain/testing/simState';
@@ -25,18 +24,6 @@ const tan = (d: number): number => Math.tan((d * Math.PI) / 180);
 
 const WORLDS = Number(process.env.FS_FUZZ_WORLDS ?? 120);
 const FIRED = new Map<string, number>();
-const candidates = new Map<string, unknown[]>();
-for (const kind of INSIGHT_KINDS) {
-  const rule = INSIGHT_RULES[kind] as { render: (c: any) => unknown };
-  const real = rule.render;
-  rule.render = (c: any) => {
-    const l = candidates.get(kind) ?? [];
-    if (l.length < 40) l.push(structuredClone(c));
-    candidates.set(kind, l);
-    return real(c);
-  };
-}
-
 function surface(): (x: number, y: number) => number {
   const az = range(0, 2 * Math.PI);
   const ux = Math.sin(az);
@@ -365,37 +352,6 @@ describe('fuzz: random worlds', () => {
       }
     }
     console.log('cards by kind', JSON.stringify(Object.fromEntries([...FIRED].sort())));
-  });
-});
-
-describe('fuzz: card values', () => {
-  it('renders every card template with moved values', () => {
-    let n = 0;
-    for (const [kind, list] of candidates) {
-      const render = INSIGHT_RULES[kind as keyof typeof INSIGHT_RULES].render as (c: any) => unknown;
-      for (let i = 0; i < 150; i++) {
-        const c = structuredClone(pick(list)) as { values: Record<string, number | string> };
-        for (const [k, v] of Object.entries(c.values)) {
-          if (typeof v !== 'number') continue;
-          const how = int(0, 9);
-          c.values[k] = how === 0 ? v : how === 1 ? 0 : how === 2 ? -v : how === 3 ? v * 1000 : how === 4 ? Math.round(v * 2) / 2 + 0.05 : how === 5 ? v + range(-0.5, 0.5) : v * range(0, 4);
-        }
-        if (chance(0.1)) {
-          const keys = Object.keys(c.values);
-          if (keys.length) delete c.values[pick(keys)];
-        }
-        let out: unknown;
-        try {
-          out = render(c);
-        } catch {
-          continue;
-        }
-        write({ op: 'render', kind, candidate: c, out });
-        n++;
-      }
-    }
-    console.log('card kinds seen', candidates.size, 'of', INSIGHT_KINDS.length, 'renders', n);
-    expect(n).toBeGreaterThan(0);
   });
 });
 
