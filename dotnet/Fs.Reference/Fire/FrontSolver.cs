@@ -3,7 +3,7 @@ namespace Fs.Reference.Fire;
 public sealed record FrontOptions
 {
     /// <summary>Cells on each side of the front that are calculated.</summary>
-    public int Band { get; init; } = 8;
+    public int Band { get; init; } = 12;
 
     /// <summary>The distance function is made again when the front may have moved this many cells.</summary>
     public double RebuildAfter { get; init; } = 2;

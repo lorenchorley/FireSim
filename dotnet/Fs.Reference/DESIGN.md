@@ -53,7 +53,7 @@ Arakawa C, Lorenz levels. Horizontal cells are square. Levels are stretched smoo
 So the core is second order. It is **measured**, not assumed (section 7).
 
 ### 2.4 Filters
-Off-centring 0.1 of the implicit solve and forward weighting 0.1 of the pressure (divergence damping), as in KSD07 and in WRF (Skamarock et al. 2008). They act on sound. A layer below the top damps `w` (Klemp, Dudhia and Hassiotis 2008). There is no other smoothing.
+Off-centring of the implicit solve and forward weighting of the pressure (divergence damping), as in KSD07 and in WRF (Skamarock et al. 2008), which use the constant 0.1. That constant is first order in time and removed the sound waves of check A5 (error of `w` 29 % at 1000 m). Here both are `0.01 s⁻¹ · small step`, at most 0.1, so they vanish with the step. The value is the largest of those tried (0, 0.01, 0.05, 0.2, 1) that keeps the errors of A5 close to those without a filter. A layer below the top damps `w` (Klemp, Dudhia and Hassiotis 2008). There is no other smoothing.
 
 ### 2.5 Steep ground
 - The state that is subtracted (`p̄, ρ̄, θ̄`) is the day's own sounding, evaluated at each cell's **true height**. When the air is that sounding, `p'` and `ρ'` are exactly 0 and nothing moves, on any slope. What is left is the error of the *departure* from the sounding; check A2 measures it.
@@ -77,7 +77,7 @@ Two-way boxes with cells half as big, the same levels, moved with the fire in wh
 
 - Level set `φ_t + S(x, t, ∇φ) = 0`, front at `φ = 0` (Osher and Sethian 1988). For the fire ellipse `S(p) = c·p + √(pᵀ M p)`: three numbers of `M` and two of `c` for each cell. This form is exact for an ellipse on a slope too: the ellipse lies on the ground surface and is projected on the map, `c → Pc`, `M → PMPᵀ`.
 - Space: 5th order WENO for Hamilton-Jacobi equations (Jiang and Peng 2000) with a local Lax-Friedrichs flux (Osher and Shu 1991). Time: SSPRK(4,3) with the embedded 2nd order result `b̂ = (¼, ¼, ¼, ¼)` (Conde, Fekete and Shadid 2018) as the measured error of each step.
-- **One lattice, only a narrow band is calculated.** Cells of 2.5 m are used within 10 cells of the front (Peng et al. 1999); elsewhere only the arrival time is stored. This gives small cells at the front with no change of cell size next to it. A 6 km site at 2.5 m is 5.8 million cells, 46 MB for each stored field.
+- **One lattice, only a narrow band is calculated.** Cells of 2.5 m are used within 12 cells of the front (8 left an error from the edge of the band) (Peng et al. 1999); elsewhere only the arrival time is stored. This gives small cells at the front with no change of cell size next to it. A 6 km site at 2.5 m is 5.8 million cells, 46 MB for each stored field.
 - When the front has moved 2 cells, `φ` is made a true distance again by finding the closest point of the front on a bicubic surface with Newton's method (Chopp 2001; Saye 2014).
 - Arrival time in a cell: root of the cubic Hermite polynomial in time through `φ` and `φ_t`.
 - Where the speed jumps (fuel edges) or two fronts meet, every such method falls to about first order. Checks F5 and F6 measure it.
@@ -129,6 +129,7 @@ Written before the first run. A mark is not changed to make a run pass; a miss i
 |---|---|---|---|
 | A1 | Rest, 45° hill, air equal to the sounding, 1 h | exactly 0 | `max abs(w)` < 1e-8 m/s |
 | A2 | Rest, 300 m hill (21°), with a 3 K inversion the subtracted state does not contain, 1 h | exactly 0 | `max abs(w)` < 0.05 m/s at 50 m cells; at least 3 times smaller at 25 m |
+| A2b | The same with a smooth inversion (hyperbolic tangent, scale 100 m). Added after A2 missed, before its own run | exactly 0 | the marks of A2 |
 | A3 | Mass, warm bubble over a hill, 1000 steps | exactly constant | relative change < 1e-12 |
 | A4 | Uniform wind through a bent grid over flat ground | exactly uniform | error < 1 % of the wind; order ≥ 1.8 |
 | A5 | Sound and gravity waves in a channel (setting of Baldauf and Brdar 2013: 300 km by 10 km, 250 K, 0.01 K, 20 m/s, 30 min) | exact linear solution, computed here by Fourier series | order ≥ 1.8 for `w` and `θ'` |

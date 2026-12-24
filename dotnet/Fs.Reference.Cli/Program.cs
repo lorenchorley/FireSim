@@ -6,11 +6,13 @@ using Fs.Reference.Fire;
 // Command line of the reference simulation.
 //   check [name ...]     the checks of DESIGN.md section 7 (all when no name is given); exit code 1 when one fails
 //   filters rate ...     errors and stability for several strengths of the filters of DESIGN.md 2.4
+//   front                what sets the error of the front, on the circle
+//   rest                 what sets the false wind of A2
 //   steps                order of the steps with and without the filters of DESIGN.md 2.4
 //   speed [cells] [threads ...]   time of one cell and one step of the air, for the cost table
 var checks = new (string Id, Func<CheckResult> Run)[]
 {
-    ("A1", () => AirChecks.RestSteep()), ("A2", AirChecks.RestInversion), ("A3", () => AirChecks.Mass()), ("A4", AirChecks.Uniform), ("A5", AirChecks.Channel),
+    ("A1", () => AirChecks.RestSteep()), ("A2", AirChecks.RestInversion), ("A2b", AirChecks.RestSmoothInversion), ("A3", () => AirChecks.Mass()), ("A4", AirChecks.Uniform), ("A5", AirChecks.Channel),
     ("A6", () => AirChecks.Bubble()), ("A7", () => AirChecks.Density()), ("A7b", () => AirChecks.DensityTheta()), ("A8", () => AirChecks.Hill(true)), ("A9", AirChecks.Turned), ("A10", AirChecks.Threads), ("A11", AirChecks.StepOrder),
     ("F1", FireChecks.F1), ("F2", FireChecks.F2), ("F3", FireChecks.F3), ("F4", FireChecks.F4), ("F5", FireChecks.F5), ("F6", FireChecks.F6), ("F7", FireChecks.F7),
 };
@@ -49,7 +51,7 @@ if (args.Length > 0 && args[0] == "speed")
 if (args.Length > 0 && args[0] == "front")
 {
     // which part of the front sets the error of the circle
-    foreach (var (name, o) in new (string, FrontOptions)[] { ("as is", new()), ("half the steps", new() { Courant = 0.75 }), ("wider band", new() { Band = 12 }), ("rebuild after 1 cell", new() { RebuildAfter = 1 }), ("after 4 cells", new() { RebuildAfter = 4 }), ("small tolerance", new() { StepTolerance = 1e-6 }) })
+    foreach (var (name, o) in new (string, FrontOptions)[] { ("as is", new()), ("half the steps", new() { Courant = 0.75 }), ("band of 8", new() { Band = 8 }), ("band of 16", new() { Band = 16 }), ("rebuild after 1 cell", new() { RebuildAfter = 1 }), ("after 4 cells", new() { RebuildAfter = 4 }), ("small tolerance", new() { StepTolerance = 1e-6 }) })
         foreach (double h in new[] { 10, 5, 2.5, 1.25 })
         {
             var e = FireChecks.Circle(h, o); var f = e.Front;
@@ -59,24 +61,20 @@ if (args.Length > 0 && args[0] == "front")
 }
 if (args.Length > 0 && args[0] == "rest")
 {
-    // where the false wind of A2 comes from: with the sharp inversion and with a smooth departure, against time
-    foreach (var (name, z, t) in new (string, double[], double[])[] { ("inversion", [0, 300, 500, 4000], [300, 300.9, 304.5, 315]), ("straight", [0, 4000], [300, 315]) })
-        foreach (var (dx, dt) in new[] { (100.0, 2.0), (50.0, 2.0), (50.0, 1.0) })
+    // where the false wind of A2 comes from: a sharp inversion, a smooth one, no inversion; against time and cell size
+    var gate = new object();
+    var cases = from p in new (string, Sounding)[] { ("sharp", AirChecks.SharpInversion), ("smooth", AirChecks.SmoothInversion), ("none", new LayeredSounding([0, 4000], [300, 315])) } from dx in new[] { 25.0, 50.0, 100.0 } select (p, dx);
+    Parallel.ForEach(cases, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, c =>
+    {
+        var ((name, sounding), dx) = c;
+        var line = new System.Text.StringBuilder($"{name}, {dx} m, max |w| (u) at");
+        AirChecks.RestWithInversion(dx, 900, null, sounding, air =>
         {
-            int n = (int)(10_000 / dx);
-            var grid = new AirGrid(n, 1, dx, dx, AirGrid.EvenLevels((int)(4000 / dx), 4000), AirGrid.CubicDecay(3000), (i, j) => { double x = (i + 0.5) * dx - 5000; return 300 * 250_000 / (x * x + 250_000); });
-            var air = new AirSolver(grid, new LayeredSounding([0, 4000], [300, 312]));
-            air.SetResting(new LayeredSounding(z, t));
-            Console.Write($"{name}, {dx} m, step {dt} s, max |w| (u) at");
-            foreach (double at in new[] { 2, 10, 60, 300, 900, 1800, 3600 })
-            {
-                while (air.Time < at - 1e-9) air.Step(dt);
-                var m = air.MaxSpeed(); double worst = 0; int wi = 0, wk = 0;
-                for (int k = 0; k < grid.Nz; k++) for (int i = 0; i < n; i++) if (Math.Abs(air.W(i, 0, k)) > worst) { worst = Math.Abs(air.W(i, 0, k)); wi = i; wk = k; }
-                Console.Write($"  {at} s: {m.W:G3} ({m.U:G3}) x{wi} k{wk}");
-            }
-            Console.WriteLine();
-        }
+            foreach (double at in new[] { 60, 300, 600, 900 })
+                if (Math.Abs(air.Time - at) < 1e-6) { var m = air.MaxSpeed(); line.Append($"  {at} s: {m.W:G3} ({m.U:G3})"); }
+        });
+        lock (gate) Console.WriteLine(line);
+    });
     return 0;
 }
 if (args.Length > 0 && args[0] == "filters")
@@ -106,5 +104,5 @@ if (args.Length > 0 && args[0] == "steps")
         }
     return 0;
 }
-Console.Error.WriteLine("use: check [A1 ...] | steps | filters rate ... | speed [cells] [threads ...]");
+Console.Error.WriteLine("use: check [A1 ...] | front | rest | steps | filters rate ... | speed [cells] [threads ...]");
 return 2;

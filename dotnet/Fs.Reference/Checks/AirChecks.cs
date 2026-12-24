@@ -27,15 +27,27 @@ public static class AirChecks
         return Done("A1", "rest over a 45 degree hill", clock, new Measure("max |w| (m/s)", air.MaxSpeed().W, "< 1e-8", air.MaxSpeed().W < 1e-8));
     }
 
+    /// <summary>3 K more between 300 and 500 m, with corners.</summary>
+    public static readonly Sounding SharpInversion = new LayeredSounding([0, 300, 500, 4000], [300, 300.9, 304.5, 315]);
+
+    /// <summary>The same 3 K spread smoothly around 400 m, as a hyperbolic tangent of scale 100 m, given every 5 m.</summary>
+    public static readonly Sounding SmoothInversion = Smooth();
+
+    static LayeredSounding Smooth()
+    {
+        double[] z = [.. Enumerable.Range(0, 801).Select(n => 5.0 * n)];
+        return new(z, [.. z.Select(h => 300 + 0.003 * h + 1.5 * (1 + Math.Tanh((h - 400) / 100)))]);
+    }
+
     /// <summary>Largest |w| ever in A2 for a cell size.</summary>
-    public static double RestWithInversion(double dx, double seconds = 3600, AirOptions? options = null)
+    public static double RestWithInversion(double dx, double seconds = 3600, AirOptions? options = null, Sounding? actual = null, Action<AirSolver>? look = null)
     {
         int n = (int)(10_000 / dx);
         var grid = new AirGrid(n, 1, dx, dx, AirGrid.EvenLevels((int)(4000 / dx), 4000), AirGrid.CubicDecay(3000), (i, j) => Bell((i + 0.5) * dx - 5000, 300, 500));
         var air = new AirSolver(grid, new LayeredSounding([0, 4000], [300, 312]), options);
-        air.SetResting(new LayeredSounding([0, 300, 500, 4000], [300, 300.9, 304.5, 315]));
+        air.SetResting(actual ?? SharpInversion);
         double dt = dx / 25, most = 0;
-        while (air.Time < seconds - 1e-9) { air.Step(dt); most = Math.Max(most, air.MaxSpeed().W); }
+        while (air.Time < seconds - 1e-9) { air.Step(dt); most = Math.Max(most, air.MaxSpeed().W); look?.Invoke(air); }
         return most;
     }
 
@@ -45,6 +57,14 @@ public static class AirChecks
         double c = RestWithInversion(50), f = RestWithInversion(25);
         return Done("A2", "rest with an inversion the subtracted state does not know", clock,
             new Measure("max |w| at 50 m (m/s)", c, "< 0.05", c < 0.05), new Measure("50 m over 25 m", c / f, ">= 3", c / f >= 3));
+    }
+
+    /// <summary>A2b: A2 with the smooth inversion, for the order of the pressure force without the corners.</summary>
+    public static CheckResult RestSmoothInversion()
+    {
+        var clock = Stopwatch.StartNew();
+        double c = RestWithInversion(50, 3600, null, SmoothInversion), f = RestWithInversion(25, 3600, null, SmoothInversion);
+        return Done("A2b", "rest with a smooth inversion", clock, new Measure("max |w| at 50 m (m/s)", c, "< 0.05", c < 0.05), new Measure("50 m over 25 m", c / f, ">= 3", c / f >= 3));
     }
 
     /// <summary>A small three-dimensional case with everything on: hill, bubble, wind, turbulence.</summary>
