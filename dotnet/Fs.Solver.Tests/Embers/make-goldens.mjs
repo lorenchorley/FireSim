@@ -1,6 +1,7 @@
 // Goldens of lane P5 from the TypeScript: whole runs of the ember model on synthetic scenes, for the paths no recording
 // reaches (sub-grid plume, full budget, budget change, domain exit, ambient profile, VLS crest, holdovers, checkpoint).
-// EmberGoldenTests.cs builds the same scenes. From the repository root:
+// EmberGoldenTests.cs builds the same scenes. Node 22, as the recordings (another V8 gives other last bits).
+// From the repository root:
 //   node dotnet/Fs.Solver.Tests/Embers/make-goldens.mjs dotnet/Fs.Solver.Tests/Embers/goldens
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
