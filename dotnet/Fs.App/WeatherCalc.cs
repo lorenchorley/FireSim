@@ -1,5 +1,5 @@
-// Fire weather arithmetic. From src/ui/weatherCalc.ts: only dewPoint, ffdi, the rating styles and detectWindChanges so
-// far (what the demo engine needs). The rest is ported with the screens that use it.
+// Fire weather arithmetic. From src/ui/weatherCalc.ts: dewPoint, ffdi, the rating styles, detectWindChanges, and the
+// belt-kit psychrometry and Beaufort scale of the Setup screen. The rest is ported with the screens that use it.
 using static Fs.App.Core.Units;
 
 namespace Fs.App;
@@ -8,8 +8,63 @@ public sealed record RatingStyle(string Key, string Label, string Colour, string
 
 public sealed record WindChange(double Time, double FromDir, double ToDir, double Turn, double SpeedBeforeKmh, double SpeedAfterKmh);
 
+/// <summary><see cref="MaxKmh"/> is exclusive, infinity for force 12; <see cref="Cue"/> is what you see on land.</summary>
+public sealed record BeaufortForce(int Force, string Name, double MinKmh, double MaxKmh, string Cue);
+
 public static class WeatherCalc
 {
+    public const double PSYCHROMETER_A_WATER = 6.62e-4;
+    public const double PSYCHROMETER_A_ICE = 5.84e-4;
+
+    /// <summary>Standard-atmosphere pressure (hPa) at an elevation (m ASL).</summary>
+    public static double PressureAtElevation(double elevationM) => 1013.25 * Math.Pow(1 - 2.25577e-5 * Math.Max(-500, elevationM), 5.25588);
+
+    /// <summary>RH (%) from dry and wet bulb (°C) of a ventilated psychrometer; NaN when the wet bulb reads warmer.</summary>
+    public static double RelativeHumidityFromWetBulb(double dryC, double wetC, double pressureHpa = 1013.25)
+    {
+        if (!double.IsFinite(dryC) || !double.IsFinite(wetC)) return double.NaN;
+        if (wetC > dryC + 0.05) return double.NaN;
+        var a = wetC < 0 ? PSYCHROMETER_A_ICE : PSYCHROMETER_A_WATER;
+        var e = SaturationVapourPressure(wetC) - a * pressureHpa * (dryC - wetC);
+        var rh = 100 * e / SaturationVapourPressure(dryC);
+        return Math.Min(100, Math.Max(0, rh));
+    }
+
+    /// <summary>Beaufort scale (WMO / BoM km/h bands) with land descriptions.</summary>
+    public static readonly IReadOnlyList<BeaufortForce> BEAUFORT =
+    [
+        new(0, "Calm", 0, 1, "Smoke rises straight up."),
+        new(1, "Light air", 1, 6, "Smoke drifts; leaves barely move."),
+        new(2, "Light breeze", 6, 12, "Wind felt on the face; leaves rustle."),
+        new(3, "Gentle breeze", 12, 20, "Leaves and small twigs constantly moving; flags extend."),
+        new(4, "Moderate breeze", 20, 29, "Raises dust and loose paper; small branches move."),
+        new(5, "Fresh breeze", 29, 39, "Small trees in leaf begin to sway."),
+        new(6, "Strong breeze", 39, 50, "Large branches move; wires whistle."),
+        new(7, "Near gale", 50, 62, "Whole trees move; hard to walk into the wind."),
+        new(8, "Gale", 62, 75, "Twigs break off trees; walking is difficult."),
+        new(9, "Strong gale", 75, 89, "Branches break; slight structural damage."),
+        new(10, "Storm", 89, 103, "Trees uprooted; considerable damage."),
+        new(11, "Violent storm", 103, 118, "Widespread damage."),
+        new(12, "Hurricane", 118, double.PositiveInfinity, "Devastation."),
+    ];
+
+    public static BeaufortForce BeaufortFromKmh(double kmh)
+    {
+        var v = double.IsFinite(kmh) && kmh > 0 ? kmh : 0;
+        foreach (var b in BEAUFORT)
+            if (v < b.MaxKmh) return b;
+        return BEAUFORT[^1];
+    }
+
+    /// <summary>A representative speed (km/h, rounded) for a force picked by its cue.</summary>
+    public static double BeaufortRepresentativeKmh(double force)
+    {
+        var b = BEAUFORT[(int)Math.Max(0, Math.Min(12, JsRound(force)))];
+        if (!double.IsFinite(b.MaxKmh)) return 125;
+        if (b.Force == 0) return 0;
+        return JsRound((b.MinKmh + b.MaxKmh - 1) / 2);
+    }
+
     private static readonly RatingStyle None = new("none", "No rating", "#e8eaed", "#111418");
     private static readonly RatingStyle Moderate = new("moderate", "Moderate", "#62b346", "#0b1a05");
     private static readonly RatingStyle High = new("high", "High", "#ffd23f", "#1a1400");

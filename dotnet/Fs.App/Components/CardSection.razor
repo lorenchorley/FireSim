@@ -1,5 +1,5 @@
 @* section() of widgets.ts. *@
-<section class="@Css("card", Class)" id="@Id" aria-labelledby="@HeadingId">
+<section class="@Css("card", Class)" id="@Id" aria-labelledby="@HeadingId" data-testid="@TestId">
     <h2 class="card-title" id="@HeadingId">@if (Icon is not null) {<Icon Name="@Icon" />}@Title</h2>
     @ChildContent
 </section>
@@ -9,5 +9,6 @@
     [Parameter] public string? Icon { get; set; }
     [Parameter] public string? Class { get; set; }
     [Parameter] public string? Id { get; set; }
+    [Parameter] public string? TestId { get; set; }
     private string? HeadingId => Id is null ? null : $"{Id}-h";
 }
