@@ -1,7 +1,10 @@
 @* The full screens of lane U4 with something to open them from, until the Setup and simulation screens have their buttons.
    Test host only. "?planned=1" gives the model card a Setup choice to plan from. *@
 @page "/dev/u4"
+@using System.Text.Json
+@using System.Text.Json.Serialization
 @using Fs.App.Contracts
+@using Fs.Solver
 @using Fs.Solver.Core
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @inject RunReports Reports
@@ -13,6 +16,7 @@
     <button type="button" data-testid="dev-model-card" @onclick="() => _app!.OpenModelCard()">Model card</button>
     <button type="button" data-testid="dev-debug-stats" @onclick="() => _app!.OpenDebugStats()">Statistics</button>
     <button type="button" data-testid="dev-build" @onclick="Build">Build</button>
+    <button type="button" data-testid="dev-datasets-recorded" @onclick="Recorded">Recorded data sets</button>
 </div>
 
 @code {
@@ -22,6 +26,53 @@
         Reports.Planned = Navigation.Uri.Contains("planned=1")
             ? () => new PlannedRun { ExtentM = 6000, FireCellM = 30, HiResCellM = 10, DurationS = 14400, WeatherKind = WeatherSourceKind.Preset }
             : null;
+
+    // The mock .NET scenario has no data-set inventory yet: give the run a recorded one (tests/fixtures/datasets).
+    private async Task Recorded()
+    {
+        if (_app!.Scenario is null) await Build();
+        if (_app.Scenario is not { } scenario) return;
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "tests", "fixtures", "datasets"))) dir = dir.Parent;
+        if (dir is null) return;
+        var file = JsonSerializer.Deserialize<Inventory>(await File.ReadAllTextAsync(Path.Combine(dir.FullName, "tests", "fixtures", "datasets", "katoomba-bundled.json")), Json)!;
+        (scenario.Datasets, scenario.DatasetSummary) = (file.Datasets, file.Summary);
+        _app.OpenDatasets();
+    }
+
+    private sealed record Inventory(DatasetRecord[] Datasets, DatasetSummary? Summary);
+
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        Converters = { new WireEnums(), new Box() },
+    };
+
+    private sealed class WireEnum<T> : JsonConverter<T> where T : struct, Enum
+    {
+        public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => Wire<T>.Parse(reader.GetString()!);
+        public override T ReadAsPropertyName(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => Wire<T>.Parse(reader.GetString()!);
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) => writer.WriteStringValue(Wire<T>.Name(value));
+    }
+
+    private sealed class WireEnums : JsonConverterFactory
+    {
+        public override bool CanConvert(Type type) => type.IsEnum;
+        public override JsonConverter CreateConverter(Type type, JsonSerializerOptions options) =>
+            (JsonConverter)Activator.CreateInstance(typeof(WireEnum<>).MakeGenericType(type))!;
+    }
+
+    private sealed class Box : JsonConverter<(double West, double South, double East, double North)>
+    {
+        public override (double West, double South, double East, double North) Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+        {
+            var v = JsonSerializer.Deserialize<double[]>(ref reader)!;
+            return (v[0], v[1], v[2], v[3]);
+        }
+
+        public override void Write(Utf8JsonWriter writer, (double West, double South, double East, double North) value, JsonSerializerOptions options) => throw new NotSupportedException();
+    }
 
     private Task Build() => _app!.BuildAndRun(new ScenarioRequest
     {
