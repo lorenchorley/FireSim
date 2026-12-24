@@ -173,7 +173,7 @@
         _view = _actions.Controls(_switching3d);
         _facts = facts;
 
-        _off.Add(Context.Slice.Subscribe((s, _) => _ = InvokeAsync(() => SliceStoreChanged(s.Slice)), s => s.Slice));
+        _off.Add(Context.Slice.Subscribe((s, prev) => _ = InvokeAsync(() => SliceStoreChanged(s.Slice)), s => s.Slice));
         _off.Add(Context.Layers.Subscribe((_, _) => _ = InvokeAsync(LayersChanged), l => l.CrossSection, l => l.VerticalExaggeration));
         _off.Add(Context.Settings.Subscribe((_, _) => _ = InvokeAsync(() => Tell("setUnits", Units).AsTask()), s => s.Units));
         Context.Map.SliceChanged += OnMapSlice;
