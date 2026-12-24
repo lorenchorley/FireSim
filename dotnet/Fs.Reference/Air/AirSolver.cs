@@ -96,8 +96,9 @@ public sealed partial class AirSolver
     public delegate (double Theta, double Pressure) Air(double x, double y, double z);
     public delegate (double U, double V) Wind(double x, double y, double z);
 
-    /// <summary>Set the state from potential temperature, pressure and horizontal wind at true positions. x = 0 is the west edge, y = 0 the south edge. w follows the ground (0 through every coordinate surface).</summary>
-    public void Set(Air? air, Wind? wind)
+    /// <summary>Set the state from potential temperature, pressure and horizontal wind at true positions. x = 0 is the west edge, y = 0 the south edge. 
+    /// The wind follows the levels, or is <paramref name="level"/> (w = 0) when the ground is flat.</summary>
+    public void Set(Air? air, Wind? wind, bool level = false)
     {
         var g = G;
         Time = 0; Steps = 0;
@@ -128,7 +129,7 @@ public sealed partial class AirSolver
                         mv[o] = 0.5 * (db[o] + md[o] + db[oy] + md[oy]) * wind((i + 0.5) * g.Dx, j * g.Dy, zv).V;
                     }
         Halo(mu); Halo(mv);
-        for (int j = 0; j < g.Ny; j++)
+        for (int j = 0; j < g.Ny && !level; j++)
             for (int k = 1; k < g.Nz; k++)
                 for (int i = 0; i < g.Nx; i++)
                     mw[g.At(i, j, k)] = (1 + g.H[g.Map(i, j)] * g.DBW[k]) * MetricFlux(mu, mv, i, j, k);

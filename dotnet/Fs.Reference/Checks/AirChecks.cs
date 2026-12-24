@@ -81,7 +81,7 @@ public static class AirChecks
         // the grid bends in the middle; ground and top are flat
         var grid = new AirGrid(n, 1, dx, dx, AirGrid.EvenLevels((int)(top / dx), top), z => Sq(Math.Sin(Math.PI * z / top)), (i, j) => 100 * Math.Sin(2 * Math.PI * (i + 0.5) * dx / 2000));
         var air = new AirSolver(grid, new IsothermalSounding(290));
-        air.Set(null, (x, y, z) => (wind, 0));
+        air.Set(null, (x, y, z) => (wind, 0), level: true);
         double dt = dx / 100;
         while (air.Time < seconds - 1e-9) air.Step(dt);
         double e = air.MaxSpeed().W;
@@ -149,15 +149,15 @@ public static class AirChecks
     }
 
     /// <summary>A6: the smooth bubble of 0.5 K, radius 250 m, centre 350 m up, in a box of 1 km. The walls are planes of symmetry, so periodic sides are the same.</summary>
-    public static AirSolver WarmBubble(double dx, double dt, double seconds = 600)
+    public static AirSolver WarmBubble(double dx, double dt, double seconds = 600, AirOptions? options = null, int small = 0)
     {
         int n = (int)(1000 / dx);
         var grid = new AirGrid(n, 1, dx, dx, AirGrid.EvenLevels(n, 1000), AirGrid.LinearDecay(1000), (i, j) => 0);
         var neutral = LayeredSounding.Neutral(300);
-        var air = new AirSolver(grid, neutral);
+        var air = new AirSolver(grid, neutral, options);
         air.Set((x, y, z) => { double r = Math.Sqrt(Sq(x - 500) + Sq(z - 350)) / 250; return (300 + (r < 1 ? 0.25 * (1 + Math.Cos(Math.PI * r)) : 0), neutral.Pressure(z)); }, null);
         int steps = (int)Math.Round(seconds / dt);
-        for (int s = 0; s < steps; s++) air.Step(dt);
+        for (int s = 0; s < steps; s++) air.Step(dt, small);
         return air;
     }
 
@@ -273,12 +273,11 @@ public static class AirChecks
         return Done("A10", "1 and 6 threads", clock, new Measure("values that differ", differ, "0", differ == 0));
     }
 
-    /// <summary>A11: order of the steps alone on a fixed grid, from the differences between dt, dt/2 and dt/4.</summary>
-    public static CheckResult StepOrder()
+    /// <summary>Order of the steps alone on a fixed grid, from the differences between dt, dt/2 and dt/4, with the same number of small steps in each.</summary>
+    public static (double W, double Theta) OrderOfSteps(double dt, double seconds, AirOptions? options, int small = 24)
     {
-        var clock = Stopwatch.StartNew();
-        AirSolver Run(double dt) => WarmBubble(20, dt, 200);
-        var a = Run(0.8); var b = Run(0.4); var c = Run(0.2);
+        AirSolver Run(double d) => WarmBubble(20, d, seconds, options, small);
+        var a = Run(dt); var b = Run(dt / 2); var c = Run(dt / 4);
         (double W, double T) Diff(AirSolver p, AirSolver q)
         {
             double w = 0, t = 0;
@@ -286,6 +285,13 @@ public static class AirChecks
             return (Math.Sqrt(w), Math.Sqrt(t));
         }
         var d1 = Diff(a, b); var d2 = Diff(b, c);
-        return Done("A11", "order of the steps alone", clock, new Measure("w", Order(d1.W, d2.W), ">= 1.8", Order(d1.W, d2.W) >= 1.8), new Measure("theta", Order(d1.T, d2.T), ">= 1.8", Order(d1.T, d2.T) >= 1.8));
+        return (Order(d1.W, d2.W), Order(d1.T, d2.T));
+    }
+
+    public static CheckResult StepOrder()
+    {
+        var clock = Stopwatch.StartNew();
+        var (w, t) = OrderOfSteps(0.8, 200, null);
+        return Done("A11", "order of the steps alone", clock, new Measure("w", w, ">= 1.8", w >= 1.8), new Measure("theta", t, ">= 1.8", t >= 1.8));
     }
 }

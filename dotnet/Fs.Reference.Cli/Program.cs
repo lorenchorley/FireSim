@@ -4,6 +4,7 @@ using Fs.Reference.Checks;
 
 // Command line of the reference simulation.
 //   check [name ...]     the checks of DESIGN.md section 7 (all when no name is given); exit code 1 when one fails
+//   steps                order of the steps with and without the filters of DESIGN.md 2.4
 //   speed [cells] [threads ...]   time of one cell and one step of the air, for the cost table
 var checks = new (string Id, Func<CheckResult> Run)[]
 {
@@ -37,5 +38,15 @@ if (args.Length > 0 && args[0] == "speed")
     }
     return 0;
 }
-Console.Error.WriteLine("use: check [A1 ...] | speed [cells] [threads ...]");
+if (args.Length > 0 && args[0] == "steps")
+{
+    foreach (var (off, div) in new[] { (0.1, 0.1), (0.0, 0.1), (0.1, 0.0), (0.0, 0.0) })
+        foreach (double dt in new[] { 0.8, 0.4 })
+        {
+            var (w, t) = AirChecks.OrderOfSteps(dt, 200, new AirOptions { OffCentring = off, DivergenceDamping = div });
+            Console.WriteLine($"off-centring {off}, pressure weighting {div}, dt {dt}: order of w {w:F2}, of theta {t:F2}");
+        }
+    return 0;
+}
+Console.Error.WriteLine("use: check [A1 ...] | steps | speed [cells] [threads ...]");
 return 2;
