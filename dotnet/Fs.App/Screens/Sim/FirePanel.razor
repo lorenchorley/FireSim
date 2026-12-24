@@ -1,0 +1,112 @@
+@* Mark fire: a point or a finger-drawn line; fire now, spot fire or back burn. Placing is two steps (place, confirm)
+   because wet screens and gloves cause phantom touches (editPanels.ts). *@
+@using System.Globalization
+@implements IDisposable
+
+<PanelShell Title="Mark fire" Icon="flame" TestId="fire-panel" CloseLabel="Close tool" Pending="true" OnClose="OnClose">
+    <Body>
+        <Segmented TValue="IgnitionOrigin" Label="What are you marking?" HideLabel="true" TestId="fire-origin" Options="Origins" Value="U.FireOrigin"
+                   ValueChanged="v => Ctx.Ui.Set(s => s with { FireOrigin = v })" />
+        <Segmented TValue="FireInput" Label="How" HideLabel="true" TestId="fire-input" Options="Inputs" Value="U.FireInput"
+                   ValueChanged="v => Ctx.Ui.Set(s => s with { FireInput = v, Drawing = v == FireInput.Line, Pending = null })" />
+        @if (U.FireInput == FireInput.Point)
+        {
+            <Segmented TValue="string" Label="Size of the fire now" HideLabel="true" Options="Sizes" Value="@U.FirePointRadius.ToString(CultureInfo.InvariantCulture)"
+                       ValueChanged="v => Ctx.Ui.Set(s => s with { FirePointRadius = double.Parse(v, CultureInfo.InvariantCulture) })" />
+        }
+        <p class="hint">@(U.FireInput == FireInput.Point ? "Tap the map where the fire is (size across), or aim the crosshair." : "Draw along the fire edge with your finger. The map is locked while drawing.")</p>
+        @if (U.FireInput == FireInput.Point)
+        {
+            <Button Label="Mark at crosshair" Icon="crosshair" TestId="use-crosshair" OnClick="Crosshair" />
+        }
+        <div class="edit-list">
+            @if (State.Ignitions.Count > 0)
+            {
+                <h3 class="sub-title">Marked</h3>
+                <ul class="plain-list">
+                    @foreach (var ignition in State.Ignitions)
+                    {
+                        var i = ignition;
+                        <li class="edit-item" @key="i.Id">
+                            <span class="@($"dot dot-{Layers.Word(i.Origin)}")"></span>
+                            <span>@($"{Word(i.Origin)} · {(i.Kind == IgnitionKind.Line ? $"line {Format.FormatDistance(BrushGeometry.PolylineLength(i.Points))}" : "point")} · {Ctx.Clock(i.Time)} ({Format.FormatElapsedShort(i.Time)})")</span>
+                            <Button Label="@($"Remove this {Word(i.Origin).ToLowerInvariant()}")" Icon="trash" Variant="ghost" IconOnly="true" TestId="remove-ignition" OnClick="() => Remove(i)" />
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </Body>
+    <Foot>
+        <div>
+            @if (U.Pending is { Kind: PendingKind.Point or PendingKind.Line } p)
+            {
+                <p class="pending-text"><Icon Name="@(p.Kind == PendingKind.Point ? "point" : "line")" />@(p.Kind == PendingKind.Point ? $"{Word(U.FireOrigin)} — point ready" : $"{Word(U.FireOrigin)} — line {Format.FormatDistance(BrushGeometry.PolylineLength(p.Points))}")</p>
+                @* Only when the user scrubbed back: a little computed ahead while paused is discarded silently. *@
+                if (State.Reviewing)
+                {
+                    <p class="hint">You are viewing @Ctx.Clock(State.ViewTime). Adding the fire re-runs the simulation from then.</p>
+                }
+                <div class="row-actions">
+                    <Button Label="Add fire" Icon="check" Variant="primary" Size="lg" TestId="confirm-fire" OnClick="Confirm" />
+                    <Button Label="Clear" Icon="close" OnClick="() => Ctx.Ui.Set(s => s with { Pending = null })" />
+                </div>
+            }
+        </div>
+    </Foot>
+</PanelShell>
+
+@code {
+    private static readonly IReadOnlyList<Option<IgnitionOrigin>> Origins =
+        [new(IgnitionOrigin.Observed, "Fire now"), new(IgnitionOrigin.Spot, "Spot fire"), new(IgnitionOrigin.Backburn, "Back burn")];
+    private static readonly IReadOnlyList<Option<FireInput>> Inputs =
+        [new(FireInput.Point, "Tap a point", Icon: "point"), new(FireInput.Line, "Draw a line", Icon: "line")];
+    private static readonly IReadOnlyList<Option<string>> Sizes = [new("20", "≈ 40 m"), new("40", "≈ 80 m"), new("100", "≈ 200 m")];
+
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly List<Action> _off = [];
+
+    private UiState U => Ctx.Ui.Get();
+    private SessionState State => Ctx.Session.State.Get();
+
+    private static string Word(IgnitionOrigin o) => o == IgnitionOrigin.Observed ? "Current fire" : o == IgnitionOrigin.Spot ? "Spot fire ahead" : "Back burn";
+
+    protected override void OnInitialized()
+    {
+        _off.Add(Ctx.Ui.Subscribe((_, _) => StateHasChanged(), s => s.Pending, s => s.FireOrigin, s => s.FireInput, s => s.FirePointRadius));
+        _off.Add(Ctx.Session.State.Subscribe((_, _) => StateHasChanged(), s => s.Ignitions, s => s.Reviewing));
+    }
+
+    private async Task Crosshair()
+    {
+        if (await Ctx.PickCrosshair() is { } p) Ctx.Ui.Set(s => s with { Pending = new Pending(PendingKind.Point, [p]) });
+        else Ctx.Announce("The crosshair is not over the terrain.");
+    }
+
+    private void Confirm()
+    {
+        var s = U;
+        if (s.Pending is not { } p) return;
+        var id = UniqueId("fire");
+        var time = State.ViewTime;
+        if (p.Kind == PendingKind.Point)
+            Ctx.Session.Ignite(new Ignition { Id = id, Kind = IgnitionKind.Point, Points = [p.Points[0]], Radius = s.FirePointRadius, Origin = s.FireOrigin, Time = time });
+        else if (p.Kind == PendingKind.Line && p.Points.Count >= 2)
+            Ctx.Session.Ignite(new Ignition { Id = id, Kind = IgnitionKind.Line, Points = [.. p.Points], Origin = s.FireOrigin, Time = time });
+        Ctx.Ui.Set(x => x with { Pending = null });
+        Ctx.Announce($"{Word(s.FireOrigin)} marked at {Ctx.Clock(State.ViewTime)}.");
+    }
+
+    private void Remove(Ignition i)
+    {
+        Ctx.Session.RemoveIgnition(i.Id);
+        Ctx.Announce($"{Word(i.Origin)} removed. The simulation re-runs from {Ctx.Clock(i.Time)} without it.");
+    }
+
+    public void Dispose()
+    {
+        foreach (var off in _off) off();
+    }
+}

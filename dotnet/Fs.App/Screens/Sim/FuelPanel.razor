@@ -1,0 +1,111 @@
+@* The fuel brush: plain-language presets, a radius, tap or paint (editPanels.ts). *@
+@implements IDisposable
+
+<PanelShell Title="Fuel brush" Icon="brush" TestId="fuel-panel" CloseLabel="Close tool" Pending="true" OnClose="OnClose">
+    <Body>
+        <span class="field-label">What did you see?</span>
+        <div class="preset-grid" role="radiogroup" aria-label="What did you see?">
+            @foreach (var preset in FuelPresets.FUEL_PRESETS)
+            {
+                var p = preset;
+                var on = p.Id == U.FuelPreset;
+                <button type="button" class="@Css("preset", on ? "selected" : null)" data-preset="@p.Id" data-testid="@($"fuel-{p.Id}")" role="radio" aria-checked="@(on ? "true" : "false")"
+                        @onclick="() => Ctx.Ui.Set(s => s with { FuelPreset = p.Id })">
+                    <span class="swatch" style="background: @p.Colour"></span><span class="preset-text"><span class="preset-name">@p.Label</span></span>
+                </button>
+            }
+        </div>
+        <p class="hint preset-about" aria-live="polite">@FuelPresets.PresetById(U.FuelPreset).Description</p>
+        <Slider Label="Brush radius" Min="25" Max="400" Step="25" Value="U.BrushRadius" Format="@(v => $"{v} m")" ValueChanged="v => Ctx.Ui.Set(s => s with { BrushRadius = v })" />
+        <Segmented TValue="string" Label="How" Options="Modes" Value="@(U.Drawing ? "paint" : "tap")" ValueChanged="v => Ctx.Ui.Set(s => s with { Drawing = v == &quot;paint&quot;, Pending = null })" />
+        <p class="hint">@(U.Drawing ? "Paint over the area with your finger (the map is locked while painting)." : "Tap the map to brush a circle, or use the crosshair.")</p>
+        <Button Label="Brush at crosshair" Icon="crosshair" TestId="use-crosshair" OnClick="Crosshair" />
+        <div class="edit-list">
+            @if (Edits.Count > 0)
+            {
+                <h3 class="sub-title">Your fuel changes</h3>
+                <ul class="plain-list">
+                    @foreach (var (edit, time) in Edits)
+                    {
+                        var id = edit.Id;
+                        <li class="edit-item" @key="id">
+                            <span>@Describe(edit) · from @Ctx.Clock(time)</span>
+                            <Button Label="Remove" Icon="trash" Variant="ghost" IconOnly="true" OnClick="() => Ctx.Session.RemoveEdit(id)" />
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </Body>
+    <Foot>
+        <div>
+            @if (U.Pending is { Kind: PendingKind.Brush } p)
+            {
+                var preset = FuelPresets.PresetById(U.FuelPreset);
+                var area = p.Points.Count <= 1 ? Math.PI * p.Radius * p.Radius : BrushGeometry.PolygonArea(BrushGeometry.StrokeToPolygon(p.Points, p.Radius));
+                <p class="pending-text"><span class="swatch" style="background: @preset.Colour"></span>@preset.Label — about @Format.FormatArea(area / 10_000)</p>
+                <div class="row-actions">
+                    <Button Label="Apply" Icon="check" Variant="primary" Size="lg" TestId="apply-fuel" OnClick="Apply" />
+                    <Button Label="Clear" Icon="close" OnClick="Clear" />
+                </div>
+            }
+        </div>
+    </Foot>
+</PanelShell>
+
+@code {
+    private static readonly IReadOnlyList<Option<string>> Modes = [new("tap", "Tap", Icon: "point"), new("paint", "Paint", Icon: "brush")];
+
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly List<Action> _off = [];
+
+    private UiState U => Ctx.Ui.Get();
+    private IReadOnlyList<(FuelEdit Edit, double Time)> Edits =>
+        Ctx.Session.State.Get().Edits.Where(e => e.Edit is FuelEdit).Select(e => ((FuelEdit)e.Edit, e.Time)).ToList();
+
+    protected override void OnInitialized()
+    {
+        _off.Add(Ctx.Ui.Subscribe((_, _) => StateHasChanged(), s => s.Pending, s => s.FuelPreset, s => s.Drawing, s => s.BrushRadius));
+        _off.Add(Ctx.Session.State.Subscribe((_, _) => StateHasChanged(), s => s.Edits));
+    }
+
+    private async Task Crosshair()
+    {
+        if (await Ctx.PickCrosshair() is { } p) Ctx.Ui.Set(s => s with { Pending = new Pending(PendingKind.Brush, [p], s.BrushRadius) });
+        else Ctx.Announce("The crosshair is not over the terrain.");
+    }
+
+    private void Apply()
+    {
+        var s = U;
+        if (s.Pending is not { Kind: PendingKind.Brush } p) return;
+        Ctx.Session.Edit(FuelPresets.FuelEditFor(s.FuelPreset, p.Points, p.Radius, UniqueId("fuel")));
+        Ctx.Ui.Set(x => x with { Pending = null });
+        _ = Ctx.View.SetBrushPreview(null);
+        Ctx.Announce($"{FuelPresets.PresetById(s.FuelPreset).Label} applied.");
+    }
+
+    private void Clear()
+    {
+        Ctx.Ui.Set(s => s with { Pending = null });
+        _ = Ctx.View.SetBrushPreview(null);
+    }
+
+    private static string Describe(FuelEdit e)
+    {
+        if (e.SetType is not null) return "No fuel (road/rock)";
+        if (e.MoistureDelta is not (null or 0)) return "Wetter ground";
+        if (e.SetTimeSinceFire is not null) return "Less fuel (burnt/HR)";
+        if (e.BarkHazardDelta is not (null or 0)) return "Stringybark";
+        if (e.ElevatedHazardDelta is not (null or 0)) return "Denser understorey";
+        return "More leaf litter";
+    }
+
+    public void Dispose()
+    {
+        foreach (var off in _off) off();
+        _ = Ctx.View.SetBrushPreview(null);
+    }
+}

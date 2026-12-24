@@ -1,0 +1,89 @@
+@* "Data used": a short summary of the data sets of the scenario; it opens the Data sets screen (dataCard of sheet.ts). *@
+@using System.Text.RegularExpressions
+
+<section class="data-notes" data-testid="data-used">
+    @if (_data is not { } d)
+    {
+        @* An older scenario without an inventory: say what the scenario itself records. *@
+        <h3 class="section-header"><span>Data used</span></h3>
+        <Kv Rows="Plain()" Layout="stack" Dense="true" />
+        @Warnings
+        <button type="button" class="btn btn-tonal data-open" data-testid="data-open" @onclick="() => Ctx.Host.OpenDatasets()"><Icon Name="database" /><span class="btn-text">Data sets</span></button>
+    }
+    else
+    {
+        <h3 class="section-header"><span>Data used</span><button type="button" class="btn btn-text btn-sm data-open" data-testid="data-open" @onclick="() => Ctx.Host.OpenDatasets()">See all</button></h3>
+        <div class="stat-row" style="--cols:@(d.Memory.Length > 0 ? 4 : 3)">
+            @Tile("Data sets", d.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            @Tile("Downloaded", d.Download)
+            @Tile("From the app and device", d.Local)
+            @if (d.Memory.Length > 0) {@Tile("In memory", d.Memory)}
+        </div>
+        <p class="hint">@d.DownloadNote</p>
+        @if (d.Origins.Count > 0)
+        {
+            <div class="data-origins">
+                <p class="data-origins-title">Where the map cells come from</p>
+                <StackedBar Segments="d.Origins.Select(o => new StackedBar.Segment(o.Share, o.Colour, $&quot;{o.Label} {o.Percent}&quot;)).ToList()" Label="@string.Join(", ", d.Origins.Select(o => $"{o.Label} {o.Percent}"))" Large="true" />
+                <div class="chips data-origin-keys">
+                    @foreach (var o in d.Origins)
+                    {
+                        <span class="legend-chip"><span class="@Css("swatch", o.Colour == "neutral" ? null : $"bar-{o.Colour}")"></span>@o.Label @o.Percent</span>
+                    }
+                </div>
+            </div>
+        }
+        @foreach (var f in d.Fallbacks)
+        {
+            <div class="callout callout-warn data-fallback"><Icon Name="warning" /><div><p class="callout-title">@f.Title: a substitute was used</p>@if (f.Reason.Length > 0) {<p>@f.Reason</p>}</div></div>
+        }
+        @if (d.Rows.Count > 0)
+        {
+            <ul class="list no-lead" aria-label="Largest data sets">
+                @foreach (var r in d.Rows)
+                {
+                    var row = r;
+                    <li><button type="button" class="list-row two-line no-lead" data-testid="@($"data-row-{row.Id}")" @onclick="() => Ctx.Host.OpenDatasets(row.Id)">
+                        <span class="list-body"><span class="list-title is-truncate">@row.Title</span><span class="list-sub is-truncate">@row.Origin</span></span>
+                        <span class="list-trail">@row.Size<Icon Name="chevron-right" /></span>
+                    </button></li>
+                }
+            </ul>
+        }
+        @Warnings
+    }
+</section>
+
+@code {
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+
+    private DataUsedInfo? _data;
+
+    protected override void OnInitialized() => _data = DataSummary.DataUsed(Ctx.Scenario.Datasets, Ctx.Scenario.DatasetSummary);
+
+    // The scenario does not change during a run.
+    protected override bool ShouldRender() => false;
+
+    private IReadOnlyList<Kv.Row> Plain()
+    {
+        var sc = Ctx.Scenario;
+        var g = sc.Terrain.Grid;
+        var fuel = string.Join("; ", sc.Fuel.Sources);
+        return
+        [
+            new("Terrain", sc.Terrain.Source),
+            new("Fuel", fuel.Length > 0 ? fuel : "–"),
+            new("Weather", sc.Weather.Source),
+            new("Grid", $"{g.Nx} × {g.Ny} cells of {g.CellSize} m"),
+        ];
+    }
+
+    private RenderFragment Warnings => @<text>
+        @if (Regex.IsMatch(Ctx.Scenario.Terrain.Source, "SRTM|Terrarium|Synthetic", RegexOptions.IgnoreCase))
+        {
+            <p class="callout callout-warn"><Icon Name="warning" /><span>Coarse terrain: real gully walls and cliffs are likely steeper than shown, so fire may be faster on them.</span></p>
+        }
+    </text>;
+
+    private static RenderFragment Tile(string label, string value) => @<div class="stat sim-stat"><span class="stat-num">@value</span><span class="stat-cap">@label</span></div>;
+}
