@@ -237,41 +237,12 @@ public static partial class Codec
             WireShape shape = WireShape.Of(v.GetType());
             Json.Append('{');
             bool first = true;
-            if (WireOrder.Table.TryGetValue(v, out WireOrder? order))
+            foreach (var (name, value, plain, ignored) in shape.Fields(v))
             {
-                // A decoded object: its fields go back in the order they were read, then those set since.
-                foreach (string key in order.Keys)
-                {
-                    if (key == shape.TagKey)
-                    {
-                        Field(key, shape.TagValue, false, ref first);
-                        continue;
-                    }
-                    WireMember m = shape.ByName[key];
-                    object? value = m.Get(v);
-                    if (value == null && !m.WriteNull && !order.Nulls.Contains(key)) continue;
-                    Field(key, value, m.Plain, ref first);
-                }
-                foreach (WireMember m in shape.Members)
-                    if (!order.Keys.Contains(m.Name)) Member(v, m, false, ref first);
-            }
-            else
-            {
-                if (shape.TagKey != null) Field(shape.TagKey, shape.TagValue, false, ref first);
-                foreach (WireMember m in shape.Members) Member(v, m, m.WriteNull, ref first);
+                if (ignored) throw Fail($"the field \"{name}\" (it is not carried)");
+                Field(name, value, plain, ref first);
             }
             Json.Append('}');
-        }
-
-        private void Member(object owner, WireMember m, bool writeNull, ref bool first)
-        {
-            object? value = m.Get(owner);
-            if (m.Ignored)
-            {
-                if (value != null) throw Fail($"the field \"{m.Name}\" (it is not carried)");
-                return;
-            }
-            if (value != null || writeNull) Field(m.Name, value, m.Plain, ref first);
         }
 
         private void Field(string key, object? value, bool plain, ref bool first)
