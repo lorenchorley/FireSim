@@ -2,6 +2,7 @@
 // desktopDetailRun.test.ts and the part of desktopDetailChoice.test.ts that needs no Setup model.
 using System.Text.RegularExpressions;
 using Fs.Scenario;
+using ScenarioRequest = Fs.App.Contracts.ScenarioRequest;
 
 namespace Fs.App.Tests;
 

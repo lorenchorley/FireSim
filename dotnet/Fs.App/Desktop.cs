@@ -29,7 +29,7 @@ public sealed record RemoteSeam(DetectFn? DetectHost = null, ConnectFn? ConnectR
 
 public static class Desktop
 {
-    private static readonly HttpClient Http = new(new SocketsHttpHandler { AllowAutoRedirect = false });
+    private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false });
 
     private static async Task<HostProbe?> DetectHost(DetectRequest request)
     {
