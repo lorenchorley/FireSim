@@ -8,9 +8,11 @@ using Fs.Solver.Atmosphere;
 using Fs.Solver.Core;
 using Fs.Solver.Terrain;
 using Fs.Solver.Tests.Probes;
-using Terrain = Fs.Solver.Core.Terrain;
 
 namespace Fs.Solver.Tests.Atmosphere3D;
+
+// Inside the namespace, so that the name wins over the namespace Fs.Solver.Terrain.
+using Terrain = Fs.Solver.Core.Terrain;
 
 internal static class AirTestKit
 {
