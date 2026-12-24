@@ -229,7 +229,10 @@ public sealed partial class SpeedTestTests
     [DataRow(double.NaN, true, "not compared with the build machine")]
     public void RatioWords_Ratio_SaysTheDirection(double ratio, bool machine, string words)
     {
-        // Arrange and Act
+        // Arrange
+        // the row gives the ratio and whether the build machine is named
+
+        // Act
         var got = SpeedTestModel.RatioWords(ratio, machine);
 
         // Assert
