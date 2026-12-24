@@ -6,7 +6,6 @@ using Fs.App.Analysis;
 using Fs.App.Contracts;
 using Fs.App.Mock;
 using Fs.Solver.Core;
-using Fs.Solver.Sim.Remote;
 
 namespace Fs.Web;
 
@@ -26,9 +25,6 @@ public sealed class RunShelf(IConfiguration configuration, IFrameEncoder frames)
         var known = Names.Contains(name) ? name! : Names[0];
         return _made.GetOrAdd(known, n => new(() => n is Demo or DemoMoved ? Calculate(n, n == Demo ? 0 : 400) : Recorded(n))).Value;
     }
-
-    /// <summary>The solver's codec: the screens' own encoder refuses a member of the recorded scenarios.</summary>
-    public static byte[] ScenarioFrame(ScenarioData scenario) => Codec.EncodeValue(new OrderedDictionary<string, object?> { ["scenario"] = scenario });
 
     private async Task<(ScenarioData, IStoredRun)> Recorded(string name)
     {
