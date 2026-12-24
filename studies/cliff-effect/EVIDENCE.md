@@ -103,7 +103,7 @@ Two things follow. **Walls do hold some fires, and they leak:** four times in fi
 is a sign against our main conclusion going further than "no wall". The outlines are often drawn along cliffs by hand, so the size of the effect is not reliable.
 
 **Fires on both sides of a wall with no other way round.** Of 36 past fires that lie wholly in the region and contain walls, 9 have burnt ground of 10 ha or more that is cut off from the rest by walls (two of the nine look like one fire
-recorded twice). So it happens. How the fire got there is not known. The other 27 do not show the opposite: they had a way round.
+recorded twice). So it happens. How the fire got there is not known. The other 27 do not show the opposite: their burnt ground holds together round the walls, or the cut-off pieces are smaller.
 
 **What the committed rule gives.** All three kinds burn like their surroundings, and none is shown to hold. Read as written, the rule says "no wall" for all three.
 
