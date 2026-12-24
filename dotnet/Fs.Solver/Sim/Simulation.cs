@@ -2,6 +2,7 @@
 // snapshots and the checkpoints are in the other Simulation.*.cs files.
 // Fs.Solver does not reference Fs.Explain: the insight engine comes in as an IExplainEngine (SimulationOptions.ExplainFactory).
 using System.Diagnostics;
+using Fs.Kernel;
 using Fs.Solver.Atmosphere;
 using Fs.Solver.Embers;
 using Fs.Solver.Fire;
@@ -59,6 +60,8 @@ public sealed class SimulationTestHooks
 
 public sealed class SimulationOptions
 {
+    /// <summary>Threads for the parallel kernels (0 or 1: the calling thread). Results are the same on any number.</summary>
+    public int Threads { get; set; }
     public TierRequest? Tier { get; set; }
     public SimulationHooks? Hooks { get; set; }
     public Func<double>? Clock { get; set; }
@@ -181,6 +184,7 @@ public sealed partial class Simulation
     readonly SimOptions _simOptions;
     readonly SimulationHooks _hooks;
     readonly SimulationTestHooks _testHooks;
+    readonly int _threads;
     readonly bool _heatingOn;
     readonly Func<double> _clock;
     readonly SimRngs _rngs;
@@ -314,6 +318,7 @@ public sealed partial class Simulation
         _perfStats = o.PerfStats == false ? null : new PerfStats();
         _hooks = o.Hooks ?? new SimulationHooks();
         _testHooks = o.TestHooks ?? new SimulationTestHooks();
+        _threads = o.Threads;
         _heatingOn = _testHooks.SurfaceHeating != false;
         Func<ExplainEngineArgs, IExplainEngine> explainFactory = o.ExplainFactory
             ?? throw new ArgumentException("SimulationOptions.ExplainFactory is not set: the insight engine is in Fs.Explain.", nameof(o));
@@ -405,6 +410,7 @@ public sealed partial class Simulation
 
         // fire
         _fire = new FireSpreadModel(terrain, _fuel, _features, so, _rngs.Fire);
+        if (_threads > 1) _fire.LevelSet.Exec = KernelExec.ParVec(_threads);
         _fire.SetTime(0);
         Mark("fireInit");
 

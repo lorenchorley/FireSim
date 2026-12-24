@@ -1,4 +1,5 @@
 // src/sim/simulation.ts, the tiers: building the atmosphere and the ember model, the Auto decision, a change of tier.
+using Fs.Kernel.Air;
 using Fs.Solver.Atmosphere;
 using Fs.Solver.Embers;
 
@@ -27,6 +28,7 @@ public sealed partial class Simulation
         a.SetAmbient(hs[_stampIdx], hs[Math.Min(_stampIdx + 1, hs.Length - 1)]);
         a.SetTime(tMs);
         a.SetNightState(_night);
+        if (_threads > 1 && a is Atmos3d full) full.Exec = AirExec.ParVec(_threads);
         // Engine info: the per-tier means start again with a new atmosphere.
         _engBase = new TierCounters(_perfSteps, AtmModuleMs(), _perfWall, _perfSim, _perfWall);
         _perfStats?.StartTier();
