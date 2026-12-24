@@ -2,12 +2,12 @@
 // node make-golden.mjs OUT : bundles make-golden.ts (vite, as ts-export does) and writes goldens/fast-tier.bin.gz to OUT.
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const root = fileURLToPath(new URL('../../../', import.meta.url));
-const outDir = join(tmpdir(), 'fs-air-golden');
+const outDir = join(root, '.air-golden-build'); // inside the repository so that packages resolve; removed below
 const { build } = await import('vite');
 await build({
   root,
@@ -18,3 +18,4 @@ await build({
 });
 process.env.GOLDEN_OUT = resolve(process.argv[2] ?? join(here, 'goldens', 'fast-tier.bin.gz'));
 await import(join(outDir, 'golden.mjs'));
+rmSync(outDir, { recursive: true, force: true });
