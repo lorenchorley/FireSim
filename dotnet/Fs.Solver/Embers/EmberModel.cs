@@ -123,7 +123,7 @@ public sealed class EmberParticleArrays
     public required float[] Vt0 { get; set; }
     public required float[] TauB { get; set; }
     public required float[] FlameEnd { get; set; }
-    public required float[] W { get; set; }
+    [WireName("W")] public required float[] W { get; set; }
     public required float[] ZLaunch { get; set; }
     public required float[] MaxH { get; set; }
     public required float[] SumU { get; set; }
