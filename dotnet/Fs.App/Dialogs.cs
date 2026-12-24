@@ -6,6 +6,8 @@ public sealed record ConfirmOptions(string Title, string Body, string ConfirmLab
     public string CancelLabel { get; init; } = "Cancel";
     public bool Danger { get; init; }
     public string TestId { get; init; } = "confirm-dialog";
+    /// <summary>Shown instead of <see cref="Body"/> when the text needs more than one paragraph.</summary>
+    public Microsoft.AspNetCore.Components.RenderFragment? Content { get; init; }
 }
 
 public sealed class OpenDialog(ConfirmOptions options, string titleId)
