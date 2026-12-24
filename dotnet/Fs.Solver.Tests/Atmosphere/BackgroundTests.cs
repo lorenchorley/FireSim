@@ -12,7 +12,7 @@ using static AirTestUtils;
 [TestClass]
 public class BackgroundTests
 {
-    static InsolationResult Sun(Terrain t, double time) => global::Fs.Solver.Terrain.Solar.Insolation(t, time);
+    static global::Fs.Solver.Terrain.InsolationResult Sun(Terrain t, double time) => global::Fs.Solver.Terrain.Solar.Insolation(t, time);
 
     static int Stamps(AtmosBase a)
         => ((System.Collections.ICollection)typeof(AtmosBase).GetField("Seq", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(a)!).Count;

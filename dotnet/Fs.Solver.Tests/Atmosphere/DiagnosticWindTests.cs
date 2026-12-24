@@ -11,7 +11,7 @@ using static AirTestUtils;
 [TestClass]
 public class DiagnosticWindTests
 {
-    static InsolationResult Sun(Terrain t, double time) => global::Fs.Solver.Terrain.Solar.Insolation(t, time);
+    static global::Fs.Solver.Terrain.InsolationResult Sun(Terrain t, double time) => global::Fs.Solver.Terrain.Solar.Insolation(t, time);
 
     static float[] PyroUp(DiagnosticWind a)
         => ((PyrogenicPotential)typeof(DiagnosticWind).GetField("_pyro", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(a)!).Up;
