@@ -8,4 +8,9 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <!-- The published fire formulas and the fuel tables only; the numerics are this project's own (DESIGN.md section 1). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Fs.Solver\Fs.Solver.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -37,12 +37,13 @@ public interface ISpeedField
     /// <summary>The speeds do not change with time (they are then asked for once for each cell).</summary>
     bool Steady { get; }
 
-    Speed At(double x, double y, double time);
+    /// <param name="nx">outward normal of the front near this place (0, 0 when it is not known)</param>
+    Speed At(double x, double y, double time, double nx, double ny);
 }
 
 /// <summary>A speed field written as a function, for checks and simple runs.</summary>
 public sealed class SpeedFunction(Func<double, double, double, Speed> f, bool steady) : ISpeedField
 {
     public bool Steady => steady;
-    public Speed At(double x, double y, double time) => f(x, y, time);
+    public Speed At(double x, double y, double time, double nx, double ny) => f(x, y, time);
 }

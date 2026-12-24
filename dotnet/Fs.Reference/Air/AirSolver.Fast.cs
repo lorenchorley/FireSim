@@ -124,6 +124,7 @@ public sealed partial class AirSolver
         {
             if (step > 0) Weight();
             Push(step == 0 ? 0.5 * tau : tau);
+            HoldMomentum(stepStart + (step + 0.5) * tau);
             Halo(u2); Halo(v2);
             Rows((j0, j1) =>
             {
@@ -205,6 +206,7 @@ public sealed partial class AirSolver
                             (p - L(p2, o)).CopyTo(e2, o); p.CopyTo(p2, o);
                         }
                     }
+                    HoldCells(j, stepStart + (step + 1) * tau);
                     (ys, yn) = (yn, ys);
                 }
                 scratch.Add(s);
@@ -212,6 +214,7 @@ public sealed partial class AirSolver
         }
         Weight();
         Push(0.5 * tau);
+        HoldMomentum(stepStart + n * tau);
 
         Rows((j0, j1) =>
         {

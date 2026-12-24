@@ -6,7 +6,7 @@ namespace Fs.Reference.Air;
 
 /// <summary>
 /// Turbulent (or, for published tests, constant) stresses and heat fluxes on the bent grid, once a step, held over its three stages. Smagorinsky-Lilly with
-/// the wall length of Mason and Thomson 1992 (DESIGN.md 2.6). The ground is free of stress here; the drag of the vegetation comes with the coupled run.
+/// the wall length of Mason and Thomson 1992 (DESIGN.md 2.6). The ground is free of stress, or has the drag of a neutral logarithmic wind over the roughness.
 /// </summary>
 public sealed partial class AirSolver
 {
@@ -133,7 +133,9 @@ public sealed partial class AirSolver
         });
         Halo(s11); Halo(s22); Halo(s33); Halo(s12); Halo(s13); Halo(s23); Halo(q1); if (!twoD) Halo(q2y);
 
-        // their divergence
+        // their divergence, and the drag
+        double law = Karman / Math.Log(g.ZC[0] / Options.Roughness + 1);
+        V drag = new(law * law);
         Rows((j0, j1) =>
         {
             // flux of u, v and heat up through face k; of w through centre k
@@ -198,6 +200,13 @@ public sealed partial class AirSolver
                             du += viy * (cnw * L(s12, o + ss) - csw * L(s12, o));
                             dv += viy * (j0c * L(s22, o) - js * L(s22, o - ss));
                             dh += viy * (jyn * L(q2y, o + ss) - jys * L(q2y, o));
+                        }
+                        if (k == 0 && Options.GroundDrag)
+                        {
+                            V ua = L(u, o), va = L(v, o), v4 = quarter * (va + L(v, o - 1) + L(v, o + south) + L(v, o + south - 1)), u4 = quarter * (ua + L(u, o + 1) + L(u, o - south) + L(u, o - south + 1));
+                            V rho = L(db, o) + L(md, o);
+                            du -= idz * drag * half * (rho / j0c + (L(db, o - 1) + L(md, o - 1)) / jw) * Vector.SquareRoot(ua * ua + v4 * v4) * ua;
+                            dv -= idz * drag * half * (rho / j0c + (L(db, o - south) + L(md, o - south)) / js) * Vector.SquareRoot(va * va + u4 * u4) * va;
                         }
                         du.CopyTo(fu!, o); dv.CopyTo(fv!, o); dh.CopyTo(ft!, o);
                         if (k == 0) continue;

@@ -1,0 +1,214 @@
+using Fs.Reference.Fire;
+
+namespace Fs.Reference.Coupled;
+
+public sealed record AreaAt(double Time, double Hectares, double HeatMegawatt, double StrongestUpdraught);
+
+/// <summary>Result of one level: arrival time for each cell of the coarsest fire lattice (s after the ignition, NaN = not reached), row by row from the south-west.</summary>
+public sealed record LevelResult(Level Level, int Nx, int Ny, double Cell, double[] Arrival, IReadOnlyList<AreaAt> History, double[] MeanU, double[] MeanV, double GroundChanged, bool ReachedEdge, long OuterSteps, int FrontSteps, double Seconds);
+
+/// <summary>
+/// Fire and air together at one level of detail (DESIGN.md section 4). The front stands half a step ahead of the air: it crosses each step with the wind of the middle, and
+/// the air crosses each step with the heat of the middle, so the coupling is second order in the step without doing anything twice. The air is run twice side by side, with
+/// and without the fire, so that the wind the fire makes is known.
+/// </summary>
+public sealed class CoupledRun
+{
+    const string Magic = "FsReference restart 1";
+
+    readonly Case c;
+    readonly Level level;
+    readonly AirGround ground;
+    readonly AirBoxes with, without;
+    readonly FrontSolver front;
+    readonly Fuel?[] fuel;
+    readonly (double X, double Y)[] slope;
+    readonly double[] energy, power, u, v, ub, vb, sumU, sumV;
+    readonly List<AreaAt> history = [];
+    readonly double toTen;
+    readonly int resultCell, threads;
+    double seconds;
+    bool spun;
+
+    /// <summary>Time of the air after the ignition (s).</summary>
+    public double Time { get; private set; }
+    public FrontSolver Front => front;
+    public AirBoxes Air => with;
+    public AirBoxes AirWithoutFire => without;
+
+    /// <param name="coarsest">the first level of the series: its fire cells carry the result</param>
+    public CoupledRun(Case c, Level level, Level coarsest, int threads = 0)
+    {
+        this.c = c; this.level = level; this.threads = threads = threads > 0 ? threads : Environment.ProcessorCount;
+        ground = new AirGround(c);
+        with = new AirBoxes(c, level, ground, coarsest.InnerCell, threads);
+        without = new AirBoxes(c, level, ground, coarsest.InnerCell, threads);
+        int nx = (int)Math.Round(c.Width / level.FireCell), ny = (int)Math.Round(c.Height / level.FireCell);
+        front = new FrontSolver(nx, ny, level.FireCell, 0, 0, new FrontOptions { MaxThreads = threads });
+        fuel = new Fuel?[nx * ny]; slope = new (double, double)[nx * ny]; energy = new double[nx * ny];
+        for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) { fuel[j * nx + i] = c.Fuel(front.X(i), front.Y(j)); slope[j * nx + i] = c.Slope(front.X(i), front.Y(j)); }
+        var g = with.Inner.G; int n = g.Nx * g.Ny;
+        power = new double[n]; u = new double[n]; v = new double[n]; ub = new double[n]; vb = new double[n]; sumU = new double[n]; sumV = new double[n];
+        toTen = Math.Log(10 / c.Roughness) / Math.Log(c.WindHeight / c.Roughness);
+        resultCell = (int)Math.Round(coarsest.FireCell / level.FireCell);
+    }
+
+    /// <summary>Go on to the end. <paramref name="checkpoint"/> is called from time to time and may save the run.</summary>
+    public LevelResult Finish(IProgress<double>? progress = null, Action? checkpoint = null, CancellationToken stop = default)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew(); double before = seconds, last = 0;
+        double all = c.SpinUp + c.Duration;
+        void Look(double done)
+        {
+            stop.ThrowIfCancellationRequested();
+            seconds = before + clock.Elapsed.TotalSeconds;
+            progress?.Report(done / all);
+            if (clock.Elapsed.TotalSeconds - last > 60) { checkpoint?.Invoke(); last = clock.Elapsed.TotalSeconds; }
+        }
+        if (!spun)
+        {
+            int n = (int)Math.Round(c.SpinUp / level.Step);
+            for (int s = (int)Math.Round(without.Outer.Time / level.Step); s < n; s++) { without.Step(); Look(without.Outer.Time); }
+            with.CopyFrom(without);
+            front.Ignite(c.Ignition);
+            Winds();
+            front.AdvanceTo(level.Step / 2, new Speeds(this), stop);
+            spun = true;
+        }
+        int steps = (int)Math.Round(c.Duration / level.Step);
+        for (int s = (int)Math.Round(Time / level.Step); s < steps; s++) { Step(s, steps, stop); Look(c.SpinUp + Time); }
+        seconds = before + clock.Elapsed.TotalSeconds;
+        return Result();
+    }
+
+    void Step(int s, int steps, CancellationToken stop)
+    {
+        double total = HeatOfFire(front.Time);
+        with.Heat(power, c.HeatDepth);
+        with.Step(); without.Step();
+        Time = (s + 1) * level.Step;
+        Winds();
+        for (int n = 0; n < u.Length; n++) { sumU[n] += u[n] * level.Step; sumV[n] += v[n] * level.Step; }
+        front.AdvanceTo(s + 1 == steps ? Time : Time + level.Step / 2, new Speeds(this), stop);
+        double perMinute = 60 / level.Step;
+        if ((s + 1) % Math.Max(1, (int)Math.Round(perMinute)) == 0 || s + 1 == steps)
+            history.Add(new(front.Time, front.Area() / 10_000, total / 1e6, with.Inner.MaxSpeed().W));
+    }
+
+    /// <summary>Power for each inner column at a time (W/m²). Returns the sum (W) that goes into the air.</summary>
+    double HeatOfFire(double time)
+    {
+        var g = with.Inner.G; double cell = level.InnerCell, share = front.Cell * front.Cell / (cell * cell), total = 0;
+        Array.Clear(power);
+        var field = new Speeds(this);
+        for (int j = 0; j < front.Ny; j++)
+        {
+            int jj = (int)((front.Y(j) + c.InnerMargin) / cell);
+            for (int i = 0; i < front.Nx; i++)
+            {
+                double at = front.Arrival(i, j); int n = j * front.Nx + i;
+                if (!(at <= time) || fuel[n] is not { } f) continue;
+                if (energy[n] == 0) energy[n] = c.WarmShare * FireModel.HeatOf(f, field.Head(i, j));
+                double tau = FireModel.HeatTime(f), age = time - at;
+                if (age > 40 * tau) continue;
+                double q = energy[n] / tau * Math.Exp(-age / tau) * share;
+                power[jj * g.Nx + (int)((front.X(i) + c.InnerMargin) / cell)] += q; total += q * cell * cell;
+            }
+        }
+        return total;
+    }
+
+    void Winds()
+    {
+        with.WindAt(c.WindHeight, u, v); without.WindAt(c.WindHeight, ub, vb);
+        for (int n = 0; n < u.Length; n++) { u[n] *= toTen; v[n] *= toTen; ub[n] *= toTen; vb[n] *= toTen; }
+    }
+
+    /// <summary>Speeds of the front with the wind of the present time, between the centres of the inner columns by straight lines.</summary>
+    sealed class Speeds(CoupledRun run) : ISpeedField
+    {
+        public bool Steady => run.c.Rule != WindRule.AsApplication;
+
+        double Between(double[] a, double x, double y)
+        {
+            var g = run.with.Inner.G; double cell = run.level.InnerCell;
+            double p = (x + run.c.InnerMargin) / cell - 0.5, q = (y + run.c.InnerMargin) / cell - 0.5; int i = (int)Math.Floor(p), j = (int)Math.Floor(q), o = j * g.Nx + i;
+            p -= i; q -= j;
+            return (1 - q) * ((1 - p) * a[o] + p * a[o + 1]) + q * ((1 - p) * a[o + g.Nx] + p * a[o + g.Nx + 1]);
+        }
+
+        Speed With(int n, double u, double v) => run.fuel[n] is { } f ? FireModel.SpeedOf(f, u, v, run.slope[n].X, run.slope[n].Y, run.c.RatesOnGround) : Speed.None;
+
+        public Speed At(double x, double y, double time, double nx, double ny)
+        {
+            int n = (int)(y / run.front.Cell) * run.front.Nx + (int)(x / run.front.Cell);
+            if (run.fuel[n] == null) return Speed.None;
+            if (run.c.Rule == WindRule.WithoutFire) return With(n, Between(run.ub, x, y), Between(run.vb, x, y));
+            double u = Between(run.u, x, y), v = Between(run.v, x, y);
+            var s = With(n, u, v);
+            if (run.c.Rule == WindRule.All || nx == 0 && ny == 0) return s;
+            if (s.Along(nx, ny) < 0.8 * Largest(s)) return s;
+            double made = (u - Between(run.ub, x, y)) * nx + (v - Between(run.vb, x, y)) * ny;
+            return With(n, u - made * nx, v - made * ny);
+        }
+
+        /// <summary>Head speed at a cell with all of the wind.</summary>
+        public double Head(int i, int j) => Largest(With(j * run.front.Nx + i, Between(run.u, run.front.X(i), run.front.Y(j)), Between(run.v, run.front.X(i), run.front.Y(j))));
+
+        // the head points along c, or along the longer axis when the centre does not move
+        static double Largest(Speed s)
+        {
+            double c = Math.Sqrt(s.Cx * s.Cx + s.Cy * s.Cy);
+            return c > 0 ? s.Along(s.Cx / c, s.Cy / c) : Math.Sqrt(Math.Max(s.Mxx, s.Myy));
+        }
+    }
+
+    LevelResult Result()
+    {
+        int m = resultCell, nx = front.Nx / m, ny = front.Ny / m; var a = new double[nx * ny];
+        for (int j = 0; j < ny; j++)
+            for (int i = 0; i < nx; i++)
+            {
+                // centre of the big cell: a cell centre when m = 1, else the corner of the four cells around it
+                double s = 0;
+                if (m == 1) s = front.Arrival(i, j);
+                else for (int q = 0; q < 2; q++) for (int p = 0; p < 2; p++) s += 0.25 * front.Arrival(i * m + m / 2 - 1 + p, j * m + m / 2 - 1 + q);
+                a[j * nx + i] = double.IsFinite(s) ? s : double.NaN;
+            }
+        var mu = new double[u.Length]; var mv = new double[u.Length];
+        for (int n = 0; n < u.Length; n++) { mu[n] = sumU[n] / Time; mv[n] = sumV[n] / Time; }
+        return new(level, nx, ny, front.Cell * m, a, [.. history], mu, mv, ground.Changed, front.ReachedEdge, with.Outer.Steps, front.Steps, seconds);
+    }
+
+    // ---- restart ----
+
+    string Key => $"{c.Name}|{level}|{c.Width}|{c.Height}|{c.InnerMargin}|{c.OuterMargin}|{c.AirTop}|{c.SpinUp}|{c.Duration}|{c.Roughness}|{c.WindHeight}|{c.HeatDepth}|{c.WarmShare}|{c.Rule}|{c.RatesOnGround}|{resultCell}";
+
+    /// <summary>Save everything needed to go on with the same bits. Written beside the target first, then renamed.</summary>
+    public void Save(string path)
+    {
+        string part = path + ".part";
+        using (var to = new BinaryWriter(File.Create(part)))
+        {
+            to.Write(Magic); to.Write(Key); to.Write(Time); to.Write(seconds); to.Write(spun);
+            without.Save(to); with.Save(to); front.Save(to);
+            Binary.Write(to, energy); Binary.Write(to, sumU); Binary.Write(to, sumV);
+            to.Write(history.Count);
+            foreach (var h in history) { to.Write(h.Time); to.Write(h.Hectares); to.Write(h.HeatMegawatt); to.Write(h.StrongestUpdraught); }
+        }
+        File.Move(part, path, true);
+    }
+
+    public void Load(string path)
+    {
+        using var from = new BinaryReader(File.OpenRead(path));
+        if (from.ReadString() != Magic) throw new InvalidDataException("not a restart file of this version");
+        if (from.ReadString() != Key) throw new InvalidDataException("the restart file belongs to another case or level");
+        Time = from.ReadDouble(); seconds = from.ReadDouble(); spun = from.ReadBoolean();
+        without.Load(from); with.Load(from); front.Load(from);
+        Binary.Read(from, energy); Binary.Read(from, sumU); Binary.Read(from, sumV);
+        history.Clear();
+        for (int n = from.ReadInt32(); n > 0; n--) history.Add(new(from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble()));
+        if (spun) Winds();
+    }
+}

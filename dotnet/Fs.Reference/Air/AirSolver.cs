@@ -37,13 +37,16 @@ public sealed record AirOptions
     public double TurbulentPrandtl { get; init; } = 1.0 / 3;
     public double Roughness { get; init; } = 0.1;
 
+    /// <summary>Drag of the ground: neutral logarithmic law with the roughness.</summary>
+    public bool GroundDrag { get; init; }
+
     public int MaxThreads { get; init; } = Environment.ProcessorCount;
 }
 
 /// <summary>
 /// Dry compressible air, DESIGN.md section 2. Prognostic fields are J·density times 1, u, v, w and theta; mass and heat are stored as
 /// departures from the resting sounding at each cell's true height. This file: fields, set-up, halos, the step. Slow terms are in
-/// AirSolver.Slow.cs, sound and gravity waves in AirSolver.Fast.cs, turbulence in AirSolver.Turbulence.cs. Sides are periodic.
+/// AirSolver.Slow.cs, sound and gravity waves in AirSolver.Fast.cs, turbulence in AirSolver.Turbulence.cs. Sides are periodic, or open (AirSolver.Edge.cs).
 /// </summary>
 public sealed partial class AirSolver
 {
@@ -203,6 +206,31 @@ public sealed partial class AirSolver
         return (a, b, c);
     }
 
+    /// <summary>Everything that the rest of the run depends on, but not the sides, which the caller sets again.</summary>
+    public void Save(BinaryWriter to)
+    {
+        to.Write(G.Nx); to.Write(G.Ny); to.Write(G.Nz); to.Write(Time); to.Write(Steps);
+        foreach (var a in new[] { mu, mv, mw, md, mt }) Binary.Write(to, a);
+    }
+
+    public void Load(BinaryReader from)
+    {
+        if (from.ReadInt32() != G.Nx || from.ReadInt32() != G.Ny || from.ReadInt32() != G.Nz) throw new InvalidDataException("the restart file has another air grid");
+        Time = from.ReadDouble(); Steps = from.ReadInt64();
+        foreach (var a in new[] { mu, mv, mw, md, mt }) Binary.Read(from, a);
+        Diagnose();
+    }
+
+    /// <summary>Take the state of another box of the same grid.</summary>
+    public void CopyFrom(AirSolver other)
+    {
+        double[][] to = [mu, mv, mw, md, mt], from = [other.mu, other.mv, other.mw, other.md, other.mt];
+        for (int n = 0; n < 5; n++) Array.Copy(from[n], to[n], G.Size);
+        Time = other.Time; Steps = other.Steps;
+        if (other.Open) SetSides(other.edgeA!, other.edgeB!);
+        Diagnose();
+    }
+
     // ---- halos and threads ----
 
     /// <summary>Rows j0 to j1 are given to one thread; what is written depends only on the row.</summary>
@@ -213,7 +241,7 @@ public sealed partial class AirSolver
         Parallel.For(0, parts, par, p => body((int)((long)n * p / parts), (int)((long)n * (p + 1) / parts)));
     }
 
-    /// <summary>Fill the halo from the other side (periodic). A run with one row never reads the halo rows south and north of it.</summary>
+    /// <summary>Fill the halo from the other side (periodic), or with the outermost cell when the sides are open. A run with one row never reads the halo rows south and north of it.</summary>
     void Halo(double[] a)
     {
         int nx = G.Nx, ny = G.Ny, rs = G.RowStride, ss = G.SlabStride, nk = G.Nz + 1;
@@ -225,16 +253,16 @@ public sealed partial class AirSolver
                 for (int k = 0; k < nk; k++, s += rs)
                     for (int m = 1; m <= Hl; m++)
                     {
-                        a[s - m] = a[s + Mod(-m, nx)];
-                        a[s + nx + m - 1] = a[s + Mod(m - 1, nx)];
+                        a[s - m] = a[s + (Open ? 0 : Mod(-m, nx))];
+                        a[s + nx + m - 1] = a[s + (Open ? nx - 1 : Mod(m - 1, nx))];
                     }
             }
         });
         if (twoD) return;
         for (int m = 1; m <= Hl; m++)
         {
-            Array.Copy(a, (Mod(-m, ny) + Hl) * ss, a, (Hl - m) * ss, ss);
-            Array.Copy(a, (Mod(m - 1, ny) + Hl) * ss, a, (Hl + ny + m - 1) * ss, ss);
+            Array.Copy(a, ((Open ? 0 : Mod(-m, ny)) + Hl) * ss, a, (Hl - m) * ss, ss);
+            Array.Copy(a, ((Open ? ny - 1 : Mod(m - 1, ny)) + Hl) * ss, a, (Hl + ny + m - 1) * ss, ss);
         }
     }
 
@@ -258,17 +286,19 @@ public sealed partial class AirSolver
         if (n % 6 != 0) throw new ArgumentException("the number of small steps must be a multiple of 6");
         Array.Copy(mu, mu0, mu.Length); Array.Copy(mv, mv0, mu.Length); Array.Copy(mw, mw0, mu.Length); Array.Copy(md, md0, mu.Length); Array.Copy(mt, mt0, mu.Length);
         if (fu != null) Turbulence();
-        double tau = dt / n;
-        Stage(tau, n / 3);
-        Stage(tau, n / 2);
-        Stage(tau, n);
+        double tau = dt / n; stepStart = Time;
+        Stage(tau, n / 3, 0);
+        Stage(tau, n / 2, dt / 3);
+        Stage(tau, n, dt / 2);
         Time += dt; Steps++;
     }
 
-    void Stage(double tau, int n)
+    /// <param name="at">time since the start of the step of the state that gives the slow terms</param>
+    void Stage(double tau, int n, double at)
     {
         Factor(tau);
         Slow();
+        Pull(stepStart + at);
         Fast(tau, n);
         Diagnose();
     }

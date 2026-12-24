@@ -37,6 +37,7 @@ public sealed class StepControl(AirSolver air, double speedTolerance, double the
             if (since++ % every != 0) { air.Step(dt); continue; }
             var error = air.StepMeasured(dt);
             LastError = Math.Max(error.Speed / speedTolerance, error.Theta / thetaTolerance);
+            if (!double.IsFinite(LastError)) throw new InvalidOperationException($"the air run is no longer finite at {air.Time} s");
             double factor = LastError > 0 ? Math.Clamp(0.9 * Math.Pow(LastError, -1.0 / 3), 0.5, 1.5) : 1.5;
             if (LastError > 1) { air.UndoMeasured(); Rejected++; since = 0; }
             Dt = dt * factor;

@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using Fs.Reference.Air;
 using Fs.Reference.Checks;
+using Fs.Reference.Coupled;
 using Fs.Reference.Fire;
 
 // Command line of the reference simulation.
 //   check [name ...]     the checks of DESIGN.md section 7 (all when no name is given; A6-10m and A6-3m are A6 with other cells); exit code 1 when one fails
 //   filters              stability and errors for several strengths of the filters of DESIGN.md 2.4
+//   run CASE [options]   a fire and its air on three levels of detail, with the error (DESIGN.md section 4 to 6)
 //   front                what sets the error of the front, on the circle
 //   rest [turbulence]    what sets the false wind of A2
 //   steps                order of the steps with and without the filters of DESIGN.md 2.4
@@ -47,6 +49,45 @@ if (args.Length > 0 && args[0] == "speed")
         Console.WriteLine($"{n}x{n}x64 cells, {threads} threads, {air.SmallSteps(0.5)} small steps: {clock.Elapsed.TotalSeconds / steps / ((double)n * n * 64) * 1e6:F3} microseconds a cell and step");
     }
     return 0;
+}
+if (args.Length > 0 && args[0] == "run")
+{
+    // run CASE [--minutes m] [--rule none|application|all] [--level n] [--folder path] [--out path]; Ctrl+C stops, and the same command goes on when there is a folder
+    string? Option(string name) { int n = Array.IndexOf(args, name); return n >= 0 && n + 1 < args.Length ? args[n + 1] : null; }
+    if (args.Length < 2) { Console.Error.WriteLine("use: run grass-flat|grass-hill [options]"); return 2; }
+    var site = Cases.ByName(args[1]);
+    if (Option("--minutes") is { } minutes) site = site with { Duration = 60 * double.Parse(minutes, System.Globalization.CultureInfo.InvariantCulture) };
+    if (Option("--rule") is { } rule) site = site with { Rule = rule switch { "none" => WindRule.WithoutFire, "application" => WindRule.AsApplication, "all" => WindRule.All, _ => throw new ArgumentException("--rule none|application|all") } };
+    string? folder = Option("--folder");
+    if (folder != null) Directory.CreateDirectory(folder);
+    using var stop = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
+    try
+    {
+        if (Option("--level") is { } only)
+        {
+            var level = Cases.FirstLevel;
+            for (int n = int.Parse(only); level.Number < n;) level = level.Finer();
+            var run = new CoupledRun(site, level, Cases.FirstLevel);
+            string? file = folder == null ? null : Path.Combine(folder, $"level{level.Number}.restart");
+            if (file != null && File.Exists(file)) run.Load(file);
+            LevelResult r;
+            try { r = run.Finish(null, file == null ? null : () => run.Save(file), stop.Token); } finally { if (file != null) run.Save(file); }
+            foreach (var h in r.History) Console.WriteLine($"{h.Time,6:F0} s  {h.Hectares,8:F3} ha  {h.HeatMegawatt,8:F1} MW  strongest wind up {h.StrongestUpdraught:F2} m/s");
+            Console.WriteLine($"level {level.Number}: {r.Seconds:F0} s of calculation, {r.OuterSteps} air steps, {r.FrontSteps} front steps");
+            return 0;
+        }
+        int shown = -1;
+        var watch = new Watch(p => { int tenth = p.Level * 10 + (int)(p.Part * 10); if (tenth > shown) { shown = tenth; Console.Error.WriteLine($"level {p.Level}, {100 * p.Part:F0} %"); } });
+        var all = Series.Run(site, Cases.FirstLevel, folder, 0, watch, stop.Token);
+        if (Option("--out") is { } path) all.Write(path);
+        foreach (var a in all.Area) Console.WriteLine($"{a.Time,6:F0} s  {a.Hectares.Coarse:F3}  {a.Hectares.Middle:F3}  {a.Hectares.Fine:F3} ha, error {a.Hectares.Error:F3}, order {a.Hectares.Order:F2}");
+        Console.WriteLine($"arrival, {all.Arrival.Cells} cells: mean change {all.Arrival.MeanChangeCoarseToMiddle:F2} s then {all.Arrival.MeanChangeMiddleToFine:F2} s, order {all.Arrival.Order:F2}, error {all.Arrival.MeanError:F2} s; cells reached by one level only {all.Arrival.DifferCoarseToMiddle}, {all.Arrival.DifferMiddleToFine}");
+        foreach (var l in all.Levels) Console.WriteLine($"level {l.Level.Number}: {l.Seconds:F0} s of calculation");
+        foreach (string w in all.Warnings) Console.WriteLine("note: " + w);
+        return 0;
+    }
+    catch (OperationCanceledException) { Console.Error.WriteLine("stopped" + (folder == null ? "" : "; the same command goes on from here")); return 3; }
 }
 if (args.Length > 0 && args[0] == "front")
 {
@@ -111,5 +152,7 @@ if (args.Length > 0 && args[0] == "steps")
         }
     return 0;
 }
-Console.Error.WriteLine("use: check [A1 ...] | front | rest | steps | filters | speed [cells] [threads ...]");
+Console.Error.WriteLine("use: check [A1 ...] | run CASE [options] | front | rest | steps | filters | speed [cells] [threads ...]");
 return 2;
+
+sealed class Watch(Action<(int Level, double Part)> to) : IProgress<(int Level, double Part)> { public void Report((int Level, double Part) value) => to(value); }

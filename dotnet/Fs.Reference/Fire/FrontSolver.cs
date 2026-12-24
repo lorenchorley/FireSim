@@ -124,7 +124,9 @@ public sealed partial class FrontSolver
     {
         int j = o / stride - Rim, i = o % stride - Rim;
         // the rim takes the speeds of the cell next to it
-        return field.At(X(Math.Clamp(i, 0, Nx - 1)), Y(Math.Clamp(j, 0, Ny - 1)), time);
+        double gx = phi[o + 1] - phi[o - 1], gy = phi[o + stride] - phi[o - stride], g = Math.Sqrt(gx * gx + gy * gy);
+        if (g > 0) { gx /= g; gy /= g; }
+        return field.At(X(Math.Clamp(i, 0, Nx - 1)), Y(Math.Clamp(j, 0, Ny - 1)), time, gx, gy);
     }
 
     void Speeds(ISpeedField field, double time)
@@ -233,6 +235,25 @@ public sealed partial class FrontSolver
         Over(count, (a, b) => { for (int n = a; n < b; n++) phi[band[n]] = stage[band[n]]; });
         Edges(phi);
         Time += dt; Steps++;
+    }
+
+    /// <summary>Everything that the rest of the run depends on.</summary>
+    public void Save(BinaryWriter to)
+    {
+        to.Write(Nx); to.Write(Ny); to.Write(Cell); to.Write(Time); to.Write(Dt); to.Write(moved); to.Write(Steps); to.Write(Rejected); to.Write(Rebuilds); to.Write(ReachedEdge);
+        Binary.Write(to, phi); Binary.Write(to, arrival); to.Write(count);
+        for (int n = 0; n < count; n++) to.Write(band[n]);
+    }
+
+    public void Load(BinaryReader from)
+    {
+        if (from.ReadInt32() != Nx || from.ReadInt32() != Ny || from.ReadDouble() != Cell) throw new InvalidDataException("the restart file has another fire lattice");
+        Time = from.ReadDouble(); Dt = from.ReadDouble(); moved = from.ReadDouble(); Steps = from.ReadInt32(); Rejected = from.ReadInt32(); Rebuilds = from.ReadInt32(); ReachedEdge = from.ReadBoolean();
+        Binary.Read(from, phi); Binary.Read(from, arrival); Array.Copy(phi, stage, phi.Length);
+        count = from.ReadInt32(); band = new int[count]; speeds = new Speed[count];
+        l1 = new double[count]; l2 = new double[count]; l3 = new double[count]; l4 = new double[count];
+        for (int n = 0; n < count; n++) band[n] = from.ReadInt32();
+        speedsKnown = false;
     }
 
     /// <summary>Burnt area (m²): each square between four centres is cut along straight lines between the points where phi is 0 on its sides.</summary>

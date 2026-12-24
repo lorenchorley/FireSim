@@ -128,13 +128,13 @@ public class AirTests
     {
         // Arrange
         var air = AirChecks.WarmBubble(50, 1, 0);
-        var control = new StepControl(air, speedTolerance: 1e-6, thetaTolerance: 1e-6, firstStep: 2);
+        var control = new StepControl(air, speedTolerance: 1e-9, thetaTolerance: 1e-9, firstStep: 2);
 
         // Act
         control.AdvanceTo(4);
 
         // Assert
-        Assert.IsGreaterThan(0, control.Rejected);
+        Assert.IsGreaterThan(0, control.Rejected, $"last error over the tolerance: {control.LastError}");
     }
 
     /// <summary>
