@@ -418,8 +418,7 @@ public sealed class PerfStats
         };
         var quality = new PerfStepQuality
         {
-            // Not filled: PerfLimitedBy (Core/SimTypes.cs) declares int, the TypeScript values are shares with three decimals.
-            LimitedBy = null,
+            LimitedBy = air ? new PerfLimitedBy { CflH = Rnd(limits[0] / a, 3)!.Value, CflV = Rnd(limits[1] / a, 3)!.Value, Cap = Rnd(limits[2] / a, 3)!.Value, User = Rnd(limits[3] / a, 3)!.Value } : null,
             MaxWindH = air ? Rnd(maxWindH, 1) : null,
             MaxWindV = air ? Rnd(maxWindV, 1) : null,
             ProjectionCorrections = air ? Rnd(cycles / a, 2) : null,

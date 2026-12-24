@@ -93,7 +93,7 @@ public static class EngineInfoText
         _ => "the high-quality 3-D atmosphere",
     };
 
-    static string Round(double v, int d = 0) => double.IsFinite(v) ? JsText.ToFixed(v, d) : "?";
+    static string Round(double v, int d = 0) => double.IsFinite(v) ? JsFixed.ToFixed(v, d) : "?";
 
     public static AutoTuneDecision AutoTuneDecision(double[] stepTimesMs, double durationS, AutoTuneParams? P = null)
     {
