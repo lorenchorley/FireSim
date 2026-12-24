@@ -1,0 +1,46 @@
+@typeparam TValue
+@inject Page Page
+<fieldset class="chip-choice" data-testid="@TestId">
+    <legend class="@(HideLabel ? "sr-only" : "field-label")">@Label</legend>
+    <div class="@Css("chips", Scroll ? "chips-scroll" : null)" @ref="_row">
+        @foreach (var option in Options)
+        {
+            var word = Word(option.Value);
+            var chosen = EqualityComparer<TValue>.Default.Equals(option.Value, Value);
+            <label class="@Css("chip", "chip-radio", chosen ? "is-selected" : null)" data-value="@word" @key="word">
+                <input type="radio" name="@_name" value="@word" checked="@chosen" @onchange="() => Choose(option.Value)" />
+                <Icon Name="check" Class="chip-check" />
+                @if (option.Icon is not null) {<Icon Name="@option.Icon" />}
+                <span class="chip-text">@option.Label</span>
+            </label>
+        }
+    </div>
+</fieldset>
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<Option<TValue>> Options { get; set; } = [];
+    [Parameter, EditorRequired] public TValue Value { get; set; } = default!;
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public bool HideLabel { get; set; }
+    [Parameter] public bool Scroll { get; set; }
+    private readonly string _name = UniqueId("chips");
+    private ElementReference _row;
+    private string _scrolled = "";
+
+    private static string Word(TValue v) => v is Enum e ? System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(e.ToString()) : Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+
+    private Task Choose(TValue v)
+    {
+        Value = v;
+        return ValueChanged.InvokeAsync(v);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // A scrolling row keeps the chosen chip in view; only when the choice changed.
+        if (!Scroll || Word(Value) == _scrolled) return;
+        _scrolled = Word(Value);
+        await Page.Invoke("scrollChosen", _row);
+    }
+}

@@ -1,0 +1,34 @@
+@using System.Globalization
+<div class="slider">
+    <div class="slider-head"><label class="field-label" for="@_id">@Label</label><output class="slider-value" for="@_id">@Show(Value)</output></div>
+    <input type="range" id="@_id" min="@N(Min)" max="@N(Max)" step="@N(Step)" value="@N(Value)" data-testid="@TestId"
+           aria-valuetext="@Show(Value)" style="--pct: @N(RangePercent(Value, Min, Max))%" @oninput="Input" @onchange="Changed" />
+    @if (Hint is not null) {<p class="hint">@Hint</p>}
+</div>
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public double Min { get; set; }
+    [Parameter] public double Max { get; set; } = 100;
+    [Parameter] public double Step { get; set; } = 1;
+    [Parameter, EditorRequired] public double Value { get; set; }
+    /// <summary>Every movement (oninput).</summary>
+    [Parameter] public EventCallback<double> ValueChanged { get; set; }
+    /// <summary>When the movement ends (onchange).</summary>
+    [Parameter] public EventCallback<double> OnCommit { get; set; }
+    [Parameter] public Func<double, string>? Format { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    private readonly string _id = UniqueId("sl");
+
+    private static string N(double v) => v.ToString(CultureInfo.InvariantCulture);
+    private string Show(double v) => Format?.Invoke(v) ?? N(v);
+    private static double Parse(ChangeEventArgs e) => double.Parse((string)e.Value!, CultureInfo.InvariantCulture);
+
+    private Task Input(ChangeEventArgs e)
+    {
+        Value = Parse(e);
+        return ValueChanged.InvokeAsync(Value);
+    }
+
+    private Task Changed(ChangeEventArgs e) => OnCommit.InvokeAsync(Parse(e));
+}

@@ -1,0 +1,29 @@
+@inject Page Page
+<div class="@Css("modal-scrim", Closing ? "closing" : null)" data-testid="notice">
+    <div class="modal notice" role="alertdialog" aria-modal="true" aria-labelledby="notice-title" aria-describedby="notice-lead">
+        <div class="notice-icon"><Icon Name="warning" Size="40" /></div>
+        <p class="notice-kicker">Safety notice</p>
+        <h1 class="notice-title" id="notice-title">@Content.SAFETY_NOTICE.Title</h1>
+        <p class="notice-lead" id="notice-lead">@Content.SAFETY_NOTICE.Lead</p>
+        <ul class="notice-points">
+            @foreach (var point in Content.SAFETY_NOTICE.Points)
+            {
+                <li>@point</li>
+            }
+        </ul>
+        <Button Label="@(Review ? "Close" : Content.SAFETY_NOTICE.Accept)" Variant="primary" Size="lg" Icon="check" TestId="accept-notice" OnClick="OnAccept" />
+    </div>
+</div>
+@code {
+    /// <summary>Read again from Settings: no first-run framing, Back and Escape close it.</summary>
+    [Parameter] public bool Review { get; set; }
+    [Parameter] public bool Closing { get; set; }
+    [Parameter] public EventCallback OnAccept { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        await Page.Invoke("saveFocus");
+        await Page.Invoke("focusFirst", ".modal.notice", "[data-testid=accept-notice]");
+    }
+}

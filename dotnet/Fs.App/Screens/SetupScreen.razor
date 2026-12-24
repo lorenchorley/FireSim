@@ -1,0 +1,37 @@
+@* STUB for lane U2: header, intro and a Build button that asks for one fixed scenario. See SCREENS.md. *@
+<div class="screen setup-screen" data-testid="setup">
+    <header class="app-bar setup-bar">
+        <span class="brand-mark" aria-hidden="true"><Icon Name="flame" /></span>
+        <div class="app-bar-titles">
+            <h1 class="app-bar-title" tabindex="-1">FireSim</h1>
+            <p class="app-bar-sub">Mountain bushfire trainer</p>
+        </div>
+        <IconButton Icon="settings" Label="Settings and about" TestId="open-settings" OnClick="Host.OpenSettings" />
+    </header>
+    <main class="screen-main setup-main">
+        <p class="setup-intro">Build a 3-D model of the country, choose the weather, mark the fire and see why it behaves the way it does.</p>
+        <p class="setup-intro" data-testid="not-ported">The Setup form is not ported to .NET yet: Build makes one demo scenario (Katoomba, hot north-westerly ahead of a change).</p>
+    </main>
+    <div class="bottom-bar setup-footer">
+        <Button Label="Build 3D model" Icon="cube" Variant="primary" Size="lg" Block="true" TestId="build" OnClick="Build" />
+    </div>
+</div>
+@code {
+    [CascadingParameter] public IAppHost Host { get; set; } = default!;
+    [Inject] public IClock Clock { get; set; } = default!;
+
+    private Task Build()
+    {
+        var now = Clock.UtcNow.ToUnixTimeMilliseconds();
+        var date = Format.ZonedDate(now);
+        return Host.BuildAndRun(new ScenarioRequest
+        {
+            Name = "Katoomba – Narrow Neck & Megalong escarpment",
+            Centre = new LatLon(-33.715, 150.285),
+            Extent = 6000,
+            DemoSiteId = "katoomba",
+            Weather = new WeatherMode.Preset("hot-nw-sw-change", Format.ZonedTime(date, 11)),
+            Duration = 6 * 3600,
+        });
+    }
+}
