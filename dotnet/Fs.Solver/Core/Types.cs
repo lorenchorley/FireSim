@@ -115,7 +115,7 @@ public sealed class WeatherSeries
     public double? Kbdi { get; set; }
     public double? DroughtFactor { get; set; }
     public double? AnnualRainfall { get; set; }
-    public double[]? RainLast20 { get; set; }
+    [WirePlain] public double[]? RainLast20 { get; set; }
     public UpperAirSource? UpperAirSource { get; set; }
     public NightTemplate? NightTemplate { get; set; }
     public string[]? Warnings { get; set; }
