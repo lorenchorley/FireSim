@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fs.Solver\Fs.Solver.csproj" />
+    <!-- Whole runs (Sim/) need the insight engine: the insights are part of a snapshot. -->
+    <ProjectReference Include="..\Fs.Explain\Fs.Explain.csproj" />
   </ItemGroup>
 
 </Project>

@@ -33,6 +33,25 @@ public sealed class FrameEncoderTests
     }
 
     /// <summary>
+    /// What:  a count per status of a data-set summary is an object keyed by the words of the TypeScript.
+    /// Why:   a run with a data inventory would stop the screen when the map receives the scenario.
+    /// ELI18: The program can send a table whose row names are fixed words.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Frames")]
+    public void Encode_DictionaryKeyedByAWireEnum_UsesTheWords()
+    {
+        // Arrange
+        var value = new Dictionary<Fs.Solver.Core.DatasetStatus, int> { [Fs.Solver.Core.DatasetStatus.Fallback] = 2 };
+
+        // Act
+        var (header, _) = Split(new FrameEncoder().Encode(value));
+
+        // Assert
+        Assert.AreEqual("{\"fallback\":2}", header);
+    }
+
+    /// <summary>
     /// What:  a number that JSON cannot carry is written as a word.
     /// Why:   a flat cell (aspect NaN) or an unburnt cell (arrival Infinity) would stop the frame.
     /// ELI18: The program writes special numbers as words that the map understands.
