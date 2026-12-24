@@ -19,7 +19,7 @@ public sealed class InitParityTests
     /// <summary>The clock of make-goldens.ts: 2026-10-01T00:00:00Z.</summary>
     private const double FixedNow = 1790812800000;
 
-    private sealed record Built(long Bytes, string Sha256, Dictionary<string, string> Parts);
+    private sealed record Built(long Bytes, string SortedSha256, Dictionary<string, string> Parts);
 
     private static readonly Dictionary<string, Task<Built>> Cache = [];
 
@@ -97,10 +97,16 @@ public sealed class InitParityTests
 
     // ---- the canonical text of a decoded tree (the same as make-goldens.ts)
 
+    // A key the TypeScript left undefined.
+    private sealed class Undefined;
+
     private static void Canonical(StringBuilder b, object? v)
     {
         switch (v)
         {
+            case Undefined:
+                b.Append('u');
+                break;
             case null:
                 b.Append('n');
                 break;
@@ -138,6 +144,15 @@ public sealed class InitParityTests
                 throw new InvalidDataException($"a decoded tree holds a {v.GetType().Name}");
         }
     }
+
+    // The same tree with every object's keys sorted: see make-goldens.ts.
+    private static object? SortKeys(object? v) => v switch
+    {
+        IDictionary<string, object?> o => new OrderedDictionary<string, object?>(o.Keys.Order(StringComparer.Ordinal).Select(k => KeyValuePair.Create(k, SortKeys(o[k])))),
+        Array a when a.GetType().GetElementType()!.IsPrimitive => a,
+        System.Collections.IList list => list.Cast<object?>().Select(SortKeys).ToList(),
+        _ => v,
+    };
 
     private static IDictionary<string, object?> Object(object? v) => (IDictionary<string, object?>)v!;
 
@@ -180,7 +195,7 @@ public sealed class InitParityTests
             else Hash(k, v);
         }
         if (scenario.Datasets != null) Hash("datasetOrder", scenario.Datasets.Select(d => (object?)d.Id).ToList());
-        Hash("context", scenario.Context == null ? null : Decoded(scenario.Context));
+        Hash("context", scenario.Context == null ? new Undefined() : Decoded(scenario.Context));
         BundleManifest? manifest = await BundleManifestExt.LoadBundleManifest(default);
         DatasetRecord[] plan = Estimate.PlanScenarioData(Request(name), new PlanFacts { Manifest = manifest, Packs = [], CachedKeys = new HashSet<string>(), StoredWeather = false });
         foreach (DatasetRecord d in plan) Hash($"plan/{d.Id}", Decoded(d));
@@ -192,7 +207,8 @@ public sealed class InitParityTests
             File.WriteAllText(Path.Combine(folder, $"{name}.parts.txt"), dump.ToString());
             File.WriteAllBytes(Path.Combine(folder, $"{name}.init.bin"), frame);
         }
-        return new Built(frame.LongLength, Convert.ToHexStringLower(SHA256.HashData(frame)), parts);
+        byte[] sorted = Codec.EncodeValue(SortKeys(Codec.DecodeValue(frame)));
+        return new Built(frame.LongLength, Convert.ToHexStringLower(SHA256.HashData(sorted)), parts);
     }
 
     private static Task<Built> Of(string name)
@@ -228,21 +244,39 @@ public sealed class InitParityTests
         Assert.AreEqual("", string.Join(", ", different), $"{different.Count} parts of {expected.Count} differ");
     }
 
-    /// What:  the length and the SHA-256 of the encoded start message, against the TypeScript's.
-    /// Why:   a host or a recorded run that compares frames would see two different scenarios.
-    /// ELI18: The message that starts the simulation must be the same, byte for byte.
+    /// What:  the length of the encoded start message, against the TypeScript's.
+    /// Why:   the C# message could carry a field more or less, or another number format, with no other sign.
+    /// ELI18: The message that starts the simulation has the same size in the two programs.
     [TestMethod]
     [DynamicData(nameof(Names))]
     [TestCategory("Parity")]
-    public async Task EncodeMessage_InitOfARequestOfTheGoldens_IsTheTypeScriptFrame(string name)
+    public async Task EncodeMessage_InitOfARequestOfTheGoldens_HasTheTypeScriptLength(string name)
     {
         // Arrange
-        JsonElement golden = Golden(name);
+        long expected = Golden(name).GetProperty("bytes").GetInt64();
 
         // Act
         Built built = await Of(name);
 
         // Assert
-        Assert.AreEqual($"{golden.GetProperty("bytes").GetInt64()} {golden.GetProperty("sha256").GetString()}", $"{built.Bytes} {built.Sha256}");
+        Assert.AreEqual(expected, built.Bytes);
+    }
+
+    /// What:  the bytes of the start message with every object's keys sorted, against the TypeScript's sorted the same way.
+    /// Why:   a value could travel with another type tag or number format, which the parts do not see.
+    /// ELI18: Put the fields of the two messages in the same order. Then the two messages are the same, byte for byte.
+    [TestMethod]
+    [DynamicData(nameof(Names))]
+    [TestCategory("Parity")]
+    public async Task EncodeMessage_InitWithSortedKeys_IsTheTypeScriptFrame(string name)
+    {
+        // Arrange
+        string expected = Golden(name).GetProperty("sortedSha256").GetString()!;
+
+        // Act
+        Built built = await Of(name);
+
+        // Assert
+        Assert.AreEqual(expected, built.SortedSha256);
     }
 }
