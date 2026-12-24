@@ -42,3 +42,5 @@ foreach (RawFrame f in set.RawFrames("A2/buildTerrain"))     // empty without FI
   instance carries `$class` and only its recorded fields are compared.
 - `Exact` compares bits: numbers (NaN equals NaN) and every byte of a typed array (NaN bits included).
 - A C# field that the record does not have is a difference unless it is null, or `AllowExtra`, or in `Ignore`.
+- A list of more than 32 objects is recorded as one hash of its JSON, which depends on the field order: it matches for
+  decoded objects, and may not for objects built in C#. Compare those element by element against a raw frame.
