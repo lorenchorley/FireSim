@@ -169,3 +169,16 @@ A function of `x.ts` is a static method of a class named after the file, except:
 - `Fs.Solver` does not reference `Fs.Explain`: the insight engine is `Sim.IExplainEngine`, given by `SimulationOptions.ExplainFactory`.
 - The events of `SimEvents` are `OnReady`, `OnSnapshot`, `OnStatus`, `OnError`, `OnRewound`; each returns the way to unsubscribe.
 - Kernels of `Fs.Kernel` to call: the file header of the skeleton file names them.
+
+## Constants and types with another name
+
+| TypeScript | C# |
+|---|---|
+| `DATASETS_SCHEMA_VERSION` | `Datasets.SchemaVersion` |
+| `FUEL_TYPE_COUNT` | `FuelTypes.Count` |
+| `DEFAULT_SIM_OPTIONS`, `DEFAULT_FIRE_MODEL_OPTIONS` | `SimOptions.Default()`, `FireModelOptions.Default()` |
+| `KnownDatasetId`, `DatasetId` | `string` (the known ones: `Datasets.DatasetIds`) |
+| `RoadSurface` | `int` |
+| `LevelSetParams` | `Fire.Spread.LevelSetSpreadParams` |
+| `HostPort`, `SimController`, `SocketLike` | `IHostPort`, `ISimController`, `ISocketLike` |
+| `buildDemoFuel`, `DemoFuel` | in Fs.Scenario |
