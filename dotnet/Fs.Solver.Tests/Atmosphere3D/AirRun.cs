@@ -102,7 +102,7 @@ internal sealed class AirRun
     }
 
     /// <summary>Main step <paramref name="k"/>: stamps, clock, heating at the start, the fire heat of the step before, the air step.</summary>
-    public void MainStep(int k)
+    public void MainStep(int k, string window = "w0", int i = -1)
     {
         JsonElement s = Steps[k];
         double t = s.GetProperty("t").GetDouble();
@@ -114,13 +114,52 @@ internal sealed class AirRun
         }
         Atm.SetTime(tMs);
         if (k == 0) Heat("w0");
-        var args = Recorded.List(Frame($"A16_Atmosphere.addFireHeat-w0-{k}.bin"), "before", "args");
+        if (i < 0) i = k;
+        var args = Recorded.List(Frame($"A16_Atmosphere.addFireHeat-{window}-{i}.bin"), "before", "args");
         if (scenario.Options.Coupling > 0) Atm.AddFireHeat(scenario.Terrain.Grid, (float[])args[1]!, (float[])args[2]!);
         Atm.Step(s.GetProperty("dt").GetDouble());
     }
 
+    /// <summary>
+    /// Puts the air in the state recorded before a late step: the sun of the last solar update (t = 600 s), then the recorded arrays.
+    /// The hashes of that sun are checked first, so that a difference after this is the air's.
+    /// </summary>
+    public void Resume()
+    {
+        SpinUp();
+        Heat("w0");
+        double tSun = scenario.StartTime + 600_000;
+        WeatherHour w = Scenario.Weather.WeatherAt(scenario.Weather, tSun);
+        double? ghi = Scenario.Weather.GhiAt(scenario.Weather, tSun);
+        InsolationResult sun = Solar.Insolation(scenario.Terrain, tSun,
+            new InsolationOptions { Ghi = ghi is { } value && double.IsFinite(value) ? value : null, CloudCover = w.CloudCover });
+        JsonElement recorded = Json(Path.Combine("calls", "A14.json")).GetProperty("probes").GetProperty("A14/AtmosBase.setSurfaceHeating").GetProperty("w600")[0].GetProperty("a")[0];
+        if (Hash(MemoryMarshal.AsBytes<float>(sun.Total)) != recorded.GetProperty("total").GetProperty("h").GetString())
+            throw new InvalidOperationException("The sun at t = 600 s is not the recorded one.");
+        var h = Heating("spin");
+        Atm.SetSurfaceHeating(sun, w, h.Kbdi, h.Night);
+
+        object? state = Recorded.At(Frame("A16_Atmosphere.step-w900-0.bin"), "before", "state");
+        var c = (AtmosCheckpoint)Atm.Checkpoint();
+        Atm.Restore(new AtmosCheckpoint
+        {
+            Base = c.Base,
+            U = (float[])Recorded.At(state, "u")!, V = (float[])Recorded.At(state, "v")!, W = (float[])Recorded.At(state, "w")!,
+            Th = (float[])Recorded.At(state, "th")!, Sm = (float[])Recorded.At(state, "sm")!, Phi = (double[])Recorded.At(state, "phi")!,
+            Initialised = true, SpinTime = c.SpinTime, MaxU = c.MaxU, MaxW = c.MaxW, SmokeActive = true,
+            QfS = c.QfS, QfC = c.QfC, HC = c.HC, FireCols = c.FireCols,
+        });
+    }
+
     public object? Call(string method, params object?[] args) =>
         typeof(Atmosphere.Atmosphere).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Atm, args);
+
+    private static string Hash(ReadOnlySpan<byte> bytes)
+    {
+        uint h = 0x811c9dc5;
+        foreach (byte b in bytes) h = (h ^ b) * 0x01000193;
+        return h.ToString("x8");
+    }
 
     /// <summary>Which arrays of the state do not have the recorded FNV-1a hash.</summary>
     public string Mismatches(JsonElement expected)
@@ -140,9 +179,7 @@ internal sealed class AirRun
                 _ => throw new InvalidOperationException("Unknown state array " + p.Name),
             };
             if (p.Name == "phi") continue;
-            uint h = 0x811c9dc5;
-            foreach (byte b in bytes) h = (h ^ b) * 0x01000193;
-            if (h.ToString("x8") != p.Value.GetProperty("h").GetString()) bad.Add(p.Name);
+            if (Hash(bytes) != p.Value.GetProperty("h").GetString()) bad.Add(p.Name);
         }
         return string.Join(",", bad);
     }
