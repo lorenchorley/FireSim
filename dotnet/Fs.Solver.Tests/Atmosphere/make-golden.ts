@@ -13,7 +13,7 @@ import { Rng } from '../../../src/core/rng';
 import { encodeValue } from '../../../src/sim/remote/codec';
 
 const T0 = 1_704_067_200_000; // 2024-01-01T00:00Z
-const terrain = analyticTerrain(2400, 100, (x, y) => 600 + 250 * Math.exp(-((x / 500) ** 2)) - 120 * Math.exp(-(((y + 400) / 300) ** 2)) + 0.03 * x);
+const terrain = analyticTerrain(1600, 100, (x, y) => 600 + 250 * Math.exp(-((x / 500) ** 2)) - 120 * Math.exp(-(((y + 400) / 300) ** 2)) + 0.03 * x);
 const g = terrain.grid;
 const n = g.nx * g.ny;
 const fuel = fuelDouble(g);
@@ -80,7 +80,7 @@ const ctxPlain = { sep, frontDist, firePowerW: 0, plumeTopAGL: 0, slopeFlowOn: t
 const ctxHead = { sep, frontDist, firePowerW: 4e9, plumeTopAGL: 1200, slopeFlowOn: true, time: 0, coupling: 0.8, headMask, headDirX, headDirY };
 const ctxFire = { sep, frontDist, firePowerW: 4e9, plumeTopAGL: NaN, slopeFlowOn: false, time: 0 };
 
-const a = createAtmosphere(terrain, undefined, fuel, features, 'fast', 2400, series, new Rng(5), { cellSize: 200, windEdits, scenarioStartMs: hourA.time, coupling: 1 } as never) as never as ReturnType<typeof createAtmosphere> & {
+const a = createAtmosphere(terrain, undefined, fuel, features, 'fast', 1600, series, new Rng(5), { cellSize: 200, windEdits, scenarioStartMs: hourA.time, coupling: 1 } as never) as never as ReturnType<typeof createAtmosphere> & {
   setNightState(s: unknown): void;
   setCoupling(c: number): void;
   setWindEdits(e: unknown[], t: number): void;
@@ -132,7 +132,7 @@ later();
 a.setWindEdits([], hourA.time);
 winds(a, ctxPlain);
 
-const b = createAtmosphere(terrain, undefined, fuel, features, 'fast', 2400, series2, new Rng(6), { cellSize: 200 } as never);
+const b = createAtmosphere(terrain, undefined, fuel, features, 'fast', 1600, series2, new Rng(6), { cellSize: 200 } as never);
 b.setAmbient(synth[0]!, synth[1]!);
 b.setTime(synth[0]!.time + 2000e3);
 winds(b, ctxFire);
@@ -158,6 +158,7 @@ for (const p of profiles) {
 }
 for (let q = 0; q < 60; q++) {
   const u = fill(0, 1, 8);
+  rec(u);
   const qh = -200 + 700 * u[0]!;
   rec([
     briggsRise(1e8 + 5e10 * u[0]!, 20 * u[1]!, 1e-3 * u[2]!, 1.05, 300),
