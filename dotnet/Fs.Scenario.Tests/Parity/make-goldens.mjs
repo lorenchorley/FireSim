@@ -9,7 +9,8 @@ import { build } from 'vite';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..', '..');
 const out = resolve(process.argv[2] ?? join(here, 'out'));
-const buildDir = join(out, '.build');
+// Inside the repository so that node finds its packages (git ignores fixtures/).
+const buildDir = join(root, 'dotnet', 'fixtures', '.build-scenario-goldens');
 await build({
   root,
   configFile: false,
