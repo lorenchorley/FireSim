@@ -39,9 +39,9 @@ public sealed class AirViewCarriedTests
         }
     }
 
-    private static Atmosphere.Atmosphere Standard(Terrain terrain, double seconds = 120, TerrainHiRes? hiRes = null)
+    private static Atmosphere.Atmosphere Standard(Terrain terrain, double seconds = 120, TerrainHiRes? hiRes = null, QualityTier tier = QualityTier.Standard)
     {
-        var a = new Atmosphere.Atmosphere(terrain, hiRes, FuelDouble(terrain.Grid), Features(terrain), QualityTier.Standard, 6000, Weather, new Rng(3));
+        var a = new Atmosphere.Atmosphere(terrain, hiRes, FuelDouble(terrain.Grid), Features(terrain), tier, 6000, Weather, new Rng(3));
         a.SetAmbient(Hours[0], Hours[1]);
         a.SetTime(Hours[0].Time);
         Advance(a, seconds);
@@ -439,6 +439,7 @@ public sealed class AirViewCarriedTests
         Terrain t = name.StartsWith("flat.", StringComparison.Ordinal) ? FlatGround() : Cliff();
         string kind = name[(name.IndexOf('.') + 1)..];
         if (kind == "standard") return (Standard(t), t, 5);
+        if (kind == "high") return (Standard(t, tier: QualityTier.High), t, 5);
         if (kind == "fast") return (Fast(t), t, 6);
         if (kind.StartsWith("edit-", StringComparison.Ordinal))
             return (Fast(t, CliffEdit, kind switch { "edit-0" => 0, "edit-half" => 0.5, _ => 0.9999 }), t, 7);
@@ -449,13 +450,14 @@ public sealed class AirViewCarriedTests
     }
 
     /// <summary>
-    /// What:  view and samples of both tiers at the oracle points have the TypeScript bits.
+    /// What:  view and samples of the three tiers at the oracle points have the TypeScript bits.
     /// Why:   the map sampler would no longer agree with the engine at edges, level boundaries or between wind stamps.
     /// ELI18: The new program and the old program give the same wind at many hard places.
     /// </summary>
     [TestMethod]
     [TestCategory("Atmosphere")]
     [DataRow("cliff.standard")]
+    [DataRow("cliff.high")]
     [DataRow("flat.standard")]
     [DataRow("cliff.fast")]
     [DataRow("flat.fast")]
