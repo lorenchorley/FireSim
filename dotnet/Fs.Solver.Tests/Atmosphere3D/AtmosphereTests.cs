@@ -1,4 +1,5 @@
 // Port of src/atmosphere/atmosphere.test.ts, one behaviour per test, with its limits.
+using Fs.Kernel;
 using Fs.Solver.Atmosphere;
 using Fs.Solver.Core;
 using Fs.Solver.Terrain;
@@ -13,7 +14,7 @@ using Terrain = Fs.Solver.Core.Terrain;
 public sealed class AtmosphereTests
 {
     private static Atmosphere.Atmosphere Make(Terrain t, WeatherSeries s, double extent, TerrainHiRes? hiRes = null) =>
-        new(t, hiRes, Fuel(t.Grid), Features(t), QualityTier.Standard, extent, s, new Rng(3));
+        new(t, hiRes, FuelDouble(t.Grid), Features(t), QualityTier.Standard, extent, s, new Rng(3));
 
     private static void Spin(Atmosphere.Atmosphere a, double seconds)
     {

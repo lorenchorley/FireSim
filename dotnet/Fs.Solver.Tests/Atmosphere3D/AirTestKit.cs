@@ -1,4 +1,5 @@
 // Helpers of the tests of the 3-D air: the port of src/atmosphere/testUtils.ts (synthetic and demo terrain, test doubles, weather).
+using Fs.Kernel;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
@@ -119,7 +120,7 @@ internal static class AirTestKit
     }
 
     /// <summary>Fuel-map double: uniform fuel type and canopy.</summary>
-    public static FuelMap Fuel(GridSpec g, FuelType type = FuelType.DryForestShrubby, double canopyHeight = 20, double cover = 0.5)
+    public static FuelMap FuelDouble(GridSpec g, FuelType type = FuelType.DryForestShrubby, double canopyHeight = 20, double cover = 0.5)
     {
         int n = g.Nx * g.Ny;
         float[] F(double v)

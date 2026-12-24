@@ -1,4 +1,5 @@
 // Port of the 3-D tests of src/atmosphere/physics.test.ts (spec §8.11, §15 V6/V7/V21), one behaviour per test, with its limits.
+using Fs.Kernel;
 using Fs.Solver.Atmosphere;
 using Fs.Solver.Core;
 using Fs.Solver.Terrain;
@@ -13,9 +14,9 @@ using Terrain = Fs.Solver.Core.Terrain;
 public sealed class AtmospherePhysicsTests
 {
     private static Atmosphere.Atmosphere Make(Terrain t, WeatherSeries s, double extent, TerrainHiRes? hiRes = null, FuelMap? fuel = null) =>
-        new(t, hiRes, fuel ?? Fuel(t.Grid), Features(t), QualityTier.Standard, extent, s, new Rng(5));
+        new(t, hiRes, fuel ?? FuelDouble(t.Grid), Features(t), QualityTier.Standard, extent, s, new Rng(5));
 
-    private static FuelMap Grass(Terrain t) => Fuel(t.Grid, FuelType.Grassland, 0, 0);
+    private static FuelMap Grass(Terrain t) => FuelDouble(t.Grid, FuelType.Grassland, 0, 0);
 
     private static WeatherHour[] Hours(int count, double t0, double speed, double from, double temperature = 20) =>
         [.. Enumerable.Range(0, count).Select(q => Hour(t0 + q * 3600e3, speed, from, temperature))];
@@ -537,7 +538,7 @@ public sealed class AtmospherePhysicsTests
         // Arrange
         Terrain gorge = Gorge();
         WeatherHour[] hours = Hours(2, GorgeNight, 10, 0, 10);
-        var f = new DiagnosticWind(gorge, null, Fuel(gorge.Grid), Features(gorge), QualityTier.Fast, 6000, AirTestKit.Series(hours, 1000), new Rng(1));
+        var f = new DiagnosticWind(gorge, null, FuelDouble(gorge.Grid), Features(gorge), QualityTier.Fast, 6000, AirTestKit.Series(hours, 1000), new Rng(1));
         f.SetAmbient(hours[0], hours[1]);
         f.SetTime(GorgeNight);
         f.SetSurfaceHeating(Solar.Insolation(gorge, GorgeNight), hours[0], 30, Night(5));
