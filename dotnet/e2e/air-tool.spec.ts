@@ -33,6 +33,14 @@ test('Air slice: place a line by taps, swap it, take a preset, keep it, turn it 
   await expect(live).toContainText('Placing cancelled.');
 
   await air.getByTestId('slice-set-a').click();
+  console.log('DIAG', JSON.stringify(await page.evaluate(([fx, fy]) => {
+    const [x, y] = [innerWidth * fx!, innerHeight * fy!];
+    const e = document.elementFromPoint(x, y)!;
+    const host = document.querySelector('[data-testid="scene"]')!;
+    return { x, y, w: innerWidth, h: innerHeight, tag: e.tagName, cls: String((e as HTMLElement).className), parent: String(e.parentElement?.className), inHost: host.contains(e) };
+  }, [0.3, 0.4])));
+  page.on('console', (m) => console.log('PAGE', m.type(), m.text()));
+  page.on('websocket', (ws) => ws.on('framesent', (f) => String(f.payload).includes('OnTap') && console.log('TAP SENT')));
   await tap(page, 0.3, 0.4);
   await expect(air.getByTestId('slice-note')).toContainText('The mark shows where A will go.');
   await air.getByTestId('slice-place').click();
