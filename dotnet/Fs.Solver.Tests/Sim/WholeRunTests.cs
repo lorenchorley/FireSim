@@ -58,4 +58,26 @@ public sealed class WholeRunTests
         // Assert
         Assert.IsNull(difference, difference);
     }
+
+    /// <summary>
+    /// What:  15 minutes of fire on the high tier (20 m fire cells, 100 m air cells, 24 levels, embers on), every picture
+    ///        and every arrival time.
+    /// Why:   the high tier has its own grids; a fault that only they reach would pass the two other tiers.
+    /// ELI18: The C# program runs a fire with the finest air model. Each picture must be the same as before.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("WholeRun")]
+    [DataRow("katoomba3-high-900", 1)]
+    [DataRow("katoomba3-high-900", 4)]
+    public void FirstDifference_HighTierRun_IsNull(string name, int threads)
+    {
+        // Arrange
+        string folder = WholeRun.ExtraFolder(name);
+
+        // Act
+        string? difference = WholeRun.FirstDifference(folder, threads);
+
+        // Assert
+        Assert.IsNull(difference, difference);
+    }
 }

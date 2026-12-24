@@ -69,6 +69,18 @@ internal static class WholeRun
         return null;
     }
 
+    /// <summary>
+    /// The folder of a run recorded apart from the shared set (FS_SIM_REC), or an inconclusive test without it. Made with
+    /// <c>node dotnet/ts-export/run.mjs export NAME --to S --dir p-NAME-S --out $FS_SIM_REC</c>.
+    /// </summary>
+    public static string ExtraFolder(string name)
+    {
+        if (Environment.GetEnvironmentVariable("FS_SIM_REC") is not { Length: > 0 } root) Assert.Inconclusive("No extra recording: set FS_SIM_REC.");
+        string folder = Path.Combine(Environment.GetEnvironmentVariable("FS_SIM_REC")!, "p-" + name);
+        if (!Directory.Exists(folder)) Assert.Inconclusive($"No recording of {name}.");
+        return folder;
+    }
+
     /// <summary>The folder of a recorded scenario, or an inconclusive test without the recordings.</summary>
     public static string Folder(string scenario)
     {
