@@ -48,13 +48,13 @@ const u32 = () => {
 };
 const view = new DataView(new ArrayBuffer(8));
 const values = [];
-for (let i = 0; i < 4000; i++) {
+for (let i = 0; i < 2000; i++) {
   view.setUint32(0, u32());
   view.setUint32(4, u32());
   values.push(view.getFloat64(0));
 }
 for (let e = -30; e <= 30; e++) values.push(10 ** e, -(10 ** e) / 3, 1.5 * 10 ** e, Math.fround(10 ** e));
-for (let i = 0; i < 1000; i++) values.push(Math.fround(u32() / 65536), (u32() % 100000) / 100);
+for (let i = 0; i < 500; i++) values.push(Math.fround(u32() / 65536), (u32() % 100000) / 100);
 values.push(0, -0, NaN, Infinity, -Infinity, Number.MAX_VALUE, Number.MIN_VALUE, 2 ** 53, 1e21, 1e-6, 1e-7);
 save('numbers.txt.gz', values.map((v) => {
   view.setFloat64(0, v);

@@ -182,7 +182,7 @@ public static partial class Codec
         {
             string? name = WireEnum.NameOf(e);
             if (name != null) JsText.Quote(Json, name);
-            else Number(((IConvertible)e).ToInt32(null));
+            else Json.Append(e.ToString("d"));
         }
 
         private void Typed(string tag, Array data, int size)
