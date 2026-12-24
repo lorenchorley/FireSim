@@ -1,0 +1,127 @@
+@* STUB for lane U3: the map, the run and three buttons, enough to prove the frames from C#. See SCREENS.md. *@
+@implements ISimScreen
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject IFrameEncoder Frames
+
+<div class="screen sim-screen hand-right" data-testid="sim">
+    <div class="scene-host" data-testid="scene" @ref="_host"></div>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; background: var(--surface)">
+        <h1 class="sr-only" tabindex="-1" data-focus-home>@Scenario.Name</h1>
+        <p data-testid="not-ported" style="flex: 1 1 100%">The simulation screen is not ported to .NET yet: map and demo engine only.</p>
+        <Button Label="Light a demo fire" Icon="flame" Variant="primary" TestId="demo-fire" Disabled="@(!_loaded)" OnClick="DemoFire" />
+        <Button Label="@(_running ? "Pause" : "Play")" Icon="@(_running ? "pause" : "play")" TestId="play" Disabled="@(!_loaded)" OnClick="PlayPause" />
+        <output data-testid="stub-stats">@_stats</output>
+    </div>
+</div>
+
+@code {
+    private const double RunSeconds = 3 * 3600;
+
+    [CascadingParameter] public IAppHost Host { get; set; } = default!;
+    [Parameter, EditorRequired] public ScenarioData Scenario { get; set; } = default!;
+
+    private readonly List<Ignition> _ignitions = [];
+    private readonly List<Action> _off = [];
+    private ElementReference _host;
+    private Fs.Map.SceneView? _view;
+    private ISimController? _controller;
+    private SimSnapshot? _latest;
+    private bool _sending;
+    private bool _loaded;
+    private bool _running;
+    private bool _disposed;
+    private double _time;
+    private string _stats = "Loading the map…";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions { Kind = Host.Params.MapKind, Debug = Host.Params.Debug || Host.Params.Mock });
+        if (_disposed) return;
+        // No demoSiteId: the demo ground is synthetic, so the site's real aerial photo would not fit it.
+        await _view.SetScenario(Frames.Encode(new { scenario = Scenario }));
+        _view.Tapped += OnTapped;
+        _controller = Host.Services.Controllers.CreateController();
+        _off.Add(_controller.OnSnapshot(OnSnapshot));
+        _off.Add(_controller.OnStatus(OnStatus));
+        await _controller.Init(Scenario);
+        _loaded = true;
+        _stats = "Ready";
+        StateHasChanged();
+    }
+
+    private void OnTapped(Fs.Map.MapTap tap)
+    {
+        if (tap.Ground is { } at) _ = InvokeAsync(() => Ignite(at[0], at[1]));
+    }
+
+    private Task DemoFire() => Ignite(-800, -600);
+
+    private async Task Ignite(double x, double y)
+    {
+        if (_controller is null || _view is null) return;
+        var ignition = new Ignition { Id = $"ign-{_ignitions.Count + 1}", Kind = IgnitionKind.Point, Points = [(x, y)], Time = _time, Origin = IgnitionOrigin.Observed, Radius = 60 };
+        _ignitions.Add(ignition);
+        await _view.SetIgnitions(Frames.Encode(new { ignitions = _ignitions, spots = Array.Empty<SpotFire>() }));
+        _controller.Ignite(ignition);
+        _controller.Run(_time + RunSeconds);
+    }
+
+    private void PlayPause()
+    {
+        if (_running) _controller?.Pause();
+        else _controller?.Run(_time + RunSeconds);
+    }
+
+    private void OnSnapshot(SimSnapshot snapshot) => _ = InvokeAsync(() => Show(snapshot));
+
+    private void OnStatus(SimStatus status) => _ = InvokeAsync(() =>
+    {
+        _running = status.Running;
+        StateHasChanged();
+    });
+
+    /// <summary>One frame in flight at a time: a slow page gets the newest snapshot, not a queue.</summary>
+    private async Task Show(SimSnapshot snapshot)
+    {
+        _latest = snapshot;
+        if (_sending || _view is null || _disposed) return;
+        _sending = true;
+        try
+        {
+            while (_latest is { } next && !_disposed)
+            {
+                _latest = null;
+                _time = next.Time;
+                await _view.Update(Frames.Encode(next));
+                _stats = $"{Format.FormatElapsed(next.Time)} · burnt {Format.FormatArea(next.Stats.BurntAreaHa)}";
+                StateHasChanged();
+            }
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    public bool Back() => false;
+
+    public async Task SetCovered(bool covered)
+    {
+        if (_view is not null) await _view.SetCovered(covered);
+    }
+
+    public async Task ShowLayer(ShowLayerTarget target)
+    {
+        if (_view is not null && target.Overlay is not null) await _view.SetLayers(new { overlay = target.Overlay });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        foreach (var off in _off) off();
+        _controller?.Dispose();
+        if (_view is not null) await _view.DisposeAsync();
+    }
+}

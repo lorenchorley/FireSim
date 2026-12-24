@@ -1,0 +1,17 @@
+<header class="@Css("app-bar", Class)">
+    @if (OnBack.HasDelegate)
+    {
+        <IconButton Icon="arrow-back" Label="@BackLabel" OnClick="OnBack" TestId="@BackTestId" />
+    }
+    <h1 class="app-bar-title" id="@TitleId" tabindex="-1">@Title</h1>
+    @Trailing
+</header>
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? TitleId { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnBack { get; set; }
+    [Parameter] public string BackLabel { get; set; } = "Back";
+    [Parameter] public string? BackTestId { get; set; }
+    [Parameter] public RenderFragment? Trailing { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

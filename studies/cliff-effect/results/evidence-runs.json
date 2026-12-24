@@ -1,0 +1,667 @@
+{
+ "runsHere": 136,
+ "runsOfToday": "results/runs.csv",
+ "repeatedAndIdentical": 36,
+ "groups": [
+  {
+   "group": "grose 1, wind across, embers off",
+   "A": {
+    "n": 8,
+    "areaHa": 73.6,
+    "areaMin": 73.2,
+    "areaMax": 74.1,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "D": {
+    "n": 1,
+    "areaHa": 76.2,
+    "areaMin": 76.2,
+    "areaMax": 76.2,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "areaRatio": 1.04,
+   "apart": true
+  },
+  {
+   "group": "grose 1, wind across, embers on",
+   "A": {
+    "n": 8,
+    "areaHa": 73.6,
+    "areaMin": 73.2,
+    "areaMax": 74.1,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "D": {
+    "n": 3,
+    "areaHa": 77,
+    "areaMin": 76.2,
+    "areaMax": 78.1,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "E": {
+    "n": 3,
+    "areaHa": 567.6,
+    "areaMin": 520.6,
+    "areaMax": 617.4,
+    "arrivalMin": 97.2,
+    "reached300m": 3,
+    "aboveCliff": 3
+   },
+   "areaRatio": 1.05,
+   "apart": true
+  },
+  {
+   "group": "grose 1, wind up, embers off",
+   "A": {
+    "n": 8,
+    "areaHa": 33.1,
+    "areaMin": 33.1,
+    "areaMax": 33.1,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "D": {
+    "n": 1,
+    "areaHa": 32.7,
+    "areaMin": 32.7,
+    "areaMax": 32.7,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "areaRatio": 0.99,
+   "apart": true
+  },
+  {
+   "group": "grose 1, wind up, embers on",
+   "A": {
+    "n": 8,
+    "areaHa": 33.1,
+    "areaMin": 33.1,
+    "areaMax": 33.1,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "D": {
+    "n": 5,
+    "areaHa": 32.7,
+    "areaMin": 32.7,
+    "areaMax": 32.7,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "E": {
+    "n": 3,
+    "areaHa": 442.8,
+    "areaMin": 441.6,
+    "areaMax": 443.9,
+    "arrivalMin": 16.8,
+    "reached300m": 3,
+    "aboveCliff": 3
+   },
+   "areaRatio": 0.99,
+   "apart": true
+  },
+  {
+   "group": "grose 2, wind across, embers off",
+   "A": {
+    "n": 8,
+    "areaHa": 364.4,
+    "areaMin": 360.4,
+    "areaMax": 366.5,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "D": {
+    "n": 1,
+    "areaHa": 363.1,
+    "areaMin": 363.1,
+    "areaMax": 363.1,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "areaRatio": 1,
+   "apart": false
+  },
+  {
+   "group": "grose 2, wind across, embers on",
+   "A": {
+    "n": 8,
+    "areaHa": 370.1,
+    "areaMin": 357.8,
+    "areaMax": 386.1,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "D": {
+    "n": 3,
+    "areaHa": 367.5,
+    "areaMin": 366.6,
+    "areaMax": 368.6,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "E": {
+    "n": 3,
+    "areaHa": 533.7,
+    "areaMin": 532.2,
+    "areaMax": 536.1,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 3
+   },
+   "areaRatio": 0.99,
+   "apart": false
+  },
+  {
+   "group": "grose 2, wind up, embers off",
+   "A": {
+    "n": 8,
+    "areaHa": 56.7,
+    "areaMin": 56.7,
+    "areaMax": 56.7,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "D": {
+    "n": 1,
+    "areaHa": 54.6,
+    "areaMin": 54.6,
+    "areaMax": 54.6,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "areaRatio": 0.96,
+   "apart": true
+  },
+  {
+   "group": "grose 2, wind up, embers on",
+   "A": {
+    "n": 8,
+    "areaHa": 146.9,
+    "areaMin": 56.7,
+    "areaMax": 778.2,
+    "arrivalMin": 108.8,
+    "reached300m": 1,
+    "aboveCliff": 1
+   },
+   "D": {
+    "n": 5,
+    "areaHa": 191,
+    "areaMin": 54.6,
+    "areaMax": 736.6,
+    "arrivalMin": 106.3,
+    "reached300m": 1,
+    "aboveCliff": 1
+   },
+   "E": {
+    "n": 3,
+    "areaHa": 938.9,
+    "areaMin": 931.4,
+    "areaMax": 943.9,
+    "arrivalMin": 16.2,
+    "reached300m": 3,
+    "aboveCliff": 3
+   },
+   "areaRatio": 1.3,
+   "apart": false
+  },
+  {
+   "group": "kanangra 1, wind across, embers off",
+   "A": {
+    "n": 8,
+    "areaHa": 749.8,
+    "areaMin": 727.7,
+    "areaMax": 777.5,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 8
+   },
+   "D": {
+    "n": 1,
+    "areaHa": 741.2,
+    "areaMin": 741.2,
+    "areaMax": 741.2,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 1
+   },
+   "areaRatio": 0.99,
+   "apart": false
+  },
+  {
+   "group": "kanangra 1, wind across, embers on",
+   "A": {
+    "n": 8,
+    "areaHa": 743.1,
+    "areaMin": 725.6,
+    "areaMax": 756.1,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 8
+   },
+   "D": {
+    "n": 4,
+    "areaHa": 758.4,
+    "areaMin": 742.4,
+    "areaMax": 774.3,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 4
+   },
+   "E": {
+    "n": 3,
+    "areaHa": 800,
+    "areaMin": 794.3,
+    "areaMax": 804.6,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 3
+   },
+   "areaRatio": 1.02,
+   "apart": false
+  },
+  {
+   "group": "kanangra 1, wind up, embers off",
+   "A": {
+    "n": 8,
+    "areaHa": 269.9,
+    "areaMin": 264.6,
+    "areaMax": 276.4,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 8
+   },
+   "D": {
+    "n": 1,
+    "areaHa": 280.3,
+    "areaMin": 280.3,
+    "areaMax": 280.3,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 1
+   },
+   "areaRatio": 1.04,
+   "apart": true
+  },
+  {
+   "group": "kanangra 1, wind up, embers on",
+   "A": {
+    "n": 8,
+    "areaHa": 279.3,
+    "areaMin": 265.1,
+    "areaMax": 311,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 8
+   },
+   "D": {
+    "n": 5,
+    "areaHa": 316.6,
+    "areaMin": 290,
+    "areaMax": 383.6,
+    "arrivalMin": 120,
+    "reached300m": 1,
+    "aboveCliff": 5
+   },
+   "E": {
+    "n": 3,
+    "areaHa": 943,
+    "areaMin": 932.2,
+    "areaMax": 955.8,
+    "arrivalMin": 33.6,
+    "reached300m": 3,
+    "aboveCliff": 3
+   },
+   "areaRatio": 1.13,
+   "apart": false
+  },
+  {
+   "group": "kanangra 2, wind across, embers off",
+   "A": {
+    "n": 8,
+    "areaHa": 501.1,
+    "areaMin": 494.2,
+    "areaMax": 508.9,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 8
+   },
+   "D": {
+    "n": 1,
+    "areaHa": 644.9,
+    "areaMin": 644.9,
+    "areaMax": 644.9,
+    "arrivalMin": 116.8,
+    "reached300m": 1,
+    "aboveCliff": 1
+   },
+   "areaRatio": 1.29,
+   "apart": true
+  },
+  {
+   "group": "kanangra 2, wind across, embers on",
+   "A": {
+    "n": 8,
+    "areaHa": 511.7,
+    "areaMin": 494.2,
+    "areaMax": 543.3,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 8
+   },
+   "D": {
+    "n": 3,
+    "areaHa": 741.6,
+    "areaMin": 674,
+    "areaMax": 838,
+    "arrivalMin": 118.9,
+    "reached300m": 1,
+    "aboveCliff": 3
+   },
+   "E": {
+    "n": 3,
+    "areaHa": 822.1,
+    "areaMin": 796.6,
+    "areaMax": 851.1,
+    "arrivalMin": 116.8,
+    "reached300m": 2,
+    "aboveCliff": 3
+   },
+   "areaRatio": 1.45,
+   "apart": true
+  },
+  {
+   "group": "kanangra 2, wind up, embers off",
+   "A": {
+    "n": 8,
+    "areaHa": 1214.5,
+    "areaMin": 1181.5,
+    "areaMax": 1257.5,
+    "arrivalMin": 14.1,
+    "reached300m": 8,
+    "aboveCliff": 8
+   },
+   "D": {
+    "n": 1,
+    "areaHa": 1264.7,
+    "areaMin": 1264.7,
+    "areaMax": 1264.7,
+    "arrivalMin": 14.1,
+    "reached300m": 1,
+    "aboveCliff": 1
+   },
+   "areaRatio": 1.04,
+   "apart": true
+  },
+  {
+   "group": "kanangra 2, wind up, embers on",
+   "A": {
+    "n": 8,
+    "areaHa": 1230.5,
+    "areaMin": 1190.2,
+    "areaMax": 1265.1,
+    "arrivalMin": 14.1,
+    "reached300m": 8,
+    "aboveCliff": 8
+   },
+   "D": {
+    "n": 5,
+    "areaHa": 1262.3,
+    "areaMin": 1212.9,
+    "areaMax": 1280.8,
+    "arrivalMin": 14.1,
+    "reached300m": 5,
+    "aboveCliff": 5
+   },
+   "E": {
+    "n": 3,
+    "areaHa": 1308.1,
+    "areaMin": 1300,
+    "areaMax": 1315.3,
+    "arrivalMin": 14.1,
+    "reached300m": 3,
+    "aboveCliff": 3
+   },
+   "areaRatio": 1.03,
+   "apart": false
+  },
+  {
+   "group": "katoomba 1, wind across, embers off",
+   "A": {
+    "n": 8,
+    "areaHa": 137.4,
+    "areaMin": 136.1,
+    "areaMax": 138.6,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "D": {
+    "n": 1,
+    "areaHa": 137.4,
+    "areaMin": 137.4,
+    "areaMax": 137.4,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "areaRatio": 1,
+   "apart": false
+  },
+  {
+   "group": "katoomba 1, wind across, embers on",
+   "A": {
+    "n": 8,
+    "areaHa": 158.4,
+    "areaMin": 138.7,
+    "areaMax": 174.2,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "D": {
+    "n": 4,
+    "areaHa": 189.9,
+    "areaMin": 180.2,
+    "areaMax": 198.8,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "E": {
+    "n": 3,
+    "areaHa": 311.5,
+    "areaMin": 306.9,
+    "areaMax": 319.5,
+    "arrivalMin": 66.5,
+    "reached300m": 3,
+    "aboveCliff": 3
+   },
+   "areaRatio": 1.2,
+   "apart": true
+  },
+  {
+   "group": "katoomba 1, wind up, embers off",
+   "A": {
+    "n": 8,
+    "areaHa": 59.6,
+    "areaMin": 58.3,
+    "areaMax": 63.1,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "D": {
+    "n": 1,
+    "areaHa": 59.1,
+    "areaMin": 59.1,
+    "areaMax": 59.1,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "areaRatio": 0.99,
+   "apart": false
+  },
+  {
+   "group": "katoomba 1, wind up, embers on",
+   "A": {
+    "n": 8,
+    "areaHa": 396.1,
+    "areaMin": 59,
+    "areaMax": 625.2,
+    "arrivalMin": 94.3,
+    "reached300m": 3,
+    "aboveCliff": 6
+   },
+   "D": {
+    "n": 6,
+    "areaHa": 268.6,
+    "areaMin": 71.6,
+    "areaMax": 534.8,
+    "arrivalMin": 118.4,
+    "reached300m": 1,
+    "aboveCliff": 3
+   },
+   "E": {
+    "n": 3,
+    "areaHa": 643.5,
+    "areaMin": 632,
+    "areaMax": 655.9,
+    "arrivalMin": 20.6,
+    "reached300m": 3,
+    "aboveCliff": 3
+   },
+   "areaRatio": 0.68,
+   "apart": false
+  },
+  {
+   "group": "katoomba 2, wind across, embers off",
+   "A": {
+    "n": 8,
+    "areaHa": 528.9,
+    "areaMin": 520.2,
+    "areaMax": 536.6,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "D": {
+    "n": 1,
+    "areaHa": 590.9,
+    "areaMin": 590.9,
+    "areaMax": 590.9,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 1
+   },
+   "areaRatio": 1.12,
+   "apart": true
+  },
+  {
+   "group": "katoomba 2, wind across, embers on",
+   "A": {
+    "n": 8,
+    "areaHa": 577.4,
+    "areaMin": 567.1,
+    "areaMax": 595.9,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "D": {
+    "n": 4,
+    "areaHa": 625.9,
+    "areaMin": 611.5,
+    "areaMax": 634.9,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 4
+   },
+   "E": {
+    "n": 3,
+    "areaHa": 743.7,
+    "areaMin": 726.8,
+    "areaMax": 755.4,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 3
+   },
+   "areaRatio": 1.08,
+   "apart": true
+  },
+  {
+   "group": "katoomba 2, wind up, embers off",
+   "A": {
+    "n": 8,
+    "areaHa": 46.3,
+    "areaMin": 45.1,
+    "areaMax": 48.2,
+    "arrivalMin": 120,
+    "reached300m": 0,
+    "aboveCliff": 0
+   },
+   "D": {
+    "n": 1,
+    "areaHa": 797.3,
+    "areaMin": 797.3,
+    "areaMax": 797.3,
+    "arrivalMin": 19.5,
+    "reached300m": 1,
+    "aboveCliff": 1
+   },
+   "areaRatio": 17.22,
+   "apart": true
+  },
+  {
+   "group": "katoomba 2, wind up, embers on",
+   "A": {
+    "n": 8,
+    "areaHa": 566.6,
+    "areaMin": 107.2,
+    "areaMax": 782.7,
+    "arrivalMin": 96,
+    "reached300m": 2,
+    "aboveCliff": 7
+   },
+   "D": {
+    "n": 5,
+    "areaHa": 1011.4,
+    "areaMin": 901.9,
+    "areaMax": 1148.5,
+    "arrivalMin": 18.4,
+    "reached300m": 5,
+    "aboveCliff": 5
+   },
+   "E": {
+    "n": 3,
+    "areaHa": 1162.4,
+    "areaMin": 1127.8,
+    "areaMax": 1200.7,
+    "arrivalMin": 17.9,
+    "reached300m": 3,
+    "aboveCliff": 3
+   },
+   "areaRatio": 1.79,
+   "apart": true
+  }
+ ]
+}

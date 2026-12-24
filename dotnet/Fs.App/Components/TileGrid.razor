@@ -1,0 +1,7 @@
+<div class="tile-grid" style="--cols:@Cols" role="@(Radio ? "radiogroup" : "group")" aria-label="@Label">@ChildContent</div>
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public int Cols { get; set; } = 3;
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public bool Radio { get; set; }
+}
