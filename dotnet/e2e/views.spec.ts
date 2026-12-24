@@ -64,9 +64,9 @@ test('air and runs: the four views, the replay while paused, the comparison with
   await page.getByTestId('compare-forget').click();
   await expect(page.getByTestId('compare-keep')).toBeVisible();
 
-  // A tool takes the panel's place.
-  await pickTool(page, 'fire');
-  await expect(page.getByTestId('fire-panel')).toBeVisible();
+  // A tap on the ground asks "Why here?", which takes the panel's place.
+  await page.mouse.click(200, 300);
+  await expect(page.getByTestId('why-panel')).toBeVisible();
   await expect(page.getByTestId('views-panel')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
