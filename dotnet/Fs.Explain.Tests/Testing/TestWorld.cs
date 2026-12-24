@@ -23,16 +23,16 @@ internal sealed class WorldOptions
 
 internal sealed class Paint
 {
-    public double T;
-    public double? Ros;
-    public double? Intensity;
-    public double? FlameHeight;
-    public double? HeadTo;
-    public double? Ring;
-    public SpreadDriver Driver = SpreadDriver.Wind;
-    public double? W;
-    public double Behind = 90;
-    public double Direction = 1;
+    public double T { get; set; }
+    public double? Ros { get; set; }
+    public double? Intensity { get; set; }
+    public double? FlameHeight { get; set; }
+    public double? HeadTo { get; set; }
+    public double? Ring { get; set; }
+    public SpreadDriver Driver { get; set; } = SpreadDriver.Wind;
+    public double? W { get; set; }
+    public double Behind { get; set; } = 90;
+    public double Direction { get; set; } = 1;
 }
 
 internal sealed class TestWorld

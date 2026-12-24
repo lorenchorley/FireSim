@@ -454,7 +454,7 @@ public sealed class ForecastTests
         Assert.IsTrue(peaks.Any(i => i.Severity == InsightSeverity.Watch && i.Title == "Hot, dry and windy"));
         Assert.AreEqual(1, By("general:foehn:domain").Length);
         Assert.AreEqual(ins.Length, ins.Select(i => i.Id).Distinct().Count());
-        Assert.IsTrue(ins.All(i => i.Safety.EndsWith(Text.Doctrine, StringComparison.Ordinal) && i.Time >= 0 && !Regex.IsMatch(i.Body, @"NaN|undefined|\?")));
+        Assert.IsTrue(ins.All(i => i.Safety!.EndsWith(Text.Doctrine, StringComparison.Ordinal) && i.Time >= 0 && !Regex.IsMatch(i.Body, @"NaN|undefined|\?")));
     }
 
     /// What:  a mild day raises no warning beyond the afternoon peak and the inversion.
@@ -563,7 +563,7 @@ public sealed class ForecastTests
 
         // Assert
         Assert.AreEqual(UpperAirSource.Model, s.UpperAirSource);
-        Assert.IsTrue(ins.All(i => i.Safety.EndsWith(Text.Doctrine, StringComparison.Ordinal)));
+        Assert.IsTrue(ins.All(i => i.Safety!.EndsWith(Text.Doctrine, StringComparison.Ordinal)));
         Assert.IsTrue(ins.Where(i => i.Kind == InsightKind.PyroconvectionRisk).All(i => i.Severity is InsightSeverity.Watch or InsightSeverity.Danger));
     }
 }

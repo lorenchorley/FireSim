@@ -147,7 +147,7 @@ public sealed class EngineTests
 
         // Assert
         CollectionAssert.AreEqual(new[] { 1, 21 }, result.Select((l, c) => l.Length > 0 ? c : -1).Where(c => c >= 0).ToArray());
-        Assert.AreEqual(900, Params.Engine.CooldownS);
+        Assert.AreEqual(900.0, Params.Engine.CooldownS);
         Assert.AreEqual(0.8, Params.Engine.Hysteresis);
     }
 
