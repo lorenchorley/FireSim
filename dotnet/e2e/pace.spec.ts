@@ -97,6 +97,7 @@ for (const [w, h, name] of [[412, 915, 'portrait'], [844, 390, 'landscape']] as 
     // An outside tap closes it too (the tap does not reach the map).
     await btn.click();
     await expect(sheet).toBeVisible();
+    await animationsDone(page); // measure the sheet where it comes to rest, not on its way up
     // Beside the sheet on a wide screen, above it on a tall one: on the scrim, below the top bar.
     await page.mouse.click(10, Math.max(150, (await sheet.boundingBox())!.y - 20));
     await expect(sheet).toBeHidden();
