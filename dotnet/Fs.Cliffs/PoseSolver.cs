@@ -16,6 +16,7 @@ public static class PoseSolver
 {
     /// <summary>Ground nearer than this is not used: the 10 m terrain rounds off the edge that a lookout stands on.</summary>
     public const double NearM = 60;
+    const double StepDeg = 0.2;
     const int N = 7; // yaw, pitch, roll, ln(focal), x, y, z
 
     sealed class Problem(SiteTerrain terrain, Skyline sky, IReadOnlyList<MarkedPoint> points, PoseStart start, int width, int height)
@@ -24,18 +25,23 @@ public static class PoseSolver
         public readonly double[] Sigma = [Math.Max(4, start.YawSearchDeg / 2), 6, 1.5, start.FocalKnown ? 0.04 : 0.25, start.PlaceErrorM, start.PlaceErrorM, 5];
         public readonly double[] Origin = [start.YawDeg, start.PitchDeg, 0, Math.Log(start.FocalPx), start.Eye.X, start.Eye.Y, start.Eye.Z];
         public readonly int[] Columns = Enumerable.Range(0, 240).Select(i => (int)((i + 0.5) * width / 240)).Where(x => double.IsFinite(sky.Row[x])).ToArray();
-        (double, double, double, double, double) _key;
-        HorizonPoint[] _horizon = [];
+        Vec3 _eye;
+        readonly Dictionary<int, HorizonPoint> _known = [];
 
         public Camera Of(double[] p) => new(new(p[4], p[5], p[6]), p[0], p[1], p[2], Math.Exp(p[3]), width, height);
 
         HorizonPoint[] HorizonFor(Camera c)
         {
-            double half = c.HorizontalFieldDeg / 2 + 12, from = Math.Floor(c.YawDeg - half), to = Math.Ceiling(c.YawDeg + half);
-            var key = (c.Position.X, c.Position.Y, c.Position.Z, from, to);
-            if (key == _key) return _horizon;
-            _key = key;
-            return _horizon = HorizonOf(terrain, c.Position, from, to);
+            if (c.Position != _eye) { _eye = c.Position; _known.Clear(); }
+            double half = c.HorizontalFieldDeg / 2 + 12;
+            int from = (int)Math.Floor((c.YawDeg - half) / StepDeg), to = (int)Math.Ceiling((c.YawDeg + half) / StepDeg);
+            var h = new HorizonPoint[to - from + 1];
+            for (int i = from; i <= to; i++)
+            {
+                if (!_known.TryGetValue(i, out var q)) _known[i] = q = terrain.Horizon(c.Position, i * StepDeg, NearM);
+                h[i - from] = q;
+            }
+            return h;
         }
 
         /// <summary>Row of the computed horizon in each used column, with the part of the residual that the terrain's own error explains.</summary>
@@ -88,7 +94,7 @@ public static class PoseSolver
 
     static HorizonPoint[] HorizonOf(SiteTerrain t, Vec3 eye, double fromDeg, double toDeg)
     {
-        int n = (int)Math.Ceiling((toDeg - fromDeg) / 0.15) + 1;
+        int n = (int)Math.Ceiling((toDeg - fromDeg) / StepDeg) + 1;
         var o = new HorizonPoint[n];
         for (int i = 0; i < n; i++) o[i] = t.Horizon(eye, fromDeg + (toDeg - fromDeg) * i / (n - 1), NearM);
         return o;

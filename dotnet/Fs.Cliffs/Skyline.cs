@@ -38,7 +38,7 @@ public sealed record Skyline(double[] Row)
             {
                 double above = up[y], below = down[Math.Min(h, y + window)] - down[y];
                 double edge = up[y] - up[Math.Max(0, y - 3)] - (down[Math.Min(h, y + 3)] - down[y]);
-                gain[y * w + x] = above - below + 2 * edge;
+                gain[y * w + x] = above - 0.25 * below + 3 * edge;
             }
         }
         const int reach = 14;
