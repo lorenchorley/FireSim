@@ -98,8 +98,8 @@ public static partial class MapsLink
     private static string PlainMarks(string s)
     {
         var t = MinuteMarks().Replace(SecondMarks().Replace(DegreeLike().Replace(Dashes().Replace(s, "-"), "\u00B0"), "\""), "'");
-        // Rebuild lone surrogates as U+FFFD first: Normalize refuses them.
-        return string.Concat(t.EnumerateRunes().Select(r => r.ToString())).Normalize(NormalizationForm.FormKC);
+        // NFKC of the TypeScript, as far as positions need it. A lone surrogate comes out as U+FFFD.
+        return CompatForms.Plain(t);
     }
 
     private static string CheckPair(double lat, double lon)

@@ -173,7 +173,7 @@ public sealed class WebUrl
         string host;
         try
         {
-            host = decoded.Normalize(NormalizationForm.FormKC).ToLowerInvariant();
+            host = CompatForms.Plain(decoded).ToLowerInvariant();
             if (host.Any(c => c > 0x7F)) host = new IdnMapping().GetAscii(host).ToLowerInvariant();
         }
         catch (ArgumentException)
