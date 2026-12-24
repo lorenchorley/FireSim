@@ -140,7 +140,8 @@ export async function readText() {
   try {
     if (typeof navigator.clipboard?.readText !== 'function') return { ok: false, text: null };
     const text = await navigator.clipboard.readText();
-    return { ok: true, text: typeof text === 'string' ? text : '' };
+    // The parser reads 4000 characters, and a Blazor Server message holds 32 kB.
+    return { ok: true, text: typeof text === 'string' ? text.slice(0, 5000).replace(/[\uD800-\uDBFF]$/, '') : '' };
   } catch {
     return { ok: false, text: null };
   }
