@@ -35,7 +35,7 @@ const synth = [
   hour(T0 + 13 * 3600e3, 4, 80, { windProfile: [{ heightAGL: 80, speed: 8, dir: 90 }], temperature: 14, relativeHumidity: 70 }),
 ];
 const series2 = seriesOf(synth, { upperAirSource: 'synthetic' });
-const windEdits = [{ kind: 'wind' as const, x: 200, y: -300, radius: 600, speed: 11, dir: 200, time: 600 }];
+const windEdits = [{ kind: 'wind' as const, id: 'w1', x: 200, y: -300, radius: 600, speed: 11, dir: 200, time: 600 }];
 
 const r = new Rng(12345);
 const fill = (lo: number, hi: number, m = n) => Float32Array.from({ length: m }, () => lo + (hi - lo) * r.next());
