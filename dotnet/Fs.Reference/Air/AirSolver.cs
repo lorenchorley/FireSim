@@ -28,21 +28,6 @@ public sealed record AirOptions
     public double DampingFrom { get; init; } = double.PositiveInfinity;
     public double DampingRate { get; init; }
 
-    /// <summary>Strength of the upwind part of the heat flux, across and up; 1 = the scheme. For the search of errors only.</summary>
-    public double UpwindAcross { get; init; } = 1;
-    public double UpwindUp { get; init; } = 1;
-
-    /// <summary>
-    /// Kinds of slope force, for the search of errors only. 0: cubic in the columns, one-sided at the ground. 1: the mirror image of the slope flux (what the pressure takes from one it gives
-    /// to the other), with the weight of the lowest cell as the pressure change at the ground. 2: 1 and the inertia of the air that must follow the ground. 3: 1 with the pressure
-    /// change at the ground drawn on from above (the first version). 4: 0, but at the lowest centre the mean of the face above and the weight. 5: 0, with the weight of the cell itself at the lowest centre.
-    /// 6: balanced, see BalancedForce, nothing at the ground face; 7: 6, with the value of the face above at the ground.
-    /// </summary>
-    public int SlopeForce { get; init; }
-
-    /// <summary>Weight of the air between centres: true = from four cells, false = from two. For the search of errors only.</summary>
-    public bool WeightFromFour { get; init; } = true;
-
     /// <summary>Constant viscosity and heat diffusivity (m²/s), for published tests.</summary>
     public double ConstantViscosity { get; init; }
 

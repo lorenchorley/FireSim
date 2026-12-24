@@ -27,11 +27,11 @@ public sealed class AirGrid
     /// <summary>Mass weights of a face from the cell above and below (sum 1); the linear interpolation weights are the same two, exchanged.</summary>
     public readonly double[] WUp, WDn;
 
-    /// <summary>First and second derivative with zeta at centre k from the five centres that begin at Start[k] (four centres next to ground and top; the fifth weight is 0),
-    /// and the same derivatives of B at centres.</summary>
-    public readonly double[][] D1, D2;
+    /// <summary>Derivative with zeta at centre k from the five centres that begin at Start[k] (four centres next to ground and top; the fifth weight is 0),
+    /// and the same derivative of B at centres.</summary>
+    public readonly double[][] D1;
     public readonly int[] Start;
-    public readonly double[] B1, B2;
+    public readonly double[] B1;
 
     /// <summary>Mean over the way from centre k - 1 to centre k, from the four centres that begin at QStart[k]: the integral of the cubic through them. Used from k = 1.</summary>
     public readonly double[][] Q;
@@ -75,18 +75,18 @@ public sealed class AirGrid
         DZW[0] = DZ[0]; DZW[Nz] = DZ[Nz - 1]; DBW[0] = DB[0]; DBW[Nz] = DB[Nz - 1];
 
         if (Nz < 5) throw new ArgumentException("at least five levels");
-        D1 = new double[Nz][]; D2 = new double[Nz][]; Start = new int[Nz]; B1 = new double[Nz]; B2 = new double[Nz]; Q = new double[Nz][]; QStart = new int[Nz];
+        D1 = new double[Nz][]; Start = new int[Nz]; B1 = new double[Nz]; Q = new double[Nz][]; QStart = new int[Nz];
         for (int k = 0; k < Nz; k++)
         {
             int from = Math.Clamp(k - 2, 0, Nz - 5), first = k < 2 ? 0 : k > Nz - 3 ? 1 : 0, count = k < 2 || k > Nz - 3 ? 4 : 5;
-            Start[k] = from; D1[k] = new double[5]; D2[k] = new double[5];
+            Start[k] = from; D1[k] = new double[5];
             QStart[k] = Math.Clamp(k - 2, 0, Nz - 4); Q[k] = new double[4];
             for (int n = 0; n < count; n++)
             {
                 // Lagrange polynomial that is 1 at this centre and 0 at the others, written around centre k
                 var c = Lagrange(ZC, from + first, count, n, ZC[k]);
-                D1[k][first + n] = c[1]; D2[k][first + n] = 2 * c[2];
-                B1[k] += c[1] * BC[from + first + n]; B2[k] += 2 * c[2] * BC[from + first + n];
+                D1[k][first + n] = c[1];
+                B1[k] += c[1] * BC[from + first + n];
             }
             for (int n = 0; n < 4 && k > 0; n++)
             {

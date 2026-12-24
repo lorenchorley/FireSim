@@ -223,7 +223,7 @@ public class AirTests
         var air = new AirSolver(grid, new LayeredSounding([0, top], [300, 306]));
 
         // Act
-        double force = air.ForceAt(z => { double s = z / 1000; return 500 * s - 300 * s * s + 200 * s * s * s; }, 7, 0, k);
+        double force = air.ForceAt(z => { double s = z / 1000; return 500 * s - 300 * s * s + 200 * s * s * s; }, z => { double s = z / 1000; return 0.5 - 0.6 * s + 0.6 * s * s; }, 7, 0, k);
 
         // Assert
         Assert.AreEqual(0, force, 1e-10);
@@ -251,5 +251,24 @@ public class AirTests
 
         // Assert
         Assert.AreEqual((Math.Pow(b, 4) - Math.Pow(a, 4)) / 4 / (b - a), mean, 1e-12);
+    }
+
+    /// <summary>
+    /// What:  a disturbance of 0.01 K in stable air that rests on a hill, after 40 minutes against 5 minutes.
+    /// Why:   the first pressure force made such disturbances grow without limit (check A12); every hour over a hill would end in false winds.
+    /// ELI18: A small push makes small waves. The waves must not become larger, because nothing gives them energy.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Air")]
+    public void Step_SmallDisturbanceOverHill_DoesNotGrow()
+    {
+        // Arrange
+        const double early = 300, late = 2400;
+
+        // Act
+        double[] size = AirChecks.Disturbance(AirChecks.StrongStable, 100, [early, late]);
+
+        // Assert
+        Assert.IsLessThan(2 * size[0], size[1]);
     }
 }

@@ -40,13 +40,13 @@ public static class AirChecks
     }
 
     /// <summary>Largest |w| ever in A2 for a cell size.</summary>
-    public static double RestWithInversion(double dx, double seconds = 3600, AirOptions? options = null, Sounding? actual = null, Action<AirSolver>? look = null, double cellsPerStep = 25)
+    public static double RestWithInversion(double dx, double seconds = 3600, AirOptions? options = null, Sounding? actual = null, Action<AirSolver>? look = null)
     {
         int n = (int)(10_000 / dx);
         var grid = new AirGrid(n, 1, dx, dx, AirGrid.EvenLevels((int)(4000 / dx), 4000), AirGrid.CubicDecay(3000), (i, j) => Bell((i + 0.5) * dx - 5000, 300, 500));
         var air = new AirSolver(grid, new LayeredSounding([0, 4000], [300, 312]), options);
         air.SetResting(actual ?? SharpInversion);
-        double dt = dx / cellsPerStep, most = 0;
+        double dt = dx / 25, most = 0;
         while (air.Time < seconds - 1e-9) { air.Step(dt); most = Math.Max(most, air.MaxSpeed().W); look?.Invoke(air); }
         return most;
     }
@@ -65,6 +65,34 @@ public static class AirChecks
         var clock = Stopwatch.StartNew();
         double c = RestWithInversion(50, 3600, null, SmoothInversion), f = RestWithInversion(25, 3600, null, SmoothInversion);
         return Done("A2b", "rest with a smooth inversion", clock, new Measure("max |w| at 50 m (m/s)", c, "< 0.05", c < 0.05), new Measure("50 m over 25 m", c / f, ">= 3", c / f >= 3));
+    }
+
+    /// <summary>18 K/km everywhere.</summary>
+    public static readonly Sounding StrongStable = new LayeredSounding([0, 4000], [300, 372]);
+
+    /// <summary>Exact rest over the hill of A2 with a bubble of 0.01 K beside it: root of the sum of the squared winds at the given times (m/s).</summary>
+    public static double[] Disturbance(Sounding rest, double dx, double[] times)
+    {
+        int n = (int)(10_000 / dx);
+        var grid = new AirGrid(n, 1, dx, dx, AirGrid.EvenLevels((int)(4000 / dx), 4000), AirGrid.CubicDecay(3000), (i, j) => Bell((i + 0.5) * dx - 5000, 300, 500));
+        var air = new AirSolver(grid, rest);
+        air.Set((x, y, z) => { double r = Math.Sqrt(Sq((x - 5300) / 300) + Sq((z - 300) / 150)); return (rest.Theta(z) + (r < 1 ? 0.01 * Sq(Math.Cos(Math.PI * r / 2)) : 0), rest.Pressure(z)); }, null);
+        return [.. times.Select(t =>
+        {
+            while (air.Time < t - 1e-9) air.Step(dx / 25);
+            double e = 0;
+            for (int k = 0; k < grid.Nz; k++) for (int i = 0; i < n; i++) e += Sq(air.U(i, 0, k)) + Sq(air.W(i, 0, k));
+            return Math.Sqrt(e);
+        })];
+    }
+
+    /// <summary>A12: does a small disturbance of exact rest grow over a hill, with 18 K/km and with the sharp inversion; 50 m cells, one hour.</summary>
+    public static CheckResult Growth()
+    {
+        var clock = Stopwatch.StartNew();
+        double[] a = Disturbance(StrongStable, 50, [300, 3600]), b = Disturbance(SharpInversion, 50, [300, 3600]);
+        return Done("A12", "a disturbance of 0.01 K of exact rest over a hill", clock, new Measure("18 K/km: at 1 h over 5 min", a[1] / a[0], "< 2", a[1] / a[0] < 2),
+            new Measure("sharp inversion", b[1] / b[0], "< 2", b[1] / b[0] < 2));
     }
 
     /// <summary>A small three-dimensional case with everything on: hill, bubble, wind, turbulence.</summary>
