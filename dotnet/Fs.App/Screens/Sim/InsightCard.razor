@@ -1,6 +1,6 @@
 @* One insight card (insightCard.ts). *@
 
-<article class="@Css("insight", $"sev-{Layers.Word(Insight.Severity)}", _open ? "is-open" : null)" data-testid="insight-card" data-kind="@Fs.Solver.Wire<InsightKind>.Name(Insight.Kind)"
+<article class="@Css("insight", $"sev-{Layers.Word(Insight.Severity)}", _open ? "is-open" : null)" data-testid="insight-card" data-kind="@(Fs.Solver.Wire<InsightKind>.Name(Insight.Kind))"
          data-severity="@Layers.Word(Insight.Severity)" aria-label="@($"{Severity}: {Insight.Title}")" @onclick="Show">
     <div class="insight-row">
         <span class="insight-lead" aria-hidden="true"><Icon Name="@InsightCardWords.SeverityIcon(Insight.Severity)" /></span>

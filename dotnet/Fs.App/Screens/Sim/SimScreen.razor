@@ -23,9 +23,9 @@
     @if (_ctx is { } ctx)
     {
         <CascadingValue Value="ctx" IsFixed="true">
-            <TopBar @ref="_topBar" OnHelp="OpenHelp" OnExit="Exit">
+            <SimTopBar @ref="_topBar" OnHelp="OpenHelp" OnExit="Exit">
                 @* SLOT U5 "wind-detail" (the sheet): a TransportSheet with Id "wind-detail". *@
-            </TopBar>
+            </SimTopBar>
             @if (Host.Services.SimSource == "mock" || _view!.Kind == "2d")
             {
                 <p class="mock-banner">@(Host.Services.SimSource == "mock" ? "Demo engine" : "2-D map")</p>
@@ -55,7 +55,7 @@
             <SimSlot Name="map-legend" />
             @* SLOT U5 "wind-detail": the Wind detail chip (data-testid="wind-detail"), a direct child of .sim-screen. *@
             <SimSlot Name="wind-detail" />
-            <button type="button" class="map-credit tap" data-testid="map-credit" hidden="@(_credit.Length == 0)" title="@_credit" aria-label="@($"Map data: {_credit}. Open the data sets.")"
+            <button type="button" class="map-credit tap" data-testid="map-credit" hidden="@(_credit.Length == 0)" title="@_credit" aria-label="@CreditLabel"
                     @onclick="() => Host.OpenDatasets()"><span class="map-credit-text">@_credit</span></button>
             <div class="panel-host">
                 @if (U.PanelOpen)
@@ -106,7 +106,7 @@
     private SimSession? _session;
     private SimContext? _ctx;
     private Popovers? _popovers;
-    private TopBar? _topBar;
+    private SimTopBar? _topBar;
     private Scrubber? _scrubber;
     private IJSObjectReference? _module;
     private IJSObjectReference? _page;
@@ -122,6 +122,7 @@
     private bool _whyInFlight;
 
     private UiState U => _ui.Get();
+    private string CreditLabel => $"Map data: {_credit}. Open the data sets.";
     private (ToolId Id, string Label, string Icon) ToolNow => Tools.First(t => t.Id == U.Tool);
     private (string Mode, string Label, string Icon) ViewModeNow => ViewModes.First(m => m.Mode == U.ViewMode);
 
@@ -274,7 +275,7 @@
         }, s => s.Edits, s => s.Error));
 
         // Keep "Why here?" current while it is open: ask again when the displayed snapshot changes.
-        _off.Add(session.State.Subscribe((st, _) =>
+        _off.Add(session.State.Subscribe((st, prev) =>
         {
             var w = U.Why;
             if (w is null || w.Loading || _whyInFlight || !U.PanelOpen || U.Tool != ToolId.Why || st.Snapshot is null) return;
