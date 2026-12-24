@@ -54,7 +54,7 @@ public sealed class RecordedTests
         {
             using var gz = new GZipStream(File.OpenRead(golden), CompressionMode.Decompress);
             using JsonDocument doc = JsonDocument.Parse(gz);
-            if (!doc.RootElement.TryGetProperty(id, out JsonElement probe)) continue;
+            if (!doc.RootElement.GetProperty("probes").TryGetProperty(id, out JsonElement probe)) continue;
             foreach (JsonProperty window in probe.GetProperty("windows").EnumerateObject())
                 if (window.Value.TryGetProperty("first", out JsonElement first))
                     foreach (JsonElement r in first.EnumerateArray()) found.Add(r.Clone());
