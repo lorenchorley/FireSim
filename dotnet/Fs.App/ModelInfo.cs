@@ -285,7 +285,7 @@ public static class ModelInfo
     /// port instead of this once it is merged.
     /// </summary>
     private static string DetailWords(DesktopDetailLevel level, double cellM, int embersMax) =>
-        $"Desktop detail. This run uses the desktop's {Wire<DesktopDetailLevel>.Name(level)} detail: fire cells of {J(cellM)}{NB}m instead of 30{NB}m and up to {embersMax.ToString("N0", Inv)} embers. The spread formulas were set against 20 m and 30 m cells, so a finer grid is a different model setting, not a more accurate one: in one scenario (Katoomba, 4 hours) the burnt area was 2,483 ha at 30 m and 2,738 ha at 10 m, and 1,002 and 1,520 ha with embers off. Nothing says which is closer to a real fire. Compare runs made with the same detail.";
+        $"Finer grid, results differ, not validated. This run uses the desktop's {Wire<DesktopDetailLevel>.Name(level)} detail: fire cells of {J(cellM)}{NB}m instead of 30{NB}m and up to {embersMax.ToString("N0", Inv)} embers. The spread formulas were set against 20 m and 30 m cells, so a finer grid is a different model setting, not a more accurate one: in one scenario (Katoomba, 4 hours) the burnt area was 2,483 ha at 30 m and 2,738 ha at 10 m, and 1,002 and 1,520 ha with embers off. Nothing says which is closer to a real fire. Compare runs made with the same detail.";
 
     /// <summary>A run with a finer Desktop detail (0.9.0, D35): the owner's words first in "How sure are we?", in the warning style.</summary>
     private static CardBlock[] DetailBlock(ModelCardInput input)
