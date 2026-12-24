@@ -44,7 +44,7 @@ switch (args[0])
             if (b.Id[k] < 0) { q.Rgb[k * 3] = 150; q.Rgb[k * 3 + 1] = 190; q.Rgb[k * 3 + 2] = 255; continue; }
             int i = b.Id[k] % terrain.Grid.Nx, j = b.Id[k] / terrain.Grid.Nx;
             var (gx, gy) = terrain.Gradient(terrain.Grid.X(i) + 5, terrain.Grid.Y(j) + 5);
-            double s = Math.Clamp((0.5 * -gx + 0.4 * gy + 0.7) / Math.Sqrt(1 + gx * gx + gy * gy), 0.05, 1), steep = Math.Atan(Math.Sqrt(gx * gx + gy * gy)) > 0.9 ? 1 : 0.6;
+            double s = Math.Clamp((0.6 * (gx * r.Camera.Forward.X + gy * r.Camera.Forward.Y) + 0.4 * (gx * r.Camera.Right.X + gy * r.Camera.Right.Y) + 0.5) / Math.Sqrt(1 + gx * gx + gy * gy), 0.05, 1), steep = Math.Atan(Math.Sqrt(gx * gx + gy * gy)) > 0.9 ? 1 : 0.6;
             q.Rgb[k * 3] = (byte)(230 * s); q.Rgb[k * 3 + 1] = (byte)(230 * s * (steep == 1 ? 0.7 : 1)); q.Rgb[k * 3 + 2] = (byte)(200 * s * (steep == 1 ? 0.4 : 0.8));
         }
         File.WriteAllBytes($"{outDir}/terrain.png", q.ToPng());
