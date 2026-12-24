@@ -618,4 +618,62 @@ public sealed class AtmospherePhysicsTests
         Assert.IsLessThan(0.01, worst);
         Assert.IsNotNull(a.Diagnostics().CHaines);
     }
+
+    /// <summary>
+    /// What:  the plume top of the column model is within a factor two of the Briggs formula in a stable air.
+    /// Why:   smoke and embers would be lofted far too low or too high.
+    /// ELI18: Two ways to find how high the smoke goes must give a close answer.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Atmosphere")]
+    [DataRow(1e9)]
+    [DataRow(1e10)]
+    public void PlumeColumn_StableSounding_RisesWithinTwiceOfBriggs(double power)
+    {
+        // Arrange
+        PressureLevelData Level(double hPa, double height, double temperature, double rh, double speed) =>
+            new() { HPa = hPa, Height = height, Temperature = temperature, RelativeHumidity = rh, WindSpeed = speed, WindDir = 270 };
+        PressureLevelData[] levels = [Level(925, 800, 22, 40, 6), Level(850, 1500, 18, 35, 8), Level(700, 3100, 6, 30, 12), Level(500, 5800, -12, 30, 18)];
+        WeatherHour w = Hour(UtcMs(2025, 1, 5, 3), 5, 270, temperature: 24, levels: levels);
+        BackgroundProfile p = Profile.BuildProfile(w, AirTestKit.Series([w], 300, UpperAirSource.Model), 300, 400);
+        double briggs = Plume.BriggsRise(AtmosParams.ChiC * power, 5, Math.Max(p.NSquared, 1e-4), 1.15, 297).Rise;
+
+        // Act
+        double rise = Plume.PlumeColumn(p, power, 1e5, 300, 1.15, 297).Rise;
+
+        // Assert
+        Assert.IsGreaterThan(briggs / 2, rise);
+        Assert.IsLessThan(briggs * 2, rise);
+    }
+
+    /// <summary>
+    /// What:  an unstable air column still gives finite wind ratio, Froude number, Briggs rise and plume top.
+    /// Why:   a hot afternoon would put values that are not numbers into the run.
+    /// ELI18: On a very hot day all the results are still numbers.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Atmosphere")]
+    public void BuildProfile_UnstableColumn_GivesFiniteResults()
+    {
+        // Arrange
+        PressureLevelData[] levels =
+        [
+            new() { HPa = 850, Height = 1480, Temperature = 309.2 * FsMath.Pow(850.0 / 1000, 0.2857) - 273.15, RelativeHumidity = 20, WindSpeed = 8, WindDir = 300 },
+            new() { HPa = 700, Height = 3100, Temperature = 12, RelativeHumidity = 15, WindSpeed = 12, WindDir = 300 },
+        ];
+        const double surface = 925;
+        WeatherHour w = Hour(UtcMs(2025, 1, 5, 4), 6, 300, temperature: 315.5 * FsMath.Pow(surface / 1000, 0.2857) - 273.15, levels: levels);
+        w.SurfacePressure = surface;
+
+        // Act
+        BackgroundProfile p = Profile.BuildProfile(w, AirTestKit.Series([w], 715, UpperAirSource.Model), 700, 400);
+        double[] results =
+        [
+            p.Froude, Profile.AlphaVRatio(p), Plume.BriggsRise(1e9, 6, p.NSquared, 1.1, 315).Rise, Plume.PlumeColumn(p, 1e9, 1e5, 715, 1.1, 315).TopASL,
+        ];
+
+        // Assert
+        Assert.IsGreaterThan(p.Th[2], p.Th[1]); // warmer at 2 m than at 850 hPa
+        Assert.IsTrue(results.All(double.IsFinite));
+    }
 }
