@@ -214,6 +214,28 @@ public sealed partial class SpeedTestTests
         Assert.IsTrue(stencil[0] > 0 && copy[0] > 0);
     }
 
+    /// <summary>
+    /// What:  the words of a result and of the status line, for slower, faster and equal.
+    /// Why:   the screen would say the opposite of what was measured.
+    /// ELI18: The words say if this device is slower or faster.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("SpeedTest")]
+    [DataRow(3.2, true, "about 3.2 times slower than the build machine")]
+    [DataRow(2.1, false, "about 2.1 times slower")]
+    [DataRow(0.5, true, "about 2.0 times faster than the build machine")]
+    [DataRow(1.02, true, "about as fast as the build machine")]
+    [DataRow(0.97, false, "about as fast")]
+    [DataRow(double.NaN, true, "not compared with the build machine")]
+    public void RatioWords_Ratio_SaysTheDirection(double ratio, bool machine, string words)
+    {
+        // Arrange and Act
+        var got = SpeedTestModel.RatioWords(ratio, machine);
+
+        // Assert
+        Assert.AreEqual(words, got);
+    }
+
     [GeneratedRegex(@"//.*|@\*[\s\S]*?\*@|/\*[\s\S]*?\*/")]
     private static partial Regex Comments();
 
