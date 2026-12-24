@@ -61,14 +61,32 @@ public sealed class BrowserPreferenceStore(Page page) : MemoryPreferenceStore
     }
 }
 
-public sealed class BrowserLocation(Page page) : ILocationProvider
+public sealed class BrowserLocation(Page page) : ILocationFixer
 {
     public async Task<GeoFix?> GetPosition(CancellationToken cancel = default) => await page.Invoke<GeoFix?>("position");
+
+    private sealed record Answer(string? Failure, double Lat, double Lon, double AccuracyM, double? Heading, double Time);
+
+    /// <summary>navigator.geolocation with the 30 s and the reasons of src/ui/location.ts.</summary>
+    public async Task<LocationFix> GetFix(CancellationToken cancel = default)
+    {
+        var a = await page.Invoke<Answer>("fix");
+        if (a.Failure is { } why) throw Location.Failed(Enum.Parse<LocationFailure>(why, ignoreCase: true));
+        return new LocationFix(new LatLon { Lat = a.Lat, Lon = a.Lon }, a.AccuracyM, a.Heading, a.Time, "browser");
+    }
 }
 
-public sealed class BrowserClipboard(Page page) : IClipboard
+public sealed class BrowserClipboard(Page page) : IClipboardReader
 {
     public Task<bool> CopyText(string text) => page.Invoke<bool>("copyText", text);
+
+    private sealed record Answer(bool Ok, string? Text);
+
+    public async Task<ClipboardRead> ReadText()
+    {
+        var a = await page.Invoke<Answer>("readText");
+        return Location.FromClipboard(a.Ok, a.Text);
+    }
 }
 
 public sealed class BrowserFileSave(Page page) : IFileSave
