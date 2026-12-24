@@ -326,7 +326,7 @@ public class DemoDataTests
         // Assert
         CollectionAssert.AreEqual(written, DemoSites.All.Select(s => (s.Id, s.Centre.Lat, s.Centre.Lon)).ToArray());
         Assert.AreEqual(int.Parse(Regex.Match(source, @"DEMO_EXTENT_M = (\d+)").Groups[1].Value), Fs.Solver.FsConv.ToInt32(DemoSites.DemoExtentM));
-        Assert.AreEqual(int.Parse(Regex.Match(source, @"DEMO_TILE_ZOOM = (\d+)").Groups[1].Value), DemoSites.DemoTileZoom);
+        Assert.AreEqual(DemoSites.DemoTileZoom, int.Parse(Regex.Match(source, @"DEMO_TILE_ZOOM = (\d+)").Groups[1].Value));
     }
 
     /// What:  no two demo squares overlap by more than 5 %.

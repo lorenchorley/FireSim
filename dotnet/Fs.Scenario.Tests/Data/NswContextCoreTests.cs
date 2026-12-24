@@ -227,6 +227,23 @@ public class NswContextCoreTests
         Assert.AreEqual("https://portal.spatial.nsw.gov.au/server/rest/services/NSW_Transport_Theme/FeatureServer/5", f.Sources.Single(s => s.Id == ContextSourceId.Roads).Url);
     }
 
+    /// What:  a road is written with its fields in the order of the TypeScript: class, surface, points, name.
+    /// Why:   the program and the script that builds the bundled files give different files.
+    /// ELI18: The saved text is the same, letter for letter.
+    [TestMethod]
+    [TestCategory("Places")]
+    public void ToJson_Road_HasTheTypeScriptOrder()
+    {
+        // Arrange
+        var features = FakeNsw.Features();
+
+        // Act
+        string json = ContextLayersExt.ToJson(NswContextCore.BuildContextFile("live", FakeNsw.Bbox, FakeNsw.Fetched, features));
+
+        // Assert
+        StringAssert.Contains(json, "\"roads\":[{\"c\":\"local\",\"s\":1,\"p\":[15029048,-3364344,7,-100],\"n\":\"Prince Edward Street\"}");
+    }
+
     /// What:  tunnels and one-point roads are left out; a suburb is labelled only inside the inset box.
     /// Why:   roads under the ground are shown as escape routes.
     /// ELI18: Roads in tunnels are not shown.
