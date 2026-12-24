@@ -2,6 +2,8 @@
 // and staticFiles.test.ts; the protocol is tested by dotnet/conformance.
 using System.Net;
 using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Text;
 using Fs.Host;
 
 namespace Fs.Host.Tests;
@@ -36,6 +38,31 @@ public sealed class HostTests
         await using var second = await HostServer.StartAsync(Options(port));
         // Assert
         Assert.AreEqual(port, second.Port);
+    }
+
+    /// <summary>
+    /// What:  an engine that cannot be started for a session with a right code.
+    /// Why:   the session would keep its place for ever, and the page would wait for an engine that is not there.
+    /// ELI18: The engine does not start. The host closes the session and frees its place.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("HostEngine")]
+    public async Task StartAsync_EngineThatCannotStart_ClosesWith1011AndKeepsNoSession()
+    {
+        // Arrange
+        await using var host = await HostServer.StartAsync(Options(0) with { Engines = _ => throw new InvalidOperationException("no engine") });
+        using var page = new ClientWebSocket();
+        using var limit = new CancellationTokenSource(10_000);
+        await page.ConnectAsync(new Uri($"ws://127.0.0.1:{host.Port}{HostServer.EnginePath}"), limit.Token);
+        await page.SendAsync(Encoding.UTF8.GetBytes("""{"type":"hello","protocol":2,"code":"ABCD2345"}"""), WebSocketMessageType.Text, true, limit.Token);
+        // Act
+        var buffer = new byte[4096];
+        WebSocketReceiveResult received;
+        do received = await page.ReceiveAsync(new ArraySegment<byte>(buffer), limit.Token);
+        while (received.MessageType != WebSocketMessageType.Close);
+        // Assert
+        Assert.AreEqual((WebSocketCloseStatus)1011, received.CloseStatus);
+        Assert.AreEqual((0, 0), (host.Sessions, host.LiveEngines));
     }
 
     /// <summary>
