@@ -90,7 +90,10 @@ public sealed class MockEngineTests
     [TestCategory("Demo engine")]
     public async Task Run_SixHours_BurnsAnArea()
     {
-        // Arrange and Act
+        // Arrange
+        // The demo day needs nothing more than the helper below sets up.
+
+        // Act
         var (sim, last, _, _) = await RunSixHours();
         sim.Dispose();
 
@@ -127,7 +130,10 @@ public sealed class MockEngineTests
     [TestCategory("Demo engine")]
     public async Task Run_SixHours_RaisesADangerCard()
     {
-        // Arrange and Act
+        // Arrange
+        // The demo day needs nothing more than the helper below sets up.
+
+        // Act
         var (sim, _, _, cards) = await RunSixHours();
         sim.Dispose();
 
