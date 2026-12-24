@@ -19,6 +19,9 @@
     [SupplyParameterFromQuery(Name = "run")] private string? Name { get; set; }
     [SupplyParameterFromQuery(Name = "map")] private string? Map { get; set; }
 
+    /// <summary>low, medium or high; the browser tests draw without a graphics card and use low.</summary>
+    [SupplyParameterFromQuery(Name = "quality")] private string? Quality { get; set; }
+
     private ElementReference _host;
     private Fs.Map.SceneView? _view;
     private IStoredRun? _run;
@@ -30,7 +33,7 @@
     {
         if (!firstRender) return;
         var (scenario, run) = await Shelf.Open(Name);
-        var view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions { Kind = Map == "2d" ? "2d" : "3d", Debug = true });
+        var view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions { Kind = Map == "2d" ? "2d" : "3d", Quality = Quality, Debug = true });
         await view.SetScenario(RunShelf.ScenarioFrame(scenario));
         (_view, _run, _times) = (view, run, run.Times);
         StateHasChanged();

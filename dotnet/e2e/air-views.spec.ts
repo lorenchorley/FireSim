@@ -37,7 +37,7 @@ for (const look of looks) {
     test('the moving air follows the height band when a person chooses the air at the ground', async ({ page }) => {
       test.skip(!recorded, 'needs FS_RUNS');
       const errors = watch(page);
-      await page.goto(`/dev/air?run=katoomba3-standard&theme=${look.theme}`);
+      await page.goto(`/dev/air?quality=low&run=katoomba3-standard&theme=${look.theme}`);
       await expect(page.getByTestId('section-canvas').or(page.getByTestId('section-why'))).toBeVisible();
       await page.getByTestId('playback-time').fill('1500');
       await page.getByTestId('air-particles-on').click();
@@ -59,7 +59,7 @@ for (const look of looks) {
     test('the section shows numbers of the front when the fire spreads', async ({ page }) => {
       test.skip(!recorded, 'needs FS_RUNS');
       const errors = watch(page);
-      await page.goto(`/dev/air?run=katoomba3-standard&theme=${look.theme}`);
+      await page.goto(`/dev/air?quality=low&run=katoomba3-standard&theme=${look.theme}`);
       await expect(page.getByTestId('front-section')).toBeVisible();
       await expect(page.getByTestId('playback-play')).toBeEnabled();
       await page.getByTestId('playback-time').fill('1500');
@@ -76,7 +76,7 @@ for (const look of looks) {
     test('the comparison shows numbers and patterns when two runs have different cells', async ({ page }) => {
       test.skip(!recorded, 'needs FS_RUNS');
       const errors = watch(page);
-      await page.goto(`/dev/compare?a=katoomba3-standard&b=katoomba3-high&theme=${look.theme}`);
+      await page.goto(`/dev/compare?quality=low&a=katoomba3-standard&b=katoomba3-high&theme=${look.theme}`);
       await expect(page.getByTestId('compare-table')).toContainText('ha');
       await page.waitForTimeout(1500);
       await shot(page, `compare-arrival-${look.name}`);
@@ -96,7 +96,7 @@ for (const look of looks) {
 
 test('the playback runs to the end and stops when a person plays a demo run', async ({ page }) => {
   const errors = watch(page);
-  await page.goto('/dev/air?run=demo&theme=light');
+  await page.goto('/dev/air?quality=low&run=demo&theme=light');
   await expect(page.getByTestId('playback-play')).toBeEnabled();
   await page.getByTestId('playback-speed').selectOption('1200');
   await page.getByTestId('playback-play').click();
@@ -107,7 +107,7 @@ test('the playback runs to the end and stops when a person plays a demo run', as
 });
 
 test('the page says why there is no moving air when the run holds no air above the ground', async ({ page }) => {
-  await page.goto('/dev/air?run=demo&theme=light');
+  await page.goto('/dev/air?quality=low&run=demo&theme=light');
   await expect(page.getByTestId('playback-play')).toBeEnabled();
   await page.getByTestId('air-particles-on').click();
   await expect(page.getByTestId('air-particles-why')).toContainText('no air above the ground');
@@ -115,14 +115,14 @@ test('the page says why there is no moving air when the run holds no air above t
 });
 
 test('the comparison works on the demo engine when the second fire starts elsewhere', async ({ page }) => {
-  await page.goto('/dev/compare?theme=light');
+  await page.goto('/dev/compare?quality=low&theme=light');
   await expect(page.getByTestId('compare-table')).toContainText('ha');
 });
 
 test('the moving air stands still when a person asked for less movement', async ({ page }) => {
   test.skip(!recorded, 'needs FS_RUNS');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/dev/air?run=katoomba3-standard&theme=light');
+  await page.goto('/dev/air?quality=low&run=katoomba3-standard&theme=light');
   await expect(page.getByTestId('playback-play')).toBeEnabled();
   await page.getByTestId('air-particles-on').click();
   await page.waitForTimeout(2000);
@@ -137,7 +137,7 @@ test('the cost of the moving air is written down', async ({ page }) => {
   test.skip(!recorded, 'needs FS_RUNS');
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/dev/air?run=katoomba3-standard&theme=light');
+  await page.goto('/dev/air?quality=low&run=katoomba3-standard&theme=light');
   await expect(page.getByTestId('playback-play')).toBeEnabled();
   await page.getByTestId('playback-time').fill('600');
   await page.getByTestId('playback-play').click();
