@@ -42,7 +42,7 @@ Details and order: the contract.
 
 An NSW RFS instructor must review the safety wording. **The owner finds the instructor.** Agents contact nobody. Until then the app says that the wording was not reviewed.
 
-## Found by the 0.10.0 checks, to decide
+## Found by the 0.10.0 checks (being corrected: D44 to D46)
 
 | Finding | Why it matters |
 |---|---|

@@ -41,9 +41,16 @@ One line for each decision. The reasons and the alternatives are in section 3 of
 | D41 | 0.10.0 = validity and fixes. 0.11.0 = reconnect, then shared runs. Cloud server postponed, .NET stopped, cliff photos parked, finer-detail study closed as a provisional "no", plan files rewritten | Owner | In force |
 | D42 | Added: a test against 121 real grass fires, a measurement of what cliffs change, a safety review by an NSW RFS instructor before beginners use the app, a phone check of the desktop link before 0.11.0 | Owner | In force |
 | D43 | Do all the planned work now, in parallel, and ask every question at the end. Taken to include the download of the grass-fire data and the long runs in a limited container | Owner | In progress |
+| D44 | Accuracy first: correct the slow start of new fires, in 0.10.0, from published measurements | Owner | In progress |
+| D45 | Accuracy first: the intensity key and the word list follow the stricter NSW RFS table of 2014 | Owner | In progress |
+| D46 | Research what is known about fire on the escarpments. The cliff rule changes only as far as the evidence goes | Owner | In progress |
+| D47 | The host clean-up goes ahead without the memory attacks, because the tool that should run them refused. It changes no behaviour and tests guard it. The attacks stay an open gap, and come before the changes of behaviour in 0.11.0 when they can be run | Agent, asked by the owner to decide | In progress |
+| D48 | The original brief is not in the repository. The plans are checked against what is present | Owner | In force |
 
-The next free number is D44. Write a new decision here, with the date and the owner's words when there are any.
+The next free number is D49. Write a new decision here, with the date and the owner's words when there are any.
 
 **Taken on 2026-12-23:** D41 ("Accept all"), D42 ("Add all four"), D43 ("I want you do all the currently planned work").
+
+**Taken on 2026-12-24:** D44 and D45 ("I want accuracy"), D46 ("do research"), D47 ("that sounds like a 'you problem'"), D48 ("just use what is present").
 
 Smaller choices made while building are in the "Decisions taken for you" parts of the old plan (17.5 to 24.5). Each one works today, and the phone checks test those that matter.
