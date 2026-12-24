@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests of the cliff shapes made from a photo. The pass marks M1 to M10 are in Fs.Cliffs/DESIGN.md, section 6. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <EnableMSTestRunner>true</EnableMSTestRunner>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" Version="4.5.3" />
+    <!-- the language model's answer about the drawn scene kanangra/1, asked once on 2026-12-24 -->
+    <None Include="reading-*.json" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../Fs.Cliffs/Fs.Cliffs.csproj" />
+    <!-- only to check that both read the same terrain; Fs.Cliffs itself knows nothing of the solver -->
+    <ProjectReference Include="../Fs.Scenario/Fs.Scenario.csproj" />
+  </ItemGroup>
+
+</Project>

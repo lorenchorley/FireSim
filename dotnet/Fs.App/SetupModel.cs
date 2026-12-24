@@ -181,7 +181,8 @@ public static partial class SetupModel
         var where = s.Where == WhereMode.Gps ? WhereMode.Demo : s.Where; // a fix is needed again
         // "The box" with nothing usable in it would come back with nothing chosen.
         if (where == WhereMode.Manual && manualText.Length == 0) where = WhereMode.Demo;
-        return s with
+        // A form saved by 0.9.0 or before can hold a day of another area: the area is what the person chose, so the day follows it.
+        return DayOfPlace(s with
         {
             DemoSiteId = DemoSiteList.DEMO_SITES.Any(x => x.Id == s.DemoSiteId) ? s.DemoSiteId : d.DemoSiteId,
             Gps = null,
@@ -191,7 +192,7 @@ public static partial class SetupModel
             PresetId = Content.WEATHER_PRESETS.Any(p => p.Id == s.PresetId) ? s.PresetId : d.PresetId,
             ReplayId = Content.REPLAYS.Any(r => r.Id == s.ReplayId) ? s.ReplayId : d.ReplayId,
             DurationH = (int)Math.Min(12, Math.Max(1, JsRound(duration))),
-        };
+        });
     }
 
     /// <summary>Approximate ground elevation (m) of the demo sites, for the psychrometer pressure.</summary>
@@ -213,6 +214,29 @@ public static partial class SetupModel
     /// <summary>Belt-kit RH from the two bulbs, corrected for elevation (NaN if the readings are inconsistent).</summary>
     public static double BeltRh(double dry, double wet, double elevationM = 0) =>
         WeatherCalc.RelativeHumidityFromWetBulb(dry, wet, WeatherCalc.PressureAtElevation(elevationM));
+
+    /// <summary>
+    /// Whether the historic day chosen belongs to the place chosen. A run of a historic day is always built where that fire was, so a day of
+    /// another place would open that other place. The TypeScript let that through (0.8.0, 0.9.0): every area opened Katoomba, the first day of the list.
+    /// </summary>
+    public static bool ReplayFitsPlace(SetupState s) =>
+        s.Where == WhereMode.Demo && Content.REPLAYS.Any(r => r.Id == s.ReplayId && r.SiteId == s.DemoSiteId);
+
+    /// <summary>The form with a demo area chosen; with historic weather the day becomes one of that area, when it has one.</summary>
+    public static SetupState WithSite(SetupState s, string id) => DayOfPlace(s with { Where = WhereMode.Demo, DemoSiteId = id });
+
+    /// <summary>The form with a weather source chosen; historic weather starts on a day of the area chosen, when it has one.</summary>
+    public static SetupState WithWeather(SetupState s, WeatherChoice weather) => DayOfPlace(s with { Weather = weather });
+
+    /// <summary>The form with a historic day chosen: the place becomes the area where that fire was.</summary>
+    public static SetupState WithReplay(SetupState s, ReplayOption replay) => s with { ReplayId = replay.Id, Where = WhereMode.Demo, DemoSiteId = replay.SiteId };
+
+    private static SetupState DayOfPlace(SetupState s)
+    {
+        if (s.Weather != WeatherChoice.Replay || s.Where != WhereMode.Demo || ReplayFitsPlace(s)) return s;
+        var day = Content.REPLAYS.FirstOrDefault(r => r.SiteId == s.DemoSiteId);
+        return day is null ? s : s with { ReplayId = day.Id };
+    }
 
     public static SetupCentre ResolveCentre(SetupState s)
     {
@@ -240,6 +264,9 @@ public static partial class SetupModel
         return new SetupCentre(found.Position, Name: name.Length > 0 ? name : "Your location");
     }
 
+    /// <summary>Said when the weather is a historic day and the place chosen has none.</summary>
+    public const string NO_DAY_HERE = "There is no historic fire day for this place. Pick a day from the list, which moves the area to that fire, or another weather source.";
+
     /// <summary>Why the form cannot be built (empty: it can). <paramref name="desktop"/> refuses a finer level an area cannot take.</summary>
     public static List<string> ValidateSetup(SetupState s, double now, ISetupDesktop? desktop = null)
     {
@@ -247,6 +274,7 @@ public static partial class SetupModel
         var c = ResolveCentre(s);
         if (c.Error is not null) errs.Add(c.Error);
         if (desktop?.ChosenDetailRefusal(s.ExtentKm) is { } refused) errs.Add(refused);
+        if (s.Weather == WeatherChoice.Replay && !ReplayFitsPlace(s)) errs.Add(NO_DAY_HERE);
         if (s.Weather == WeatherChoice.Past && s.PastTime > now) errs.Add("A past date must be before now.");
         if (s.Weather == WeatherChoice.Forecast && (s.ForecastTime < now - 3600_000 || s.ForecastTime > now + 16d * 24 * 3600_000)) errs.Add("Forecast start must be within the next 16 days.");
         if (s.Weather == WeatherChoice.Belt)
