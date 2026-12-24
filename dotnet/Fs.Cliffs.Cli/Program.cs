@@ -90,10 +90,10 @@ try
                     var near = net.Estimate(photo).ResizedTo(photo.Width, photo.Height);
                     var sky = Skyline.Find(photo); var use = new bool[b.Id.Length];
                     for (int k = 0; k < use.Length; k++) use[k] = !(k / photo.Width < sky.Row[k % photo.Width] + 2);
-                    var f = DepthFit.Make(near, b, use);
-                    var e = Enumerable.Range(0, b.Id.Length).Where(k => use[k] && b.Id[k] >= 0 && find.Label[b.Id[k]] > 0 && b.Depth[k] < 1500).Select(k => Math.Abs(f.Distance[k] / b.Depth[k] - 1)).Order().ToArray();
-                    Console.WriteLine($"{m.Id}: correlation {f.Correlation:0.000}, median {f.MedianError:P1}; cliffs {e[e.Length / 2]:P1}, 90% {e[e.Length * 9 / 10]:P1}");
-                    tiles.Add(Show(k => b.Id[k] < 0 ? double.NaN : (f.Distance[k] / b.Depth[k] - 1) * 3));
+                    var fitted = DepthFit.Make(near, b, use);
+                    var e = Enumerable.Range(0, b.Id.Length).Where(k => use[k] && b.Id[k] >= 0 && find.Label[b.Id[k]] > 0 && b.Depth[k] < 1500).Select(k => Math.Abs(fitted.Distance[k] / b.Depth[k] - 1)).Order().ToArray();
+                    Console.WriteLine($"{m.Id}: correlation {fitted.Correlation:0.000}, median {fitted.MedianError:P1}; cliffs {e[e.Length / 2]:P1}, 90% {e[e.Length * 9 / 10]:P1}");
+                    tiles.Add(Show(k => b.Id[k] < 0 ? double.NaN : (fitted.Distance[k] / b.Depth[k] - 1) * 3));
                 }
                 File.WriteAllBytes(Need("--out"), Picture.Sheet(2, [.. tiles]).ToPng());
                 return 0;
