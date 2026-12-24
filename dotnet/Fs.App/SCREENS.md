@@ -1,0 +1,109 @@
+# The .NET screens (`dotnet/Fs.App`)
+
+For the lanes that write screens on top of this foundation. `src/ui` (frozen) is the specification: same DOM (ids,
+classes, `data-*`, roles, labels, text), so that the style sheets and the tests of `e2e/` keep working.
+
+## The pieces
+
+| Piece | Where | Note |
+|---|---|---|
+| Screens | `Fs.App` | Razor class library; the same code in the Windows, Android and test shells |
+| Map | `Fs.Map` | `src/render` bundled by `build-map.mjs` behind `bridge/bridge.ts`; C# side `SceneView` |
+| Test host | `Fs.Web` | `http://127.0.0.1:4180/?mock=1`; never shipped |
+| Browser tests | `dotnet/e2e` | `dotnet build ../Fs.Web -c Release`, then Playwright with this folder's config |
+| Unit tests | `Fs.App.Tests` | the plain C# (view models, Back, settings, demo engine, frames) |
+
+`src/styles/*.css` is copied into `wwwroot/styles` by the build (git-ignored). Never edit the copy.
+The bundle needs the repository's packages (`npm ci` at the root) and Node 22 (`NODE22`, else `node` on the path).
+It is rebuilt when `bridge/`, `build-map.mjs` or `src/**/*.ts` change.
+
+## How to write a screen
+
+1. **Logic first.** What a `*Model.ts` computes goes to a plain C# class with the same name, with the tests of its
+   `.test.ts`. Keep components thin.
+2. **One component per screen** in `Screens/` (`Screens/Sim/` for the simulation). Start from the stub that is there:
+   replace its content, keep its name and parameters, and `FireSimApp.razor` needs no change.
+3. **Ask the shell through `IAppHost`** (cascading parameter): open a full screen, show the notice, build and run,
+   go back to Setup, announce to screen readers, read `Params`, `Services`, `Scenario`.
+4. **Primitives** are in `Components/` (`Button`, `IconButton`, `ListRow`, `Segmented`, `ChipChoice`, `Toggle`,
+   `Slider`, `NumberField`, `CompassRose`, `BottomSheet`, `Stat`, `Meter`, `OriginChip`, …). `Css(...)` joins classes.
+5. **Back button and Escape:** every menu, sheet, popover or detail page that can be closed pushes a `BackLayer` on the
+   injected `BackStack` and calls the returned action when it closes by itself. A full screen implements
+   `IOverlayScreen.Back()` for its inner steps; the simulation screen implements `ISimScreen`.
+6. **Confirmations:** `await Dialogs.Confirm(new ConfirmOptions(title, body, confirmLabel))`.
+7. **Settings and preferences:** `SettingsStore` (Get, Set with `s with { … }`, Subscribe) and `Prefs`.
+8. **The device** is behind interfaces in `Contracts/Services.cs` (`ILocationProvider`, `IFileSave`, `IClipboard`,
+   `IPreferenceStore`, `IClock`). A shell registers its own before `AddFireSimApp()`.
+9. **Things only the page can do** (focus, pointer drags, scrolling a row) go to `wwwroot/js/app.js`. A screen with
+   much of its own uses a collocated module (`MyScreen.razor.js`, imported in `OnAfterRenderAsync`, disposed with the
+   component). No JavaScript call per animation frame.
+10. **Engine events arrive on any thread:** go through `InvokeAsync`. Coalesce snapshots (see `SimScreen.Show`).
+11. **The map:** `Fs.Map.SceneView` has the operations of `SceneViewApi`. Scenario, fuel and snapshot cross as one
+    binary frame (`IFrameEncoder`). Canvas drawing stays in JavaScript: add an export to `bridge/bridge.ts`
+    (`weatherChart`, `heatPreview`, `sliceDraw`, `slicePanelModel` are there) rather than porting pixels to C#.
+
+`Contracts/` holds the screens' view of the data and the engine (`ISimController`, `IScenarioBuilder`,
+`IServiceSource`). Today `MockServiceSource` answers with and without `?mock=1`; wiring the real solver and builder
+means registering another `IServiceSource`.
+
+## Every file of `src/ui`
+
+State: **done** = ported; **part** = only what the foundation needed, the rest to do; **stub** = a frame only;
+**JS** = stays TypeScript and ships in the map bundle; **none** = not needed in .NET; **to do**.
+
+### U1, foundation
+
+| `src/ui` | Target | State |
+|---|---|---|
+| `app.ts` | `FireSimApp.razor`, `AppHost.cs`, `AppParams.cs` | done for the flow; the simulation's part goes with U3 |
+| `backStack.ts` | `BackStack.cs` | done (`escapeStep` is replaced by `IOverlayScreen.Back`) |
+| `dom.ts` | none | Razor replaces it |
+| `primitives.ts` | `Primitives.cs`, `Components/` | done |
+| `widgets.ts` | `Components/`, `Dialogs.cs`, `CompassDial.cs` | done, except what a screen still finds missing |
+| `icons.ts` | `Icons.cs` (generated from it) | done |
+| `store.ts` | `Store.cs` | done |
+| `prefs.ts` | `Prefs.cs` | done |
+| `settings.ts` | `Settings.cs` | done |
+| `format.ts` | `Format.cs` | done |
+| `labels.ts` | `Labels.cs` | done |
+| `content.ts` | `Content.cs` | part: the safety notice only |
+| `brushGeometry.ts` | `BrushGeometry.cs` | done, without its tests |
+| `weatherCalc.ts` | `WeatherCalc.cs` | part: dew point, FFDI, ratings, wind changes |
+| `weatherSeries.ts` | `WeatherSeries.cs` | part: `manualSeries` is missing |
+| `mockSim.ts`, `mockFire.ts`, `mockScenario.ts`, `mocks.ts` | `Mock/` | done on synthetic ground (no bundled elevation, no data-set list) |
+| `modules.ts` | `Contracts/Services.cs`, `Mock/MockServices.cs` | part: no real engine or builder yet |
+| `mockScene.ts` | map bundle | JS |
+| `imagery.ts` | map bundle | JS |
+| `screens/notice.ts` | `Screens/NoticeDialog.razor` | done |
+| `screens/building.ts` | `Screens/BuildingScreen.razor`, `BuildingModel.cs` | done, except the measured inventory rows after the build (`datasets()`; needs the data-set records) |
+
+### U2, setup, settings, data sets, model card, help, statistics, start-up
+
+| `src/ui` | Target | State |
+|---|---|---|
+| `screens/setup.ts` | `Screens/SetupScreen.razor` | stub |
+| `setupModel.ts` | `SetupModel.cs` | to do |
+| `location.ts`, `nsw.ts`, `mapsLink.ts`, `mapsShortLink.ts` | same names in PascalCase | to do (`ILocationProvider` is there) |
+| `screens/settings.ts` | `Screens/SettingsScreen.razor` | stub |
+| `buildInfo.ts` | `BuildInfo.cs` | to do |
+| `screens/datasets.ts`, `screens/datasetsModel.ts` | `Screens/DatasetsScreen.razor`, `DatasetsModel.cs` | stub |
+| `screens/datasetViz.ts` | map bundle (`heatPreview`) | JS |
+| `mockDatasets.ts` | `Mock/MockDatasets.cs` | to do |
+| `screens/modelCard.ts`, `modelInfo.ts`, `validityCard.ts` | `Screens/ModelCardScreen.razor`, `ModelInfo.cs`, `ValidityCard.cs` | stub |
+| `screens/debugStats.ts`, `debugStats.ts` | `Screens/DebugStatsScreen.razor`, `DebugStats.cs` | stub |
+| `deviceInfo.ts`, `eventLog.ts`, `speedTest.ts`, `speedTest.worker.ts`, `speedTestKernels.ts`, `speedTestModel.ts` | C# (the kernels measure .NET, not JavaScript) | to do |
+| `bootDiagnostics.ts` | start-up of the shells | to do |
+| `contrast.ts`, `styleguide.ts`, `styleguide.html` | none (development tools of the TypeScript) | none |
+
+### U3, simulation, session, pace, desktop link
+
+| `src/ui` | Target | State |
+|---|---|---|
+| `screens/sim/simScreen.ts` | `Screens/Sim/SimScreen.razor` | stub: map, demo fire, play/pause |
+| `session.ts`, `snapshotStore.ts`, `runController.ts`, `runEvents.ts` | same names in PascalCase | to do |
+| `paceModel.ts`, `paceSheetModel.ts`, `paceTypes.ts`, `recordingWords.ts`, `insightGroups.ts` | same names in PascalCase | to do |
+| `showMe.ts`, `legends.ts`, `fuelPresets.ts`, `fuelDisplay.ts` | same names in PascalCase | to do |
+| `screens/sim/context.ts`, `dataSummary.ts`, `editPanels.ts`, `glyphWords.ts`, `insightCard.ts`, `layersModel.ts`, `layersPanel.ts`, `layersPrefs.ts`, `layoutModel.ts`, `mapCredits.ts`, `mapLegend.ts`, `mapMenu.ts`, `markerWords.ts`, `paceSheet.ts`, `placeInfo.ts`, `scrubber.ts`, `sheet.ts`, `speedControl.ts`, `speedModel.ts`, `timePopover.ts`, `timelineModel.ts`, `topBar.ts`, `transportKit.ts`, `viewPanels.ts`, `whyPanel.ts`, `windDetailChip.ts`, `windDetailPips.ts`, `windDetailSheet.ts`, `windDetailState.ts`, `windDetailWords.ts`, `windGlyphControls.ts`, `windMapSwitch.ts`, `windMapWords.ts`, `windPanel.ts`, `windPanelModel.ts` | `Screens/Sim/` (components) and plain classes (models, words) | to do |
+| `screens/sim/slicePanel.ts`, `sliceTool.ts`, `sliceToolActions.ts`, `sliceToolLoad.ts`, `sliceToolModel.ts`, `sliceTypes.ts`, `slicePanelFixtures.ts` | components and models; the drawing stays in the bundle | to do |
+| `screens/sim/sliceDraw.ts`, `slicePanelModel.ts`, `weatherChart.ts` | map bundle | JS (exported; no screen calls them yet) |
+| `desktop.ts`, `desktopAddress.ts`, `desktopDetail.ts`, `desktopDetailChoice.ts`, `desktopDetailRun.ts`, `desktopHost.ts`, `desktopKeep.ts`, `desktopRestart.ts`, `desktopSlot.ts`, `desktopTypes.ts`, `desktopWords.ts`, `screens/desktopBar.ts`, `screens/desktopDetailRow.ts`, `screens/engineRow.ts` | desktop link and its rows | to do |
