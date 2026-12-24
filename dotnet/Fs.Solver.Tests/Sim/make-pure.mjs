@@ -37,8 +37,8 @@ const series = (i) => {
   for (let h = -1; h < n - 1; h++) {
     dir = (dir + U(-60, 60) + 360) % 360;
     const hour = { time: start + h * HOUR, temperature: U(10, 45), relativeHumidity: U(5, 90), windSpeed10: U(0, 20), windDir10: dir, cloudCover: U(0, 100), precipitation: 0 };
-    if (i % 3 === 1) hour.windProfile = [{ height: 80, speed: U(0, 25), dir: (dir + U(-20, 20) + 360) % 360 }, { height: 180, speed: U(0, 30), dir: (dir + U(-40, 40) + 360) % 360 }];
-    if (i % 4 === 2) hour.pressureLevels = [{ pressure: 850, height: 1500, temperature: U(5, 30), windSpeed: U(0, 30), windDir: (dir + U(-40, 40) + 360) % 360 }];
+    if (i % 3 === 1) hour.windProfile = [{ heightAGL: 80, speed: U(0, 25), dir: (dir + U(-20, 20) + 360) % 360 }, { heightAGL: 180, speed: U(0, 30), dir: (dir + U(-40, 40) + 360) % 360 }];
+    if (i % 4 === 2) hour.pressureLevels = [{ hPa: 850, height: 1500, temperature: U(5, 30), relativeHumidity: U(5, 90), windSpeed: U(0, 30), windDir: (dir + U(-40, 40) + 360) % 360 }];
     hours.push(hour);
   }
   return { kind: 'manual', source: 'generated', location: { lat: -33.7, lon: 150.3 }, timezone: 'Australia/Sydney', hours };
