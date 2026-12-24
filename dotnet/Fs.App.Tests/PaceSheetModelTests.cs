@@ -617,7 +617,7 @@ public sealed class PaceSheetModelTests
         // Act
         var spoken = PaceSheetModel.FAST_ANNOUNCEMENT;
         // Assert
-        Assert.AreEqual(1800, Fs.Solver.Sim.SimParams.CheckpointIntervalS);
+        Assert.AreEqual(1800.0, Fs.Solver.Sim.SimParams.CheckpointIntervalS);
         StringAssert.Contains(note, "last checkpoint");
         StringAssert.Contains(note, "half an hour");
         StringAssert.Contains(spoken, "last checkpoint");

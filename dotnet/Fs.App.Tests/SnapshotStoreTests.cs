@@ -224,12 +224,13 @@ public sealed class SnapshotStoreTests
         var st = History(900);
         // Act
         var a = st.AtOrBefore(431)!;
+        var onTheStep = st.AtOrBefore(420);
         var same = st.AtOrBefore(449.9);
         var b = st.AtOrBefore(450)!;
         // Assert
-        Assert.AreEqual(30, SnapshotStore.MaxQuantumS);
+        Assert.AreEqual(30.0, SnapshotStore.MaxQuantumS);
         Assert.AreEqual(420, a.Time);
-        Assert.AreSame(a, st.AtOrBefore(420));
+        Assert.AreSame(a, onTheStep);
         Assert.AreSame(a, same);
         Assert.AreNotSame(a, b);
         Assert.AreEqual(450, b.Time);
