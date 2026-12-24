@@ -37,11 +37,11 @@ internal sealed class Replay
         public required TerrainDerived Derived;
         public required FuelMapExt Fuel;
         public required TerrainFeatures Features;
-        public readonly Dictionary<int, object> Checkpoints = [];
     }
 
     readonly Dictionary<int, object?> blobs = [];
     readonly Dictionary<int, Engine> engines = [];
+    readonly Dictionary<int, object> checkpoints = [];
     readonly Dictionary<(string, double, double), object?> answers = [];
     readonly ReplayResult result;
     string at = "";
@@ -225,10 +225,12 @@ internal sealed class Replay
                 e.Value.RefreshFuel();
                 break;
             case "checkpoint":
-                e.Checkpoints[FsConv.ToInt32((double)op["n"]!)] = e.Value.Checkpoint();
+                checkpoints[FsConv.ToInt32((double)op["n"]!)] = e.Value.Checkpoint();
                 break;
             case "restore":
-                e.Value.Restore(e.Checkpoints[FsConv.ToInt32((double)op["n"]!)]);
+                // -1: the checkpoint of an engine that is not replayed; the engine is left out from here on.
+                if ((double)op["n"]! < 0) engines.Remove(id);
+                else e.Value.Restore(checkpoints[FsConv.ToInt32((double)op["n"]!)]);
                 break;
             default:
                 throw new InvalidOperationException("unknown call");

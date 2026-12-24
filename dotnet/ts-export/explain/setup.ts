@@ -46,6 +46,8 @@ vi.mock('../../../src/explain/engine', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../src/explain/engine')>();
   type Args = ConstructorParameters<typeof real.InsightEngine>;
   let engines = 0;
+  // Shared: a test restores one engine's checkpoint into another.
+  const checkpoints: unknown[] = [];
 
   const wrapFeatures = (features: Args[3]): void => {
     if (!(features.crest as { recorded?: true }).recorded) features.crest = ask('crest', features.crest, (a) => [a[0] as number, a[1] as number]);
@@ -58,7 +60,6 @@ vi.mock('../../../src/explain/engine', async (importOriginal) => {
 
   class Recorded extends real.InsightEngine {
     private readonly id: number;
-    private readonly checkpoints: unknown[] = [];
 
     constructor(...args: Args) {
       const opts = { ...(args[4] ?? {}) };
@@ -122,15 +123,19 @@ vi.mock('../../../src/explain/engine', async (importOriginal) => {
 
     override checkpoint() {
       const c = super.checkpoint();
-      this.checkpoints.push(c);
-      this.rec('checkpoint', { n: this.checkpoints.length - 1 });
+      // Only a checkpoint the replay can make again gets a number.
+      if (this.id >= 0) {
+        checkpoints.push(c);
+        this.rec('checkpoint', { n: checkpoints.length - 1 });
+      }
       return c;
     }
 
     override restore(c: Parameters<InstanceType<typeof real.InsightEngine>['restore']>[0]): void {
       super.restore(c);
-      const n = this.checkpoints.indexOf(c);
+      const n = checkpoints.indexOf(c);
       if (n >= 0) this.rec('restore', { held: this.held(), n });
+      else if (this.id >= 0) this.rec('restore', { held: this.held(), n: -1 });
     }
   }
 
