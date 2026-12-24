@@ -49,7 +49,7 @@ public sealed class ModelGoldenTests
     static (MoistureModel Model, Tree Record) Build(int index)
     {
         var rec = Golden.Map(Golden.List(File["models"])[index]);
-        var terrain = Golden.Bind<Terrain.Terrain>(File["terrain"]);
+        var terrain = Golden.Bind<Core.Terrain>(File["terrain"]);
         var fuel = Golden.Bind<FuelMap>(File["fuel"]);
         var derived = Golden.Bind<TerrainDerived>(File["derived"]);
         Action<MoistureParams>? opts = rec.GetValueOrDefault("params") is Tree p
