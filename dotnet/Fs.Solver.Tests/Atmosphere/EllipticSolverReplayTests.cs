@@ -9,6 +9,8 @@ namespace Fs.Solver.Tests.Air;
 [TestClass]
 public class EllipticSolverReplayTests
 {
+    static string? Named(string array, string? diff) => diff == null ? null : $"{array} {diff}";
+
     /// <summary>The gradient and the divergence are recorded without the solver's masks: every configuration that the scenario built is a candidate.</summary>
     static List<EllipticSolver> Built(AtmosGrid g, string scenario)
         => [.. AirSamples.Frames(scenario, "A13/EllipticSolver.solve").Concat(AirSamples.Frames(scenario, "A13/EllipticSolver.pcg")).Select(f => Solver(g, f))];
@@ -88,11 +90,11 @@ public class EllipticSolverReplayTests
             var diffs = built.Select(solver =>
             {
                 var (gu, gv, gw) = solver.Gradient((double[])f.Args[0]!);
-                return Exact.Diff(expected["gu"], gu) ?? Exact.Diff(expected["gv"], gv) ?? Exact.Diff(expected["gw"], gw);
+                return Named("gu", Exact.Diff(expected["gu"], gu)) ?? Named("gv", Exact.Diff(expected["gv"], gv)) ?? Named("gw", Exact.Diff(expected["gw"], gw));
             }).ToList();
 
             // Assert
-            Assert.IsTrue(diffs.Contains(null), $"{f}: {diffs[0]}");
+            Assert.IsTrue(diffs.Contains(null), $"{f}: {string.Join("; ", diffs.Distinct())}");
         }
     }
 
@@ -123,7 +125,7 @@ public class EllipticSolverReplayTests
             }).ToList();
 
             // Assert
-            Assert.IsTrue(diffs.Contains(null), $"{f}: {diffs[0]}");
+            Assert.IsTrue(diffs.Contains(null), $"{f}: {string.Join("; ", diffs.Distinct())}");
         }
     }
 }
