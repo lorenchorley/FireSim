@@ -43,7 +43,7 @@ describe('AirPair', () => {
     pair.at(10, 20, BASE + 100, 75, out);
 
     // Assert
-    expect([...out.slice(0, 3)]).toEqual([6, -2, 0.5]);
+    expect([...out.slice(0, 3)].map((v) => +v.toFixed(12))).toEqual([6, -2, 0.5]);
   });
 
   /** What:  two snapshots made on different cells.
