@@ -1,6 +1,7 @@
 // src/fuel/demo.test.ts, with its terrain helper src/fuel/testing/demoTerrain.ts.
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using Fs.Kernel;
 using Fs.Scenario.Data;
 using Fs.Solver;
 using Fs.Solver.Core;
