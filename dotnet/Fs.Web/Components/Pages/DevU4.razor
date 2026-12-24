@@ -1,6 +1,8 @@
 @* The full screens of lane U4 with something to open them from, until the Setup and simulation screens have their buttons.
    Test host only. "?planned=1" gives the model card a Setup choice to plan from. *@
 @page "/dev/u4"
+@using Fs.App.Contracts
+@using Fs.Solver.Core
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @inject RunReports Reports
 @inject NavigationManager Navigation
