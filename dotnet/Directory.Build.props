@@ -18,7 +18,7 @@
        Fs.Kernel/Pyrogenic/ are exempt by path (.editorconfig). Fs.Bench, Fs.Transport, Fs.TestApp, Fs.Host, Fs.Results, Fs.Tests,
        Fs.Compare and the hello projects are not solver projects. -->
   <PropertyGroup>
-    <FsSolverProjects>;Fs.Kernel;Fs.Wasm;Fs.Solver;</FsSolverProjects>
+    <FsSolverProjects>;Fs.Kernel;Fs.Wasm;Fs.Solver;Fs.Scenario;Fs.Explain;</FsSolverProjects>
   </PropertyGroup>
   <Import Project="Fs.Analyzers/Solver.props" Condition="$(FsSolverProjects.Contains(';$(MSBuildProjectName);'))" />
 </Project>

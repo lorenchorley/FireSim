@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The explanations and insight cards, ported from src/explain. A solver project: banned maths and float-to-integer casts
+       are errors (Fs.Analyzers/Solver.props, listed in Directory.Build.props). -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fs.Solver\Fs.Solver.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fs.Explain.Tests" />
+  </ItemGroup>
+
+</Project>
