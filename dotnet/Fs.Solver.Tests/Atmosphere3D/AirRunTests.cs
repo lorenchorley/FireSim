@@ -80,6 +80,36 @@ public sealed class AirRunTests
     }
 
     /// <summary>
+    /// What:  the recorded steps after fifteen minutes of fire, from the recorded state, give the recorded u, v, w, theta and smoke.
+    /// Why:   a fault that shows only with a strong plume and a later sun would not be seen in the first steps.
+    /// ELI18: We put the air in the state it had later in the run. The next steps must give the same numbers.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Atmosphere")]
+    public void Step_LateRecordedSteps_SameHashes()
+    {
+        // Arrange
+        AirRun run = Run();
+        run.Resume();
+        JsonElement heats = run.Calls.GetProperty("A16/Atmosphere.addFireHeat").GetProperty("w900");
+        int k0 = 0;
+        while (run.Steps[k0].GetProperty("t").GetDouble() < heats[0].GetProperty("t").GetDouble()) k0++;
+        string? first = null;
+
+        // Act
+        for (int i = 0; i < heats.GetArrayLength() && first is null; i++)
+        {
+            run.MainStep(k0 + i, "w900", i);
+            string bad = run.Mismatches(run.Steps[k0 + i].GetProperty("atm"));
+            if (bad.Length > 0) first = $"step {k0 + i}: {bad}";
+        }
+
+        // Assert
+        TestContext.WriteLine($"{heats.GetArrayLength()} late steps from step {k0}");
+        Assert.IsNull(first, first);
+    }
+
+    /// <summary>
     /// What:  the inversion and the strongest updraft of the diagnostics at the recorded moments.
     /// Why:   the night rules and the explanations read these values; a wrong one changes the run or what the user is told.
     /// ELI18: The air gives a short report. The report must hold the same numbers as before.
