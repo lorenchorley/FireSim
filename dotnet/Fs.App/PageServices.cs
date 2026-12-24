@@ -85,8 +85,7 @@ public sealed class BrowserClipboard(Page page) : IClipboardReader
     public async Task<ClipboardRead> ReadText()
     {
         var a = await page.Invoke<Answer>("readText");
-        if (!a.Ok) return Location.BLOCKED;
-        return string.IsNullOrWhiteSpace(a.Text) ? Location.EMPTY : new ClipboardRead(true, a.Text);
+        return Location.FromClipboard(a.Ok, a.Text);
     }
 }
 

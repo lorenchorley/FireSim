@@ -93,6 +93,10 @@ public static class Location
     public static readonly ClipboardRead EMPTY = new(false, Reason: "empty",
         Message: "The clipboard is empty. Copy a link in Google Maps first (Share, then Copy).");
 
+    /// <summary>What the clipboard answered: not allowed, nothing in it, or its text.</summary>
+    public static ClipboardRead FromClipboard(bool allowed, string? text) =>
+        !allowed ? BLOCKED : string.IsNullOrWhiteSpace(text) ? EMPTY : new ClipboardRead(true, text);
+
     /// <summary>The text for the Paste button. Never throws: a missing or refused clipboard says how to paste by hand.</summary>
     public static async Task<ClipboardRead> ReadClipboardText(IClipboard clipboard)
     {
