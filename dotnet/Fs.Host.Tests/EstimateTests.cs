@@ -61,7 +61,7 @@ public sealed class EstimateTests
     public void CheckSession_ExtentNotASize_IsNotOk(string extent)
     {
         // Arrange
-        var scenario = Json($$"""{"extent":{{extent}},"terrain":{"grid":{"nx":200,"ny":200,"cellSize":30}}}""");
+        var scenario = Json("""{"extent":EXTENT,"terrain":GRID}""".Replace("EXTENT", extent).Replace("GRID", Grid(200, 200, 30)));
         // Act
         var verdict = SessionEstimate.CheckSession(7 * Mib, scenario, 3072.0 * Mib);
         // Assert
