@@ -34,6 +34,7 @@ public sealed class Scene
     /// <summary>The squares whose shape was changed, as fine triangles.</summary>
     public Shape Truth { get; } = new();
     public HashSet<int> Changed { get; } = [];
+    public string Last = ""; //TEMP
     readonly int _seed;
     readonly double[] _bandTop, _bandOut, _bandShade;
 
@@ -258,7 +259,7 @@ public sealed class Scene
     /// </summary>
     public (double Made, double Plain, int Pixels) ShapeError(CliffMesh mesh, CliffFinder cliffs, Confidence wanted = Confidence.Seen)
     {
-        double sm = 0, sp = 0; int n = 0;
+        double sm = 0, sp = 0, sx = 0, sb = 0, ma = 0, mb = 0; int n = 0;
         var cut = new HashSet<int>(mesh.Cells.Select(q => (int)q));
         var g = Terrain.Grid;
         var dir = new int[mesh.TriangleCount];
@@ -302,8 +303,10 @@ public sealed class Scene
                 double em = made.Depth[k] - truth.Depth[k], ep = plain.Depth[k] - truth.Depth[k];
                 if (Math.Abs(em) > 20 || Math.Abs(ep) > 20) continue;
                 sm += em * em; sp += ep * ep; n++;
+                { double b = ep - em; sx += b * ep; sb += b * b; ma += ep; mb += b; }
             }
         }
+        Last = $"corr {(sx / n - ma / n * mb / n) / Math.Sqrt((sp / n - ma * ma / n / n) * (sb / n - mb * mb / n / n)):0.00} sd moved {Math.Sqrt(sb / n):0.00} means {ma / n:0.00} {mb / n:0.00}";
         return (Math.Sqrt(sm / Math.Max(1, n)), Math.Sqrt(sp / Math.Max(1, n)), n);
     }
 }

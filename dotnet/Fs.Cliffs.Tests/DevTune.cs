@@ -14,11 +14,13 @@ public sealed class DevTune
             var seen = new DepthBuffer(Scene.W, Scene.H); seen.AddTerrain(s.Camera, s.Terrain, PoseSolver.NearM);
             var cliffs = new CliffFinder(s.Terrain); var cells = CliffSurface.ChooseCells(s.Terrain, cliffs, s.Camera, seen);
             var fit = DepthFit.Make(s.DistortedTruth(), seen);
-            foreach (double[] t in (double[][])[[0.8, 6, 1, 0.12], [2, 6, 1, 0.12], [3, 6, 1, 0.12], [4.5, 6, 1, 0.12], [3, 6, 0.6, 0.12], [3, 6, 1, 1], [3, 3, 1, 1], [3, 6, 0, 1]])
+            var perfect = new DepthFit { Distance = s.Depth, Width = Scene.W, Height = Scene.H, Correlation = 1, MedianError = 0 };
+            foreach (var (name, f) in ((string, DepthFit)[])[("perfect", perfect), ("bent", fit)])
+            foreach (double[] t in (double[][])[[0.8, 6, 1, 0.12, 0], [2, 6, 1, 0.12, 0], [0.8, 6, 1, 1, 2], [0.8, 6, 1, 1, 1], [0.8, 6, 1, 0.12, 1]])
             {
                 CliffSurface.Tune = t;
-                var (m, p, k) = s.ShapeError(CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, fit, null), cliffs);
-                File.AppendAllText(log, $"{n} [{string.Join(" ", t)}]: {m:0.00} of {p:0.00} m = {m / p:P0} on {k}\n");
+                var (m, p, k) = s.ShapeError(CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, f, null), cliffs);
+                File.AppendAllText(log, $"{n} {name} [{string.Join(" ", t)}]: {m:0.00} of {p:0.00} m = {m / p:P0} on {k} {s.Last}\n");
             }
         }
     }

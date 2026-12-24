@@ -21,7 +21,7 @@ public static class CliffSurface
     /// <summary>No point of a wall moves further than this (m), nor further than 35 % of the height of its face.</summary>
     public const double MaxShiftM = 15;
     public const int MaxCells = 6000;
-    public static double[] Tune = [0.8, 6, 1, 0.12];
+    public static double[] Tune = [0.8, 6, 1, 0.12, 1];
     const double MaxPixelM = 2.5, MinFaceM = 12, LedgeDepthM = 1.6, LedgeReachM = 5, OverhangDepthM = 2.2, CrackDepthM = 1.2;
 
     /// <summary>The squares to replace: cliffs seen in the photo, with a margin, never at the border of the terrain.</summary>
@@ -174,7 +174,7 @@ public static class CliffSurface
                     s1 += ww; st += ww * tt; sv += ww * v; stt += ww * tt * tt; stv += ww * tt * v;
                 }
                 double det = s1 * stt - st * st;
-                if (s1 > 0) value = det > 0.02 * s1 * s1 ? smooth[q] - ((stt * sv - st * stv) + (s1 * stv - st * sv) * part) / det : smooth[q] - sv / s1;
+                if (Tune[4] == 0) value = smooth[q]; else if (Tune[4] == 2 && s1 > 0) value = smooth[q] - sv / s1; else if (s1 > 0) value = det > 0.02 * s1 * s1 ? smooth[q] - ((stt * sv - st * stv) + (s1 * stv - st * sv) * part) / det : smooth[q] - sv / s1;
             }
             move1[q] = (float)(value * Tune[2]);
             shift[q] = 0;
