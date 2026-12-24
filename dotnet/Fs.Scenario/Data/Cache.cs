@@ -237,6 +237,8 @@ public static class Cache
         IncludeFields = true,
         MaxDepth = 512,
         NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+        // IndexedDB keeps cycles; here the reference that closes one is written as null.
+        ReferenceHandler = ReferenceHandler.IgnoreCycles,
         Converters =
         {
             new TypedArrayConverter<float>(), new TypedArrayConverter<double>(), new TypedArrayConverter<int>(), new TypedArrayConverter<uint>(),
