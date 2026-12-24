@@ -24,7 +24,7 @@
         {
             <div class="data-origins">
                 <p class="data-origins-title">Where the map cells come from</p>
-                <StackedBar Segments="d.Origins.Select(o => new StackedBar.Segment(o.Share, o.Colour, $&quot;{o.Label} {o.Percent}&quot;)).ToList()" Label="@string.Join(", ", d.Origins.Select(o => $"{o.Label} {o.Percent}"))" Large="true" />
+                <StackedBar Segments="Segments(d)" Label="@SegmentsLabel(d)" Large="true" />
                 <div class="chips data-origin-keys">
                     @foreach (var o in d.Origins)
                     {
@@ -77,6 +77,10 @@
             new("Grid", $"{g.Nx} × {g.Ny} cells of {g.CellSize} m"),
         ];
     }
+
+    private static List<StackedBar.Segment> Segments(DataUsedInfo d) => d.Origins.Select(o => new StackedBar.Segment(o.Share, o.Colour, $"{o.Label} {o.Percent}")).ToList();
+
+    private static string SegmentsLabel(DataUsedInfo d) => string.Join(", ", Segments(d).Select(s => s.Label));
 
     private RenderFragment Warnings => @<text>
         @if (Regex.IsMatch(Ctx.Scenario.Terrain.Source, "SRTM|Terrarium|Synthetic", RegexOptions.IgnoreCase))

@@ -17,7 +17,7 @@
         </div>
         <p class="hint preset-about" aria-live="polite">@FuelPresets.PresetById(U.FuelPreset).Description</p>
         <Slider Label="Brush radius" Min="25" Max="400" Step="25" Value="U.BrushRadius" Format="@(v => $"{v} m")" ValueChanged="v => Ctx.Ui.Set(s => s with { BrushRadius = v })" />
-        <Segmented TValue="string" Label="How" Options="Modes" Value="@(U.Drawing ? "paint" : "tap")" ValueChanged="v => Ctx.Ui.Set(s => s with { Drawing = v == &quot;paint&quot;, Pending = null })" />
+        <Segmented TValue="string" Label="How" Options="Modes" Value="@(U.Drawing ? "paint" : "tap")" ValueChanged="SetMode" />
         <p class="hint">@(U.Drawing ? "Paint over the area with your finger (the map is locked while painting)." : "Tap the map to brush a circle, or use the crosshair.")</p>
         <Button Label="Brush at crosshair" Icon="crosshair" TestId="use-crosshair" OnClick="Crosshair" />
         <div class="edit-list">
@@ -70,6 +70,8 @@
         _off.Add(Ctx.Ui.Subscribe((_, _) => StateHasChanged(), s => s.Pending, s => s.FuelPreset, s => s.Drawing, s => s.BrushRadius));
         _off.Add(Ctx.Session.State.Subscribe((_, _) => StateHasChanged(), s => s.Edits));
     }
+
+    private void SetMode(string mode) => Ctx.Ui.Set(s => s with { Drawing = mode == "paint", Pending = null });
 
     private async Task Crosshair()
     {

@@ -40,7 +40,7 @@
             <div class="map-fabs">
                 <button type="button" class="fab fab-sm layers-fab" data-testid="layers-fab" aria-pressed="@(U.Tool == ToolId.Layers && U.PanelOpen ? "true" : "false")" aria-label="Layers"
                         @onclick="() => SelectTool(ToolId.Layers)"><Icon Name="layers" /></button>
-                <MapMenu Id="MenuId.View" Label="View" TestId="view-menu" CurrentIcon="@ViewModeNow.Icon" CurrentLabel="@ViewModeNow.Label" Pressed="@U.ViewMode" Items="_viewItems" Focus="open => FocusMenu(&quot;view&quot;, open)">
+                <MapMenu Id="MenuId.View" Label="View" TestId="view-menu" CurrentIcon="@ViewModeNow.Icon" CurrentLabel="@ViewModeNow.Label" Pressed="@U.ViewMode" Items="_viewItems" Focus="FocusViewMenu">
                     <div class="menu-row menu-zoom" role="group" aria-label="Zoom">
                         <button type="button" class="icon-btn menu-zoom-btn" data-testid="zoom-out" aria-label="Zoom out" @onclick="() => _view!.ZoomBy(1 / 0.6).AsTask()"><Icon Name="minus" /></button>
                         <span class="menu-item-label">Zoom</span>
@@ -50,7 +50,7 @@
                 <button type="button" class="fab fab-sm compass-fab" data-testid="compass-fab" aria-label="Turn the map north up" @onclick="() => _view!.SetHeading(0).AsTask()">@Needle</button>
             </div>
             <MapMenu Id="MenuId.Tools" Label="Tools" Text="Tools" Dial="true" TestId="tools-menu" CurrentIcon="@ToolNow.Icon" CurrentLabel="@ToolNow.Label" Pressed="@ToolWord(U.Tool)" Items="_toolItems"
-                     Focus="open => FocusMenu(&quot;tools&quot;, open)" />
+                     Focus="FocusToolsMenu" />
             @* SLOT U5 "map-legend": the legend card (.map-legend), a direct child of .sim-screen. *@
             <SimSlot Name="map-legend" />
             @* SLOT U5 "wind-detail": the Wind detail chip (data-testid="wind-detail"), a direct child of .sim-screen. *@
@@ -599,6 +599,8 @@
     }
 
     private Task FocusOn(string selector) => _page is null || _disposed ? Task.CompletedTask : _page.InvokeVoidAsync("focus", selector).AsTask();
+    private Task FocusViewMenu(bool open) => FocusMenu("view", open);
+    private Task FocusToolsMenu(bool open) => FocusMenu("tools", open);
     private Task FocusMenu(string menu, bool open) => open ? _page!.InvokeVoidAsync("focusMenuItem", menu).AsTask() : FocusOn($"[data-menu=\"{menu}\"] .menu-fab");
     private Task PulseBadge() => _page?.InvokeVoidAsync("pulse", "[data-testid=\"insights-badge\"]").AsTask() ?? Task.CompletedTask;
     private Task SheetTop() => _page?.InvokeVoidAsync("scrollTop", ".sheet-body").AsTask() ?? Task.CompletedTask;
