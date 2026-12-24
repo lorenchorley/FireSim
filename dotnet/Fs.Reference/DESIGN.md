@@ -1,0 +1,152 @@
+# The reference simulation: design
+
+Lane R, contract section 5. **Purpose:** a slow, very accurate calculation of the same fire, to measure how much of the application's answer comes from its shortcuts (big cells, big steps, simple air). It does not say whether the fire formulas are true.
+
+State: steps 1 to 3 (this page, the air core, the fire front). The coupled run, the nests, the embers and the result file are designed here and built in step 4.
+
+## 1. What is shared, what is not
+
+| Shared with the application | Own code here |
+|---|---|
+| Published spread formulas (Vesta Mk 2, grass, heath, pine), the combination of wind and slope, length to breadth | Front tracking, its time steps |
+| Fuel tables, dead fuel moisture, terrain, weather input | Air: equations, grid, schemes, time steps, turbulence, boundary treatment |
+| The meaning of "wind for the fire" (10 m wind in the open) | How that wind is taken from the air, heat into the air, ember flight |
+
+Reason: shared code cannot check itself. The shared part is the part whose truth is **not** the question. Until lanes P1 and P3 are merged, the formulas and the terrain come through an interface with simple analytic inputs.
+
+| | Application | Reference |
+|---|---|---|
+| Air equations | incompressible (projection), Boussinesq buoyancy | fully compressible, dry |
+| Advection | semi-Lagrangian, linear interpolation | finite volume, 5th order horizontal, 3rd order vertical |
+| Pressure | multigrid, once each 3 to 12 s | sound waves followed with small steps |
+| Numbers | mostly 32 bit | 64 bit |
+| Air cells | 100 to 270 m | 100 to 12.5 m, three levels |
+| Front | 1st order upwind plus a viscosity, 10 to 30 m | WENO 5th order, 10 to 2.5 m |
+| Steps | fixed limits | measured error |
+
+## 2. Air
+
+### 2.1 Equations
+Dry compressible flow in flux form (Ooyama 1990; Klemp, Skamarock and Dudhia 2007, "KSD07"), on a height-based terrain-following grid `z = ζ + h(x,y)·B(ζ)`, `J = ∂z/∂ζ`, `B(0) = 1`, `B(top) = 0`:
+
+```
+∂(Jρ)/∂t  = -∇·(Jρ v)                               mass
+∂(Jρu)/∂t = -∇·(Jρ v u) - J ∂p'/∂x|z + turbulence + f        (v alike)
+∂(Jρw)/∂t = -∇·(Jρ v w) - ∂p'/∂ζ - J g ρ' + turbulence
+∂(Jρθ)/∂t = -∇·(Jρ v θ) + turbulence + J q / (cp π)          q = fire and ground heat (W/m³)
+p = p0 (R ρθ / p0)^(cp/cv),   p' = p - p̄(z),  ρ' = ρ - ρ̄(z)
+```
+`Jρ, Jρu, Jρv, Jρw, Jρθ` are stored, so mass and heat are conserved to rounding. No Boussinesq or anelastic approximation: air over a fire is several hundred kelvin warmer, where those are poor.
+
+### 2.2 Grid
+Arakawa C, Lorenz levels. Horizontal cells are square. Levels are stretched smoothly from the ground. `B` is linear (Gal-Chen and Somerville 1975) for the published tests, or a cubic that reaches 0 with zero slope at a chosen height for real sites, so that the grid is flat above the ridges (the idea of Schär et al. 2002 and Klemp 2011).
+
+### 2.3 Schemes
+
+| Term | Scheme | Order | Source |
+|---|---|---|---|
+| Time, slow terms | three-stage Runge-Kutta | 3 linear, 2 otherwise | Wicker and Skamarock 2002 |
+| Time, sound and gravity waves | small steps: horizontal forward-backward, vertical implicit (tridiagonal), all stages use the same small step | 2 (off-centring adds a small 1st order part, see 2.4) | KSD07 |
+| Advection horizontal, vertical | upwind-biased fluxes | 5, 3 in smooth flow; 2 for the finite volume means | Wicker and Skamarock 2002 |
+| Pressure force, metric terms, turbulence | centred | 2 | |
+
+So the core is second order. It is **measured**, not assumed (section 7).
+
+### 2.4 Filters
+Off-centring 0.1 of the implicit solve and forward weighting 0.1 of the pressure (divergence damping), as in KSD07 and in WRF (Skamarock et al. 2008). They act on sound. A layer below the top damps `w` (Klemp, Dudhia and Hassiotis 2008). There is no other smoothing.
+
+### 2.5 Steep ground
+- The state that is subtracted (`p̄, ρ̄, θ̄`) is the day's own sounding, evaluated at each cell's **true height**. When the air is that sounding, `p'` and `ρ'` are exactly 0 and nothing moves, on any slope. What is left is the error of the *departure* from the sounding; check A2 measures it.
+- The explicit part of the slope terms limits the slope to about 45° for equal cells. The ground used by the **air** is therefore smoothed until no slope is above 40°; the ground used by the **fire** is not smoothed. The report says how much the ground was changed. Cliffs steeper than that are not resolved by the air at any level, and the run says so.
+
+### 2.6 Turbulence and the ground
+- Smagorinsky-Lilly with the stability factor `(1 - Ri/Pr)^½` (Smagorinsky 1963; Lilly 1962), `Cs = 0.18`, `Pr = 1/3`, and the wall length `1/ℓ² = 1/(Cs Δ)² + 1/(κ (z + z0))²` (Mason and Thomson 1992).
+- **The filter length Δ belongs to the case, not to the grid.** If it shrank with the cells, each level would solve other equations and the change between levels would not be a numerical error (Mason and Callen 1986). The three levels use the Δ of the coarsest. A second series with a smaller Δ shows the effect of the closure, and is reported apart.
+- Ground: neutral logarithmic drag with the roughness of the vegetation; ground heat flux from the application's input.
+
+### 2.7 Edges
+Sides: relaxation to the sounding or the coarser box over a strip (Davies 1976). Tests use periodic sides. Ground and top: no flow through.
+
+### 2.8 Steps from measured error
+Every few steps the last step is done again as two half steps. The difference divided by 3 (order 2) is the measured error of the step; the next step is `dt · 0.9 · (tolerance/error)^(1/3)`, bounded to a factor 0.5 to 1.5 (Hairer, Nørsett and Wanner 1993, II.4). It may not pass the stability limits: advective Courant number 1.0 in 3-D for these schemes (Wicker and Skamarock 2002), diffusion number, and small step `c·δt·√2/Δx ≤ 0.7`. A step above the tolerance is thrown away and done again.
+
+### 2.9 Boxes around the fire
+Two-way boxes with cells half as big, the same levels, moved with the fire in whole coarse cells: the inner box takes its edge from the outer one, interpolated in time, and gives back cell means, mass fluxes included. The outer box starts first (spin-up at the coarse level, then interpolated to the finer grid). Built in step 4. The checks of section 7 are repeated with a box inside.
+
+## 3. Fire front
+
+- Level set `φ_t + S(x, t, ∇φ) = 0`, front at `φ = 0` (Osher and Sethian 1988). For the fire ellipse `S(p) = c·p + √(pᵀ M p)`: three numbers of `M` and two of `c` for each cell. This form is exact for an ellipse on a slope too: the ellipse lies on the ground surface and is projected on the map, `c → Pc`, `M → PMPᵀ`.
+- Space: 5th order WENO for Hamilton-Jacobi equations (Jiang and Peng 2000) with a local Lax-Friedrichs flux (Osher and Shu 1991). Time: SSPRK(4,3) with the embedded 2nd order result `b̂ = (¼, ¼, ¼, ¼)` (Conde, Fekete and Shadid 2018) as the measured error of each step.
+- **One lattice, only a narrow band is calculated.** Cells of 2.5 m are used within 10 cells of the front (Peng et al. 1999); elsewhere only the arrival time is stored. This gives small cells at the front with no change of cell size next to it. A 6 km site at 2.5 m is 5.8 million cells, 46 MB for each stored field.
+- When the front has moved 2 cells, `φ` is made a true distance again by finding the closest point of the front on a bicubic surface with Newton's method (Chopp 2001; Saye 2014).
+- Arrival time in a cell: root of the cubic Hermite polynomial in time through `φ` and `φ_t`.
+- Where the speed jumps (fuel edges) or two fronts meet, every such method falls to about first order. Checks F5 and F6 measure it.
+- An ignition is at least 3 cells in radius. On a coarser lattice the same radius is used, set by the coarsest level.
+
+## 4. Coupling (step 4)
+
+One air step `Δt`: advance the front half a step with the known wind; heat from the arrival times; advance the air a full step with that heat; advance the front again from the start of the step with the wind interpolated between both ends. Second order in time.
+
+- **Heat into the air:** the application's heat release with time since arrival, summed over the 2.5 m cells of each air column, spread upward with an e-folding depth of 50 m (the application's value, from WRF-Fire; Mandel, Beezley and Kochanski 2011). This depth is a model constant, so it does not shrink with the cells.
+- **Wind for the fire:** air speed interpolated to a fixed height above the canopy (the same at all levels of detail), brought to 10 m in the open with the logarithmic law, as the application does.
+- **The formulas already contain the fire's own draught**, because they were fitted to real fires. The application therefore removes the fire-made wind along the front's normal at the head. The reference runs the air twice, with and without fire, so the fire-made wind is known exactly, and offers three rules: `none`, `as the application` (default), `all`. The spread between them is a doubt about the model, reported apart from the numerical error.
+
+## 5. Embers (step 4)
+Same source strengths and fuel data as the application, own flight code (drag, terminal speed, turbulent velocity from the closure, step from an embedded error). N repeats, each with a seed derived from the run seed and the repeat number. Result: chance of arrival per cell, and percentiles of area and arrival. The front and air without spot fires is always reported too.
+
+## 6. Error, levels, cost
+
+Three levels, everything halved each time: air (outer, inner), first level height, fire cell.
+
+| Level | Outer air | Inner air | Levels, lowest | Fire |
+|---|---|---|---|---|
+| 1 | 100 m | 50 m | 32, 20 m | 10 m |
+| 2 | 50 m | 25 m | 64, 10 m | 5 m |
+| 3 | 25 m | 12.5 m | 128, 5 m | 2.5 m |
+
+For each output: observed order `p = log2((f1-f2)/(f2-f3))` and error `1.25·|f3-f2|/(2^p-1)` (Roache 1994). If the three values do not converge evenly, the run says so and gives the spread of the three as the error instead. A turbulent plume does not converge point by point, so the outputs are burnt area, arrival times, and winds averaged over minutes.
+
+**Cost, estimated before the code exists** (assumptions: 360 bytes a cell, 1.2 µs for one cell and one step on one core, 70 % efficiency on 8 cores and 50 % on 16, air box 3 km wider than the site, inner box 2 km (3 km site) or 3 km (6 km site), steps of 2, 1 and 0.5 s outside and half of that inside; the twin run without fire doubles the memory and time of the outer box only). The step-3 report replaces it with measured speeds.
+
+| Site | Level | Air cells | Memory | One hour of fire, 8 cores | 16 cores |
+|---|---|---|---|---|---|
+| 3 km | 1 | 0.17 M | 0.1 GB | 2 min | 1.5 min |
+| 3 km | 2 | 1.3 M | 0.8 GB | 34 min | 24 min |
+| 3 km | 3 | 11 M | 6.5 GB | 9 h | 6.4 h |
+| 6 km | 1 | 0.37 M | 0.2 GB | 5 min | 3.4 min |
+| 6 km | 2 | 3.0 M | 1.8 GB | 77 min | 54 min |
+| 6 km | 3 | 24 M | 15 GB | 21 h | 14 h |
+
+**Threads:** work is split by rows; each cell is written by one thread from values nobody changes; sums are made row by row and then in order. The result has the same bits on any number of threads.
+
+**Restart files (step 4):** a header (format version, case hash, level, time), then every stored field in 64-bit binary, written to a temporary name and renamed. A run continued from a file gives the same bits as one that was not stopped.
+
+## 7. Checks and pass marks
+
+Written before the first run. A mark is not changed to make a run pass; a miss is reported.
+
+| # | Check | Compared with | Pass mark |
+|---|---|---|---|
+| A1 | Rest, 45° hill, air equal to the sounding, 1 h | exactly 0 | `max abs(w)` < 1e-8 m/s |
+| A2 | Rest, 300 m hill (21°), with a 3 K inversion the subtracted state does not contain, 1 h | exactly 0 | `max abs(w)` < 0.05 m/s at 50 m cells; at least 3 times smaller at 25 m |
+| A3 | Mass, warm bubble over a hill, 1000 steps | exactly constant | relative change < 1e-12 |
+| A4 | Uniform wind through a bent grid over flat ground | exactly uniform | error < 1 % of the wind; order ≥ 1.8 |
+| A5 | Sound and gravity waves in a channel (setting of Baldauf and Brdar 2013: 300 km by 10 km, 250 K, 0.01 K, 20 m/s, 30 min) | exact linear solution, computed here by Fourier series | order ≥ 1.8 for `w` and `θ'` |
+| A6 | Warm bubble 0.5 K, 5 m cells, 600 s | Restelli and Giraldo 2009: `u` ±2.161, `w` -1.967 to 2.758 m/s, `θ'` max 0.526 K | each within 5 % |
+| A7 | Cold bubble with 75 m²/s (Straka et al. 1993), 50 m cells, 900 s | front at 14 409 to 15 027 m in seven published models at 50 m (table in Reddy et al. 2021) | inside that range |
+| A8 | Wind 20 m/s over a 1 m hill, half width 1 km, 250 K | exact linear steady solution of the compressible equations | relative error of `w` ≤ 10 % with 4 cells in the half width, ≤ 5 % with 8 |
+| A9 | Same case along x and along y | the same | relative difference < 1e-9 |
+| A10 | 1 and 6 threads | the same | same bits |
+| A11 | Steps only: dt, dt/2, dt/4 on the same grid | itself | order ≥ 1.8 |
+| F1 | Circle, constant speed, 10, 5, 2.5 m | exact | area error < 0.1 % at 10 m; order of the arrival time ≥ 2.5 |
+| F2 | Ellipse (length to breadth 3) on a 20° slope, head 30° off the slope | exact | area error < 0.5 % at 5 m; order ≥ 2 |
+| F3 | Wind turns by 90° half way | exact (sum of the two ellipses) | area error < 0.5 % at 5 m |
+| F4 | Speed grows evenly with x | exact (circles with a moving centre) | order ≥ 2 |
+| F5 | Two circles merge | exact | area error < 0.5 % at 5 m; order ≥ 0.9 |
+| F6 | Fast fuel beside slow fuel | exact (refraction) | arrival error, mean, < 1 % at 5 m; order ≥ 0.8 |
+| F7 | 1 and 6 threads | the same | same bits |
+
+## 8. Sources
+Baldauf and Brdar 2013, QJRMS 139, 1977. Chopp 2001, SIAM J. Sci. Comput. 23, 230. Conde, Fekete and Shadid 2018, arXiv 1806.08693. Davies 1976, QJRMS 102, 405. Gal-Chen and Somerville 1975, J. Comput. Phys. 17, 209. Hairer, Nørsett and Wanner 1993, Solving ODEs I. Jiang and Peng 2000, SIAM J. Sci. Comput. 21, 2126. Klemp 2011, MWR 139, 2163. Klemp, Dudhia and Hassiotis 2008, MWR 136, 3987. Klemp, Skamarock and Dudhia 2007, MWR 135, 2897. Lilly 1962, Tellus 14, 148. Mandel, Beezley and Kochanski 2011, GMD 4, 591. Mason and Callen 1986, JFM 162, 439. Mason and Thomson 1992, JFM 242, 51. Ooyama 1990, JAS 47, 2580. Osher and Sethian 1988, J. Comput. Phys. 79, 12. Osher and Shu 1991, SIAM J. Numer. Anal. 28, 907. Peng et al. 1999, J. Comput. Phys. 155, 410. Reddy et al. 2021, arXiv 2204.03160 (table of fronts). Restelli and Giraldo 2009, SIAM J. Sci. Comput. 31, 2231. Roache 1994, J. Fluids Eng. 116, 405. Saye 2014, Commun. Appl. Math. Comput. Sci. 9, 107. Schär et al. 2002, MWR 130, 2459. Skamarock et al. 2008, NCAR/TN-475+STR. Smagorinsky 1963, MWR 91, 99. Straka et al. 1993, Int. J. Numer. Meth. Fluids 17, 1. Wicker and Skamarock 2002, MWR 130, 2088.
+
+Read for this design: Restelli and Giraldo 2009, Reddy et al., Conde et al. (the numbers quoted above). The others are cited from knowledge of the method, not re-read.
