@@ -4,6 +4,8 @@ using Fs.Solver.Fire.Models;
 
 namespace Fs.Solver.Tests.Moisture;
 
+using Kernel = Fs.Solver.Fire.Models.Kernel;
+
 [TestClass]
 public sealed class BehaviourTests
 {
@@ -252,7 +254,7 @@ public sealed class BehaviourTests
         Assert.AreEqual(2, o.Phase);
         Assert.AreEqual("Vesta Mk2", o.Model);
         Expect.Vector(o.P3!.Value, "0.466");
-        Assert.IsTrue(o.Validated);
+        Assert.IsTrue(o.Validated!.Value);
     }
 
     /// <summary>
@@ -316,7 +318,7 @@ public sealed class BehaviourTests
         // Assert
         Assert.AreEqual(15000, o.RosHead * 3600, 1e-6);
         Assert.IsLessThan(1, o.Factors.Terrain);
-        Assert.IsFalse(o.Validated);
+        Assert.IsFalse(o.Validated!.Value);
     }
 
     /// <summary>
@@ -357,7 +359,7 @@ public sealed class BehaviourTests
         FireBehaviourInput input = Forest(wind, m, 10, i => i.SlopeDeg = slope);
 
         // Act
-        bool got = Behaviour.FireBehaviour(input).Validated;
+        bool? got = Behaviour.FireBehaviour(input).Validated;
 
         // Assert
         Assert.AreEqual(expected, got);
@@ -383,8 +385,8 @@ public sealed class BehaviourTests
         Kernel.HeadRosKernel(p, 20, 8, 1, k);
 
         // Assert
-        Assert.IsFalse(o.Validated);
-        Assert.AreNotEqual(0, k.Invalid & KernelInvalid.Curing);
+        Assert.IsFalse(o.Validated!.Value);
+        Assert.AreNotEqual(0, FsConv.ToInt32(k.Invalid) & KernelInvalid.Curing);
     }
 
     /// <summary>
@@ -426,10 +428,10 @@ public sealed class BehaviourTests
         input.Wrf = 5.5;
 
         // Act
-        bool got = Behaviour.FireBehaviour(input).Validated;
+        bool? got = Behaviour.FireBehaviour(input).Validated;
 
         // Assert
-        Assert.IsFalse(got);
+        Assert.IsFalse(got!.Value);
     }
 
     /// <summary>
