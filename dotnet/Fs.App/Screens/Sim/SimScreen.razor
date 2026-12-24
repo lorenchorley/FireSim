@@ -8,7 +8,7 @@
     <div class="scene-host" data-testid="scene" @ref="_host"></div>
     <div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; background: var(--surface)">
         <h1 class="sr-only" tabindex="-1" data-focus-home>@Scenario.Name</h1>
-        <p data-testid="not-ported" style="flex: 1 1 100%">The simulation screen is not ported to .NET yet: map and demo engine only.</p>
+        <p data-testid="not-ported" style="flex: 1 1 100%">The simulation screen is not ported to .NET yet: map and engine only.</p>
         <Button Label="Light a demo fire" Icon="flame" Variant="primary" TestId="demo-fire" Disabled="@(!_loaded)" OnClick="DemoFire" />
         <Button Label="@(_running ? "Pause" : "Play")" Icon="@(_running ? "pause" : "play")" TestId="play" Disabled="@(!_loaded)" OnClick="PlayPause" />
         <output data-testid="stub-stats">@_stats</output>
@@ -39,8 +39,9 @@
         if (!firstRender) return;
         _view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions { Kind = Host.Params.MapKind, Debug = Host.Params.Debug || Host.Params.Mock });
         if (_disposed) return;
-        // No demoSiteId: the demo ground is synthetic, so the site's real aerial photo would not fit it.
-        await _view.SetScenario(Frames.Encode(new { scenario = Scenario }));
+        // The demo ground is synthetic: a real aerial photo would not fit it.
+        object frame = Host.Services.ScenarioSource == "real" ? new { scenario = Scenario, photo = true, demoSiteId = Host.DemoSiteId } : new { scenario = Scenario };
+        await _view.SetScenario(Frames.Encode(frame));
         _view.Tapped += OnTapped;
         _controller = Host.Services.Controllers.CreateController();
         _off.Add(_controller.OnSnapshot(OnSnapshot));

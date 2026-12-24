@@ -1,0 +1,95 @@
+// The real builder and engine as the screens use them (LocalEngine.cs).
+using System.Diagnostics;
+using Fs.Scenario.Data;
+
+namespace Fs.App.Tests;
+
+[TestClass]
+public sealed class LocalEngineTests
+{
+    private static readonly double Start = new DateTimeOffset(2025, 12, 20, 3, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+
+    private static ScenarioRequest Katoomba()
+    {
+        var options = SimOptions.Default();
+        options.Tier = TierRequest.Fast;
+        return new ScenarioRequest
+        {
+            Name = "Katoomba", Centre = new LatLon { Lat = -33.715, Lon = 150.285 }, Extent = 3000, DemoSiteId = "katoomba",
+            Weather = new WeatherMode.Preset("hot-nw-sw-change", Start), Duration = 3600, Online = false, Options = options,
+        };
+    }
+
+    private static Task<ScenarioData> Build()
+    {
+        Assets.SetNodePublicDir(Path.GetDirectoryName(Repo.Folder(Path.Combine("public", "demo"))));
+        return new ScenarioBuilder().BuildScenario(Katoomba(), _ => { });
+    }
+
+    /// <summary>
+    /// What:  the options that the builder receives from a request of Setup.
+    /// Why:   the defaults of the screens would replace the air grid that the builder makes for the area and the detail level.
+    /// ELI18: Setup chooses some options. The builder must choose the others.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Engine")]
+    public void ToBuild_OptionsOfSetup_LeavesTheAirGridToTheBuilder()
+    {
+        // Arrange
+        var request = Katoomba();
+        // Act
+        var options = ScenarioBuilder.ToBuild(request).Options!;
+        // Assert
+        Assert.AreEqual((30.0, TierRequest.Fast, null, null, null), (options.FireCellSize, options.Tier, options.AtmosCellSize, options.AtmosLevels, options.Seed));
+    }
+
+    /// <summary>
+    /// What:  ten minutes of a fire on the bundled ground of Katoomba, from the builder to the last picture.
+    /// Why:   the application would show a map on which nothing burns.
+    /// ELI18: The program builds a real place. It lights a fire there. The fire burns.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Engine")]
+    public async Task Run_FireOnABuiltScenario_Burns()
+    {
+        // Arrange
+        var scenario = await Build();
+        using var engine = new LocalEngine();
+        var done = new TaskCompletionSource<SimSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+        engine.OnError(e => done.TrySetException(new InvalidOperationException(e)));
+        engine.OnSnapshot(s =>
+        {
+            if (s.Time >= 600) done.TrySetResult(s);
+        });
+        await engine.Init(scenario);
+        // Act
+        engine.Ignite(new Ignition { Id = "a", Kind = IgnitionKind.Point, Points = [(-500, 300)], Time = 0, Radius = 60, Origin = IgnitionOrigin.Observed });
+        engine.Run(600);
+        var last = await done.Task.WaitAsync(TimeSpan.FromMinutes(2));
+        // Assert
+        Assert.IsGreaterThan(1.2, last.Stats.BurntAreaHa);
+    }
+
+    /// <summary>
+    /// What:  an engine that is closed while it starts a scenario.
+    /// Why:   the screen would stand still until the start is over.
+    /// ELI18: The user leaves the page. The page does not wait for the simulation.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Engine")]
+    public async Task Dispose_WhileTheScenarioStarts_ReturnsAtOnce()
+    {
+        // Arrange
+        var scenario = await Build();
+        var engine = new LocalEngine();
+        var ready = engine.Init(scenario);
+        await Task.Delay(20);
+        // Act
+        var watch = Stopwatch.StartNew();
+        engine.Dispose();
+        var took = watch.ElapsedMilliseconds;
+        // Assert
+        Assert.IsLessThan(50, took);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ready.WaitAsync(TimeSpan.FromSeconds(30)));
+    }
+}

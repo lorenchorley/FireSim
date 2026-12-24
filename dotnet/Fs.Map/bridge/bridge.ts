@@ -88,12 +88,12 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   return {
     kind: () => kind,
 
-    /** frame: { scenario, demoSiteId? }. Returns the photo's attribution, or null without a photo. */
+    /** frame: { scenario, demoSiteId?, photo? }. photo: look for an aerial photo of the ground, whatever the site (the ground is the real one). Returns the photo's attribution, or null without a photo. */
     async setScenario(frame: Uint8Array): Promise<string | null> {
       const m = decodeValue(frame) as Any;
       scenario = m.scenario;
       snapshot = null;
-      const imagery = m.demoSiteId ? await loadScenarioImagery(scenario.terrain.grid, m.demoSiteId).catch(() => null) : null;
+      const imagery = m.photo || m.demoSiteId ? await loadScenarioImagery(scenario.terrain.grid, m.demoSiteId).catch(() => null) : null;
       if (disposed) return null;
       view.setStartTime?.(scenario.startTime);
       view.setScenario(scenario.terrain, scenario.fuel, { imagery, context: scenario.context ?? null, hiRes: scenario.terrainHiRes });

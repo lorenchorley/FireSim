@@ -4,6 +4,7 @@ using System.Text.Json;
 using Fs.Scenario;
 using Fs.Solver.Core;
 using Fs.Solver.Sim;
+using MemoryPart = Fs.Scenario.MemoryPart;
 
 namespace Fs.Host;
 
