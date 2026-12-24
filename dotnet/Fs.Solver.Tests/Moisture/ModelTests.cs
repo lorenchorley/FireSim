@@ -16,7 +16,7 @@ public sealed class ModelTests
 
     /// <summary>Calibration-afternoon weather (spec 5.4): 25 C, 30 %, 15 km/h, clear.</summary>
     static WeatherSeries Calib(double t0, double z) =>
-        Diurnal(t0 - 170 * H, 180, new Shape(25, 25, 0, 15 / 3.6, 15 / 3.6, 0, 270, Rh: 30), Lat, Lon, z);
+        Diurnal(t0 - 170 * H, 180, new Preset(25, 25, 0, 15 / 3.6, 15 / 3.6, 0, 270, Rh: 30), Lat, Lon, z);
 
     static MoistureModel Model(Core.Terrain terrain, FuelMap fuel) => new(terrain, fuel, Analysis.TerrainDerived(terrain));
 
@@ -112,7 +112,7 @@ public sealed class ModelTests
         Assert.IsGreaterThan(1.2, MeanWhere(m.Anomaly, Side(135)).Mean - MeanWhere(m.Anomaly, Side(315)).Mean);
     }
 
-    static readonly Shape NightShape = new(8, 24, 6, 2, 1.5, 0, 270);
+    static readonly Preset NightShape = new(8, 24, 6, 2, 1.5, 0, 270);
 
     static WeatherSeries GorgeNight(double uNight = 1.5, double uDay = 2) =>
         Diurnal(LmstMs(2026, 3, 8, 0), 9 * 24, NightShape with { UNight = uNight, UDay = uDay }, -33.715, Lon, 900,
@@ -198,7 +198,7 @@ public sealed class ModelTests
         FuelMap fuel = Fuel(terrain, FuelType.DryForestShrubby);
         TerrainDerived derived = Analysis.TerrainDerived(terrain);
         double stamp = Math.Round(LmstMs(2026, 10, 15, 12) / H) * H;
-        var shape = new Shape(10, 24, 5, 3, 1, 0, 270);
+        var shape = new Preset(10, 24, 5, 3, 1, 0, 270);
         double start = stamp - 180 * H;
         WeatherSeries dry = Diurnal(start, 260, shape, Lat, Lon, 700);
         WeatherSeries wet = Diurnal(start, 260, shape with { Rain = t => t == stamp ? 10 : 0 }, Lat, Lon, 700);
@@ -248,7 +248,7 @@ public sealed class ModelTests
         Core.Terrain terrain = MakeTerrain(300, 30, Plane(0, 0, 700));
         FuelMap fuel = Fuel(terrain, FuelType.Heath);
         double stamp = Math.Round(LmstMs(2026, 10, 15, 9) / H) * H;
-        var shape = new Shape(12, 26, 6, 4, 2, 0, 270);
+        var shape = new Preset(12, 26, 6, 4, 2, 0, 270);
         WeatherSeries wet = Diurnal(stamp - 180 * H, 200, shape with { Rain = t => t == stamp ? 5 : 0 }, Lat, Lon, 700);
         WeatherSeries dry = Diurnal(stamp - 180 * H, 200, shape, Lat, Lon, 700);
         double t0 = stamp + 12 * H;
@@ -327,7 +327,7 @@ public sealed class ModelTests
     {
         // Arrange
         Core.Terrain terrain = MakeTerrain(300, 30, Plane(0, 0, 700));
-        WeatherSeries s = Diurnal(LmstMs(2026, 4, 1, 0), 10 * 24, new Shape(6, 20, 5, 2, 0.5, 0, 0), Lat, Lon, 700);
+        WeatherSeries s = Diurnal(LmstMs(2026, 4, 1, 0), 10 * 24, new Preset(6, 20, 5, 2, 0.5, 0, 0), Lat, Lon, 700);
         MoistureModel m = Model(terrain, Fuel(terrain, FuelType.Grassland));
         double t = LmstMs(2026, 4, 8, hour);
 
@@ -356,7 +356,7 @@ public sealed class ModelTests
                 k => 0.2 + 0.7 * (k * 7919 % 100) / 100);
             double t0 = T0;
             Series = Diurnal(t0 - 190 * H, 200,
-                new Shape(12, 31, 6, 5, 1.5, 10, 300, t => Math.Abs(t - (t0 - 120 * H)) < 1 ? 6 : Math.Abs(t - (t0 - 30 * H)) < 1 ? 3 : 0), Lat, Lon, 600);
+                new Preset(12, 31, 6, 5, 1.5, 10, 300, t => Math.Abs(t - (t0 - 120 * H)) < 1 ? 6 : Math.Abs(t - (t0 - 30 * H)) < 1 ? 3 : 0), Lat, Lon, 600);
         }
 
         public StableNightState NightAt(double t) => Night.SpinUpStableNight(Series, t);

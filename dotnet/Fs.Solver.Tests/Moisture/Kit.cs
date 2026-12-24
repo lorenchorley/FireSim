@@ -5,7 +5,7 @@ using Fs.Solver.Terrain;
 
 namespace Fs.Solver.Tests.Moisture;
 
-internal sealed record Shape(double TMin, double TMax, double Td, double UDay, double UNight, double Cloud, double Dir, Func<double, double>? Rain = null, double? Rh = null);
+internal sealed record Preset(double TMin, double TMax, double Td, double UDay, double UNight, double Cloud, double Dir, Func<double, double>? Rain = null, double? Rh = null);
 
 internal static class Kit
 {
@@ -86,7 +86,7 @@ internal static class Kit
     public static FuelMap Fuel(Core.Terrain terrain, FuelType type, double? cover = null) =>
         Fuel(terrain, _ => type, cover is { } c ? _ => c : null);
 
-    public static WeatherSeries Diurnal(double startMs, int hours, Shape o, double lat = -33.715, double lon = Lon, double? sourceElevation = null, NightTemplate? night = null)
+    public static WeatherSeries Diurnal(double startMs, int hours, Preset o, double lat = -33.715, double lon = Lon, double? sourceElevation = null, NightTemplate? night = null)
     {
         static double Es(double x) => 6.112 * Math.Exp(17.67 * x / (x + 243.5));
         var list = new WeatherHour[hours + 1];
