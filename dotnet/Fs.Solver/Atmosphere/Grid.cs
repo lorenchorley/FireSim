@@ -25,7 +25,7 @@ public sealed class AtmosGrid
     public required int NV { get; set; }
     public required int NW { get; set; }
     public required double Dx { get; set; }
-    public required double Hp { get; set; }
+    [WireName("Hp")] public required double Hp { get; set; }
     public required double ZMin { get; set; }
     public required double ZTop { get; set; }
     public required double Stretch { get; set; }
@@ -35,11 +35,11 @@ public sealed class AtmosGrid
     public required double[] ZetaF { get; set; }
     public required double[] DzetaW { get; set; }
     public required double[] Zs { get; set; }
-    public required double[] J { get; set; }
+    [WireName("J")] public required double[] J { get; set; }
     public required double[] Zsx { get; set; }
     public required double[] Zsy { get; set; }
-    public required double[] Ju { get; set; }
-    public required double[] Jv { get; set; }
+    [WireName("Ju")] public required double[] Ju { get; set; }
+    [WireName("Jv")] public required double[] Jv { get; set; }
     public required float[] HBar { get; set; }
     public required float[] Z0 { get; set; }
     public required float[] Disp { get; set; }
