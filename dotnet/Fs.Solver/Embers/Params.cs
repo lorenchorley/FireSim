@@ -12,7 +12,7 @@ public static class EmberConstants
     public const double AlbiniCd = 1.2;
     public const double AlbiniK = 0.0064;
     /// <summary>EMBER_CLASSES.</summary>
-    public static IReadOnlyList<EmberClass> EmberClasses => throw new NotImplementedException();
+    public static IReadOnlyList<EmberClass> EmberClasses { get; } = Array.AsReadOnly(new[] { EmberClass.Flake, EmberClass.Ribbon, EmberClass.Leaf, EmberClass.Twig, EmberClass.Heavy });
 }
 
 public enum LaunchRule
@@ -237,7 +237,206 @@ public sealed class EmberParams
     public required double AlbiniK { get; set; }
 
     /// <summary>EMBER_PARAMS (shared: do not change it).</summary>
-    public static EmberParams Default => throw new NotImplementedException();
+    public static EmberParams Default { get; } = Build();
+
     /// <summary><c>emberParams(over)</c>: a deep copy of the defaults, then the override.</summary>
-    public static EmberParams Resolve(Action<EmberParams>? over = null) => throw new NotImplementedException();
+    public static EmberParams Resolve(Action<EmberParams>? over = null)
+    {
+        var p = Build();
+        over?.Invoke(p);
+        return p;
+    }
+
+    // Every call gives new objects and arrays: this is the deep copy.
+    private static EmberParams Build() => new()
+    {
+        Emission = new EmissionParams
+        {
+            E0 = 3e-6,
+            DensityScale = 1,
+            BarkBase = 3,
+            BarkRef = 2,
+            HBark = 8,
+            OnsetI0 = 500,
+            OnsetI1 = 2000,
+            VlsBoost = 2.5,
+            RibbonMinBh = 3,
+            MixedIsStringy = true,
+            MixedIsRibbon = true,
+            RosFloor = 0.01,
+            FlamingWindow = 3,
+            LeafFhFrac = 0.66,
+            RibbonCrownI = 10000,
+            CrownBaseFrac = 0.5,
+            HeavyLaunch = 0.5,
+        },
+        Weights = new WeightParams
+        {
+            BudgetFraction = 0.8,
+            WMin = 1e-3,
+            RateTau = 300,
+            LifeTau = 900,
+            LifePriorCount = 50,
+            LifeFloorFrac = 0.1,
+            LifeFloorAbs = 60,
+        },
+        Transport = new TransportParams
+        {
+            Cfl = 0.4,
+            DtMin = 0.5,
+            DtMax = 5,
+            DzGrowth = 0.2,
+            Cw = 1.5,
+            Zd = 200,
+            Chi = 0.85,
+            AlphaP = 0.25,
+            AlphaPVls = 0.4,
+            PlumeDz = 25,
+            PlumeDepthZd = 5,
+            PlumeWMin = 0.1,
+            LandEps = 0.02,
+        },
+        Turbulence = new TurbulenceParams
+        {
+            SlFrac = 0.1,
+            SlSigmaU = 2.4,
+            SlSigmaV = 1.9,
+            SlSigmaW = 1.25,
+            TMin = 5,
+            TMax = 60,
+            CblA = 1.8,
+            CblH = 0.6,
+            CblT = 0.15,
+            SigmaFree = 0.25,
+            TFree = 60,
+            StableExp = 0.75,
+            Beta = 1,
+        },
+        Loft = new LoftParams
+        {
+            CapDecay = 0.5,
+            RiseFloor = 0.25,
+            NDefault = 0.01,
+            ZpMin = 30,
+            ZpMax = 9000,
+            UHeightFrac = 0.5,
+            PowerTau = 120,
+        },
+        Ignition = new IgnitionParams
+        {
+            ExclusionCells = 2,
+            ExclusionTime = 180,
+            GlowFactor = 0.3,
+            BedWindRef = 2,
+            MassExp = 0.25,
+            PileMin = 3,
+            PileWindow = 60,
+            PileGain = 0.2,
+            PileMaxN = 10,
+            PMax = 0.95,
+            DelayFlaming = (5, 30),
+            DelayGlowing = (60, 600),
+            HoldoverShare = 0.02,
+            HoldoverFhs = 3,
+            HoldoverMaxAge = 86400,
+            HoldoverTime = 3600,
+            HoldoverM0 = 10,
+            HoldoverDm = 5,
+            HoldoverCheck = 60,
+            MaxHoldovers = 500,
+            CapableP = 0.05,
+            ReflameDuration = 15,
+            AmbientMoisture = 8,
+            AmbientFuelTemp = 35,
+            AmbientBedWind = 1,
+        },
+        Mountain = new MountainParams
+        {
+            SepMin = 0.5,
+            EddyDepth = 0.3,
+            EddyFraction = 0.3,
+            ReliefRadius = 600,
+            CrestSearch = 600,
+            TpiRidge = 15,
+            TpiValley = -15,
+        },
+        Stats = new EmberStatsParams
+        {
+            OverlayTau = 600,
+            BinSeconds = 60,
+            Bins = 10,
+            EdgeBinM = 1000,
+            EdgeBins = 30,
+        },
+        Classes =
+        [
+            // E1 stringybark flake
+            new EmberClassParams
+            {
+                Share = 0.35,
+                Vt0 = new Vt0Params { Kind = VtKind.Lognormal, Median = 4.5, SigmaLn = 0.15, Min = 3, Max = 6 },
+                TauF = new LogNormalParams { Median = 30, SigmaLn = 0.5 },
+                TauB = new TauBParams { Kind = TauBKind.Lognormal, Median = 150, SigmaLn = 0.7 },
+                Proposal = new ProposalParams { Mix = 0.5, Kind = ProposalKind.Lognormal, P1 = 400, P2 = 0.7 },
+                Launch = LaunchRule.Bark,
+                N = 0.5,
+                VtFloor = 0.3,
+                ReflameRate = 0.005,
+            },
+            // E2 ribbon strip
+            new EmberClassParams
+            {
+                Share = 0.3,
+                Vt0 = new Vt0Params { Kind = VtKind.Uniform, Median = 5.5, SigmaLn = 0, Min = 5.2, Max = 5.8 },
+                TauF = new LogNormalParams { Median = 60, SigmaLn = 0 },
+                TauB = new TauBParams { Kind = TauBKind.RibbonMixture, Median = 0, SigmaLn = 0 },
+                Proposal = new ProposalParams { Mix = 0.5, Kind = ProposalKind.LogUniform, P1 = 100, P2 = 1500 },
+                Launch = LaunchRule.Ribbon,
+                N = 0.25,
+                VtFloor = 0.3,
+                ReflameRate = 0,
+            },
+            // E3 leaf
+            new EmberClassParams
+            {
+                Share = 0.15,
+                Vt0 = new Vt0Params { Kind = VtKind.Uniform, Median = 2, SigmaLn = 0, Min = 1.5, Max = 2.5 },
+                TauF = new LogNormalParams { Median = 10, SigmaLn = 0 },
+                TauB = new TauBParams { Kind = TauBKind.Fixed, Median = 25, SigmaLn = 0 },
+                Proposal = null,
+                Launch = LaunchRule.Canopy,
+                N = 0.5,
+                VtFloor = 0.3,
+                ReflameRate = 0,
+            },
+            // E4 twig
+            new EmberClassParams
+            {
+                Share = 0.15,
+                Vt0 = new Vt0Params { Kind = VtKind.Uniform, Median = 5.5, SigmaLn = 0, Min = 4, Max = 7 },
+                TauF = new LogNormalParams { Median = 20, SigmaLn = 0 },
+                TauB = new TauBParams { Kind = TauBKind.Albini, Median = 0, SigmaLn = 0 },
+                Proposal = null,
+                Launch = LaunchRule.Flame,
+                N = 1,
+                VtFloor = 0,
+                ReflameRate = 0,
+            },
+            // E5 heavy
+            new EmberClassParams
+            {
+                Share = 0.05,
+                Vt0 = new Vt0Params { Kind = VtKind.Uniform, Median = 10, SigmaLn = 0, Min = 8, Max = 12 },
+                TauF = new LogNormalParams { Median = 60, SigmaLn = 0 },
+                TauB = new TauBParams { Kind = TauBKind.Fixed, Median = 600, SigmaLn = 0 },
+                Proposal = null,
+                Launch = LaunchRule.Ground,
+                N = 0.25,
+                VtFloor = 0.3,
+                ReflameRate = 0,
+            },
+        ],
+        RibbonTauB = new RibbonTauBParams { Means = [251, 122, 429], SigmaLn = 0.35, TailWeight = 0.05, TailMin = 429, TailMax = 1500 },
+        AlbiniK = (4 * EmberConstants.AlbiniCd) / (Math.PI * EmberConstants.AlbiniK * 9.81),
+    };
 }
