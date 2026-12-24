@@ -26,13 +26,13 @@ test('Wind direction: hold or turn, a typed time, the list and Remove', async ({
   await expect(panel.getByTestId('wind-status')).toContainText('Starts turning at ');
 
   // A typed time that cannot be read turns Apply off and says why.
-  await panel.getByTestId('wind-when').getByText('At a time').click();
+  await panel.getByTestId('wind-when').locator('input[value="at"]').check();
   const time = panel.getByTestId('wind-time');
   await expect(time).toBeVisible();
   await time.fill('');
   await expect(panel.getByTestId('wind-time-msg')).toHaveText('Enter a time such as 14:35.');
   await expect(apply).toBeDisabled();
-  await panel.getByTestId('wind-when').getByText('Now', { exact: true }).click();
+  await panel.getByTestId('wind-when').locator('input[value="now"]').check();
 
   await apply.click();
   const list = panel.getByTestId('wind-list');

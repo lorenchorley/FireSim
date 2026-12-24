@@ -1,7 +1,7 @@
 /**
- * From e2e/air-tool.spec.ts, on lane U5's test page: placing A and B by map taps, Cancel and Escape, Swap, a preset,
+ * From e2e/air-tool.spec.ts, on lane U5's test page: placing A and B by map taps, Cancel, Swap, a preset,
  * Keep this line, the Map view tab and Turn off. The side view's own picture is checked in the TypeScript specs: the
- * demo engine has no air to draw.
+ * demo engine has no air to draw. Back and Escape belong to the simulation screen (unit test of BackFromAirTool).
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -24,11 +24,11 @@ test('Air slice: place a line by taps, swap it, take a preset, keep it, turn it 
   await expect(air.getByTestId('slice-swap')).toBeDisabled();
   await expect(air.getByTestId('slice-off')).toBeHidden();
 
-  // Escape drops a placement and keeps the tool.
+  // Cancel drops a placement and keeps the tool.
   await air.getByTestId('slice-set-a').click();
   await expect(air.getByTestId('slice-place')).toHaveText('Place A here');
   await expect(live).toContainText('Placing the start (A).');
-  await page.keyboard.press('Escape');
+  await air.getByTestId('slice-cancel').click();
   await expect(air.getByTestId('slice-place')).toBeHidden();
   await expect(live).toContainText('Placing cancelled.');
 
