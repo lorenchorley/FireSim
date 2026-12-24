@@ -78,9 +78,10 @@
                     <AirPanelOff Off="v.Off" Clears="v.Clear" OnClick="TurnOff" />
                 </div>
             </div>
-            @if (_glyphs is not null)
+            @* In the page only while its tab is shown, as in the TypeScript: its "Turn off" button is a second one. *@
+            @if (_glyphs is not null && !side)
             {
-                <div class="slice-controls slice-map" data-testid="slice-map-tab" hidden="@side">
+                <div class="slice-controls slice-map" data-testid="slice-map-tab">
                     <WindGlyphSwitch @ref="_switch" Model="_glyphs" />
                     <WindGlyphBox Context="Context" Model="_glyphs" />
                     <AirPanelOff Off="_view!.Off" Clears="_view.Clear" OnClick="TurnOff" />
