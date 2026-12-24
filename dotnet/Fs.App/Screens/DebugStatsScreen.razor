@@ -133,7 +133,7 @@
 
     private static IEnumerable<(int X, string Y, string Height)> Bars(double?[] series)
     {
-        var top = Math.Max(1e-9, series.Max(v => v is { } x && double.IsFinite(x) ? x : 0) ?? 0);
+        var top = Math.Max(1e-9, series.Max(v => v is { } x && double.IsFinite(x) ? x : 0));
         for (var i = 0; i < ChartBars; i++)
         {
             var v = i < series.Length ? series[i] : null;
@@ -203,7 +203,7 @@
         if (!firstRender) return;
         try
         {
-            _app = await Js.InvokeAsync<IJSObjectReference>("import", PageServices.Script);
+            _app = await Js.InvokeAsync<IJSObjectReference>("import", Page.Script);
             _device = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Fs.App/js/device.js");
             var map = await Js.InvokeAsync<IJSObjectReference>("import", Fs.Map.SceneView.Module);
             _sites = await map.InvokeAsync<Dictionary<string, string>>("siteNames");
