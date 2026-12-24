@@ -149,14 +149,14 @@ public sealed class MarkTests
         {
             var s = Scene.Get(n);
             var near = network.Estimate(s.Photo).ResizedTo(Scene.W, Scene.H);
-            var (cliffs, _, _, trueFit) = Fit(s, s.Camera, near);
+            var (cliffs, trueCells, trueSeen, trueFit) = Fit(s, s.Camera, near);
             scale.Add(CliffError(s, cliffs, trueFit));
             var pose = PoseSolver.Solve(s.Terrain, Skyline.Find(s.Photo), s.Marks(), s.WrongStart(), Scene.W, Scene.H, near);
             var (_, cells, seen, fit) = Fit(s, pose.Camera, near);
             bool used = fit.Correlation >= DepthFit.MinCorrelation && fit.MedianError <= DepthFit.MaxMedianError;
             var mesh = CliffSurface.Build(s.Terrain, cliffs, cells, pose.Camera, seen, fit, null);
             var (made, plain, pixels, goes, spread) = s.ShapeError(mesh, cliffs);
-            var (madeT, plainT, _, _, _) = s.ShapeError(CliffSurface.Build(s.Terrain, cliffs, CliffSurface.ChooseCells(s.Terrain, cliffs, s.Camera, seen), s.Camera, seen, trueFit, null), cliffs);
+            var (madeT, plainT, _, _, _) = s.ShapeError(CliffSurface.Build(s.Terrain, cliffs, trueCells, s.Camera, trueSeen, trueFit, null), cliffs);
             shape.Add(used ? made / plain : 1);
             Say($"M4 {network.ModelId} {n}: distance {scale[^1]:P2}, correlation {trueFit.Correlation:0.000}, fit {trueFit.MedianError:P1}. M6: camera {Wrong(pose.Camera, s.Camera):0.00} degrees and {(pose.Camera.Position - s.Camera.Position).Length:0} m off, relief used {used}, made {made:0.00} m, plain {plain:0.00} m, {made / plain:P0} on {pixels} m2 (correlation with the true shape {goes:0.00}, moved {spread:0.00} m); with the true camera {madeT / plainT:P0}");
         }
