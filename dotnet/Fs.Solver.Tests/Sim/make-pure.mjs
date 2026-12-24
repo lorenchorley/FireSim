@@ -140,5 +140,21 @@ const stamps = Array.from({ length: 40 }, (_, i) => {
 const names = [];
 for (const family of ['vesta2', 'grass', 'heath', 'pine', 'none']) for (const heath of ['refit2024', 'v1']) names.push({ family, heath, name: E.spreadModelName(family, heath) });
 
+const uses = Array.from({ length: 80 }, (_, i) => {
+  const n = int(0, 60);
+  const type = Uint8Array.from({ length: n }, () => (i % 3 === 0 ? int(0, 3) : int(0, 14)));
+  const cls = i % 4 === 0 ? null : Uint8Array.from({ length: n }, (_, k) => (rnd() < 0.5 ? type[k] : int(0, 40)));
+  const heath = pick(['refit2024', 'v1']);
+  return { type, cls, heath, use: E.spreadModelUse(cls ? { type, fuelClass: cls } : { type }, heath) };
+});
+const PARTS = ['scenario', 'fire', 'explain', 'moisture', 'fuel', 'atmosphere', 'embers', 'checkpoints', 'rasters'];
+const memory = Array.from({ length: 30 }, () => {
+  const parts = {};
+  for (const p of PARTS) if (rnd() < 0.8) parts[p] = int(0, 100000000);
+  const report = { tier: pick(['fast', 'standard']), parts, totalBytes: int(0, 500000000), checkpoints: int(0, 9), checkpointBytes: int(0, 100000000) };
+  const at = int(0, 100000);
+  return { report, at, info: E.engineMemory(report, at) };
+});
+
 await server.close();
-writeFileSync(out, gzipSync(encodeValue({ start, wind, small, packs, budgets, tune, stamps, names }), { level: 9 }));
+writeFileSync(out, gzipSync(encodeValue({ start, wind, small, packs, budgets, tune, stamps, names, uses, memory }), { level: 9 }));
