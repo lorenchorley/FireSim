@@ -1,5 +1,5 @@
 diff --git a/src/fire/spread/FireSpreadModel.ts b/src/fire/spread/FireSpreadModel.ts
-index 0127ec8..81fbc46 100644
+index 0127ec8..b951bc1 100644
 --- a/src/fire/spread/FireSpreadModel.ts
 +++ b/src/fire/spread/FireSpreadModel.ts
 @@ -52,7 +52,7 @@ import { FAM_NONE, FAM_PINE, FAM_VESTA2, FuelCache } from './fuelCache';
@@ -19,17 +19,20 @@ index 0127ec8..81fbc46 100644
    eruptive: boolean;
    vlsR: number;
    fws: number;
-@@ -248,6 +249,9 @@ export class FireSpreadModel {
+@@ -248,6 +249,12 @@ export class FireSpreadModel {
    private readonly tPrep: Float64Array;
    private readonly origin: Float64Array;
    private readonly originEst: Float64Array;
 +  /** Growth number G at growT (s); −1 = none; −(2 + W) = lit with the width W, not evaluated yet. */
 +  private readonly grow: Float64Array;
 +  private readonly growT: Float64Array;
++  /** The pair before the prepare at growT: neighbours read it, so the result does not depend on the order of the cells. */
++  private readonly growP: Float64Array;
++  private readonly growTP: Float64Array;
  
    // ── arrival records ─────────────────────────────────────────────────────
    private readonly fBase: Float32Array;
-@@ -333,7 +337,7 @@ export class FireSpreadModel {
+@@ -333,7 +340,7 @@ export class FireSpreadModel {
    private static makePrep(): Prep {
      return {
        zero: true, fresh: false, uKmh: 0, m: 0, fa: 0, r0: 0, rw: 0, phase: 0, valid: 1, cfb: 0, rs: 1, hyb: createHybridOut(), ell: createEllipseSpeedsOut(),
@@ -38,16 +41,18 @@ index 0127ec8..81fbc46 100644
      };
    }
  
-@@ -448,6 +452,8 @@ export class FireSpreadModel {
+@@ -448,6 +455,10 @@ export class FireSpreadModel {
      this.tPrep = reg.touched('tPrep', new Float64Array(n), 0);
      this.origin = reg.touched('origin', new Float64Array(n).fill(Infinity), Infinity);
      this.originEst = reg.touched('originEst', new Float64Array(n).fill(Infinity), Infinity);
 +    this.grow = reg.touched('grow', new Float64Array(n).fill(-1), -1);
 +    this.growT = reg.touched('growT', new Float64Array(n), 0);
++    this.growP = reg.touched('growP', new Float64Array(n).fill(-1), -1);
++    this.growTP = reg.touched('growTP', new Float64Array(n), 0);
      // Arrival records.
      this.fBase = reg.touched('fBase', f32(), 0);
      this.fWind = reg.touched('fWind', new Float32Array(n).fill(1), 1);
-@@ -651,7 +657,9 @@ export class FireSpreadModel {
+@@ -651,7 +662,9 @@ export class FireSpreadModel {
        y0 = Math.min(y0, y);
        y1 = Math.max(y1, y);
      }
@@ -58,7 +63,7 @@ index 0127ec8..81fbc46 100644
    }
  
    /**
-@@ -1409,7 +1417,10 @@ export class FireSpreadModel {
+@@ -1409,7 +1422,10 @@ export class FireSpreadModel {
      // §7.8 build-up.
      const o = this.originEstimate(k, t);
      s.origin = o;
@@ -70,16 +75,20 @@ index 0127ec8..81fbc46 100644
      // §7.4 ellipse speeds.
      const cosW = calm ? 0 : wx * hyb.ex + wy * hyb.ey;
      const uAxis = uKmh * cosW > 0 ? uKmh * cosW : 0;
-@@ -1474,6 +1485,8 @@ export class FireSpreadModel {
+@@ -1474,6 +1490,12 @@ export class FireSpreadModel {
      this.pFws[k] = s.fws;
      this.pFlags[k] = (ell.capped ? FLAG_CAPPED : 0) | (s.eruptive ? FLAG_ERUPTIVE : 0);
      this.originEst[k] = s.origin;
++    if (this.growT[k]! < t || this.grow[k]! < 0) {
++      this.growP[k] = this.grow[k]!;
++      this.growTP[k] = this.growT[k]!;
++    }
 +    this.grow[k] = s.grow;
 +    this.growT[k] = t;
      this.attach[k] = s.a * s.e;
      this.buildArr[k] = s.build;
    }
-@@ -1544,6 +1557,36 @@ export class FireSpreadModel {
+@@ -1544,6 +1566,37 @@ export class FireSpreadModel {
      return this.firstOrigin < Infinity ? this.firstOrigin : -Infinity;
    }
  
@@ -88,9 +97,10 @@ index 0127ec8..81fbc46 100644
 +    const { nx, ny, grow, growT } = this;
 +    const tA = this.field.arrivalTime;
 +    const at = (q: number): number => {
-+      const g = grow[q]!;
++      const now = growT[q]! === t && grow[q]! >= 0; // updated at this very time
++      const g = now ? this.growP[q]! : grow[q]!;
 +      if (g === -1) return -1;
-+      const dt = t - growT[q]!;
++      const dt = t - (now ? this.growTP[q]! : growT[q]!);
 +      return (g < -1 ? headStart(fam, -2 - g, uKmh, rate, this.P.build) : g) + (dt > 0 ? (rate * dt) / 60 : 0);
 +    };
 +    let est = at(k);
@@ -116,7 +126,7 @@ index 0127ec8..81fbc46 100644
    /** Wilson breach draw the first time the front reaches a break cell, and again when a 30 min hold expires (§7.4). */
    private breachDraw(k: number, t: number): void {
      const st = this.breachState[k]!;
-@@ -1727,7 +1770,7 @@ export class FireSpreadModel {
+@@ -1727,7 +1780,7 @@ export class FireSpreadModel {
    }
  
    /** Lower φ by a signed-distance function over a window and mark the newly burning cells (pending records). */
@@ -125,7 +135,7 @@ index 0127ec8..81fbc46 100644
      const { grid, nx, ny, h, ls } = this;
      const pad = this.P.levelSet.farCells * h;
      const i0 = Math.max(0, Math.floor((x0 - pad - grid.x0) / h));
-@@ -1748,9 +1791,17 @@ export class FireSpreadModel {
+@@ -1748,9 +1801,17 @@ export class FireSpreadModel {
              f.arrivalTime[k] = time;
              f.burnState[k] = BurnState.Burning;
              this.origin[k] = org;
