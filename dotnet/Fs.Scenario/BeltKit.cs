@@ -2,6 +2,7 @@
 using Fs.Solver.Fuel.Moisture;
 using Fs.Solver.Scenario;
 using Fs.Solver.Terrain;
+using Weather = Fs.Solver.Scenario.Weather;
 
 namespace Fs.Scenario;
 
