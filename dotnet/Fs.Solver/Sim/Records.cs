@@ -10,7 +10,7 @@ public abstract class RecordBody
 
     public sealed class Edit : RecordBody
     {
-        public required ScenarioEdit ScenarioEdit { get; set; }
+        [WireName("edit")] public required ScenarioEdit ScenarioEdit { get; set; }
     }
 
     public sealed class RemoveEdit : RecordBody
