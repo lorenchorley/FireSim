@@ -1,5 +1,8 @@
 // The first 120 s of the recorded runs: the ember model is built as src/sim/simulation.ts builds it and takes the recorded
 // fire, fuel, wind, turbulence and landing answers. Its state, its calls and its draws are compared bit for bit.
+// The environment holds live buffers of the simulation (ridge wind, separation), so their content at each step is taken
+// from the fire-side tape and from the fire aux data, as the TypeScript model reads it.
+using System.Runtime.InteropServices;
 using Fs.Solver.Core;
 using Fs.Solver.Embers;
 using Fs.Solver.Sim.Remote;
@@ -48,6 +51,13 @@ public sealed class RecordedRunTests
         var air = RecordedFrames.Json(Path.Combine(folder, "air-tape.json"));
         var landings = (List<object?>)RecordedFrames.At(air, "landing", "w0")!;
         var ignitions = (List<object?>)RecordedFrames.At(air, "ignite", "w0")!;
+        var airSteps = ((List<object?>)RecordedFrames.At(air, "steps")!).ToDictionary(e => Number(e, "k"));
+        using var blobs = File.OpenRead(Path.Combine(folder, "blobs.bin"));
+        void FillFromTape(object? entry, float[] into)
+        {
+            blobs.Seek((long)Number(entry, "blob", "o"), SeekOrigin.Begin);
+            blobs.ReadExactly(MemoryMarshal.AsBytes(into.AsSpan()));
+        }
         double[] windLog = RecordedFrames.Doubles(Path.Combine(folder, "ember-wind-w0.f64"));
         double[] turbLog = RecordedFrames.Doubles(Path.Combine(folder, "ember-turb-w0.f64"));
         int windAt = 0, turbAt = 0, landingAt = 0, igniteAt = 0;
@@ -92,8 +102,9 @@ public sealed class RecordedRunTests
         var rng = new Rng(Seed);
         EmberModel? model = null;
         int environments = 0;
+        EmberEnvironment? live = null;
         EmberEnvironment Environment(string name) =>
-            Codec.Bind<EmberEnvironment>(RecordedFrames.At(RecordedFrames.Frame(Raw("A10_EmberModel.setEnvironment-" + name)), "before", "args", "0"));
+            live = Codec.Bind<EmberEnvironment>(RecordedFrames.At(RecordedFrames.Frame(Raw("A10_EmberModel.setEnvironment-" + name)), "before", "args", "0"));
 
         for (int k = 0; k < Steps; k++)
         {
@@ -110,6 +121,8 @@ public sealed class RecordedRunTests
                 model = new EmberModel(terrain, fuel, new EmberModelOptions { MaxEmbers = maxEmbers, Tier = tier, Loft = EmberLoft.Briggs }, rng);
                 model.SetEnvironment(Environment("init-0"));
             }
+            FillFromTape(RecordedFrames.At(airSteps[Number(steps[k], "k")], "uRidge"), live!.URidge!);
+            aux.Sep.CopyTo(live.Sep!, 0);
             if (RecordedFrames.Diff(RecordedFrames.At(frame, "before", "state"), RecordedFrames.State(model), "before") is { } before)
                 return $"step {k}, before emit: {before}";
             model.Emit(fire, fuel, burning, dt, t, aux);
