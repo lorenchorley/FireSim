@@ -51,6 +51,9 @@ public sealed class LevelSetCore
             p.BurntExtensionMaxExtraCells, p.SweepIterations, p.NormalEps));
     }
 
+    /// <summary>The kernel itself (the tests replay evaluate on it).</summary>
+    internal Kern Core => _core;
+
     /// <summary>phi outside the band (m).</summary>
     public double Far => _core.Far;
 

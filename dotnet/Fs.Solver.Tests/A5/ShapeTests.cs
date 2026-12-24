@@ -147,4 +147,63 @@ public sealed class ShapeTests
         Vector.Check(c.Intensity, "39892", 1);
         Vector.Check(c.FlameHeight, "12.99");
     }
+
+    /// <summary>What:  the two length-to-breadth forms never fall and never jump as the wind rises; each family uses its form.
+    /// Why:   the fire shape would jump between two wind values.
+    /// ELI18: A little more wind changes the shape a little.</summary>
+    [TestMethod]
+    [TestCategory("FireBehaviour")]
+    public void LengthToBreadth_WindSweep_ContinuousAndByFamily()
+    {
+        // Arrange
+        var bad = new List<string>();
+
+        // Act
+        foreach (Func<double, double> f in new Func<double, double>[] { Shape.LbForest, Shape.LbGrass })
+        {
+            double previous = f(0);
+            for (double u = 0.01; u <= 80; u += 0.01)
+            {
+                double v = f(u);
+                // The published forest form steps from 3.280 to 3.272 at 25 km/h.
+                if (v < previous - 0.009 || v - previous >= 0.01) bad.Add($"{f.Method.Name} {u}");
+                previous = v;
+            }
+        }
+
+        // Assert
+        Assert.IsEmpty(bad);
+        Assert.AreEqual(Shape.LbGrass(10), Shape.LengthToBreadth(FuelFamily.Heath, 10));
+        Assert.AreEqual(Shape.LbForest(10), Shape.LengthToBreadth(FuelFamily.Pine, 10));
+        Assert.AreEqual(1, Shape.LengthToBreadth(FuelFamily.None, 10));
+    }
+
+    /// <summary>What:  the ellipse gives the head, flank and back values, and a circle for a ratio of 1.
+    /// Why:   the flank or back speed would be wrong for every fire.
+    /// ELI18: The formula gives the front, the side and the back.</summary>
+    [TestMethod]
+    [TestCategory("FireBehaviour")]
+    public void EllipseCoefficients_SeveralRatios_HeadFlankBack()
+    {
+        // Arrange
+        double[] ratios = [1, 1.3, 2.5, 5, 8];
+
+        // Act
+        EllipseCoeffs long3 = Shape.EllipseCoefficients(3.843, Shape.CreateEllipseCoeffs());
+        EllipseCoeffs three = Shape.EllipseCoefficients(3, Shape.CreateEllipseCoeffs());
+
+        // Assert
+        Vector.Check(long3.H, "0.1324");
+        Vector.Check(long3.Cb, "0.0175");
+        Vector.Check(three.H, "0.1716");
+        Vector.Check(three.Cb, "0.0294");
+        foreach (double lb in ratios)
+        {
+            EllipseCoeffs e = Shape.EllipseCoefficients(lb, Shape.CreateEllipseCoeffs());
+            Assert.AreEqual(1, Shape.EllipseSupportCos(e, 1), 1e-12);
+            Assert.AreEqual(e.H, Shape.EllipseSupportCos(e, 0), 1e-12);
+            Assert.AreEqual(e.Cb, Shape.EllipseSupportCos(e, -1), 1e-12);
+        }
+        for (int a = 0; a <= 180; a += 15) Assert.AreEqual(1, Shape.EllipseSupport(1, a), 1e-12);
+    }
 }

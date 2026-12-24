@@ -157,4 +157,73 @@ public sealed class VestaMk2Tests
         // Assert
         Assert.IsEmpty(bad);
     }
+
+    /// <summary>What:  the wet forest example of the spec: C1 0.430, FME 0.239 and 330 m/h.
+    /// Why:   a wet gully would burn like a dry ridge.
+    /// ELI18: A wet forest burns slowly.</summary>
+    [TestMethod]
+    [TestCategory("FireBehaviour")]
+    public void VestaMk2Core_WetForestExample_SpecValues()
+    {
+        // Arrange
+        double fa = Availability.FuelAvailabilityWet(10, 100, 5);
+
+        // Act
+        Mk2Out o = Run(30, 8, fa, 18, 1.5, 5);
+
+        // Assert
+        Vector.Check(Availability.WetForestC1(100, 5), "0.430");
+        Vector.Check(o.Fme, "0.239");
+        Vector.Check(o.Rw, "330.0", 1);
+    }
+
+    /// <summary>What:  the head rate is never under R0 = 30 FME over a sweep of wind and moisture.
+    /// Why:   a fire could stop in calm air on some inputs only.
+    /// ELI18: The fire always moves at least a little.</summary>
+    [TestMethod]
+    [TestCategory("FireBehaviour")]
+    public void VestaMk2Core_Sweep_HeadNeverUnderNoWindRate()
+    {
+        // Arrange
+        var bad = new List<string>();
+
+        // Act
+        for (double u = 0; u <= 80; u += 0.5)
+        {
+            for (double m = 3; m <= 26; m += 1.5)
+            {
+                Mk2Out o = Run(u, m, 0.9, 12, 1, 3.5);
+                if (Math.Abs(o.R0 - 30 * o.Fme) > 1e-10 || o.Rw < o.R0) bad.Add($"{u} {m}");
+            }
+        }
+
+        // Assert
+        Assert.IsEmpty(bad);
+    }
+
+    /// <summary>What:  the phase-1 rate is continuous between u = 2 and u = 3 and equals the coded form outside.
+    /// Why:   the speed would jump when the wind rises a little.
+    /// ELI18: No sudden jump in the fire speed.</summary>
+    [TestMethod]
+    [TestCategory("FireBehaviour")]
+    public void VestaMk2Core_SlopeTermRamp_ContinuousAndEqualOutside()
+    {
+        // Arrange
+        const double Fme = 0.7;
+        static double Coded(double u) => 1000 * (u > 2 ? 0.03 + 0.05024 * Math.Pow(u - 1, 0.92628) * Math.Pow(1.2, 0.79928) : 0.03) * Fme;
+        double previous = Run(6, 4, Fme, 12, 1, 3).R1;
+        var jumps = new List<double>();
+
+        // Act
+        for (double u = 2.01; u <= 3; u += 0.01)
+        {
+            double r = Run(u * 3, 4, Fme, 12, 1, 3).R1;
+            if (Math.Abs(r - previous) >= 5) jumps.Add(u);
+            previous = r;
+        }
+
+        // Assert
+        Assert.IsEmpty(jumps);
+        foreach (double u in new[] { 0.5, 1.5, 2, 3, 3.5, 6, 20 }) Assert.AreEqual(Coded(u), Run(u * 3, 4, Fme, 12, 1, 3).R1, 1e-6, $"u {u}");
+    }
 }
