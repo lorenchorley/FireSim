@@ -28,6 +28,10 @@ public sealed record AirOptions
     public double DampingFrom { get; init; } = double.PositiveInfinity;
     public double DampingRate { get; init; }
 
+    /// <summary>Strength of the upwind part of the heat flux, across and up; 1 = the scheme. For the search of errors only.</summary>
+    public double UpwindAcross { get; init; } = 1;
+    public double UpwindUp { get; init; } = 1;
+
     /// <summary>Constant viscosity and heat diffusivity (m²/s), for published tests.</summary>
     public double ConstantViscosity { get; init; }
 

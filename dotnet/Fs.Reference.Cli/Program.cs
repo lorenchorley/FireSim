@@ -102,6 +102,32 @@ if (args.Length > 0 && args[0] == "front")
         }
     return 0;
 }
+if (args.Length > 0 && args[0] == "why")
+{
+    // what feeds the false wind of A2 and A2b after the start: one thing changed at a time, 50 m cells, one hour
+    var gate = new object(); var o = new AirOptions { MaxThreads = 1 };
+    var variants = new (string Name, AirOptions Options, double Steps)[]
+    {
+        ("as it is", o, 25), ("half the step", o, 50), ("heat, no upwind part across", o with { UpwindAcross = 0 }, 25), ("heat, no upwind part up", o with { UpwindUp = 0 }, 25),
+        ("heat, no upwind part", o with { UpwindAcross = 0, UpwindUp = 0 }, 25), ("closure of 50 m", o with { FilterLength = 50 }, 25), ("no weighting of the pressure", o with { DivergenceDamping = 0 }, 25),
+    };
+    var all = from p in new (string, Sounding)[] { ("smooth", AirChecks.SmoothInversion), ("sharp", AirChecks.SharpInversion) } from v in variants select (p, v);
+    Parallel.ForEach(all, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, c =>
+    {
+        var line = new System.Text.StringBuilder($"{c.p.Item1}, {c.v.Name}: max |w| at");
+        AirChecks.RestWithInversion(50, 3600, c.v.Options, c.p.Item2, air =>
+        {
+            foreach (double at in new[] { 300, 600, 900, 1200, 1800, 2400, 3000, 3600 }) if (Math.Abs(air.Time - at) < 1e-6)
+            {
+                double most = 0; int mi = 0, mk = 0;
+                for (int k = 0; k < air.G.Nz; k++) for (int i = 0; i < air.G.Nx; i++) if (Math.Abs(air.W(i, 0, k)) > most) { most = Math.Abs(air.W(i, 0, k)); mi = i; mk = k; }
+                line.Append($"  {at}: {most:G3} @{(mi + 0.5) * 50 - 5000},{air.G.FaceHeight(mi, 0, mk):F0}");
+            }
+        }, c.v.Steps);
+        lock (gate) Console.WriteLine(line);
+    });
+    return 0;
+}
 if (args.Length > 0 && args[0] == "rest")
 {
     // where the false wind of A2 comes from: a sharp inversion, a smooth one, no inversion; against time and cell size

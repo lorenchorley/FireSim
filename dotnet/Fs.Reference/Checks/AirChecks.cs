@@ -40,13 +40,13 @@ public static class AirChecks
     }
 
     /// <summary>Largest |w| ever in A2 for a cell size.</summary>
-    public static double RestWithInversion(double dx, double seconds = 3600, AirOptions? options = null, Sounding? actual = null, Action<AirSolver>? look = null)
+    public static double RestWithInversion(double dx, double seconds = 3600, AirOptions? options = null, Sounding? actual = null, Action<AirSolver>? look = null, double cellsPerStep = 25)
     {
         int n = (int)(10_000 / dx);
         var grid = new AirGrid(n, 1, dx, dx, AirGrid.EvenLevels((int)(4000 / dx), 4000), AirGrid.CubicDecay(3000), (i, j) => Bell((i + 0.5) * dx - 5000, 300, 500));
         var air = new AirSolver(grid, new LayeredSounding([0, 4000], [300, 312]), options);
         air.SetResting(actual ?? SharpInversion);
-        double dt = dx / 25, most = 0;
+        double dt = dx / cellsPerStep, most = 0;
         while (air.Time < seconds - 1e-9) { air.Step(dt); most = Math.Max(most, air.MaxSpeed().W); look?.Invoke(air); }
         return most;
     }

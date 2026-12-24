@@ -22,6 +22,20 @@ public sealed partial class AirSolver
         return (m * even - Vector.Abs(m) * odd) * new V(1.0 / 12);
     }
 
+    static V Flux5(V m, V a2, V a1, V b, V c, V d1, V d2, V upwind)
+    {
+        V even = 37 * (b + c) - 8 * (a1 + d1) + (a2 + d2);
+        V odd = (d2 - a2) - 5 * (d1 - a1) + 10 * (c - b);
+        return (m * even - upwind * Vector.Abs(m) * odd) * new V(1.0 / 60);
+    }
+
+    static V Flux3(V m, V a1, V b, V c, V d1, V upwind)
+    {
+        V even = 7 * (b + c) - (a1 + d1);
+        V odd = 3 * (c - b) - (d1 - a1);
+        return (m * even - upwind * Vector.Abs(m) * odd) * new V(1.0 / 12);
+    }
+
     /// <summary>Slope part of the vertical mass flux at face k: B·(hx·rho·u + hy·rho·v), each a mean of the four faces around it.</summary>
     double MetricFlux(double[] mu, double[] mv, int i, int j, int k)
     {
@@ -157,7 +171,7 @@ public sealed partial class AirSolver
         var g = G; int nx = g.Nx, ny = g.Ny, nz = g.Nz, rs = g.RowStride, ss = g.SlabStride;
         double ix = 1 / g.Dx, iy = 1 / g.Dy;
         int W = V.Count;
-        V half = new(0.5), vix = new(ix), viy = new(iy), grav = new(Physics.G);
+        V half = new(0.5), vix = new(ix), viy = new(iy), grav = new(Physics.G), across = new(Options.UpwindAcross), upward = new(Options.UpwindUp);
 
         Rows((j0, j1) =>
         {
@@ -177,7 +191,7 @@ public sealed partial class AirSolver
                     for (int i = 0; i < nx; i += W, o += W, q += W)
                     {
                         V m = L(mv, o);
-                        Flux5(m, L(th, o - 3 * ss), L(th, o - 2 * ss), L(th, o - ss), L(th, o), L(th, o + ss), L(th, o + 2 * ss)).CopyTo(ft, q);
+                        Flux5(m, L(th, o - 3 * ss), L(th, o - 2 * ss), L(th, o - ss), L(th, o), L(th, o + ss), L(th, o + 2 * ss), across).CopyTo(ft, q);
                         Flux5(half * (m + L(mv, o - 1)), L(u, o - 3 * ss), L(u, o - 2 * ss), L(u, o - ss), L(u, o), L(u, o + ss), L(u, o + 2 * ss)).CopyTo(fu, q);
                         // v lives on this face; its flux is at the centre of row j - 1
                         Flux5(half * (m + L(mv, o - ss)), L(v, o - 3 * ss), L(v, o - 2 * ss), L(v, o - ss), L(v, o), L(v, o + ss), L(v, o + 2 * ss)).CopyTo(fv, q);
@@ -205,7 +219,7 @@ public sealed partial class AirSolver
                         V m = L(om, o), mw1 = half * (m + L(om, o - 1)), ms1 = half * (m + L(om, o - south));
                         if (wide)
                         {
-                            Flux3(m, L(th, o - 2 * rs), L(th, o - rs), L(th, o), L(th, o + rs)).CopyTo(zt, q);
+                            Flux3(m, L(th, o - 2 * rs), L(th, o - rs), L(th, o), L(th, o + rs), upward).CopyTo(zt, q);
                             Flux3(mw1, L(u, o - 2 * rs), L(u, o - rs), L(u, o), L(u, o + rs)).CopyTo(zu, q);
                             Flux3(ms1, L(v, o - 2 * rs), L(v, o - rs), L(v, o), L(v, o + rs)).CopyTo(zv, q);
                         }
@@ -240,7 +254,7 @@ public sealed partial class AirSolver
                     for (int i = 0; i < nx + 1; i += W)
                     {
                         int o = o0 + i, q = Hl + i; V m = L(mu, o);
-                        Flux5(m, L(th, o - 3), L(th, o - 2), L(th, o - 1), L(th, o), L(th, o + 1), L(th, o + 2)).CopyTo(x4, q);
+                        Flux5(m, L(th, o - 3), L(th, o - 2), L(th, o - 1), L(th, o), L(th, o + 1), L(th, o + 2), across).CopyTo(x4, q);
                         Flux5(half * (m + L(mu, o - 1)), L(u, o - 3), L(u, o - 2), L(u, o - 1), L(u, o), L(u, o + 1), L(u, o + 2)).CopyTo(x1, q);
                         Flux5(half * (m + L(mu, o - south)), L(v, o - 3), L(v, o - 2), L(v, o - 1), L(v, o), L(v, o + 1), L(v, o + 2)).CopyTo(x2, q);
                         if (k > 0) Flux5(up * m + dn * L(mu, o - rs), L(w, o - 3), L(w, o - 2), L(w, o - 1), L(w, o), L(w, o + 1), L(w, o + 2)).CopyTo(x3, q);
