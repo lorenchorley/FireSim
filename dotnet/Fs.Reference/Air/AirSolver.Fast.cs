@@ -104,8 +104,8 @@ public sealed partial class AirSolver
                 double[] fx = s[0], fy = s[1];
                 for (int j = j0; j < j1; j++)
                 {
-                    Force(q2, j, 1, 1, g.Hx, ix, fx, s[2], s[3]);
-                    if (!twoD) Force(q2, j, ss, g.MapStride, g.Hy, iy, fy, s[2], s[3]); else Array.Clear(fy);
+                    Force(q2, j, 1, 1, g.Hx, ix, fx);
+                    if (!twoD) Force(q2, j, ss, g.MapStride, g.Hy, iy, fy); else Array.Clear(fy);
                     for (int k = 0; k < nz; k++)
                     {
                         int o = g.At(0, j, k), q = k * rs + Hl;
