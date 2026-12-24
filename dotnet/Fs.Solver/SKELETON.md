@@ -116,7 +116,7 @@ A body that is not ported throws `NotImplementedException`. Areas A1 to A17 are 
 | `sim/simulation.ts` | `Sim/Simulation.cs` | A15 |
 | `sim/stats.ts` | `Sim/Stats.cs` | A15 |
 | `sim/testing/compare.ts` | test kit: goes to Fs.Solver.Tests when a test needs it | - |
-| `sim/testing/hash.ts` | test kit: goes to Fs.Solver.Tests when a test needs it | - |
+| `sim/testing/hash.ts` | `Hash.cs` (snapshotHash, NaN hashed canonical: card T4.1) | - |
 | `sim/testing/scenarios.ts` | test kit: goes to Fs.Solver.Tests when a test needs it | - |
 | `sim/validation/cardData.ts` | test kit: goes to Fs.Solver.Tests when a test needs it | - |
 | `sim/validation/claimsKit.ts` | test kit: goes to Fs.Solver.Tests when a test needs it | - |
