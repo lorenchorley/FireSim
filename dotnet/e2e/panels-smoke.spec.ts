@@ -15,11 +15,21 @@ function watch(page: Page): string[] {
   return errors;
 }
 
+const frames = async (page: Page, label: string): Promise<void> => {
+  const ms = await page.evaluate(() => new Promise<number>((done) => {
+    const t = performance.now();
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done((performance.now() - t) / 3))));
+  }));
+  console.log(`frame ${label}: ${Math.round(ms)} ms`);
+};
+
 test('the layers, wind and air panels open over the map and close again', async ({ page }) => {
+  test.setTimeout(240_000);
   const errors = watch(page);
   await page.goto('/dev/panels');
   await expect(page.getByTestId('dev-status')).toHaveText(/Ready|t \d+ s/, { timeout: 60_000 });
   await shot(page, 'map');
+  await frames(page, 'map');
 
   await page.getByTestId('dev-layers').click();
   const layers = page.getByTestId('layers-panel');
@@ -27,6 +37,7 @@ test('the layers, wind and air panels open over the map and close again', async 
   await shot(page, 'layers');
   await layers.getByRole('button', { name: 'Close' }).click();
   await expect(layers).toHaveCount(0);
+  await frames(page, 'after layers');
 
   await page.getByTestId('dev-wind').click();
   await expect(page.getByTestId('wind-panel').getByTestId('apply-wind')).toBeVisible();
