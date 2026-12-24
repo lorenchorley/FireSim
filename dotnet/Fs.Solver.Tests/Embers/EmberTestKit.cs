@@ -98,7 +98,7 @@ internal static class EmberTestKit
 
     public static Terrain Flat(GridSpec g, double z0 = 500) => TerrainFrom(g, (_, _) => z0);
 
-    public static FuelMap Fuel(GridSpec g, UniformFuel? o = null)
+    public static FuelMap UniformMap(GridSpec g, UniformFuel? o = null)
     {
         o ??= new UniformFuel();
         int n = g.Nx * g.Ny;
@@ -289,7 +289,7 @@ internal static class EmberTestKit
     {
         var g = Square(o.Extent, 30);
         var terrain = Flat(g);
-        var fuel = Fuel(g, o.Fuel);
+        var fuel = UniformMap(g, o.Fuel);
         double dir = o.DirDeg;
         double off = o.Extent / 2 - 2000;
         double ux = Sin(dir);

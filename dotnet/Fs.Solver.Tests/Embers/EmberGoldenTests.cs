@@ -181,7 +181,7 @@ public sealed class EmberGoldenTests
         bool Lee(int k) => XOf(k) > 530 && XOf(k) < 900;
         float[] Fill(Func<int, double> f) => Enumerable.Range(0, n).Select(k => (float)f(k)).ToArray();
         var terrain = TerrainFrom(g, sc.Z);
-        var fuel = Fuel(g, sc.Fuel);
+        var fuel = UniformMap(g, sc.Fuel);
         var fire = PlanarFire(g, sc.Front);
         var aux = Aux(n);
         if (sc.Vls)
@@ -316,7 +316,7 @@ public sealed class EmberGoldenTests
         var events = new List<EmberLandingEvent>();
         var spots = new List<Spot>();
         var rng = new Rng(21);
-        var m = new EmberModel(Flat(g, 500), Fuel(g), new EmberModelOptions
+        var m = new EmberModel(Flat(g, 500), UniformMap(g), new EmberModelOptions
         {
             MaxEmbers = 150, Tier = QualityTier.Fast, Params = p => p.Ignition.MaxHoldovers = 20, OnLanding = events.Add,
         }, rng);
@@ -383,7 +383,7 @@ public sealed class EmberGoldenTests
         var expected = (double[])golden["steps"]!;
         var g = Square(6000, 60);
         var rng = new Rng(4);
-        var m = new EmberModel(Flat(g, 300), Fuel(g), new EmberModelOptions { MaxEmbers = 40, Tier = QualityTier.Fast }, rng);
+        var m = new EmberModel(Flat(g, 300), UniformMap(g), new EmberModelOptions { MaxEmbers = 40, Tier = QualityTier.Fast }, rng);
         m.SetEnvironment(new EmberEnvironment { AirDensity = 1.1 });
         var accepted = new List<byte>();
         var open = new LandingInfo
