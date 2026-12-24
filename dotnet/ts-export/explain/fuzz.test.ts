@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { InsightEngine } from '../../../src/explain/engine';
 import * as text from '../../../src/explain/text';
 import { refugeCheck, toblerKmh, walkingSpeedKmh } from '../../../src/explain/safety';
+import { localFuelSummary } from '../../../src/explain/explainCell';
 import { TestWorld } from '../../../src/explain/testing/simState';
 import { BurnState, FuelType, Landform } from '../../../src/core/types';
 import { wrapDeg } from '../../../src/core/units';
@@ -441,6 +442,36 @@ function states(w: TestWorld): void {
   s.sunElevation = range(-30, 60);
 }
 
+/** A forecast that swings, rains and lacks upper air from hour to hour. */
+function weather(w: TestWorld): void {
+  let dir = range(0, 360);
+  let speed = range(0, 15);
+  for (const h of w.view.series.hours) {
+    if (chance(0.15)) dir = wrapDeg(dir + range(-180, 180));
+    if (chance(0.25)) speed = range(0, 22);
+    h.windDir10 = dir;
+    h.windSpeed10 = speed;
+    h.temperature = range(2, 45);
+    h.relativeHumidity = range(3, 100);
+    h.precipitation = chance(0.05) ? range(0, 20) : chance(0.5) ? 0 : undefined;
+    h.cloudCover = chance(0.2) ? undefined : range(0, 100);
+    h.pressureLevels = chance(0.3)
+      ? [850, 700, 500].filter(() => chance(0.85)).map((hPa) => ({ hPa, height: range(1000, 6000), temperature: range(-20, 30), relativeHumidity: range(3, 100), windSpeed: range(0, 35), windDir: range(230, 340) }))
+      : undefined;
+  }
+  if (chance(0.1)) w.view.series.hours.length = int(0, 3);
+}
+
+/** Ties and gaps of the front and the head that a smooth world does not give. */
+function gaps(w: TestWorld): void {
+  const a = w.view.aux;
+  if (chance(0.3)) a.frontDist = new Float32Array(0);
+  if (chance(0.3)) a.direction.fill(0);
+  a.headIndex = chance(0.5) ? -1 : int(0, w.N + 10);
+  if (chance(0.3)) a.front = Int32Array.from([-1, w.N, ...a.front]);
+  if (chance(0.2)) for (let k = 0; k < w.N; k++) w.view.windU[k] = chance(0.2) ? NaN : w.view.windU[k]!;
+}
+
 /** The front as a solver may hand it over: missing, without normals, or with one normal for each front cell. */
 function front(w: TestWorld): void {
   const a = w.view.aux;
@@ -457,12 +488,23 @@ function front(w: TestWorld): void {
 }
 
 describe('fuzz: rare paths', () => {
+  it('records the fuel line that is used when the fuel map gives none', () => {
+    for (let n = 0; n < 4; n++) {
+      const w = new TestWorld({ extentM: 1500 });
+      fuels(w);
+      const cells = Array.from({ length: 600 }, () => int(0, w.N - 1));
+      write({ op: 'pure', fn: 'fuelLine', fuel: w.fuel, args: cells, out: cells.map((k) => localFuelSummary(w.fuel, k)) });
+    }
+  });
+
   it('runs the engine with what the other worlds leave out', () => {
     for (let n = 0; n < RARE; n++) {
       const w = world();
       fuels(w);
       if (chance(0.3)) w.view.series.timezone = pick(['Nowhere/City', '', 'Australia/Perth']);
       if (chance(0.4)) w.view.atmosDiag.uRidgeMedian = NaN;
+      if (chance(0.2)) w.features.ridge.fill(0);
+      if (chance(0.5)) weather(w);
       const eng = new InsightEngine(w.terrain, w.derived, w.fuel, w.features, {
         ...(chance(0.8) ? { startTime: w.startMs } : {}),
         ...(chance(0.5) ? { moistureBreakdown: () => (chance(0.8) ? parts() : null) } : {}),
@@ -470,6 +512,8 @@ describe('fuzz: rare paths', () => {
       const g = w.grid;
       const half = (g.nx * g.cellSize) / 2;
       let time = chance(0.7) ? 60 : range(0, 12) * 3600;
+      // A clock in unix ms instead of seconds of the run.
+      const absolute = chance(0.2);
       w.setTime(time);
       ignite(w);
       ignite(w);
@@ -478,9 +522,14 @@ describe('fuzz: rare paths', () => {
         evolve(w, time);
         states(w);
         if (chance(0.6)) front(w);
+        gaps(w);
+        if (absolute) w.view.time = w.startMs + time * 1000;
         eng.update(w.view);
         for (let q = 0; q < 20; q++) {
           w.factors = factors() as never;
+          if (chance(0.08)) w.factors = { base: 0.01, wind: 1, moisture: 1, fuel: 1, slope: 1, terrain: 1, build: 1, fireWindShare: 0, direction: 1 };
+          else if (chance(0.08)) w.factors = { ...w.factors, base: 0 };
+          else if (chance(0.05)) w.factors = { ...w.factors, wind: NaN };
           w.evaluation = { intensity: range(0, 60000), flameHeight: range(0, 25), phase: int(0, 3), driver: int(0, 11), validated: chance(0.5), rH: range(0, 2), headDir: chance(0.1) ? NaN : range(0, 360) };
           const cells = w.view.aux.front;
           const k = cells.length && chance(0.7) ? pick(Array.from(cells)) : -1;
