@@ -60,7 +60,7 @@ public sealed class Relief
         {
             if (weight[k] == 0) continue;
             double px = c.FocalPx / seen.Depth[k], fine = CliffSurface.Tune[0] * px, broad = CliffSurface.Tune[1] * px;
-            o[k] = (float)(CliffSurface.Tune[2] * (At(smooth, k, fine) - At(smooth, k, broad)));
+            o[k] = (float)(CliffSurface.Tune[2] * (At(smooth, k, fine) - At(smooth, k, broad)) + CliffSurface.Tune[3] * (At(smooth, k, broad) - At(smooth, k, CliffSurface.Tune[4] * px)));
             trust[k] = weight[k] * (float)Math.Clamp(At(had, k, broad) * 3, 0, 1);
         }
         return new(w, h, o, trust);

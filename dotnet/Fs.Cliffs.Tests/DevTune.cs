@@ -15,8 +15,8 @@ public sealed class DevTune
             var cliffs = new CliffFinder(s.Terrain); var cells = CliffSurface.ChooseCells(s.Terrain, cliffs, s.Camera, seen);
             var fit = DepthFit.Make(s.DistortedTruth(), seen);
             var perfect = new DepthFit { Distance = s.Depth, Width = Scene.W, Height = Scene.H, Correlation = 1, MedianError = 0 };
-            foreach (var (name, f) in ((string, DepthFit)[])[("perfect", perfect), ("bent", fit)])
-            foreach (double[] t in (double[][])[[1.5, 12, 1], [1.5, 6, 1], [1.5, 8, 0.8], [2.5, 12, 1], [2.5, 8, 1], [2.5, 6, 1], [2.5, 8, 0.6], [4, 12, 1]])
+            foreach (var (name, f) in ((string, DepthFit)[])[("bent", fit)])
+            foreach (double[] t in (double[][])[[3, 12, 1, 0, 30], [3, 12, 1, 0.5, 30], [3, 12, 1, 1, 20], [3, 12, 0.8, 0.4, 25], [4, 16, 0.8, 0.3, 40]])
             {
                 CliffSurface.Tune = t;
                 var (m, p, k) = s.ShapeError(CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, f, null), cliffs);
