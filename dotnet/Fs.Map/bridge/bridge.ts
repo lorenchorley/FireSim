@@ -12,10 +12,13 @@ import { loadScenarioImagery } from '../../../src/ui/imagery';
 import { MockSceneView } from '../../../src/ui/mockScene';
 import { drawWeatherChart, chartHeight, type ChartInput } from '../../../src/ui/screens/sim/weatherChart';
 import { heatPreview, heatPreviewData } from '../../../src/ui/screens/datasetViz';
+import { showTargets } from '../../../src/ui/screens/datasetsModel';
+import { availabilityContext } from '../../../src/render/layerCatalog';
 import * as sliceDraw from '../../../src/ui/screens/sim/sliceDraw';
 import * as slicePanelModel from '../../../src/ui/screens/sim/slicePanelModel';
 
 export { sliceDraw, slicePanelModel };
+export { modelLayers, siteNames } from './modelLayers';
 
 /** A .NET object the bridge calls back (DotNetObjectReference). */
 interface DotNet {
@@ -154,6 +157,13 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     sliceRecording: () => view.sliceRecording ?? null,
     setCovered: (covered: boolean) => view.setCovered?.(covered),
     resize: () => view.resize(),
+
+    /** The Data sets screen's "Show on map": the layers one record can be shown on, with the layer catalog's words. */
+    datasetTargets(layerId: string | null, overlay: string | null, status: string, hasImagery: boolean) {
+      if (!scenario) return [];
+      const record = { status, layer: { layerId: layerId ?? undefined, overlay: overlay ?? undefined } } as Any;
+      return showTargets(record, availabilityContext({ fuel: scenario.fuel, snapshot, context: scenario.context ?? null, hasImagery, fire: !!snapshot }));
+    },
 
     /** datasetViz: the small north-up picture of one heat map of the current scenario, into `host`. */
     heatPreview(host: HTMLElement, overlay: string, title: string): boolean {

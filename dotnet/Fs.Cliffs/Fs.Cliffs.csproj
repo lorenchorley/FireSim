@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Cliff surfaces from a photo, for the drawing only (DESIGN.md). It must never reference the solver: a test checks that. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- MIT; brings the native library for win-x64 and linux-x64 -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <!-- public domain / MIT; JPEG and PNG decoding in managed code -->
+    <PackageReference Include="StbImageSharp" Version="2.30.16" />
+  </ItemGroup>
+
+</Project>

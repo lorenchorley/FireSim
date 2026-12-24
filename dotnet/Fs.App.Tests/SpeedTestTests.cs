@@ -190,6 +190,55 @@ public sealed partial class SpeedTestTests
         Assert.IsTrue(stopped is not null && SpeedTest.Now() - start < 1500);
     }
 
+    /// <summary>
+    /// What:  measures the reference of SpeedTest.SPEED_TEST_REFERENCE: the median of 12 runs. Runs only with SPEEDTEST_REF=1.
+    /// Why:   without it a new kernel version could not be compared with the build machine.
+    /// ELI18: This measures the computer that builds the app. You run it by hand.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("SpeedTest")]
+    public void MeasureAll_OnTheBuildMachine_PrintsTheReference()
+    {
+        if (Environment.GetEnvironmentVariable("SPEEDTEST_REF") != "1") Assert.Inconclusive("Set SPEEDTEST_REF=1 to measure the reference.");
+
+        // Arrange
+        var runs = new List<SpeedRaw>();
+
+        // Act
+        for (var i = 0; i < 12; i++) runs.Add(SpeedTest.MeasureAll(SpeedTest.Now));
+        var stencil = runs.Select(r => r.StencilMcellsPerS).Order().ToArray();
+        var copy = runs.Select(r => r.CopyGBps).Order().ToArray();
+        Console.WriteLine(FormattableString.Invariant($"SPEEDTEST stencil median {(stencil[5] + stencil[6]) / 2} best {stencil[11]} worst {stencil[0]}; copy median {(copy[5] + copy[6]) / 2} best {copy[11]} worst {copy[0]}"));
+
+        // Assert
+        Assert.IsTrue(stencil[0] > 0 && copy[0] > 0);
+    }
+
+    /// <summary>
+    /// What:  the words of a result and of the status line, for slower, faster and equal.
+    /// Why:   the screen would say the opposite of what was measured.
+    /// ELI18: The words say if this device is slower or faster.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("SpeedTest")]
+    [DataRow(3.2, true, "about 3.2 times slower than the build machine")]
+    [DataRow(2.1, false, "about 2.1 times slower")]
+    [DataRow(0.5, true, "about 2.0 times faster than the build machine")]
+    [DataRow(1.02, true, "about as fast as the build machine")]
+    [DataRow(0.97, false, "about as fast")]
+    [DataRow(double.NaN, true, "not compared with the build machine")]
+    public void RatioWords_Ratio_SaysTheDirection(double ratio, bool machine, string words)
+    {
+        // Arrange
+        // the row gives the ratio and whether the build machine is named
+
+        // Act
+        var got = SpeedTestModel.RatioWords(ratio, machine);
+
+        // Assert
+        Assert.AreEqual(words, got);
+    }
+
     [GeneratedRegex(@"//.*|@\*[\s\S]*?\*@|/\*[\s\S]*?\*/")]
     private static partial Regex Comments();
 

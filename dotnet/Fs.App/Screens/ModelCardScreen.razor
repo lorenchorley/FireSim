@@ -1,10 +1,322 @@
+@* "How this simulation works" (src/ui/screens/modelCard.ts): the content is ModelInfo, this only draws it. While it is open
+   the values are read again once a second. It never pauses or changes playback. *@
 @implements IOverlayScreen
-@* STUB for lane U2: the frame of the screen only. See SCREENS.md. *@
-<div class="screen modelcard-screen" data-testid="model-card" role="dialog" aria-modal="true" aria-labelledby="model-card-title">
-    <AppBar Title="How this simulation works" TitleId="model-card-title" OnBack="OnClose" BackTestId="close-model-card" />
-    <main class="screen-main"><p data-testid="not-ported">This screen is not ported to .NET yet.</p></main>
-</div>
+@implements IAsyncDisposable
+@inject IServiceProvider Provider
+@inject IJSRuntime Js
+@inject SettingsStore Settings
+@inject SetupDraft Draft
+@inject IClock Clock
+@inject IClipboard Clipboard
+
+<section class="screen modelcard-screen" role="dialog" aria-modal="true" aria-labelledby="@_titleId" data-testid="model-card">
+    <AppBar Title="How this simulation works" TitleId="@_titleId" OnBack="OnClose" BackLabel="Close" BackTestId="model-card-close">
+        <Trailing><IconButton Icon="copy" Label="Copy as text" OnClick="Copy" TestId="model-card-copy-icon" /></Trailing>
+    </AppBar>
+    <main class="screen-main mc-main" data-testid="model-card-main">
+        @if (_card is { } card)
+        {
+            <section class="card mc-intro" aria-label="Summary">
+                <div class="mc-mode" data-mode="@card.Mode">
+                    @switch (card.Mode)
+                    {
+                        case "live": <Badge Text="Live" Tone="ok" Dot="true" /> break;
+                        case "mock": <Badge Text="Demo engine" Tone="watch" Icon="warning" /> break;
+                        case "preview": <Badge Text="Preview" Icon="calendar" /> break;
+                        default: <Badge Text="Planned" Icon="calendar" /> break;
+                    }
+                </div>
+                <p class="mc-headline" data-testid="model-card-headline">@card.Headline</p>
+                <p class="mc-subtitle t-secondary" data-testid="model-card-mode">@card.Subtitle</p>
+                <div class="mc-actions cluster"><Button Label="Copy as text" Icon="copy" Size="sm" TestId="model-card-copy" OnClick="Copy" /></div>
+                <p class="@Css("mc-status t-secondary", _status.Length > 0 ? "is-shown" : null)" role="status" aria-live="polite" data-testid="model-card-status">@_status</p>
+            </section>
+            @foreach (var section in card.Sections)
+            {
+                var s = section;
+                var open = _open.Contains(s.Id);
+                var bodyId = $"{_titleId}-{s.Id}";
+                <section class="@Css("card", "mc-section", open ? "is-open" : null)" data-section="@s.Id" @key="s.Id">
+                    <h2 class="mc-heading">
+                        <button type="button" class="mc-toggle" aria-expanded="@(open ? "true" : "false")" aria-controls="@bodyId" data-testid="model-section-@s.Id" @onclick="() => Toggle(s.Id)">
+                            <span class="mc-toggle-text"><span class="mc-toggle-title">@s.Title</span><span class="mc-summary t-secondary">@s.Summary</span></span>
+                            <Icon Name="chevron-down" Class="mc-chevron" />
+                        </button>
+                    </h2>
+                    <div class="mc-body" id="@bodyId" data-testid="model-section-@s.Id-body" hidden="@(!open)">
+                        @foreach (var block in s.Blocks)
+                        {
+                            @Block(s, block)
+                        }
+                    </div>
+                </section>
+            }
+        }
+    </main>
+</section>
+
 @code {
     [CascadingParameter] public IAppHost Host { get; set; } = default!;
     [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Live values are read at most this often while the page is open.</summary>
+    private const int RefreshMs = 1000;
+
+    private readonly string _titleId = Primitives.UniqueId("mc-title");
+    private readonly HashSet<string> _open = ["glance"];
+    private readonly CancellationTokenSource _gone = new();
+    private ModelCard? _card;
+    private PhoneReport? _phone;
+    private IJSObjectReference? _map;
+    private (ModelLayerFacts Facts, ModelLayerCatalog Catalog)? _layers;
+    private string _status = "";
+    private CancellationTokenSource? _statusTimer;
+
+    private RunReports? Reports => Provider.GetService(typeof(RunReports)) as RunReports;
+
+    private ModelCardInput Input()
+    {
+        var run = Reports?.Current;
+        var scenario = Host.Scenario;
+        return new ModelCardInput
+        {
+            Scenario = scenario,
+            Snapshot = run?.Snapshot,
+            Settings = Settings.Get(),
+            Request = scenario is null ? Planned() : null,
+            HistoryBudgetBytes = run?.HistoryBudgetBytes,
+            MockEngine = Host.Services.SimSource == "mock",
+            Phone = _phone,
+            OnDesktop = run?.OnDesktop ?? false,
+        };
+    }
+
+    /// <summary>What Setup's form would build; null before a choice, or while it cannot be built (coordinates not valid yet).</summary>
+    private PlannedRun? Planned()
+    {
+        if (Draft.Current is not { } form) return null;
+        try
+        {
+            var desktop = (ISetupDesktop?)Provider.GetService(typeof(ISetupDesktop));
+            return PlannedRun.From(SetupModel.BuildRequest(form, Settings.Get(), Clock.UtcNow.ToUnixTimeMilliseconds(), desktop));
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    protected override void OnInitialized() => _card = ModelInfo.DescribeModel(Input());
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            var page = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Fs.App/js/report.js");
+            _phone = await page.InvokeAsync<PhoneReport>("phone");
+            await page.DisposeAsync();
+            _map = await Js.InvokeAsync<IJSObjectReference>("import", Fs.Map.SceneView.Module);
+            while (!_gone.IsCancellationRequested)
+            {
+                await Refresh();
+                await Task.Delay(RefreshMs, _gone.Token);
+            }
+        }
+        catch (Exception e) when (e is OperationCanceledException or JSDisconnectedException or ObjectDisposedException)
+        {
+            // The screen was closed.
+        }
+    }
+
+    private async Task Refresh()
+    {
+        var input = Input();
+        var facts = ModelInfo.LayerFacts(input);
+        if (_layers is not { } have || have.Facts != facts)
+            _layers = (facts, await _map!.InvokeAsync<ModelLayerCatalog>("modelLayers", _gone.Token, facts));
+        _card = ModelInfo.DescribeModel(input with { Layers = _layers.Value.Catalog });
+        StateHasChanged();
+    }
+
+    private void Toggle(string id)
+    {
+        if (!_open.Remove(id)) _open.Add(id);
+    }
+
+    private async Task Copy()
+    {
+        if (_card is null) return;
+        var ok = await Clipboard.CopyText(ModelInfo.CardToText(_card));
+        await Say(ok ? "Copied: the whole page as text, ready to paste." : "This phone did not allow copying.");
+    }
+
+    private async Task Say(string text)
+    {
+        _status = text;
+        _statusTimer?.Cancel();
+        var timer = _statusTimer = new CancellationTokenSource();
+        StateHasChanged();
+        try
+        {
+            await Task.Delay(6000, timer.Token);
+            _status = "";
+            StateHasChanged();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private static string BulletIcon(string kind) => kind switch { "can" => "check", "cannot" => "close", "parameterised" => "tune", "issue" => "warning", _ => "info" };
+
+    private RenderFragment Row(ModelRow r) => @<article class="mc-row" data-row="@r.Id" data-testid="model-row-@r.Id" aria-labelledby="@_titleId-row-@r.Id" @key="r.Id">
+        <div class="mc-row-head">
+            <h3 class="mc-row-title" id="@_titleId-row-@r.Id">@r.Component</h3>
+            <span class="mc-badges">
+                <span class="@Css("badge", ModelInfo.EVIDENCE[r.Evidence].Tone == "neutral" ? null : $"badge-{ModelInfo.EVIDENCE[r.Evidence].Tone}", "mc-evidence", $"mc-ev-{Word(r.Evidence)}")" data-evidence="@Word(r.Evidence)"><Icon Name="@ModelInfo.EVIDENCE[r.Evidence].Icon" />@ModelInfo.EVIDENCE[r.Evidence].Label</span>
+                @if (r.Live)
+                {
+                    <Badge Text="Live" Tone="ok" Dot="true" />
+                }
+            </span>
+        </div>
+        <p class="mc-dims">@r.Dimensions</p>
+        <Kv Layout="stack" Dense="true" Rows="@([new Kv.Row("Resolution", r.Resolution), new Kv.Row("Time step", r.TimeStep), new Kv.Row("Method", r.Method)])" />
+        <p class="mc-note t-secondary"><span>@r.EvidenceNote</span><span class="mc-ref"> · spec @r.SpecRef</span></p>
+    </article>;
+
+    private static string Word(CardEvidence e) => e.ToString().ToLowerInvariant();
+
+    private static Kv.Row FactRow(CardFact f) => new(f.Key, @<span class="mc-fact" data-fact="@f.Id">
+        <span class="mc-fact-value">@f.Value</span>
+        @if (f.Note is not null)
+        {
+            <span class="mc-fact-note t-secondary">@f.Note</span>
+        }
+    </span>);
+
+    private RenderFragment Block(ModelSection s, CardBlock block) => @<text>
+        @switch (block)
+        {
+            case CardRows rows:
+                <div class="mc-rows">
+                    @foreach (var r in rows.Rows)
+                    {
+                        @Row(r)
+                    }
+                </div>
+                break;
+            case CardFacts facts:
+                <div class="mc-facts">
+                    @if (facts.Title is not null)
+                    {
+                        <h3 class="sub-title mc-sub">@facts.Title</h3>
+                    }
+                    @* Short numbers line up on the right; long values and notes go under their key. *@
+                    <Kv Rows="@facts.Facts.Select(FactRow).ToList()" Label="@(facts.Title ?? s.Title)"
+                        Layout="@(facts.Facts.All(f => f.Value.Length <= 16 && f.Note is null) ? "right" : "stack")" />
+                </div>
+                break;
+            case CardBullets bullets:
+                <div class="mc-bullets-block">
+                    @if (bullets.Title is not null)
+                    {
+                        <h3 class="sub-title mc-sub">@bullets.Title</h3>
+                    }
+                    <ul class="mc-bullets">
+                        @foreach (var x in bullets.Bullets)
+                        {
+                            <li class="mc-bullet mc-@x.Kind">
+                                <Icon Name="@BulletIcon(x.Kind)" Size="18" />
+                                <span><span>@x.Text</span>@if (x.Ref is not null) {<span class="mc-ref"> @x.Ref</span>}</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+                break;
+            case CardText text:
+                <div class="@Css("callout", text.Tone == "warn" ? "callout-warn" : "callout-info", "mc-callout")" role="note">
+                    <Icon Name="@(text.Tone == "warn" ? "warning" : "info")" />
+                    <p>@text.Text</p>
+                </div>
+                break;
+            case CardLegend legend:
+                <div class="mc-legend">
+                    <h3 class="sub-title mc-sub">@legend.Title</h3>
+                    <dl class="mc-legend-list">
+                        @foreach (var it in legend.Items)
+                        {
+                            <div class="mc-legend-item">
+                                <dt><Badge Text="@it.Label" Tone="@ModelInfo.EVIDENCE[it.Level].Tone" Icon="@ModelInfo.EVIDENCE[it.Level].Icon" /></dt>
+                                <dd class="t-secondary">@it.Gloss</dd>
+                            </div>
+                        }
+                    </dl>
+                </div>
+                break;
+            case CardLayers layers:
+                <div class="mc-layers">
+                    <dl class="mc-dimensions">
+                        @foreach (var d in layers.Dimensions)
+                        {
+                            <div class="mc-dimension"><dt><Badge Text="@d.Dimension" /></dt><dd class="t-secondary">@d.Help</dd></div>
+                        }
+                    </dl>
+                    @foreach (var g in layers.Groups)
+                    {
+                        <div class="mc-layer-group">
+                            <h3 class="sub-title mc-sub">@g.Title</h3>
+                            <p class="hint mc-blurb">@g.Blurb</p>
+                            <ul class="mc-layer-list" aria-label="@g.Title">
+                                @foreach (var l in g.Layers)
+                                {
+                                    <li class="mc-layer" data-layer="@l.Id">
+                                        <div class="mc-layer-head">
+                                            <span class="mc-layer-title">@l.Title</span>
+                                            <Badge Text="@l.Dimension" />
+                                            <span class="mc-layer-kind t-secondary">@(l.Kind == "heat" ? "heat map" : l.Kind == "scene" ? "on/off" : "on/off + heat map")</span>
+                                        </div>
+                                        <p class="mc-layer-res t-secondary">@l.Resolution</p>
+                                        @if (l.Unavailable is not null)
+                                        {
+                                            <p class="mc-layer-na t-secondary">Not available now: @l.Unavailable</p>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </div>
+                break;
+            case CardGlossary glossary:
+                <dl class="mc-glossary">
+                    @foreach (var g in glossary.Terms)
+                    {
+                        <div class="mc-term"><dt class="mc-term-name">@g.Term</dt><dd class="t-secondary">@g.Gloss</dd></div>
+                    }
+                </dl>
+                break;
+            case CardAction { Action: "open-debug-stats" } action:
+                <div class="mc-actions cluster"><Button Label="@action.Label" Icon="speed" Variant="tonal" TestId="model-card-debug-stats" OnClick="() => Host.OpenDebugStats()" /></div>
+                break;
+            case CardAction action:
+                <div class="mc-actions cluster"><Button Label="@action.Label" Icon="database" Variant="tonal" TestId="model-card-datasets" OnClick="() => Host.OpenDatasets()" /></div>
+                break;
+        }
+    </text>;
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone.Cancel();
+        _statusTimer?.Cancel();
+        if (_map is null) return;
+        try
+        {
+            await _map.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
 }
