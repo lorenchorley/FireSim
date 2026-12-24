@@ -181,36 +181,36 @@ test('speed options: presets, any speed with the slider, a custom value, and "as
   for (const sp of ['0.25', '1', '60', '3600', 'Infinity']) await expect(pop.locator(`[data-speed="${sp}"]`)).toBeVisible();
 
   await pop.locator('[data-speed="30"]').click();
-  expect((await session(page)).speed).toBe(30);
+  await expect.poll(async () => (await session(page)).speed).toBe(30);
   await expect(page.getByTestId('speed')).toContainText('30×');
   await expect(pop.locator('[data-speed="30"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('speed-hint')).toContainText('30 s');
 
   // A slow-motion preset.
   await pop.locator('[data-speed="0.25"]').click();
-  expect((await session(page)).speed).toBe(0.25);
+  await expect.poll(async () => (await session(page)).speed).toBe(0.25);
 
   // The slider reaches any value in between (keyboard steps here; a finger drags it).
   await page.getByTestId('speed-slider').focus();
   const before = (await session(page)).speed;
   await page.keyboard.press('End');
   await expect.poll(async () => (await session(page)).speed).toBeGreaterThan(before);
-  expect(Number.isFinite((await session(page)).speed)).toBe(true);
+  await expect.poll(async () => Number.isFinite((await session(page)).speed)).toBe(true);
 
   // A custom value, in × and in minutes of fire per second.
   await page.getByTestId('speed-custom').fill('45');
   await page.getByTestId('speed-custom-set').click();
-  expect((await session(page)).speed).toBe(45);
+  await expect.poll(async () => (await session(page)).speed).toBe(45);
   await page.getByTestId('speed-unit-minps').click();
   await page.getByTestId('speed-custom').fill('2');
   await page.getByTestId('speed-custom-set').click();
-  expect((await session(page)).speed).toBe(120);
+  await expect.poll(async () => (await session(page)).speed).toBe(120);
   await page.getByTestId('speed-custom').fill('0');
   await page.getByTestId('speed-custom-set').click();
-  expect((await session(page)).speed).toBe(120); // rejected: 0 is not a speed
+  await expect.poll(async () => (await session(page)).speed).toBe(120); // rejected: 0 is not a speed
 
   await pop.locator('[data-speed="Infinity"]').click();
-  expect((await session(page)).speed).toBe(Infinity);
+  await expect.poll(async () => (await session(page)).speed).toBe(Infinity);
   await expect(page.getByTestId('speed')).toContainText('Max');
   await page.keyboard.press('Escape');
   await expect(pop).toBeHidden();
@@ -242,6 +242,7 @@ test('timeline: jump anywhere (forward beyond the computed range, back), cancel 
   await expect(page.getByTestId('seek-status')).toContainText('Computing to');
   await expect(page.getByTestId('play')).toHaveAttribute('aria-label', 'Pause'); // the button offers to stop it, too
   await cancel.click();
+  await expect(page.getByTestId('seek-status')).toBeHidden();
   const cancelled = await session(page);
   expect(cancelled.seekTarget).toBeNull();
   expect(cancelled.playing).toBe(false);
@@ -287,7 +288,7 @@ test('timeline: jump anywhere (forward beyond the computed range, back), cancel 
   await page.getByTestId('step-10').click();
   await expect(page.getByTestId('step-10')).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
-  expect((await session(page)).timeStep).toBe(10);
+  await expect.poll(async () => (await session(page)).timeStep).toBe(10);
   await expect(page.getByTestId('clock')).toHaveText(/\d\d:\d\d:\d\d/);
   await page.getByTestId('scrub-next').click();
   await expect.poll(async () => (await session(page)).viewTime).toBe(10);
@@ -300,6 +301,7 @@ test('timeline: jump anywhere (forward beyond the computed range, back), cancel 
   await page.getByTestId('play').click();
   await expect.poll(async () => (await session(page)).viewTime).toBeGreaterThan(60);
   await page.getByTestId('play').click();
+  await expect.poll(async () => (await session(page)).playing).toBe(false);
   const fine = await session(page);
   expect(fine.timeStep).toBe(10);
   expect(fine.headTime % 10).toBe(0);

@@ -118,6 +118,7 @@
     private bool _hidden;
     private bool _disposed;
     private bool _publishing;
+    private bool _publishAgain;
     private int _whySeq;
     private bool _whyInFlight;
 
@@ -291,27 +292,57 @@
         }
     }
 
-    /// <summary>The test hook of the browser specs: the run's state in the page, at most five times a second.</summary>
+    /// <summary>The test hook of the browser specs: the run's state in the page, sent at once and then at most every 50 ms.</summary>
     private void Publish()
     {
+        _publishAgain = true;
         if (_publishing) return;
         _publishing = true;
         _ = InvokeAsync(async () =>
         {
-            await Task.Delay(200);
-            _publishing = false;
-            if (_disposed || _session is null || _page is null) return;
-            var s = _session.State.Get();
-            await _page.InvokeVoidAsync("publish", new
+            try
             {
-                s.ViewTime, s.HeadTime, s.Playing, Speed = double.IsFinite(s.Speed) ? s.Speed : 1e308, s.SeekTarget, s.Computing, s.TimeStep, s.Reviewing, s.Error,
-                Insights = s.Insights.Select(i => new { i.Id, i.Time, i.Title }),
-                Ignitions = s.Ignitions.Select(i => new { i.Id, i.Time, Kind = Layers.Word(i.Kind), Origin = Layers.Word(i.Origin), Points = i.Points.Select(p => new[] { p.Item1, p.Item2 }) }),
-                Edits = s.Edits.Select(e => new { e.Edit.Id, e.Time }),
-                Snapshot = s.Snapshot is null ? null : new { s.Snapshot.Time, s.Snapshot.Stats },
-            });
+                while (_publishAgain && !_disposed && _session is not null && _page is not null)
+                {
+                    _publishAgain = false;
+                    await _page.InvokeVoidAsync("publish", HookState(_session.State.Get()));
+                    await Task.Delay(50);
+                }
+            }
+            catch (JSDisconnectedException)
+            {
+                // The page is gone, and its hook with it.
+            }
+            finally
+            {
+                _publishing = false;
+            }
         });
     }
+
+    private static object HookState(SessionState s) => new
+    {
+        viewTime = s.ViewTime,
+        headTime = s.HeadTime,
+        playing = s.Playing,
+        // JSON has no Infinity and no NaN: "as fast as possible" is -1, a number that is not one is null.
+        speed = double.IsFinite(s.Speed) ? s.Speed : -1,
+        seekTarget = s.SeekTarget,
+        seekProgress = s.SeekProgress,
+        timeStep = s.TimeStep,
+        reviewing = s.Reviewing,
+        error = s.Error,
+        pace = s.Pace is null ? null : new { level = Layers.Word(s.Pace.Level), wanted = Finite(s.Pace.Wanted) },
+        insights = s.Insights.Select(i => new { id = i.Id, time = i.Time, title = i.Title, severity = Layers.Word(i.Severity) }),
+        ignitions = s.Ignitions.Select(i => new { id = i.Id, time = i.Time, origin = Layers.Word(i.Origin) }),
+        edits = s.Edits.Select(e => new { edit = new { id = e.Edit.Id, kind = e.Edit is FuelEdit ? "fuel" : "other" }, time = e.Time }),
+        snapshot = s.Snapshot is null ? null : new { time = s.Snapshot.Time, stats = new { burntAreaHa = Finite(s.Snapshot.Stats.BurntAreaHa) } },
+    };
+
+    private static double? Finite(double v) => double.IsFinite(v) ? v : null;
+
+    /// <summary>The hook's seek, as the browser specs call it.</summary>
+    [JSInvokable] public Task DebugSeek(double t) => InvokeAsync(() => _session?.Seek(t));
 
     // ── what goes to the page ──
 

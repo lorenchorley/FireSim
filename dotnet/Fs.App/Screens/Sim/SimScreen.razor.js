@@ -677,9 +677,13 @@ export function create(root, map, dotnet) {
     /** The test hook of the browser specs: what the run shows, readable as `window.__firesim.session.state.get()`. */
     publish(value) {
       const w = window;
+      if (value.speed === -1) value.speed = Infinity;
       if (!w.__firesim?.session) {
         let now = value;
-        w.__firesim = { ...w.__firesim, session: { state: { get: () => now }, set: (v) => (now = v), debugForcePace: (level) => call('DebugForcePace', level) } };
+        w.__firesim = {
+          ...w.__firesim,
+          session: { state: { get: () => now }, set: (v) => (now = v), seek: (t) => call('DebugSeek', t), debugForcePace: (level) => call('DebugForcePace', level) },
+        };
       } else w.__firesim.session.set(value);
     },
     dispose() {
