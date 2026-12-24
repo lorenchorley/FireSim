@@ -36,6 +36,8 @@ const JUMP_S = 900;
 /** Particles start this far above the ground at least, and are drawn at least this far above the drawn ground (m). */
 const CLEAR_M = 3;
 
+const NO_SMOKE = { peak: 0, cells: new Int32Array(0), upTo: new Float64Array(0) };
+
 /** Small repeatable random generator, so that two runs of a test draw the same particles. */
 class Draw {
   constructor(private s: number) {}
@@ -75,7 +77,7 @@ export class AirParticles {
   private readonly k2 = new Float64Array(AIR_VALUES);
   private readonly rng: Draw;
   private air: AirPair | null = null;
-  private smoke: { peak: number; cells: Int32Array } = { peak: 0, cells: new Int32Array(0) };
+  private smoke = NO_SMOKE;
   private ridge = 0;
   private drawnGround: (x: number, y: number) => number = () => -Infinity;
   private shown = NaN;
@@ -102,7 +104,7 @@ export class AirParticles {
   /** New air. The particles keep their places. */
   setAir(air: AirPair | null): void {
     this.air = air;
-    this.smoke = air && air.hasSmoke ? air.smokyCells(SMOKE_SHARE) : { peak: 0, cells: new Int32Array(0) };
+    this.smoke = air && air.hasSmoke ? air.smokyCells(SMOKE_SHARE) : NO_SMOKE;
   }
 
   /** The bands this air can fill: no smoke column without calculated smoke. */
@@ -157,8 +159,14 @@ export class AirParticles {
       band = p < 0.5 ? 'ground' : p < 0.75 && this.smoke.cells.length > 0 ? 'smoke' : 'ridges';
     }
     if (band === 'smoke' && this.smoke.cells.length > 0) {
-      const n = this.smoke.cells.length / 2;
-      const pick = Math.min(n - 1, Math.floor(r.next() * n));
+      // Twice the smoke, twice the starts: the column itself fills, not the thin haze around it.
+      const at01 = r.next();
+      let pick = 0;
+      for (let hi = this.smoke.upTo.length - 1; pick < hi; ) {
+        const mid = (pick + hi) >> 1;
+        if (this.smoke.upTo[mid]! < at01) pick = mid + 1;
+        else hi = mid;
+      }
       const c = this.smoke.cells[pick * 2]!;
       const l = this.smoke.cells[pick * 2 + 1]!;
       const x = Math.min(a.xMax, Math.max(a.xMin, a.xMin + ((c % a.nx) + r.next() - 0.5) * a.cell));

@@ -124,15 +124,26 @@ export class AirPair {
     return this.tf ? this.base + h + this.levels[l]! * (1 - h * this.invTop) : this.base + this.levels[l]!;
   }
 
-  /** The largest smoke value of the later snapshot and a list of its cells above `share` of it: [column, level, ...]. */
-  smokyCells(share: number): { peak: number; cells: Int32Array } {
+  /**
+   * The largest smoke value of the later snapshot, a list of its cells above `share` of it as [column, level, ...], and for
+   * each of them the part (0 to 1) of all that smoke that lies in the list up to and with it.
+   */
+  smokyCells(share: number): { peak: number; cells: Int32Array; upTo: Float64Array } {
     const n = this.nx * this.ny * this.nz;
     let peak = 0;
     for (let k = 0; k < n; k++) peak = Math.max(peak, this.b[k * 4 + 3]!);
     const found: number[] = [];
     const plane = this.nx * this.ny;
     if (peak > 0) for (let k = 0; k < n; k++) if (this.b[k * 4 + 3]! >= share * peak) found.push(k % plane, (k / plane) | 0);
-    return { peak, cells: Int32Array.from(found) };
+    const upTo = new Float64Array(found.length / 2);
+    let sum = 0;
+    for (let i = 0; i < upTo.length; i++) {
+      const [c, l] = [found[i * 2]!, found[i * 2 + 1]!];
+      const deep = (this.levels[Math.min(this.nz - 1, l + 1)]! - this.levels[Math.max(0, l - 1)]!) / 2;
+      upTo[i] = sum += this.b[(l * plane + c) * 4 + 3]! * deep;
+    }
+    for (let i = 0; i < upTo.length; i++) upTo[i]! /= sum;
+    return { peak, cells: Int32Array.from(found), upTo };
   }
 
   /** The air at (x, y, z above sea level) and time t, into `out` (see AIR_VALUES). Allocates nothing. */

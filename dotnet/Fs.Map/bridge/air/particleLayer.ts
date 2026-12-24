@@ -57,7 +57,7 @@ void main() {
   c.xy += vec2(-d.y, d.x) * vAcross / (uViewport * 0.5) * c.w;
   gl_Position = c;
   // Air close to the camera is left out: it would hide the ground and the fire that the person looks at.
-  vAlpha = aNow.x * (1.0 - tail) * mix(0.5, 1.0, strong) * smoothstep(0.35, 0.8, c.w / uFocus);
+  vAlpha = aNow.x * (1.0 - tail) * mix(0.5, 1.0, strong) * smoothstep(0.45, 0.9, c.w / uFocus);
   vDist = c.w;
 }
 `;

@@ -116,6 +116,22 @@ describe('AirParticles', () => {
     expect(outside).toEqual([]);
   });
 
+  /** What:  the share of particles that start in the thick half of a smoke column, which holds nine tenths of the smoke.
+   *  Why:   the thin haze around a column takes much more room than the column: the picture would show the haze.
+   *  ELI18: Where the smoke is thick, more particles start. */
+  it('AirParticles start mostly in the thick smoke when thin smoke lies beside it', () => {
+    // Arrange
+    const p = particlesIn(null, { wind: () => [0, 0, 0], smoke: (x) => (x < 0 ? 0.9 : x > 0 ? 0.1 : 0) });
+    p.setBand('smoke', 4000);
+
+    // Act
+    p.step(0, 0);
+
+    // Assert
+    const thick = Array.from({ length: 4000 }, (_, i) => p.position(i)[0]).filter((x) => x < 0).length / 4000;
+    expect(thick).toBeCloseTo(0.9, 1);
+  });
+
   /** What:  the lowest particle of the band above the ridges.
    *  Why:   the band would mix valley air with the free wind above.
    *  ELI18: Above the ridges means higher than the highest ground. */
