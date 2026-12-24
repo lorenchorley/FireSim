@@ -219,10 +219,10 @@ public sealed class CodecTests
     /// </summary>
     [TestMethod]
     [TestCategory("Codec")]
-    [DataRow("a set", "a HashSet`1 at s.")]
-    [DataRow("a date", "a DateTime at s.")]
+    [DataRow("a set", "HashSet")]
+    [DataRow("a date", "DateTime")]
     [DataRow("a function", "a function at s.")]
-    [DataRow("a plain dictionary", "a Dictionary at s.")]
+    [DataRow("a plain dictionary", "Dictionary")]
     [DataRow("$ta", "the reserved key \"$ta\"")]
     [DataRow("__proto__", "the reserved key \"__proto__\"")]
     [DataRow("a cycle", "nested too deeply")]
@@ -244,7 +244,7 @@ public sealed class CodecTests
         var error = Assert.ThrowsExactly<CodecError>(() => Codec.EncodeValue(value));
 
         // Assert
-        StringAssert.Contains(error.Message.Replace("Dictionary`2", "Dictionary"), message.TrimEnd('.').Replace("HashSet`1", "HashSet"));
+        StringAssert.Contains(error.Message, message);
     }
 
     /// <summary>

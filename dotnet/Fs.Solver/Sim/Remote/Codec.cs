@@ -237,17 +237,10 @@ public static partial class Codec
             WireShape shape = WireShape.Of(v.GetType());
             Json.Append('{');
             bool first = true;
-            if (shape.TagKey != null) Field(shape.TagKey, shape.TagValue, false, ref first);
-            foreach (WireMember m in shape.Members)
+            foreach (var (name, value, plain, ignored) in shape.Fields(v))
             {
-                object? value = m.Get(v);
-                if (m.Ignored)
-                {
-                    if (value != null) throw Fail($"the field \"{m.Name}\" (it is not carried)");
-                    continue;
-                }
-                if (value == null && !m.WriteNull) continue;
-                Field(m.Name, value, m.Plain, ref first);
+                if (ignored) throw Fail($"the field \"{name}\" (it is not carried)");
+                Field(name, value, plain, ref first);
             }
             Json.Append('}');
         }
