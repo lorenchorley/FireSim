@@ -1,0 +1,27 @@
+// What a shell adds to use FireSimApp. A shell that registered its own seam first keeps it (TryAdd).
+using Fs.App.Mock;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Fs.App;
+
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddFireSimApp(this IServiceCollection services)
+    {
+        services.TryAddScoped<Page>();
+        services.TryAddScoped<IPreferenceStore, BrowserPreferenceStore>();
+        services.TryAddScoped<Prefs>();
+        services.TryAddScoped<SettingsStore>();
+        services.TryAddScoped<IBackHistory, PageHistory>();
+        services.TryAddScoped<BackStack>();
+        services.TryAddScoped<Dialogs>();
+        services.TryAddScoped<ILocationProvider, BrowserLocation>();
+        services.TryAddScoped<IClipboard, BrowserClipboard>();
+        services.TryAddScoped<IFileSave, BrowserFileSave>();
+        services.TryAddSingleton<IClock, SystemClock>();
+        services.TryAddSingleton<IFrameEncoder, FrameEncoder>();
+        services.TryAddScoped<IServiceSource, MockServiceSource>();
+        return services;
+    }
+}

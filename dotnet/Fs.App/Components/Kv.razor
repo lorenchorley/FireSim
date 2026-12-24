@@ -1,0 +1,18 @@
+<dl class="@Css("kv", Layout == "left" ? "kv-left" : null, Layout == "stack" ? "kv-stack" : null, Dense ? "kv-dense" : null)" aria-label="@Label">
+    @foreach (var row in Rows)
+    {
+        <div class="kv-row"><dt class="kv-key">@row.Key</dt><dd class="kv-val">@row.Value</dd></div>
+    }
+</dl>
+@code {
+    public sealed record Row(string Key, RenderFragment Value)
+    {
+        public Row(string key, string value) : this(key, b => b.AddContent(0, value)) { }
+    }
+
+    [Parameter, EditorRequired] public IReadOnlyList<Row> Rows { get; set; } = [];
+    /// <summary>"right", "left" or "stack".</summary>
+    [Parameter] public string Layout { get; set; } = "right";
+    [Parameter] public bool Dense { get; set; }
+    [Parameter] public string? Label { get; set; }
+}

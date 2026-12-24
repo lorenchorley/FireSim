@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The unit tests of the desktop host, carried over from desktop/*.test.ts. The protocol itself is tested by
+       dotnet/conformance against both hosts. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableMSTestRunner>true</EnableMSTestRunner>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fs.Host\Fs.Host.csproj" />
+    <PackageReference Include="MSTest" Version="4.5.3" />
+  </ItemGroup>
+
+</Project>

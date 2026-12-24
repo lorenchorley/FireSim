@@ -1,0 +1,145 @@
+[
+ {
+  "name": "gentle forest",
+  "slopeDeg": 20,
+  "cliffFraction": 0,
+  "slopeP90Deg": 28,
+  "coverValid": true,
+  "cover": 0.9,
+  "wallToday": false,
+  "opens": false,
+  "wallNew": false
+ },
+ {
+  "name": "steep forest, at the edge of today's rule",
+  "slopeDeg": 45,
+  "cliffFraction": 0,
+  "slopeP90Deg": 50,
+  "coverValid": true,
+  "cover": 0.9,
+  "wallToday": false,
+  "opens": false,
+  "wallNew": false
+ },
+ {
+  "name": "steep forest",
+  "slopeDeg": 48,
+  "cliffFraction": 0,
+  "slopeP90Deg": 54,
+  "coverValid": true,
+  "cover": 0.9,
+  "wallToday": true,
+  "opens": true,
+  "wallNew": false
+ },
+ {
+  "name": "steep forest, cover exactly at the limit",
+  "slopeDeg": 48,
+  "cliffFraction": 0,
+  "slopeP90Deg": 54,
+  "coverValid": true,
+  "cover": 0.7,
+  "wallToday": true,
+  "opens": true,
+  "wallNew": false
+ },
+ {
+  "name": "steep, cover just under the limit",
+  "slopeDeg": 48,
+  "cliffFraction": 0,
+  "slopeP90Deg": 54,
+  "coverValid": true,
+  "cover": 0.69,
+  "wallToday": true,
+  "opens": false,
+  "wallNew": true
+ },
+ {
+  "name": "steep, no canopy data",
+  "slopeDeg": 48,
+  "cliffFraction": 0,
+  "slopeP90Deg": 54,
+  "coverValid": false,
+  "cover": 0.9,
+  "wallToday": true,
+  "opens": false,
+  "wallNew": true
+ },
+ {
+  "name": "steep, cover is not a number",
+  "slopeDeg": 48,
+  "cliffFraction": 0,
+  "slopeP90Deg": 54,
+  "coverValid": true,
+  "cover": "NaN",
+  "wallToday": true,
+  "opens": false,
+  "wallNew": true
+ },
+ {
+  "name": "bare rock face",
+  "slopeDeg": 62,
+  "cliffFraction": 0.67,
+  "slopeP90Deg": 74,
+  "coverValid": true,
+  "cover": 0.1,
+  "wallToday": true,
+  "opens": false,
+  "wallNew": true
+ },
+ {
+  "name": "trees on a slope of exactly 60 degrees",
+  "slopeDeg": 60,
+  "cliffFraction": 0.22,
+  "slopeP90Deg": 63,
+  "coverValid": true,
+  "cover": 0.8,
+  "wallToday": true,
+  "opens": true,
+  "wallNew": false
+ },
+ {
+  "name": "trees on a slope over 60 degrees",
+  "slopeDeg": 60.5,
+  "cliffFraction": 0.22,
+  "slopeP90Deg": 63,
+  "coverValid": true,
+  "cover": 0.8,
+  "wallToday": true,
+  "opens": false,
+  "wallNew": true
+ },
+ {
+  "name": "moderate slope with a small steep step, trees",
+  "slopeDeg": 38,
+  "cliffFraction": 0.22,
+  "slopeP90Deg": 62,
+  "coverValid": true,
+  "cover": 0.85,
+  "wallToday": true,
+  "opens": true,
+  "wallNew": false
+ },
+ {
+  "name": "cliff line with trees on its ledges",
+  "slopeDeg": 50,
+  "cliffFraction": 0.33,
+  "slopeP90Deg": 66,
+  "coverValid": true,
+  "cover": 0.85,
+  "wallToday": true,
+  "opens": false,
+  "wallNew": true
+ },
+ {
+  "name": "steep part exactly at the limit",
+  "slopeDeg": 50,
+  "cliffFraction": 0.3,
+  "slopeP90Deg": 61,
+  "coverValid": true,
+  "cover": 0.85,
+  "wallToday": true,
+  "opens": false,
+  "wallNew": true
+ }
+]

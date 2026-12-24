@@ -1,0 +1,7 @@
+<span class="origin-chip origin-@Origin" title="@Info.Description"><Icon Name="@Info.Icon" />@(Text ?? Info.Label)</span>
+@code {
+    /// <summary>"live", "saved", "bundled", "synthetic" or "user".</summary>
+    [Parameter, EditorRequired] public string Origin { get; set; } = "";
+    [Parameter] public string? Text { get; set; }
+    private OriginInfo Info => ORIGIN_INFO[Origin];
+}

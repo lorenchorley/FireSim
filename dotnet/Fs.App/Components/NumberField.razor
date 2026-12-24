@@ -1,0 +1,29 @@
+@using System.Globalization
+<div class="field">
+    <label class="field-label" for="@_id">@Label</label>
+    <div class="input-wrap">
+        <input type="number" id="@_id" inputmode="decimal" value="@(double.IsFinite(Value) ? N(Value) : "")" min="@(Min is { } a ? N(a) : "")" max="@(Max is { } b ? N(b) : "")"
+               step="@(Step is { } s ? N(s) : "any")" data-testid="@TestId" @oninput="Input" />
+        @if (Unit is not null) {<span class="input-unit" aria-hidden="true">@Unit</span>}
+    </div>
+</div>
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    /// <summary>NaN = empty.</summary>
+    [Parameter, EditorRequired] public double Value { get; set; }
+    [Parameter] public EventCallback<double> ValueChanged { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public double? Min { get; set; }
+    [Parameter] public double? Max { get; set; }
+    [Parameter] public double? Step { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    private readonly string _id = UniqueId("nf");
+
+    private static string N(double v) => v.ToString(CultureInfo.InvariantCulture);
+
+    private Task Input(ChangeEventArgs e)
+    {
+        Value = double.TryParse(e.Value as string, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : double.NaN;
+        return ValueChanged.InvokeAsync(Value);
+    }
+}
