@@ -74,7 +74,7 @@ test('W04 a scenario too big for a session is refused before it is built', async
   const grid = { nx: 600, ny: 600, cellSize: 10 };
   p.command({ type: 'init', scenario: { extent: 6000, terrain: { grid }, fuel: { grid }, options: { maxEmbers: 1000 } } });
   assert.equal(await nextError(p), TOO_BIG);
-  await h.log(`session ${p.welcome.session}: refused a scenario: about 1,286 MiB expected, 100 MiB allowed for a session (--max-session-mib)`);
+  await h.log(`session ${p.welcome.session}: refused a scenario: about 1,193 MiB expected, 100 MiB allowed for a session (--max-session-mib)`);
 });
 
 test('W05 a size that is not a number to trust is refused', async (t) => {
