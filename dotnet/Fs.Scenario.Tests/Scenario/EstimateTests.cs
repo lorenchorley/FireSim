@@ -263,7 +263,7 @@ public sealed class EstimateTests
         DatasetRecord[] plan = await Estimate.EstimateScenarioData(req, new EstimateOptions { Kv = net.Kv });
 
         // Act
-        ScenarioData s = await Scenario.Build.BuildScenario(req);
+        ScenarioData s = await Fs.Scenario.Build.BuildScenario(req);
 
         // Assert
         foreach (string id in (string[])["terrain", "vegetation-svtm", "fire-history", "canopy-height"])
