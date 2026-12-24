@@ -76,8 +76,14 @@ public static class SpeedTest
     public const double WARM_MS = 200;
     public const double TIME_MS = 800;
 
-    /// <summary>The same .NET code measured on the build machine. Not measured yet: the test then says it is not compared.</summary>
-    public static readonly SpeedRaw SPEED_TEST_REFERENCE = new(double.NaN, double.NaN);
+    /// <summary>
+    /// The same .NET code on the build machine: the median of 12 runs of <see cref="MeasureAll"/> (the best was 146 Mcells/s and
+    /// 8.52 GB/s, the worst 139 and 4.77), in the shared .NET 11 container (6 CPUs, Core Ultra 7 255H, load average 4 to 7 from
+    /// other work). Measure again with SPEEDTEST_REF=1 and the test MeasureAll_OnTheBuildMachine_PrintsTheReference.
+    /// </summary>
+    public static readonly SpeedRaw SPEED_TEST_REFERENCE = new(144, 7.87);
+    /// <summary>When <see cref="SPEED_TEST_REFERENCE"/> was measured.</summary>
+    public const string SPEED_TEST_REFERENCE_DATE = "2026-12-24";
 
     /// <summary>The cancellation token is looked at between slices of this many ms.</summary>
     private const double SliceMs = 8;

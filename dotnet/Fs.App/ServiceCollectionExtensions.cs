@@ -23,6 +23,8 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IClock, SystemClock>();
         services.TryAddSingleton<IFrameEncoder, FrameEncoder>();
         services.TryAddScoped<IServiceSource, MockServiceSource>();
+        services.TryAddScoped<RunReports>();
+        services.TryAddScoped<EventLog>();
         // The desktop engine (lane U6). A shell that knows more of itself registers its own DesktopShell first.
         services.TryAddScoped(_ => new DesktopShell());
         services.TryAddScoped<DesktopSlot>();

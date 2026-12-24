@@ -87,12 +87,12 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 | `location.ts`, `nsw.ts`, `mapsLink.ts`, `mapsShortLink.ts` | same names in PascalCase | done |
 | `screens/settings.ts` | `Screens/SettingsScreen.razor` | done |
 | `buildInfo.ts` | `BuildInfo.cs` | done |
-| `screens/datasets.ts`, `screens/datasetsModel.ts` | `Screens/DatasetsScreen.razor`, `DatasetsModel.cs` | stub |
+| `screens/datasets.ts`, `screens/datasetsModel.ts` | `Screens/DatasetsScreen.razor`, `DatasetsModel.cs` | done; storage (`IPhoneStorage`) and the plan before a run (`ISetupData`) wait for a shell, "show on map" and the heat preview for the simulation screen |
 | `screens/datasetViz.ts` | map bundle (`heatPreview`) | JS |
-| `mockDatasets.ts` | `Mock/MockDatasets.cs` | to do |
-| `screens/modelCard.ts`, `modelInfo.ts`, `validityCard.ts` | `Screens/ModelCardScreen.razor`, `ModelInfo.cs`, `ValidityCard.cs` | stub |
-| `screens/debugStats.ts`, `debugStats.ts` | `Screens/DebugStatsScreen.razor`, `DebugStats.cs` | stub |
-| `deviceInfo.ts`, `eventLog.ts`, `speedTest.ts`, `speedTest.worker.ts`, `speedTestKernels.ts`, `speedTestModel.ts` | C# (the kernels measure .NET, not JavaScript) | to do |
+| `mockDatasets.ts` | `Mock/MockDatasets.cs` | to do (needs the data-set statistics and the memory model of `scenario/`) |
+| `screens/modelCard.ts`, `modelInfo.ts`, `validityCard.ts` | `Screens/ModelCardScreen.razor`, `ModelInfo.cs`, `ValidityCard.cs` | done; live values wait for the simulation screen (`IRunReport`) |
+| `screens/debugStats.ts`, `debugStats.ts` | `Screens/DebugStatsScreen.razor`, `DebugStats.cs` | done; a run's rows wait for the simulation screen (`IRunReport`) |
+| `deviceInfo.ts`, `eventLog.ts`, `speedTest.ts`, `speedTest.worker.ts`, `speedTestKernels.ts`, `speedTestModel.ts` | C# (the kernels measure .NET, not JavaScript) | done (the page's answers come through `wwwroot/js/device.js`) |
 | `bootDiagnostics.ts` | start-up of the shells | done in `wwwroot/js/boot.js`; shells load it |
 | `contrast.ts`, `styleguide.ts`, `styleguide.html` | none (development tools of the TypeScript) | none |
 
