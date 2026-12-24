@@ -47,12 +47,7 @@ internal sealed class AirRun
             fuel.CanopyHeightEff = h;
         }
 
-        // The terrain features feed only the wind at the fire, which these replays do not ask for.
-        var features = new TerrainFeatures
-        {
-            FlowAcc = [], Drainage = [], Trench = [], GullyAxis = [], GullyBase = [], Saddle = [], Ridge = [], Cliff = [],
-            NarrowValley = [], Slope30 = [], ValleyDrop = [], CrestRise = [], CrestDist = [], Crest = static (_, _) => null,
-        };
+        var features = Fire.TerrainFeaturesExt.ComputeTerrainFeatures(scenario.Terrain, Analysis.TerrainDerived(scenario.Terrain), scenario.TerrainHiRes);
         Atm = new Atmosphere.Atmosphere(scenario.Terrain, scenario.TerrainHiRes, fuel, features, QualityTier.Standard, scenario.Extent, scenario.Weather,
             new Rng(scenario.Options.Seed + 3), new AtmosphereOptions { Coupling = scenario.Options.Coupling, ScenarioStartMs = scenario.StartTime })
         {
