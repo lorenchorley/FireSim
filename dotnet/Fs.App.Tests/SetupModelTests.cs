@@ -470,4 +470,93 @@ public sealed class SetupModelTests
         // Assert
         Assert.AreEqual(where, restored.Where);
     }
+
+    private static SetupState Historic(string site) =>
+        SetupModel.WithWeather(SetupModel.WithSite(SetupModel.DefaultSetup(NOW), site), WeatherChoice.Replay);
+
+    /// <summary>
+    /// What:  with historic weather, choosing any area gives a day of that area or a refusal, never a day of another area; both orders of choosing.
+    /// Why:   0.8.0 and 0.9.0 kept the first day of the list, so every area opened Katoomba.
+    /// ELI18: You choose a place. The program opens that place, or it tells you that it cannot.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    public void WithSite_HistoricWeather_NeverKeepsTheDayOfAnotherArea()
+    {
+        // Arrange
+        var wrong = new List<string>();
+        var historic = SetupModel.DefaultSetup(NOW) with { Weather = WeatherChoice.Replay };
+
+        // Act
+        foreach (var site in DemoSiteList.DEMO_SITES)
+        foreach (var s in new[] { SetupModel.WithSite(historic, site.Id), Historic(site.Id) })
+        {
+            var hasDay = Content.REPLAYS.Any(r => r.SiteId == site.Id);
+            var day = Content.REPLAYS.First(r => r.Id == s.ReplayId);
+            var refused = SetupModel.ValidateSetup(s, NOW).Contains(SetupModel.NO_DAY_HERE);
+            if (s.DemoSiteId != site.Id || refused == hasDay || (hasDay && day.SiteId != site.Id)) wrong.Add($"{site.Id}: {s.DemoSiteId}, {day.Id}, refused {refused}");
+        }
+
+        // Assert
+        Assert.IsEmpty(wrong, string.Join("; ", wrong));
+    }
+
+    /// <summary>
+    /// What:  historic weather with the person's own coordinates is refused.
+    /// Why:   the run would open the area of the historic day, and the person would believe that it is their own place.
+    /// ELI18: Old weather exists only for some places. Your own place is not one of them, so the program says no.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    public void ValidateSetup_HistoricWeatherAtOwnPlace_IsRefused()
+    {
+        // Arrange
+        var s = SetupModel.WithWeather(Manual("-31.95, 141.45"), WeatherChoice.Replay);
+
+        // Act
+        var errors = SetupModel.ValidateSetup(s, NOW);
+
+        // Assert
+        Assert.Contains(SetupModel.NO_DAY_HERE, errors);
+    }
+
+    /// <summary>
+    /// What:  choosing a historic day moves the place to the area of that fire, from own coordinates too.
+    /// Why:   the day and the place would disagree, and the form could not be built.
+    /// ELI18: You choose an old fire. The program goes to the place of that fire.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    public void WithReplay_FromOwnPlace_MovesToTheAreaOfTheFire()
+    {
+        // Arrange
+        var day = Content.REPLAYS.First(r => r.SiteId == "thredbo");
+        var own = SetupModel.WithWeather(Manual("-31.95, 141.45"), WeatherChoice.Replay);
+
+        // Act
+        var s = SetupModel.WithReplay(own, day);
+
+        // Assert
+        Assert.AreEqual("thredbo", SetupModel.ResolveCentre(s).DemoSiteId);
+        Assert.IsEmpty(SetupModel.ValidateSetup(s, NOW));
+    }
+
+    /// <summary>
+    /// What:  a saved form that holds an area with the day of another area comes back with a day of its own area.
+    /// Why:   a person who comes from 0.9.0 would still open Katoomba.
+    /// ELI18: An old saved choice can be wrong. The program repairs it when it starts.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    public void RestoreSetup_SavedDayOfAnotherArea_FollowsTheAreaSaved()
+    {
+        // Arrange
+        var saved = (JsonObject)JsonNode.Parse("""{"where":"demo","demoSiteId":"kanangra","weather":"replay","replayId":"katoomba-2013-10-16"}""")!;
+
+        // Act
+        var s = SetupModel.RestoreSetup(saved, NOW);
+
+        // Assert
+        Assert.AreEqual("kanangra", Content.REPLAYS.First(r => r.Id == s.ReplayId).SiteId);
+    }
 }
