@@ -1,0 +1,210 @@
+@* The Wind detail chip and its sheet. From src/ui/screens/sim/windDetailChip.ts and windDetailSheet.ts (with the popover
+   behaviour of the top bar: Escape, an outside tap and the close button). The screen places .wind-detail and calls TryBack. *@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+<button @ref="_chip" type="button" class="chip chip-float wind-detail" hidden="@(!_state.Visible)" data-testid="wind-detail" data-level="@_state.Level"
+        aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")" aria-label="@WindDetail.ChipLabel(_state.Level)" @onclick="Toggle">
+    <Icon Name="wind" Size="18" /><span class="wd-label">Wind detail</span><WindDetailPips Level="_state.Level" />
+</button>
+<div class="tb-scrim" hidden="@(!_open)" aria-hidden="true" @onclick="Close"></div>
+<div @ref="_sheet" class="bottom-sheet tb-sheet tp tp-2col tp-wind-detail" data-testid="wind-detail-sheet" role="dialog" tabindex="-1" aria-label="@WindDetail.SheetTitle" hidden="@(!_open)">
+    <span class="bottom-sheet-grab" aria-hidden="true"></span>
+    <div class="bottom-sheet-head">
+        <h2 class="bottom-sheet-title">@WindDetail.SheetTitle</h2>
+        <button type="button" class="icon-btn" aria-label="Close" @onclick="Close"><Icon Name="close" /></button>
+    </div>
+    <div class="bottom-sheet-body tb-sheet-body">
+        @if (_words is { } w)
+        {
+            <div class="wd-head"><WindDetailPips Level="_state.Level" /><p class="wd-lead" data-testid="wind-detail-lead">@w.Lines.FirstOrDefault()</p></div>
+            <div class="wd-lines" data-testid="wind-detail-lines">
+                @foreach (var line in w.Lines.Skip(1))
+                {
+                    <p class="wd-line">@line</p>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>How often the layer's statistics are looked at (ms): a zoom changes them and no store says so.</summary>
+    private const int PollMs = 250;
+
+    [Parameter, EditorRequired] public MapPanelContext Context { get; set; } = default!;
+
+    private readonly List<Action> _off = [];
+    private ElementReference _chip;
+    private ElementReference _sheet;
+    private IJSObjectReference? _js;
+    private IJSObjectReference? _watch;
+    private IJSObjectReference? _escape;
+    private DotNetObjectReference<WindDetailChip>? _self;
+    private GlyphStats? _stats;
+    private WindDetailState _state = WindDetailState.Hidden;
+    private WindDetailSheetWords? _words;
+    private bool _open;
+    private bool _focusSheet;
+    private bool _focusChip;
+    private bool _busy;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _js = await Js.InvokeAsync<IJSObjectReference>("import", Fs.Map.SceneView.Module);
+            _self = DotNetObjectReference.Create(this);
+            _off.Add(Context.Layers.Subscribe((_, _) => Ask(), l => l.WindGlyphs, l => l.Wind, l => l.WindHeight));
+            _off.Add(Context.Run.Subscribe((_, _) => Ask(), r => r.ViewMode, r => r.Snapshot));
+            Paint();
+        }
+
+        if (_js is null) return;
+        if (_focusSheet)
+        {
+            _focusSheet = false;
+            await _js.InvokeVoidAsync("focus", _sheet);
+        }
+
+        if (_focusChip)
+        {
+            _focusChip = false;
+            await _js.InvokeVoidAsync("focus", _chip);
+        }
+
+        await SyncWatch();
+        await SyncEscape();
+    }
+
+    private void Ask() => _ = InvokeAsync(async () =>
+    {
+        Paint();
+        await SyncWatch();
+    });
+
+    private WindDetailInput Input()
+    {
+        var l = Context.Layers.Get();
+        var run = Context.Run.Get();
+        return new WindDetailInput
+        {
+            GlyphsOn = l.WindGlyphs,
+            Streaks = l.Wind,
+            ViewMode = run.ViewMode,
+            Stats = _stats,
+            Air = AirFacts.Kind(run.Snapshot?.Atmosphere),
+            // What the fire feels without a picture of it is the 10 m wind.
+            Height = WindHeights.Shown(l.WindHeight, run.Snapshot?.FireWind is not null),
+        };
+    }
+
+    private void Paint()
+    {
+        var input = Input();
+        var next = WindDetail.State(input);
+        var words = _open && next.Visible
+            ? WindDetail.Words(next, GlyphWords.HeightLabel(input.Height), input.Height, input.Stats?.CellM, input.Stats?.DataCellM)
+            : null;
+        // The marks were switched off under the open sheet: there is nothing left to explain.
+        if (_open && !next.Visible) Close();
+        if (next.Key == _state.Key && Same(words, _words)) return;
+        _state = next;
+        _words = words;
+        StateHasChanged();
+    }
+
+    private static bool Same(WindDetailSheetWords? a, WindDetailSheetWords? b) => a is null ? b is null : b is not null && a.Lines.SequenceEqual(b.Lines);
+
+    /// <summary>The statistics are read only while a wind layer is on.</summary>
+    private async Task SyncWatch()
+    {
+        if (_busy || _self is null) return;
+        var l = Context.Layers.Get();
+        var want = l.WindGlyphs || l.Wind != "off";
+        if (want == (_watch is not null)) return;
+        _busy = true;
+        if (want) _watch = await Context.Map.WatchGlyphStats(_chip, PollMs, _self, ofScreen: true);
+        else await Drop(ref _watch);
+        _busy = false;
+    }
+
+    private async Task SyncEscape()
+    {
+        if (_open == (_escape is not null) || _js is null || _self is null) return;
+        if (_open) _escape = await _js.InvokeAsync<IJSObjectReference>("onEscape", _self);
+        else await Drop(ref _escape);
+    }
+
+    [JSInvokable]
+    public Task OnGlyphStats(System.Text.Json.JsonElement? stats) => InvokeAsync(() =>
+    {
+        _stats = stats is { ValueKind: System.Text.Json.JsonValueKind.Object } e ? System.Text.Json.JsonSerializer.Deserialize<GlyphStats>(e, System.Text.Json.JsonSerializerOptions.Web) : null;
+        Paint();
+    });
+
+    [JSInvokable]
+    public Task OnEscape() => InvokeAsync(() =>
+    {
+        Close();
+        StateHasChanged();
+    });
+
+    private void Toggle()
+    {
+        if (_open)
+        {
+            Close();
+            return;
+        }
+
+        _open = true;
+        _focusSheet = true;
+        Paint();
+    }
+
+    private void Close()
+    {
+        if (!_open) return;
+        _open = false;
+        _focusChip = true;
+        _words = null;
+    }
+
+    /// <summary>One step back: closes the sheet; false when it was not open.</summary>
+    public bool TryBack()
+    {
+        if (!_open) return false;
+        Close();
+        StateHasChanged();
+        return true;
+    }
+
+    private static ValueTask Drop(ref IJSObjectReference? handle)
+    {
+        var h = handle;
+        handle = null;
+        return h is null ? ValueTask.CompletedTask : Dispose(h);
+
+        static async ValueTask Dispose(IJSObjectReference h)
+        {
+            try
+            {
+                await h.InvokeVoidAsync("dispose");
+                await h.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The page is gone.
+            }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var off in _off) off();
+        await Drop(ref _watch);
+        await Drop(ref _escape);
+        _self?.Dispose();
+    }
+}

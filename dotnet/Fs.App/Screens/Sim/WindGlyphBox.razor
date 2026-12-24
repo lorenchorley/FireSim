@@ -1,0 +1,88 @@
+@* Under the switch: why it cannot be used, and while it is on the Wind height chips, the map chip, the caption and the
+   zoom line. The layer's statistics are read twice a second only while this is on screen and the switch is on. *@
+@implements IAsyncDisposable
+
+<div class="wg-box" data-testid="wind-glyph-box" @ref="_box">
+    <p class="hint wg-reason" id="@Model.ReasonId" hidden="@(Model.View.Reason is null)" data-testid="wind-glyph-reason">@Model.View.Reason</p>
+    @if (Model.ShowIntro)
+    {
+        <p class="hint wg-intro" id="@Model.IntroId" hidden="@(Model.Intro.Length == 0)" data-testid="wind-glyph-intro">@Model.Intro</p>
+    }
+    @if (Model.Built)
+    {
+        <div class="wg-options" hidden="@(!Model.On || !Model.Has3dView)">
+            <ChipChoice TValue="string" Label="@GlyphWords.WindHeightLabel" Options="Heights" Value="Model.Height" TestId="wind-height"
+                        ValueChanged="Choose" />
+            @* "Colour the map by speed": one filter chip that is pressed exactly while the Wind speed map is the heat map. *@
+            <button type="button" class="@Css("chip", Model.MapChip.Pressed ? "is-selected" : null)" disabled="@Model.MapChip.Disabled"
+                    aria-pressed="@(Model.MapChip.Pressed ? "true" : "false")" aria-describedby="@(Model.MapChip.Reason.Length > 0 ? Model.CaptionId : null)"
+                    data-testid="wind-map-chip" @onclick="() => Model.Set(WindMapWords.Patch(!Model.MapChip.Pressed))"><Icon Name="check" Class="chip-check" />@WindMapWords.ChipLabel</button>
+            <p class="hint wg-caption" id="@Model.CaptionId" hidden="@(Model.View.Caption.Count == 0)" data-testid="wind-glyph-caption">@string.Join('\n', Model.View.Caption)</p>
+            <p class="hint wg-level" hidden="@(Model.View.Level.Length == 0)" data-testid="wind-glyph-level">@Model.View.Level</p>
+        </div>
+    }
+</div>
+
+@code {
+    private const int PollMs = 500;
+    private static readonly IReadOnlyList<Option<string>> Heights = [.. GlyphWords.HeightChips.Select(c => new Option<string>(c.Value, c.Label))];
+
+    [Parameter, EditorRequired] public MapPanelContext Context { get; set; } = default!;
+    [Parameter, EditorRequired] public WindGlyphModel Model { get; set; } = default!;
+
+    private ElementReference _box;
+    private IJSObjectReference? _watch;
+    private DotNetObjectReference<WindGlyphBox>? _self;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Model.Changed += Repaint;
+        await Model.Start();
+    }
+
+    private void Repaint() => _ = InvokeAsync(StateHasChanged);
+
+    private Task Choose(string value) => GlyphWords.HeightOf(value) is { } h ? Model.Set(new LayerPatch { WindHeight = h }) : Task.CompletedTask;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_busy) return;
+        var want = Model.On && Model.Has3dView && Model.Built;
+        if (want == (_watch is not null)) return;
+        _busy = true;
+        if (want)
+        {
+            _self ??= DotNetObjectReference.Create(this);
+            _watch = await Context.Map.WatchGlyphStats(_box, PollMs, _self);
+        }
+        else await Stop();
+        _busy = false;
+    }
+
+    [JSInvokable]
+    public Task OnGlyphStats(System.Text.Json.JsonElement? stats) => InvokeAsync(() => Model.SetStats(stats));
+
+    private async ValueTask Stop()
+    {
+        if (_watch is null) return;
+        var watch = _watch;
+        _watch = null;
+        try
+        {
+            await watch.InvokeVoidAsync("dispose");
+            await watch.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Model.Changed -= Repaint;
+        await Stop();
+        _self?.Dispose();
+    }
+}

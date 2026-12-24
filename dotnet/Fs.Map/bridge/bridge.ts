@@ -14,8 +14,10 @@ import { drawWeatherChart, chartHeight, type ChartInput } from '../../../src/ui/
 import { heatPreview, heatPreviewData } from '../../../src/ui/screens/datasetViz';
 import * as sliceDraw from '../../../src/ui/screens/sim/sliceDraw';
 import * as slicePanelModel from '../../../src/ui/screens/sim/slicePanelModel';
+import { panelsApi } from './panels';
 
 export { sliceDraw, slicePanelModel };
+export * from './panels';
 
 /** A .NET object the bridge calls back (DotNetObjectReference). */
 interface DotNet {
@@ -83,6 +85,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   const offSlice = dotnet ? view.onSlice?.((u) => void dotnet.invokeMethodAsync('OnSlice', plain(u))) : undefined;
 
   return {
+    ...panelsApi(view, () => kind === '3d', () => scenario, () => snapshot),
     kind: () => kind,
 
     /** frame: { scenario, demoSiteId? }. Returns the photo's attribution, or null without a photo. */
