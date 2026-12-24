@@ -137,6 +137,7 @@ test('the chrome is collapsed by default; every menu opens on demand and collaps
   await expect(page.getByTestId('view-menu')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByTestId('tools-menu')).toHaveAttribute('aria-expanded', 'false');
   await page.keyboard.press('Escape');
+  await expect(page.getByTestId('view-menu')).toHaveAttribute('aria-expanded', 'false'); // the key reaches .NET after a round trip
   await zoomView(page, 'in', 2);
   await zoomView(page, 'out');
   await pickViewMode(page, 'top');

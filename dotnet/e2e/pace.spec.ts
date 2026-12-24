@@ -143,8 +143,11 @@ for (const [w, h, name] of [[412, 915, 'portrait'], [844, 390, 'landscape']] as 
     await expect(btn).toBeHidden();
 
     // Reduced motion and forced colours have nothing to switch off here: the rules exist in the stylesheet (checked by name, not by looking).
-    expect(await page.evaluate(() => [...document.styleSheets].some((s) => [...s.cssRules].some((r) => r.cssText.includes('.tl-pace')))))
-      .toBe(true);
+    // The .NET host links main.css, which brings the other sheets in with @import: look inside those too.
+    expect(await page.evaluate(() => {
+      const has = (s: CSSStyleSheet): boolean => [...s.cssRules].some((r) => (r instanceof CSSImportRule ? !!r.styleSheet && has(r.styleSheet) : r.cssText.includes('.tl-pace')));
+      return [...document.styleSheets].some(has);
+    })).toBe(true);
     expect(await popups(page)).toEqual([]);
   });
 }
