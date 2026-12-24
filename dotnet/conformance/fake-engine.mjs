@@ -3,6 +3,7 @@
 export function fakeEngines(say) {
   return (events) => {
     let ended = false;
+    let linger = 0;
     const send = (header, body = new Uint8Array(0)) => {
       const json = Buffer.from(JSON.stringify(header));
       const start = Math.ceil((4 + json.length) / 8) * 8;
@@ -24,6 +25,7 @@ export function fakeEngines(say) {
           m = null;
         }
         if (m?.type === 'conf:data-please') for (let i = 0; i < (m.count ?? 1); i++) data(m.n);
+        else if (m?.type === 'conf:linger') linger = m.ms; // the engine then takes this long to end
         else if (m?.type === 'conf:fail') events.failed('The simulation engine stopped: boom');
         else if (m?.type === 'conf:exit') events.exited();
         else if (m?.type === 'conf:note') events.note('a note\nwith a line break');
@@ -35,6 +37,7 @@ export function fakeEngines(say) {
       hold: (on) => say(`engine hold ${on}`),
       terminate: async () => {
         ended = true;
+        if (linger) await new Promise((r) => setTimeout(r, linger));
         say('engine terminated');
       },
     };

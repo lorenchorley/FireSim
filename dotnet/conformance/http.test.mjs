@@ -1,7 +1,8 @@
 // The guards of plain requests: Host, /__firesim/host, static files and the one-use link.
 import assert from 'node:assert/strict';
+import { connect as tcp } from 'node:net';
 import { test } from 'node:test';
-import { CODE, get, HOST, start } from './support.mjs';
+import { CODE, get, HOST, sleep, start } from './support.mjs';
 
 const PROBE = '{"app":"firesim-desktop-host","protocol":2,"requiresCode":true}';
 const APPS = ['https://localhost', 'capacitor://localhost'];
@@ -172,4 +173,31 @@ test('O02 only a GET spends the one-use link, and a wrong token is 410', async (
 test('O03 without --open the path of the link is not the host\'s', async (t) => {
   const h = await start(t);
   assert.equal((await get(h, '/__firesim/open?t=x')).status, 404);
+});
+
+/** The status of a request written by hand. */
+const rawStatus = (h, text) =>
+  new Promise((resolve, reject) => {
+    const socket = tcp({ host: '127.0.0.1', port: h.port });
+    let buffer = '';
+    socket.on('data', (d) => (buffer += d.toString('latin1')));
+    socket.on('error', reject);
+    socket.on('close', () => resolve(Number(/^HTTP\/1\.\d (\d+)/.exec(buffer)?.[1] ?? 0)));
+    socket.write(text);
+    setTimeout(() => socket.destroy(), 1500);
+  });
+
+test('H04 HTTP/1.0 with no Host header gets 421, and a Host that is not a host is refused', async (t) => {
+  const h = await start(t);
+  assert.equal(await rawStatus(h, 'GET /__firesim/host HTTP/1.0\r\n\r\n'), 421);
+  // Kestrel refuses a Host with user information itself (400); Node leaves it to the host's check (421).
+  assert.equal(await rawStatus(h, 'GET /__firesim/host HTTP/1.1\r\nHost: user@127.0.0.1\r\nConnection: close\r\n\r\n'), HOST === 'cs' ? 400 : 421);
+  assert.equal(await rawStatus(h, 'GET /__firesim/host HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n'), 200);
+});
+
+test('G02 the log holds at most 20 refusals in a minute', async (t) => {
+  const h = await start(t);
+  for (let i = 0; i < 25; i++) assert.equal((await get(h, '/__firesim/host', { host: 'attacker.example' })).status, 421);
+  await sleep(200);
+  assert.equal(h.logs.filter((l) => l.startsWith('refused ')).length, 20);
 });

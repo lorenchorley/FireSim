@@ -408,3 +408,47 @@ test('G01 the log never holds the code', async (t) => {
   const all = h.logs.join('\n') + h.errors;
   assert.ok(!all.includes(CODE) && !all.includes('WRONG234'), all);
 });
+
+test('L07 a client that does not answer the close is dropped within 3 s', async (t) => {
+  const h = await start(t);
+  const r = raw(h);
+  await r.answered;
+  r.write(wsFrame(1, Buffer.from(JSON.stringify({ type: 'hello', protocol: 2, code: 'ABCD2346' }))));
+  assert.equal(await r.closeCode(), 4401);
+  const t0 = Date.now();
+  await waitFor(() => r.ended, 'the drop', 4000);
+  assert.ok(Date.now() - t0 < 3500);
+});
+
+test('L08 a closed session keeps its place until its engine has ended', async (t) => {
+  const h = await start(t, { maxSessions: 1 });
+  const first = await session(h);
+  first.command({ type: 'conf:linger', ms: 1500 });
+  first.ws.close(1000);
+  await h.log(`session ${first.welcome.session} (1000)`);
+  const second = connect(h);
+  await second.open;
+  second.hello();
+  await closedBy(second, 4503, 'no free session');
+  await h.log('engine terminated');
+  assert.equal((await session(h)).welcome.type, 'welcome');
+});
+
+test('K04 a client whose bytes come slower than the least rate is closed', async (t) => {
+  const h = await start(t, { pingIntervalMs: 100, deadAfterMs: 400, minUploadBytesPerSecond: 100_000 });
+  const r = raw(h);
+  await r.hello();
+  const whole = wsFrame(2, Buffer.alloc(20_000));
+  for (let at = 0; at < whole.length && !r.ended; at += 100) {
+    r.write(whole.subarray(at, at + 100));
+    await sleep(50);
+  }
+  await waitFor(() => r.ended, 'the drop', 2000);
+  await h.log('(1006)');
+});
+
+test('U05 a handshake refused for its Host does not count as a wrong code', async (t) => {
+  const h = await start(t);
+  for (let i = 0; i < 6; i++) assert.equal(await status(h, { headers: { Host: 'attacker.example' } }), 421);
+  assert.equal((await session(h)).welcome.type, 'welcome');
+});

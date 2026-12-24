@@ -74,6 +74,7 @@ sealed class StubCore : IEngineCore
 sealed class FakeEngine(IEngineEvents events, Action<string> say) : IEngineSession
 {
     private volatile bool _ended;
+    private int _linger;
 
     public void Receive(byte[] frame)
     {
@@ -97,6 +98,7 @@ sealed class FakeEngine(IEngineEvents events, Action<string> say) : IEngineSessi
                     Send($"{{\"type\":\"conf:data\",\"data\":{{\"$ta\":\"u8\",\"o\":0,\"n\":{n}}}}}", n);
                 }
                 break;
+            case "conf:linger": _linger = Int("ms", 0); break; // the engine then takes this long to end
             case "conf:fail": events.Failed("The simulation engine stopped: boom"); break;
             case "conf:exit": events.Exited(); break;
             case "conf:note": events.Note("a note\nwith a line break"); break;
@@ -113,11 +115,11 @@ sealed class FakeEngine(IEngineEvents events, Action<string> say) : IEngineSessi
 
     public void Hold(bool on) => say($"engine hold {(on ? "true" : "false")}");
 
-    public Task TerminateAsync()
+    public async Task TerminateAsync()
     {
         _ended = true;
+        if (_linger > 0) await Task.Delay(_linger);
         say("engine terminated");
-        return Task.CompletedTask;
     }
 
     private void Send(string header, int body)
