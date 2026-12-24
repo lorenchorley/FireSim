@@ -299,7 +299,23 @@ internal sealed class Replay
 
     static void Count(SortedDictionary<string, int> map, string key) => map[key] = map.GetValueOrDefault(key) + 1;
 
-    static object? Tree_(object value) => Codec.DecodeValue(Codec.EncodeValue(value), new DecodeLimits { MaxHeaderBytes = int.MaxValue });
+    static object? Decoded(object value) => Codec.DecodeValue(Codec.EncodeValue(value), new DecodeLimits { MaxHeaderBytes = int.MaxValue });
+
+    /// <summary>The tree the TypeScript's object would give. The codec carries the solver's classes; those of Fs.Explain are walked here.</summary>
+    static object? Tree_(object? value)
+    {
+        if (value == null) return null;
+        if (value is string or bool or float[]) return value;
+        if (value.GetType().Assembly == typeof(Registry).Assembly && value is not Enum)
+        {
+            var o = new Tree();
+            foreach (PropertyInfo p in value.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+                if (Tree_(p.GetValue(value)) is { } v) o[char.ToLowerInvariant(p.Name[0]) + p.Name[1..]] = v;
+            return o;
+        }
+        if (value is IList list) return list.Cast<object?>().Select(Tree_).ToList();
+        return Decoded(value);
+    }
 
     void Check(string what, object? expected, object actual)
     {
