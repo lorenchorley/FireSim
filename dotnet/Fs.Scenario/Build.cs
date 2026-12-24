@@ -143,7 +143,7 @@ public static class Build
         double now = req.Now ?? Now();
         IKV kv = Data.Cache.OpenCache();
         // The request ledger counts the bytes, requests and times of every read of this build, per data set.
-        var ledger = new DatasetLedger();
+        var ledger = new DatasetLedger(new LedgerOptions { Clock = Now });
         double startedAt = Now();
         var timings = new BuildTimings();
         double stepStart = ledger.Now();
