@@ -1,5 +1,6 @@
 // The first 120 s of the recorded runs: the ember model is built as src/sim/simulation.ts builds it and takes the recorded
 // fire, fuel, wind, turbulence and landing answers. Its state, its calls and its draws are compared bit for bit.
+using Fs.Solver.Core;
 using Fs.Solver.Embers;
 using Fs.Solver.Sim.Remote;
 

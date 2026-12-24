@@ -1,6 +1,7 @@
 // Reads the recorded frames and tapes of the probes (ts-export/probes) for the ember tests and compares them bit for bit.
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using Fs.Solver.Core;
 using Fs.Solver.Embers;
 using Fs.Solver.Sim.Remote;
 using Fs.Solver.Tests.Probes;
