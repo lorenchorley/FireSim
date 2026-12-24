@@ -77,12 +77,12 @@ public static class CoupledChecks
             new Measure("difference with the inner box (part of w)", rn, "reported", true), new Measure("with big cells", rc, "reported", true));
     }
 
-    /// <summary>C4: a square of grass of 200 m that burns out.</summary>
+    /// <summary>C4: a square of grass of 200 m that burns out. (With 360 s, the first setting, 2.2 % of the heat was still to come at the end.)</summary>
     public static CheckResult C4()
     {
         var clock = Stopwatch.StartNew();
         var grass = Cases.Grass(8);
-        var c = Cases.GrassFire(false) with { SpinUp = 40, Duration = 360, Fuel = (x, y) => x is > 260 and < 460 && y is > 500 and < 700 ? grass : null };
+        var c = Cases.GrassFire(false) with { SpinUp = 40, Duration = 900, Fuel = (x, y) => x is > 260 and < 460 && y is > 500 and < 700 ? grass : null };
         var run = new CoupledRun(c, Cases.FirstLevel, Cases.FirstLevel);
         run.Finish();
         double time = run.HeatGiven / run.HeatOfReachedCells - 1;

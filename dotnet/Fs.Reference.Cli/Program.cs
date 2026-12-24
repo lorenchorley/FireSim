@@ -53,11 +53,12 @@ if (args.Length > 0 && args[0] == "speed")
 }
 if (args.Length > 0 && args[0] == "run")
 {
-    // run CASE [--minutes m] [--rule none|application|all] [--level n] [--folder path] [--out path]; Ctrl+C stops, and the same command goes on when there is a folder
+    // run CASE [--minutes m] [--spinup s] [--rule none|application|all] [--level n] [--folder path] [--out path]; Ctrl+C stops, and the same command goes on when there is a folder
     string? Option(string name) { int n = Array.IndexOf(args, name); return n >= 0 && n + 1 < args.Length ? args[n + 1] : null; }
     if (args.Length < 2) { Console.Error.WriteLine("use: run grass-flat|grass-hill [options]"); return 2; }
     var site = Cases.ByName(args[1]);
     if (Option("--minutes") is { } minutes) site = site with { Duration = 60 * double.Parse(minutes, System.Globalization.CultureInfo.InvariantCulture) };
+    if (Option("--spinup") is { } spin) site = site with { SpinUp = double.Parse(spin, System.Globalization.CultureInfo.InvariantCulture) };
     if (Option("--rule") is { } rule) site = site with { Rule = rule switch { "none" => WindRule.WithoutFire, "application" => WindRule.AsApplication, "all" => WindRule.All, _ => throw new ArgumentException("--rule none|application|all") } };
     string? folder = Option("--folder");
     if (folder != null) Directory.CreateDirectory(folder);
