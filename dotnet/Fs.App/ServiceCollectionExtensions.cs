@@ -22,6 +22,8 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IClock, SystemClock>();
         services.TryAddSingleton<IFrameEncoder, FrameEncoder>();
         services.TryAddScoped<IServiceSource, MockServiceSource>();
+        services.TryAddScoped<RunReports>();
+        services.TryAddScoped<EventLog>();
         return services;
     }
 }
