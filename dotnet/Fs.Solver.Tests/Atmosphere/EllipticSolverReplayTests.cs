@@ -89,7 +89,7 @@ public class EllipticSolverReplayTests
         AtmosGrid g = AirSamples.Grid(scenario);
         // The masks of a gradient call are not recorded and only change boundary faces: each one is active or inactive.
         var all = new EllipticSolver(g, 1, 1, EllipticSolver.AllLateralActive(g, true));
-        var none = new EllipticSolver(g, 1, 1, new BoundaryMasks { ActiveU = new byte[g.NU], ActiveV = new byte[g.NV], TopActive = true });
+        var none = new EllipticSolver(g, 1, 1, new BoundaryMasks { ActiveU = new byte[g.NU], ActiveV = new byte[g.NV], TopActive = false });
         foreach (RawFrame f in AirSamples.Frames(scenario, "A13/EllipticSolver.gradient"))
         {
             var expected = (OrderedDictionary<string, object?>)f.Result!;
