@@ -198,4 +198,69 @@ public sealed class ModelTests
         Vector.Check(o.FlameHeight, "12.37");
         Vector.Check(o.Intensity, "13128", 1);
     }
+
+    /// <summary>What:  the grass rate is continuous at 5 km/h, and the FBI-TG eaten-out form halves at that wind.
+    /// Why:   the speed would jump when the wind passes 5 km/h.
+    /// ELI18: At 5 km/h the formula changes. The speed must not jump.</summary>
+    [TestMethod]
+    [TestCategory("FireBehaviour")]
+    public void GrassRos_AroundFiveKmh_ContinuousExceptFbitg()
+    {
+        // Arrange
+        GrassState[] states = [GrassState.Natural, GrassState.Grazed];
+
+        // Act
+        double[] steps = [.. states.Select(s => Math.Abs(Grass.GrassRos(4.999, 6, 100, s, 1) - Grass.GrassRos(5, 6, 100, s, 1)) / Grass.GrassRos(5, 6, 100, s, 1))];
+        double fbitg = Grass.GrassRos(4.99, 5, 100, GrassState.EatenOut, 1, true) / Grass.GrassRos(5, 5, 100, GrassState.EatenOut, 1, true);
+
+        // Assert
+        Assert.IsTrue(steps.All(s => s < 0.002));
+        Assert.IsGreaterThan(1.9, fbitg);
+    }
+
+    /// <summary>What:  the flame height and intensity of a fast grass fire, and the logit of the heath likelihood.
+    /// Why:   a grass or heath output would drift from the spec.
+    /// ELI18: More numbers that we know in advance.</summary>
+    [TestMethod]
+    [TestCategory("FireBehaviour")]
+    public void GrassAndHeath_SpecExamples_FlameIntensityAndLogit()
+    {
+        // Arrange
+        double r = Grass.GrassRos(30, 5, 100, GrassState.Natural, 1);
+        double si = Heath.HeathRefitSI(10, 10, 1.3, 0.667);
+
+        // Act
+        double flame = Common.FlameHeightGrass(r, true);
+        double intensity = Common.ByramIntensity(5, r);
+
+        // Assert
+        Vector.Check(flame, "3.39");
+        Vector.Check(intensity, "21196", 1);
+        Vector.Check(Math.Log(si / (1 - si)), "1.7147");
+    }
+
+    /// <summary>What:  the pine model at KBDI 200 and in a cooler, wetter case where the crown does not start.
+    /// Why:   the crown fire would start at the wrong dryness.
+    /// ELI18: A dry pine forest burns to the tree tops. A wet one does not.</summary>
+    [TestMethod]
+    [TestCategory("FireBehaviour")]
+    [DataRow(20d, 30d, 10d, 30d, 200d, "0.998", "1648", "11905", 1d, "1970")]
+    [DataRow(40d, 25d, 8d, 15d, 100d, "0.740", "172", "920", 0d, "172")]
+    public void PineCore_OtherSpecCases_SpecValues(double rh, double t, double df, double u10, double kbdi, string fa, string rSurf, string iSurf, double cfb, string ros)
+    {
+        // Arrange
+        double m = Pine.PineLitterMoisture(rh, t);
+        double available = Availability.FuelAvailabilityWet(df, kbdi, 4);
+        PineOut o = Pine.CreatePineOut();
+
+        // Act
+        Pine.PineCore(u10, m, available, 10, 2, 2, 10, 1.0, 1.0, 20, 4, df, false, o);
+
+        // Assert
+        Vector.Check(available, fa);
+        Vector.Check(o.RSurf, rSurf, 1);
+        Vector.Check(o.ISurf, iSurf, 1);
+        Assert.AreEqual(cfb, o.Cfb);
+        Vector.Check(o.Ros, ros, 1);
+    }
 }

@@ -358,4 +358,51 @@ public sealed class SpreadMathTests
         Assert.IsTrue(double.IsFinite(calm) && calm > 0 && calm <= 100);
         Assert.AreEqual(0, SpreadMath.ByramConvectiveNumber(0, 5, 0, 1.1, 30));
     }
+
+    /// <summary>What:  a cross-slope wind gives a head between the wind and the upslope, not much faster than on flat ground.
+    /// Why:   the fire would turn the wrong way on a side slope.
+    /// ELI18: Wind along a hill: the fire goes a bit uphill.</summary>
+    [TestMethod]
+    [TestCategory("FireSpread")]
+    public void HybridHeadDeg_CrossSlopeWind_HeadBetweenAndBounded()
+    {
+        // Arrange
+
+        // Act
+        HybridOut o = SpreadMath.HybridHeadDeg(26, 1681, 20, 90, 0);
+
+        // Assert
+        Assert.IsGreaterThan(0, o.E);
+        Assert.IsLessThan(90, o.E);
+        Assert.IsLessThanOrEqualTo(1.2 * 1681, o.RHyb);
+    }
+
+    /// <summary>What:  the support function of the offset ellipse is convex, and a weak downslope wind keeps the head upslope.
+    /// Why:   the front would develop false corners, or back down a steep slope too slowly.
+    /// ELI18: The speed shape has no dent.</summary>
+    [TestMethod]
+    [TestCategory("FireSpread")]
+    public void EllipseSpeeds_DownslopeWindAndConvexity_SpecValues()
+    {
+        // Arrange
+        HybridOut h = SpreadMath.HybridHeadDeg(26, 100, 30, 0, 180);
+        EllipseSpeedsOut round = Speeds(8, 1, 1, 1, 1, 30, 0, 1);
+        const double Delta = 1e-3;
+
+        // Act
+        EllipseSpeedsOut e = Speeds(h.RHyb, 1, 1, 100, 26, h.ThetaE, 0, 1);
+        var dents = new List<double>();
+        for (double p = 0; p < 2 * Math.PI; p += 0.05)
+        {
+            double second = (Offset(round, p + Delta) - 2 * Offset(round, p) + Offset(round, p - Delta)) / (Delta * Delta);
+            if (Offset(round, p) + second <= -1e-6) dents.Add(p);
+        }
+
+        // Assert
+        Vector.Check(h.E, "0", 0.01);
+        Vector.Check(e.RH, "134");
+        Vector.Check(e.RB, "53.3");
+        Assert.IsGreaterThanOrEqualTo(26 * Common.SlopeFactor(-30), e.RB);
+        Assert.IsEmpty(dents);
+    }
 }

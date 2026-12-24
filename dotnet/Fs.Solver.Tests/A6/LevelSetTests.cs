@@ -235,4 +235,29 @@ public sealed class LevelSetTests
         Assert.IsGreaterThan(2.8 * 0.9, rate);
         Assert.IsLessThan(2.8 * 1.1, rate);
     }
+
+    /// <summary>What:  a small circle stepped at the bound and a point ignition both keep the analytic radius.
+    /// Why:   a young fire would grow at the wrong speed.
+    /// ELI18: A small fire stays round and has the right size.</summary>
+    [TestMethod]
+    [TestCategory("LevelSet")]
+    public void Advance_SmallCircles_AnalyticRadius()
+    {
+        // Arrange
+        GridSpec small = Grid(1600, 20);
+        LevelSetCore a = Setup(small, [(0, 0, 150)], 1, 0, 1, 0, 1);
+        GridSpec point = Grid(2400, 20);
+        LevelSetCore b = Setup(point, [(0, 0, 15)], 1, 0, 1, 0, 1);
+        const double R = 915;
+
+        // Act
+        Run(a, 400);
+        Run(b, 900);
+
+        // Assert
+        Assert.IsLessThan(0.02, Math.Abs(Crossing(a, small, 0, 0, 1, 0, 780) / 550 - 1));
+        Assert.IsLessThan(0.02, Math.Abs(Crossing(b, point, 0, 0, 1, 0, 1150) / R - 1));
+        Assert.IsLessThan(0.025, Math.Abs(Crossing(b, point, 0, 0, Math.Sqrt(0.5), Math.Sqrt(0.5), 1150) / R - 1));
+        Assert.IsLessThan(0.05, Math.Abs(BurntArea(b, point) / (Math.PI * R * R) - 1));
+    }
 }
