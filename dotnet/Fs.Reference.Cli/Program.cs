@@ -4,7 +4,7 @@ using Fs.Reference.Checks;
 using Fs.Reference.Fire;
 
 // Command line of the reference simulation.
-//   check [name ...]     the checks of DESIGN.md section 7 (all when no name is given); exit code 1 when one fails
+//   check [name ...]     the checks of DESIGN.md section 7 (all when no name is given; A6-10m and A6-3m are A6 with other cells); exit code 1 when one fails
 //   filters              stability and errors for several strengths of the filters of DESIGN.md 2.4
 //   front                what sets the error of the front, on the circle
 //   rest                 what sets the false wind of A2
@@ -13,7 +13,7 @@ using Fs.Reference.Fire;
 var checks = new (string Id, Func<CheckResult> Run)[]
 {
     ("A1", () => AirChecks.RestSteep()), ("A2", AirChecks.RestInversion), ("A2b", AirChecks.RestSmoothInversion), ("A3", () => AirChecks.Mass()), ("A4", AirChecks.Uniform), ("A5", AirChecks.Channel),
-    ("A6", () => AirChecks.Bubble()), ("A7", () => AirChecks.Density()), ("A7b", () => AirChecks.DensityTheta()), ("A8", () => AirChecks.Hill(true)), ("A9", AirChecks.Turned), ("A10", AirChecks.Threads), ("A11", AirChecks.StepOrder),
+    ("A6", () => AirChecks.Bubble()), ("A6-10m", () => AirChecks.Bubble(10, 0.2)), ("A6-3m", () => AirChecks.Bubble(10.0 / 3, 0.2 / 3)), ("A7", () => AirChecks.Density()), ("A7b", () => AirChecks.DensityTheta()), ("A8", () => AirChecks.Hill(true)), ("A9", AirChecks.Turned), ("A10", AirChecks.Threads), ("A11", AirChecks.StepOrder),
     ("F1", FireChecks.F1), ("F2", FireChecks.F2), ("F3", FireChecks.F3), ("F4", FireChecks.F4), ("F5", FireChecks.F5), ("F6", FireChecks.F6), ("F7", FireChecks.F7),
 };
 
@@ -25,7 +25,7 @@ if (args.Length > 0 && args[0] == "check")
     bool ok = true;
     // the two-dimensional checks use one thread each: several run at once inside this process, never more than the processors it was given
     var gate = new object();
-    Parallel.ForEach(checks.Where(c => names.Count == 0 || names.Contains(c.Id)), new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, c =>
+    Parallel.ForEach(checks.Where(c => names.Count == 0 ? !c.Id.Contains('-') : names.Contains(c.Id)), new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, c =>
     {
         var r = c.Run();
         lock (gate) { ok &= r.Pass; Console.WriteLine(r); }

@@ -171,7 +171,7 @@ public static class AirChecks
     /// <summary>A6: the smooth bubble of 0.5 K, radius 250 m, centre 350 m up, in a box of 1 km. The walls are planes of symmetry, so periodic sides are the same.</summary>
     public static AirSolver WarmBubble(double dx, double dt, double seconds = 600, AirOptions? options = null, int small = 0)
     {
-        int n = (int)(1000 / dx);
+        int n = (int)Math.Round(1000 / dx);
         var grid = new AirGrid(n, 1, dx, dx, AirGrid.EvenLevels(n, 1000), AirGrid.LinearDecay(1000), (i, j) => 0);
         var neutral = LayeredSounding.Neutral(300);
         var air = new AirSolver(grid, neutral, options);
