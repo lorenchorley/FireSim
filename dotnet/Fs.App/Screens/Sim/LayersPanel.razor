@@ -84,7 +84,7 @@
                 <p class="hint lp-hint">Colour the ground with one data set at a time. Tap a map to show it, tap it again to turn it off.</p>
                 @foreach (var g in _plan.Heat)
                 {
-                    var shown = g.Rows.FirstOrDefault(r => r.Heat!.Overlay == s.Overlay);
+                    var shown = g.Rows.FirstOrDefault(r => r.Heat!.Overlay == s.OverlayWord);
                     var usable = g.Rows.Count(r => r.Ok);
                     var opened = _openGroups.Contains(g.Group);
                     var groupId = $"{_groupId}-{Slug(g.Group)}";
@@ -102,7 +102,7 @@
                                 @foreach (var row in g.Rows)
                                 {
                                     var overlay = row.Heat!.Overlay;
-                                    var on = overlay == s.Overlay;
+                                    var on = overlay == s.OverlayWord;
                                     var both = row.Kind == "both" && row.Scene is not null;
                                     var infoId = $"{_heatInfoId}-{row.Id}";
                                     var info = _heatInfo.Contains(row.Id);
@@ -155,9 +155,9 @@
             <section class="lp-section" aria-label="Trees">
                 <SectionHeader Text="Trees" />
                 <p class="hint" hidden="@s.Vegetation">The 3-D trees are switched off: turn on “3-D canopy” in Map details to see these choices.</p>
-                <Segmented TValue="string" Label="How the trees are drawn" Options="CanopyStyles" Value="s.CanopyStyle" TestId="canopy-style" ValueChanged="v => Set(new LayerPatch { CanopyStyle = v })" />
+                <Segmented TValue="string" Label="How the trees are drawn" Options="CanopyStyles" Value="s.CanopyStyle" TestId="canopy-style" ValueChanged="v => Set(new LayerChange { CanopyStyle = v })" />
                 <div class="lp-code" hidden="@(s.CanopyStyle != "coded")">
-                    <ChipChoice TValue="string" Label="Colour the trees by" Options="CanopyCodes" Value="s.CanopyCode" TestId="canopy-code" ValueChanged="v => Set(new LayerPatch { CanopyCode = v })" />
+                    <ChipChoice TValue="string" Label="Colour the trees by" Options="CanopyCodes" Value="s.CanopyCode" TestId="canopy-code" ValueChanged="v => Set(new LayerChange { CanopyCode = v })" />
                     <div class="lp-code-legend">
                         @if (_treeLegend is not null)
                         {
@@ -165,12 +165,12 @@
                         }
                     </div>
                 </div>
-                <Toggle Label="Trees sway in the wind" Description="Keeps the picture moving, which uses more battery" Value="s.WindSway" TestId="wind-sway" ValueChanged="v => Set(new LayerPatch { WindSway = v })" />
+                <Toggle Label="Trees sway in the wind" Description="Keeps the picture moving, which uses more battery" Value="s.WindSway" TestId="wind-sway" ValueChanged="v => Set(new LayerChange { WindSway = v })" />
             </section>
 
             <section class="lp-section" aria-label="Wind and air">
                 <SectionHeader Text="Wind and air" />
-                <Segmented TValue="string" Label="Wind streaks" Options="Streaks" Value="s.Wind" TestId="wind-layer" ValueChanged="v => Set(new LayerPatch { Wind = v })" />
+                <Segmented TValue="string" Label="Wind streaks" Options="Streaks" Value="s.WindWord" TestId="wind-layer" ValueChanged="v => Set(new LayerChange { Wind = v })" />
                 <Use3dCallout Context="Context" Words="_words" TestId="need-3d" ButtonTestId="use-3d" Text="@_words.DiagnosedStreaks" Show="NeedStreaks3d" />
                 @foreach (var row in _plan.Switches)
                 {
@@ -230,7 +230,7 @@
                 </div>
                 <Slider Label="Vertical exaggeration" Min="1" Max="3" Step="0.25" Value="s.VerticalExaggeration" Format="Times" TestId="vertical-exaggeration"
                         Hint="Heights are stretched to make the terrain easier to read. Slope numbers and fire speeds always use the true slope."
-                        ValueChanged="v => Set(new LayerPatch { VerticalExaggeration = v })" />
+                        ValueChanged="v => Set(new LayerChange { VerticalExaggeration = v })" />
             </section>
 
             <div class="lp-foot"><Button Label="Reset layers" Icon="undo" Variant="text" TestId="layers-reset" OnClick="Reset" /></div>
@@ -301,7 +301,7 @@
 
     private LayerState Layers => Context.Layers.Get();
     private bool CanPlain => _facts.PlainGround is not null;
-    private bool NeedStreaks3d => Layers.Wind == "volume" && Context.Run.Get().Snapshot is { } snap && AirFacts.Kind(snap.Atmosphere) != AirKind.Prognostic;
+    private bool NeedStreaks3d => Layers.Wind == WindParticles.Volume && Context.Run.Get().Snapshot is { } snap && AirFacts.Kind(snap.Atmosphere) != AirKind.Prognostic;
     private static bool Placed(CrossSection cs) => cs.Preset is not null || cs is { A: not null, B: not null };
     private static string IconOf(string id) => LayerIcons.GetValueOrDefault(id, "layers");
     private static string Slug(string group) => System.Text.RegularExpressions.Regex.Replace(group.ToLowerInvariant(), "[^a-z]+", "-");
@@ -323,7 +323,7 @@
         _plain = _facts.PlainGround ?? false;
         _nightLook = _facts.NightLook;
         await ReadCatalog();
-        _openGroups = M.DefaultOpenGroups(_plan.Heat, CatalogReader.FireMarked(Context.Run.Get()), Layers.Overlay, Context.LayerPrefs.Load().Groups);
+        _openGroups = M.DefaultOpenGroups(_plan.Heat, CatalogReader.FireMarked(Context.Run.Get()), Layers.OverlayWord, Context.LayerPrefs.Load().Groups);
         _glyphs = new WindGlyphModel(Context);
         foreach (var row in _plan.Heat.SelectMany(g => g.Rows))
         {
@@ -351,8 +351,8 @@
     {
         var s = Layers;
         // The group of the map on show is opened, so its legend and controls are never hidden.
-        if (_plan.Heat.FirstOrDefault(g => g.Rows.Any(r => r.Heat!.Overlay == s.Overlay)) is { } shown) _openGroups.Add(shown.Group);
-        _legend = await MapLegendModel.Overlay(Context, s.Overlay);
+        if (_plan.Heat.FirstOrDefault(g => g.Rows.Any(r => r.Heat!.Overlay == s.OverlayWord)) is { } shown) _openGroups.Add(shown.Group);
+        _legend = await MapLegendModel.Overlay(Context, s.OverlayWord);
         // What colours the trees: the 3-D view's own legend when it has one, else the same code table it uses.
         _treeLegend = s.CanopyStyle == "coded" ? Legends.FromExternalLegend(await Context.Map.TreeLegend(s.CanopyCode), null) : null;
         _csBuilt |= s.CrossSection.Enabled;
@@ -381,7 +381,7 @@
     }
 
     /// <summary>The map first (the coded trees' legend comes from it), then the store, and remembered as the user's choice.</summary>
-    private async Task Set(LayerPatch patch)
+    private async Task Set(LayerChange patch)
     {
         await Context.ApplyLayers(patch);
         Context.LayerPrefs.Remember(patch);
@@ -443,12 +443,12 @@
         // The row stays where it is on screen while the list above it changes; then its legend and controls come into view.
         var li = _rows[row.Id];
         var before = await _js!.InvokeAsync<double>("anchor", li);
-        await Set(M.HeatPatch(Layers.Overlay, row.Heat!.Overlay));
+        await Set(M.HeatPatch(Layers.OverlayWord, row.Heat!.Overlay));
         await Read();
         _after = async () =>
         {
             await _js!.InvokeVoidAsync("keep", li, _body, before);
-            if (Layers.Overlay == row.Heat.Overlay) await _js!.InvokeVoidAsync("intoView", _active[row.Id], true);
+            if (Layers.OverlayWord == row.Heat.Overlay) await _js!.InvokeVoidAsync("intoView", _active[row.Id], true);
         };
     }
 
@@ -482,7 +482,7 @@
 
     private RenderFragment ActiveControls(LayerState s) => __builder =>
     {
-        var missing = Legends.SNAPSHOT_LAYER_OVERLAYS.Contains(s.Overlay) && !(Context.Run.Get().Snapshot?.Layers?.ContainsKey(s.Overlay) ?? false);
+        var missing = Legends.SNAPSHOT_LAYER_OVERLAYS.Contains(s.OverlayWord) && !(Context.Run.Get().Snapshot?.Layers?.ContainsKey(s.OverlayWord) ?? false);
         if (_legend is not null)
         {
             <LegendElement Legend="_legend" />
@@ -493,12 +493,12 @@
             <p class="callout callout-info"><Icon Name="info" /><span>The simulation computes this map as the fire runs; it appears once there is fire and the engine provides it (not in the demo engine).</span></p>
         }
 
-        <Toggle Label="Show on its own" Description="Hides the aerial photo and the 3-D trees so the colours stand alone on plain ground" Value="s.SoloHeat" TestId="solo-heat" ValueChanged="v => Set(new LayerPatch { SoloHeat = v })" />
-        <Slider Label="Heat map strength" Min="0.2" Max="1" Step="0.05" Value="s.OverlayOpacity" Format="Percent" TestId="overlay-opacity" ValueChanged="v => Set(new LayerPatch { OverlayOpacity = v })" />
-        if (s.Overlay == "arrival")
+        <Toggle Label="Show on its own" Description="Hides the aerial photo and the 3-D trees so the colours stand alone on plain ground" Value="s.SoloHeat" TestId="solo-heat" ValueChanged="v => Set(new LayerChange { SoloHeat = v })" />
+        <Slider Label="Heat map strength" Min="0.2" Max="1" Step="0.05" Value="s.OverlayOpacity" Format="Percent" TestId="overlay-opacity" ValueChanged="v => Set(new LayerChange { OverlayOpacity = v })" />
+        if (s.Overlay == OverlayKind.Arrival)
         {
             <Segmented TValue="string" Label="Arrival-time lines" Options="Isochrones" Value="@s.IsochroneMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture)" TestId="isochrones"
-                       ValueChanged="v => Set(new LayerPatch { IsochroneMinutes = int.Parse(v, System.Globalization.CultureInfo.InvariantCulture) })" />
+                       ValueChanged="v => Set(new LayerChange { IsochroneMinutes = int.Parse(v, System.Globalization.CultureInfo.InvariantCulture) })" />
         }
     };
 
@@ -506,12 +506,12 @@
 
     // ───────────── the air section ─────────────
 
-    private double[] FireCentre()
+    private (double X, double Y) FireCentre()
     {
         var ignitions = Context.Run.Get().Ignitions;
-        if (ignitions.Count == 0) return [0, 0];
+        if (ignitions.Count == 0) return (0, 0);
         var p = ignitions[^1].Points[0];
-        return [p.X, p.Y];
+        return (p.X, p.Y);
     }
 
     /// <summary>The line by its centre and azimuth: any placed line is dropped.</summary>
@@ -522,15 +522,15 @@
         var cs = Layers.CrossSection with { Enabled = on };
         // Switching on centres the default section on the fire; a line placed with Air slices stays as it is.
         if (on && !Placed(cs)) cs = ByCentre(cs) with { Centre = FireCentre() };
-        await Set(new LayerPatch { CrossSection = cs });
+        await Set(new LayerChange { CrossSection = cs });
     }
 
-    private Task PickField(string field) => Set(new LayerPatch { CrossSection = Layers.CrossSection with { Field = field } });
+    private Task PickField(string field) => Set(new LayerChange { CrossSection = Layers.CrossSection with { Field = field } });
 
     /// <summary>Turned: a new line through the middle of the one that is there.</summary>
-    private Task TurnSection(double azimuth) => Set(new LayerPatch { CrossSection = ByCentre(Layers.CrossSection) with { Azimuth = azimuth, Centre = _section!.Centre } });
+    private Task TurnSection(double azimuth) => Set(new LayerChange { CrossSection = ByCentre(Layers.CrossSection) with { Azimuth = azimuth, Centre = (_section!.Centre[0], _section.Centre[1]) } });
 
-    private Task CentreOnFire() => Set(new LayerPatch { CrossSection = ByCentre(Layers.CrossSection) with { Azimuth = _section!.Azimuth, Centre = FireCentre() } });
+    private Task CentreOnFire() => Set(new LayerChange { CrossSection = ByCentre(Layers.CrossSection) with { Azimuth = _section!.Azimuth, Centre = FireCentre() } });
 
     private async Task ViewSection()
     {
@@ -542,7 +542,7 @@
     private async Task Reset()
     {
         var d = LayersPrefs.Defaults(Context.Settings.Get().Performance, _facts.RenderQuality, _hasImagery);
-        await Context.ApplyLayers(LayerPatch.Of(d with { CrossSection = Layers.CrossSection with { Enabled = false } }));
+        await Context.ApplyLayers(LayerChange.Of(d with { CrossSection = Layers.CrossSection with { Enabled = false } }));
         _plain = false;
         if (CanPlain) await Context.Map.SetPlainGround(false);
         if (_nightLook is not null)

@@ -90,12 +90,12 @@
         return new WindDetailInput
         {
             GlyphsOn = l.WindGlyphs,
-            Streaks = l.Wind,
+            Streaks = l.WindWord,
             ViewMode = run.ViewMode,
             Stats = _stats,
             Air = AirFacts.Kind(run.Snapshot?.Atmosphere),
             // What the fire feels without a picture of it is the 10 m wind.
-            Height = WindHeights.Shown(l.WindHeight, run.Snapshot?.FireWind is not null),
+            Height = WindHeights.Shown(l.HeightWord, run.Snapshot?.FireWind is not null),
         };
     }
 
@@ -121,7 +121,7 @@
     {
         if (_busy || _self is null) return;
         var l = Context.Layers.Get();
-        var want = l.WindGlyphs || l.Wind != "off";
+        var want = l.WindGlyphs || l.Wind != WindParticles.Off;
         if (want == (_watch is not null)) return;
         _busy = true;
         if (want) _watch = await Context.Map.WatchGlyphStats(_chip, PollMs, _self, ofScreen: true);

@@ -202,7 +202,7 @@ public sealed class SliceToolModelTests
         // Arrange
         var cs = kind switch
         {
-            "ends" => Cs with { A = [0, 0], B = [500, 0] },
+            "ends" => Cs with { A = (0, 0), B = (500, 0) },
             "preset" => Cs with { Preset = "slope" },
             "chord" => Cs with { Enabled = true },
             _ => Cs,
@@ -383,7 +383,7 @@ public sealed class SliceToolModelTests
         var (step, _) = M.PlaceHere(state, new SlicePoint(1100, 200), Cs, Empty, Grid);
 
         // Assert
-        Assert.AreEqual(Cs with { Enabled = true, A = [100, 200], B = [1100, 200], Field = "speed" }, step.CrossSection);
+        Assert.AreEqual(Cs with { Enabled = true, A = (100, 200), B = (1100, 200), Field = "speed" }, step.CrossSection);
         Assert.AreEqual(M.InitialSliceToolState(), step.State);
         Assert.AreEqual("Line placed. The side view shows it.", step.Say);
     }
@@ -405,7 +405,7 @@ public sealed class SliceToolModelTests
         var (step, _) = M.PlaceHere(Placing(SliceEnd.B), new SlicePoint(1500, 1500), section, facts, Grid);
 
         // Assert
-        Assert.AreEqual(Cs with { Enabled = true, A = [-1000, 0], B = [1500, 1500], Field = "along", Azimuth = 123 }, step.CrossSection);
+        Assert.AreEqual(Cs with { Enabled = true, A = (-1000, 0), B = (1500, 1500), Field = "along", Azimuth = 123 }, step.CrossSection);
         Assert.AreEqual("End (B) moved. The side view follows the new line.", step.Say);
     }
 
@@ -447,7 +447,7 @@ public sealed class SliceToolModelTests
         var step = M.SwapEnds(state, Cs with { Preset = "along", Field = "up" }, Line(-1000, 0, 1000, 0, "preset", "along"));
 
         // Assert
-        Assert.AreEqual(Cs with { Enabled = true, A = [1000, 0], B = [-1000, 0], Field = "up" }, step.CrossSection);
+        Assert.AreEqual(Cs with { Enabled = true, A = (1000, 0), B = (-1000, 0), Field = "up" }, step.CrossSection);
         Assert.IsNull(step.State.Probe);
         Assert.AreEqual("A and B swapped.", step.Say);
     }
@@ -468,7 +468,7 @@ public sealed class SliceToolModelTests
         var step = M.KeepLine(M.InitialSliceToolState(), Cs with { Preset = "along", Field = "up" }, facts);
 
         // Assert
-        Assert.AreEqual(Cs with { Enabled = true, A = [-1000, 250.5], B = [1000, -250.5], Field = "up" }, step.CrossSection);
+        Assert.AreEqual(Cs with { Enabled = true, A = (-1000, 250.5), B = (1000, -250.5), Field = "up" }, step.CrossSection);
         Assert.AreEqual("Line kept. Recording starts when the simulation next runs.", step.Say);
     }
 
@@ -511,14 +511,14 @@ public sealed class SliceToolModelTests
     public void TurnOffSlice_AHandLine_LeavesNoLineAndKeepsTheSettings()
     {
         // Arrange
-        var hand = Cs with { Enabled = true, A = [-1000, 250.5], B = [1000, -250.5], Field = "up", Azimuth = 40, Centre = [12, 34] };
+        var hand = Cs with { Enabled = true, A = (-1000, 250.5), B = (1000, -250.5), Field = "up", Azimuth = 40, Centre = (12, 34) };
         var busy = new SliceToolState { Tab = SliceTab.Map, ShowCells = true, Placing = SliceEnd.B, Candidate = new(5, 5), Draft = new(new(1, 1), new(2, 2)), Probe = new(10, 10) };
 
         // Act
         var step = M.TurnOffSlice(busy, hand, recorded: false);
 
         // Assert
-        Assert.AreEqual(new CrossSection { Azimuth = 40, Centre = [12, 34], Field = "up" }, step.CrossSection);
+        Assert.AreEqual(new CrossSection { Azimuth = 40, Centre = (12, 34), Field = "up" }, step.CrossSection);
         Assert.AreEqual(new SliceToolState { Tab = SliceTab.Map, ShowCells = true }, step.State);
     }
 
@@ -561,8 +561,8 @@ public sealed class SliceToolModelTests
         {
             "preset" => Cs with { Enabled = true, Preset = "along" },
             "chord-on" => Cs with { Enabled = true },
-            "stored-off" => Cs with { A = [0, 0], B = [0, 900] },
-            "one-end" => Cs with { A = [0, 0] },
+            "stored-off" => Cs with { A = (0, 0), B = (0, 900) },
+            "one-end" => Cs with { A = (0, 0) },
             "placing" => Cs with { Enabled = true },
             _ => Cs,
         };
@@ -709,7 +709,7 @@ public sealed class SliceToolModelTests
         var state = Placing(SliceEnd.A) with { Draft = new(A: new SlicePoint(5, 5)), Probe = new(1, 1) };
 
         // Act
-        var step = M.ChoosePreset(state, Cs with { A = [0, 0], B = [0, 500], Azimuth = 77 }, id, new(true));
+        var step = M.ChoosePreset(state, Cs with { A = (0, 0), B = (0, 500), Azimuth = 77 }, id, new(true));
 
         // Assert
         Assert.AreEqual(new CrossSection { Enabled = true, Preset = id, Field = "speed", Azimuth = 77 }, step.CrossSection);
@@ -822,7 +822,7 @@ public sealed class SliceToolModelTests
     public void ControlsViewOf_TheRecording_OffersClearOnlyWithPictures(int? count, bool placing, bool clear)
     {
         // Arrange
-        var recording = count is { } n ? new SliceRecordingStatus { Count = n } : null;
+        var recording = count is { } n ? new SliceRecordingStatus { State = "off", Count = n } : null;
 
         // Act
         var view = View(placing ? Placing(SliceEnd.B) : null, Line(0, 0, 0, 1000), recording: recording);

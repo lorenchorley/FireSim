@@ -63,7 +63,7 @@ public sealed class MapPanelContext
     public LayersPrefs LayerPrefs => new(Prefs);
 
     /// <summary>A change of the layers: the map first (the coded trees' legend comes from it), then the store.</summary>
-    public async ValueTask ApplyLayers(LayerPatch patch)
+    public async ValueTask ApplyLayers(LayerChange patch)
     {
         await Map.SetLayers(patch);
         Layers.Set(patch.Apply);

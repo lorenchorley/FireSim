@@ -17,7 +17,7 @@ public static class WindMapWords
     public static string ReasonLine(string reason) => reason.Length > 0 ? $"{ChipLabel}. {reason}." : "";
 
     /// <summary>What pressing the chip writes: the one overlay key.</summary>
-    public static LayerPatch Patch(bool on) => new() { Overlay = on ? "windSpeed" : "none" };
+    public static LayerChange Patch(bool on) => new() { Overlay = on ? "windSpeed" : "none" };
 
     public static WindMapChipState ChipState(string overlay, bool ok, string? reason)
     {

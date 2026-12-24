@@ -16,7 +16,7 @@ public sealed class SliceToolActionsTests
         public readonly List<string> Said = [];
         public SlicePoint? Cross = new SlicePoint(0, 0);
         public SliceUpdateInfo? Update;
-        public SliceRecordingStatus? Status = new();
+        public SliceRecordingStatus? Status = new() { State = "off" };
         public int Clears;
         public readonly SliceToolActions Actions;
 
@@ -55,7 +55,7 @@ public sealed class SliceToolActionsTests
         }
     }
 
-    private static readonly CrossSection Hand = new() { Enabled = true, A = [-1500, 200], B = [1500, -200], Field = "up", Azimuth = 40, Centre = [12, 34] };
+    private static readonly CrossSection Hand = new() { Enabled = true, A = (-1500, 200), B = (1500, -200), Field = "up", Azimuth = 40, Centre = (12, 34) };
 
     /// <summary>
     /// What:  the first opening makes the tool state and leaves the map alone.
@@ -232,7 +232,7 @@ public sealed class SliceToolActionsTests
         rig.Actions.Keep();
 
         // Assert
-        Assert.AreEqual(new CrossSection { Enabled = true, A = [-1500, 200], B = [1500, -200], Field = "speed" }, rig.Layers.Get().CrossSection);
+        Assert.AreEqual(new CrossSection { Enabled = true, A = (-1500, 200), B = (1500, -200), Field = "speed" }, rig.Layers.Get().CrossSection);
         Assert.IsNull(rig.Ui.Get().Slice!.Probe);
         Assert.AreEqual(M.KeepSay, rig.Said[^1]);
     }
@@ -318,7 +318,7 @@ public sealed class SliceToolActionsTests
         rig.Actions.TurnOff();
 
         // Assert
-        var off = new CrossSection { Azimuth = 40, Centre = [12, 34], Field = "up" };
+        var off = new CrossSection { Azimuth = 40, Centre = (12, 34), Field = "up" };
         Assert.AreEqual(off, rig.Layers.Get().CrossSection);
         CollectionAssert.AreEqual(new[] { off }, rig.Sent);
         Assert.AreEqual(M.InitialSliceToolState(), rig.Ui.Get().Slice);
@@ -340,7 +340,7 @@ public sealed class SliceToolActionsTests
         rig.Actions.SetProbe(new(400, 900));
 
         // Act
-        rig.Layers.Set(l => l with { CrossSection = l.CrossSection with { A = [0, 0] } });
+        rig.Layers.Set(l => l with { CrossSection = l.CrossSection with { A = (0, 0) } });
 
         // Assert
         Assert.IsNull(rig.Ui.Get().Slice!.Probe);

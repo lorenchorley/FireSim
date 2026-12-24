@@ -68,7 +68,7 @@ public static class LayersModel
 
     public static string MapTypeOf(bool imagery, bool plain, bool hasImagery) => imagery && hasImagery ? "photo" : plain ? "plain" : "terrain";
 
-    public static (LayerPatch Layers, bool Plain) MapTypePatch(string t) => (new LayerPatch { Imagery = t == "photo" }, t == "plain");
+    public static (LayerChange Layers, bool Plain) MapTypePatch(string t) => (new LayerChange { Imagery = t == "photo" }, t == "plain");
 
     /// <summary>The first is today's look and the default.</summary>
     public static readonly IReadOnlyList<(string Value, string Label)> NightLookOptions = [("realistic", "Realistic"), ("brighter", "Brighter"), ("daylight", "Daylight")];
@@ -100,7 +100,7 @@ public static class LayersModel
     }
 
     /// <summary>Radio behaviour of the heat maps: tapping the one on show turns it off.</summary>
-    public static LayerPatch HeatPatch(string current, string overlay) => new() { Overlay = current == overlay ? "none" : overlay };
+    public static LayerChange HeatPatch(string current, string overlay) => new() { Overlay = current == overlay ? "none" : overlay };
 
     public static bool SceneLayerOn(LayerState s, string key) => key switch
     {
@@ -109,7 +109,7 @@ public static class LayersModel
         "flames" => s.Flames,
         "smoke" => s.Smoke,
         "embers" => s.Embers,
-        "wind" => s.Wind != "off",
+        "wind" => s.Wind != WindParticles.Off,
         "windGlyphs" => s.WindGlyphs,
         "crossSection" => s.CrossSection.Enabled,
         "insightMarkers" => s.InsightMarkers,
@@ -122,14 +122,14 @@ public static class LayersModel
         _ => throw new ArgumentException($"not a scene layer: {key}", nameof(key)),
     };
 
-    public static LayerPatch SceneLayerPatch(LayerState s, string key, bool on) => key switch
+    public static LayerChange SceneLayerPatch(LayerState s, string key, bool on) => key switch
     {
         "vegetation" => new() { Vegetation = on },
         "imagery" => new() { Imagery = on },
         "flames" => new() { Flames = on },
         "smoke" => new() { Smoke = on },
         "embers" => new() { Embers = on },
-        "wind" => new() { Wind = on ? (s.Wind == "off" ? "surface" : s.Wind) : "off" },
+        "wind" => new() { Wind = on ? (s.Wind == WindParticles.Off ? "surface" : s.WindWord) : "off" },
         "windGlyphs" => new() { WindGlyphs = on },
         "crossSection" => new() { CrossSection = s.CrossSection with { Enabled = on } },
         "insightMarkers" => new() { InsightMarkers = on },
@@ -142,10 +142,10 @@ public static class LayersModel
         _ => throw new ArgumentException($"not a scene layer: {key}", nameof(key)),
     };
 
-    public static LayerPatch ScenePatch(LayerState s, string key) => SceneLayerPatch(s, key, !SceneLayerOn(s, key));
+    public static LayerChange ScenePatch(LayerState s, string key) => SceneLayerPatch(s, key, !SceneLayerOn(s, key));
 
     /// <summary>A heat map stands on its own: the photo and the 3-D canopy are hidden.</summary>
-    public static bool SoloActive(LayerState l) => l.SoloHeat && l.Overlay != "none";
+    public static bool SoloActive(LayerState l) => l.SoloHeat && l.Overlay != OverlayKind.None;
 
     /// <summary>Which heat-map groups start open. The user's own open or closed choice wins.</summary>
     public static HashSet<string> DefaultOpenGroups(IReadOnlyList<HeatGroup> heat, bool hasFire, string overlay, IReadOnlyDictionary<string, bool>? saved = null)

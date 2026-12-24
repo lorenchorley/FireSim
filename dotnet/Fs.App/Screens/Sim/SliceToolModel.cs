@@ -339,14 +339,14 @@ public static class SliceToolModel
     public static ToolStep SwapEnds(SliceToolState s, CrossSection cs, LineFacts facts)
     {
         if (facts.Line is not { } line) return NoStep(s);
-        return new(Cleared(s), cs with { Enabled = true, A = line.B.ToArray(), B = line.A.ToArray(), Preset = null, Field = cs.Field ?? "speed" }, "A and B swapped.");
+        return new(Cleared(s), cs with { Enabled = true, A = line.B.ToTuple(), B = line.A.ToTuple(), Preset = null, Field = cs.Field ?? "speed" }, "A and B swapped.");
     }
 
     /// <summary>"Keep this line": a live preset becomes the fixed line it is now, so it can be recorded.</summary>
     public static ToolStep KeepLine(SliceToolState s, CrossSection cs, LineFacts facts)
     {
         if (facts.Line is not { } line || facts.Source != "preset" || facts.Preset is null) return NoStep(s);
-        return new(Cleared(s), cs with { Enabled = true, A = line.A.ToArray(), B = line.B.ToArray(), Preset = null, Field = cs.Field ?? "speed" }, KeepSay);
+        return new(Cleared(s), cs with { Enabled = true, A = line.A.ToTuple(), B = line.B.ToTuple(), Preset = null, Field = cs.Field ?? "speed" }, KeepSay);
     }
 
     /// <summary>The section goes off and its line with it; the chip and the compass memory stay.</summary>
@@ -359,7 +359,7 @@ public static class SliceToolModel
 
     /// <summary>Is it the same line? (src/render/sliceFields.ts sameLine)</summary>
     public static bool SameLine(CrossSection a, CrossSection b) =>
-        a.Azimuth == b.Azimuth && CrossSection.SamePoint(a.Centre, b.Centre) && CrossSection.SamePoint(a.A, b.A) && CrossSection.SamePoint(a.B, b.B) && a.Preset == b.Preset;
+        a.Azimuth == b.Azimuth && a.Centre == b.Centre && a.A == b.A && a.B == b.B && a.Preset == b.Preset;
 
     /// <summary>The line changed: the probe was on the old line, so it goes.</summary>
     public static SliceToolState? ProbeAfterLineChange(SliceToolState? s, CrossSection prev, CrossSection next) =>

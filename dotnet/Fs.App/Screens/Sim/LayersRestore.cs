@@ -33,13 +33,13 @@ public static class LayersRestore
     }
 
     /// <summary>The keys of a patch that would change something.</summary>
-    public static LayerPatch Differing(LayerPatch patch, LayerState cur)
+    public static LayerChange Differing(LayerChange patch, LayerState cur)
     {
         var wanted = JsonSerializer.SerializeToNode(patch, Prefs.Json)!.AsObject();
-        var now = JsonSerializer.SerializeToNode(cur, Prefs.Json)!.AsObject();
+        var now = JsonSerializer.SerializeToNode(LayerChange.Of(cur), Prefs.Json)!.AsObject();
         var left = new JsonObject();
         foreach (var (key, value) in wanted)
             if (!JsonNode.DeepEquals(value, now[key])) left[key] = value?.DeepClone();
-        return left.Deserialize<LayerPatch>(Prefs.Json)!;
+        return left.Deserialize<LayerChange>(Prefs.Json)!;
     }
 }

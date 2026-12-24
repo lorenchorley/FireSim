@@ -6,7 +6,9 @@ namespace Fs.App.Screens.Sim;
 public readonly record struct SlicePoint(double X, double Y)
 {
     public static SlicePoint? From(double[]? p) => p is null ? null : new SlicePoint(p[0], p[1]);
+    public static SlicePoint? From((double X, double Y)? p) => p is { } at ? new SlicePoint(at.X, at.Y) : null;
     public double[] ToArray() => [X, Y];
+    public (double X, double Y) ToTuple() => (X, Y);
 }
 
 /// <summary>The probe in slice coordinates: metres from A, height above sea level.</summary>
@@ -56,12 +58,6 @@ public sealed record ResolvedSliceInfo
 public sealed record SlicePresetStatus(bool Ok, string? Issue = null);
 
 public sealed record SliceFieldStatus(bool Ok, string? Reason = null, string? Action = null);
-
-public sealed record SliceRecordingStatus
-{
-    public string State { get; init; } = "off";
-    public int Count { get; init; }
-}
 
 public sealed record SliceUpdateInfo
 {

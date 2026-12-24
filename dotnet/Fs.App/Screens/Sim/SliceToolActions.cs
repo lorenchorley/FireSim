@@ -8,7 +8,7 @@ public sealed class SliceToolHost
 {
     public required Store<SliceUi> Ui { get; init; }
     public required Store<LayerState> Layers { get; init; }
-    public required Action<LayerPatch> SetViewLayers { get; init; }
+    public required Action<LayerChange> SetViewLayers { get; init; }
     /// <summary>The slice the map last computed, or null.</summary>
     public required Func<SliceUpdateInfo?> Update { get; init; }
     /// <summary>The recorder's state now, or null where there is no recorder.</summary>
@@ -44,7 +44,7 @@ public sealed class SliceToolActions(SliceToolHost host)
     private void WriteLayers(CrossSection next)
     {
         host.Layers.Set(l => l with { CrossSection = next });
-        host.SetViewLayers(new LayerPatch { CrossSection = next });
+        host.SetViewLayers(new LayerChange { CrossSection = next });
     }
 
     /// <summary>The tool state first, then the layer store, then the map: what the map calls back with finds the stores up to date.</summary>

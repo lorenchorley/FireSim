@@ -8,7 +8,7 @@ namespace Fs.App.Screens.Sim;
 public sealed record LayerPrefs
 {
     public int V { get; init; } = LayersPrefs.Version;
-    public LayerPatch Layers { get; init; } = new();
+    public LayerChange Layers { get; init; } = new();
     /// <summary>Map type "Plain" (a view setting, not a LayerState key).</summary>
     public bool? PlainGround { get; init; }
     public string? NightLook { get; init; }
@@ -89,7 +89,7 @@ public sealed class LayersPrefs(Prefs prefs)
         var look = r.TryGetProperty("nightLook", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
         return new()
         {
-            Layers = layers.Deserialize<LayerPatch>(Prefs.Json)!,
+            Layers = layers.Deserialize<LayerChange>(Prefs.Json)!,
             PlainGround = r.TryGetProperty("plainGround", out var pg) && pg.ValueKind is JsonValueKind.True or JsonValueKind.False ? pg.GetBoolean() : null,
             NightLook = LayersModel.IsNightLook(look) ? look : null,
             Groups = groups,
@@ -98,10 +98,10 @@ public sealed class LayersPrefs(Prefs prefs)
 
     public LayerPrefs Load() => Sanitize(prefs.GetPref<JsonElement?>(Key, null));
 
-    private static JsonObject Object(LayerPatch p) => JsonSerializer.SerializeToNode(p, Prefs.Json)!.AsObject();
+    private static JsonObject Object(LayerChange p) => JsonSerializer.SerializeToNode(p, Prefs.Json)!.AsObject();
 
     /// <summary>Merge a choice into the remembered ones and save.</summary>
-    public void Remember(LayerPatch? layers = null, bool? plainGround = null, string? nightLook = null, IReadOnlyDictionary<string, bool>? groups = null)
+    public void Remember(LayerChange? layers = null, bool? plainGround = null, string? nightLook = null, IReadOnlyDictionary<string, bool>? groups = null)
     {
         var cur = Load();
         var merged = Object(cur.Layers);
@@ -150,7 +150,7 @@ public sealed class LayersPrefs(Prefs prefs)
     }
 
     /// <summary>The remembered choices as far as they can be shown here: a heat map only if it is available now, the photo only if there is one.</summary>
-    public static LayerPatch RestorePatch(LayerPrefs saved, LayerCatalogData catalog, bool hasImagery)
+    public static LayerChange RestorePatch(LayerPrefs saved, LayerCatalogData catalog, bool hasImagery)
     {
         var patch = saved.Layers;
         if (patch.Imagery == true && !hasImagery) patch = patch with { Imagery = null };

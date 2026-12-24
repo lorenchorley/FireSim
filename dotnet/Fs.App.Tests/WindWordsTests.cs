@@ -224,7 +224,7 @@ public sealed class WindWordsTests
         var patch = WindMapWords.Patch(on);
 
         // Assert
-        Assert.AreEqual(new LayerPatch { Overlay = overlay }, patch);
+        Assert.AreEqual(new LayerChange { Overlay = overlay }, patch);
     }
 
     /// <summary>
@@ -261,7 +261,7 @@ public sealed class WindWordsTests
     public void HeightNow_NoFireWind_FollowsTheArrowsElseTenMetres(bool glyphs, string height, string expected)
     {
         // Arrange
-        var layers = new LayerState { WindGlyphs = glyphs, WindHeight = height };
+        var layers = new LayerState { WindGlyphs = glyphs, WindHeight = WindHeights.Value(height) };
 
         // Act
         var result = WindMapWords.HeightNow(layers, null);

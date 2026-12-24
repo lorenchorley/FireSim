@@ -25,7 +25,7 @@ public sealed class WindGlyphModel : IDisposable
     public string Label { get; private set; }
     public bool ShowIntro { get; }
     public bool On => _ctx.Layers.Get().WindGlyphs;
-    public string Height => _ctx.Layers.Get().WindHeight;
+    public string Height => _ctx.Layers.Get().HeightWord;
     public bool Has3dView => _facts.HasGlyphs || _facts.Has3d;
     public GlyphView View { get; private set; } = new(null, [], "");
     public WindMapChipState MapChip { get; private set; } = new(false, false, "");
@@ -70,7 +70,7 @@ public sealed class WindGlyphModel : IDisposable
         var glyphs = rows.FirstOrDefault(r => r.Id == "windGlyphs");
         var speed = rows.FirstOrDefault(r => r.Id == "windSpeed");
         if (Label.Length == 0) Label = glyphs?.Title ?? GlyphWords.SwitchLabel;
-        MapChip = WindMapWords.ChipState(s.Overlay, speed?.Ok ?? false, speed?.Reason);
+        MapChip = WindMapWords.ChipState(s.OverlayWord, speed?.Ok ?? false, speed?.Reason);
         Built |= s.WindGlyphs;
 
         GlyphAir? air = null;
@@ -82,14 +82,14 @@ public sealed class WindGlyphModel : IDisposable
 
         View = GlyphWords.View(new GlyphViewInput
         {
-            Height = s.WindHeight,
+            Height = s.HeightWord,
             On = s.WindGlyphs,
             Has3dView = Has3dView,
             Available = glyphs?.Ok ?? false,
             UnavailableReason = glyphs?.Reason,
             Stats = Has3dView ? _stats : null,
             Air = air,
-            MapOn = s.Overlay == "windSpeed",
+            MapOn = s.Overlay == OverlayKind.WindSpeed,
             MapReason = Built ? WindMapWords.ReasonLine(MapChip.Reason) : "",
             Tz = _ctx.Tz,
             AbsTime = _ctx.AbsTime,
@@ -98,7 +98,7 @@ public sealed class WindGlyphModel : IDisposable
     }
 
     /// <summary>The map first, then the store, then the remembered choice.</summary>
-    public async Task Set(LayerPatch patch)
+    public async Task Set(LayerChange patch)
     {
         await _ctx.ApplyLayers(patch);
         _ctx.LayerPrefs.Remember(patch);

@@ -59,7 +59,7 @@ public sealed record PlacesLegendEntry(string Label, string Colour, string? Outl
 public interface IPanelMap
 {
     ValueTask<PanelFacts> Facts();
-    ValueTask SetLayers(LayerPatch patch);
+    ValueTask SetLayers(LayerChange patch);
     ValueTask SetPlainGround(bool on);
     ValueTask SetNightLook(string look);
     ValueTask ViewSection();
@@ -117,7 +117,7 @@ public sealed class ScenePanelMap : IPanelMap, IDisposable
     private IJSObjectReference Map => _view.JsMap;
 
     public ValueTask<PanelFacts> Facts() => Map.InvokeAsync<PanelFacts>("panelFacts");
-    public ValueTask SetLayers(LayerPatch patch) => _view.SetLayers(Json(patch));
+    public ValueTask SetLayers(LayerChange patch) => _view.SetLayers(Json(patch));
     public ValueTask SetPlainGround(bool on) => _view.SetPlainGround(on);
     public ValueTask SetNightLook(string look) => _view.SetNightLook(look);
     public ValueTask ViewSection() => _view.ViewSection();
@@ -131,7 +131,7 @@ public sealed class ScenePanelMap : IPanelMap, IDisposable
     public ValueTask ClearRecording() => Map.InvokeVoidAsync("clearRecording");
     public ValueTask<bool> HasFire() => Map.InvokeAsync<bool>("hasFire");
     public ValueTask<SliceWords> SliceWords() => Map.InvokeAsync<SliceWords>("sliceWords");
-    public ValueTask<SectionState> SectionState(CrossSection section) => Map.InvokeAsync<SectionState>("sectionState", section);
+    public ValueTask<SectionState> SectionState(CrossSection section) => Map.InvokeAsync<SectionState>("sectionState", section.ToWire());
     public ValueTask<SectionColour?> SectionColour(string? chosen) => Map.InvokeAsync<SectionColour?>("sectionColour", chosen);
     public ValueTask<LayerCatalogData> Catalog(CatalogFacts facts) => Map.InvokeAsync<LayerCatalogData>("layerCatalog", facts);
     public ValueTask<IReadOnlyList<PlacesLegendEntry>> PlacesLegend(string layerId) => Map.InvokeAsync<IReadOnlyList<PlacesLegendEntry>>("placesLegend", layerId);
@@ -144,5 +144,5 @@ public sealed class ScenePanelMap : IPanelMap, IDisposable
     public ValueTask<SlicePoint?> Crosshair() => _crosshair();
 
     /// <summary>The patch as JSON with the nulls left out: the map merges what it is given.</summary>
-    private static JsonElement Json(LayerPatch patch) => JsonSerializer.SerializeToElement(patch, Prefs.Json);
+    private static JsonElement Json(LayerChange patch) => JsonSerializer.SerializeToElement(patch, Prefs.Json);
 }

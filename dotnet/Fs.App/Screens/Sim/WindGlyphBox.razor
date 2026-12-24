@@ -43,7 +43,7 @@
 
     private void Repaint() => _ = InvokeAsync(StateHasChanged);
 
-    private Task Choose(string value) => GlyphWords.HeightOf(value) is { } h ? Model.Set(new LayerPatch { WindHeight = h }) : Task.CompletedTask;
+    private Task Choose(string value) => GlyphWords.HeightOf(value) is { } h ? Model.Set(new LayerChange { WindHeight = h }) : Task.CompletedTask;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

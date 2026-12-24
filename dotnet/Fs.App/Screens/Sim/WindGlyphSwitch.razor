@@ -4,7 +4,7 @@
 <label class="toggle" for="@_id" data-testid="layer-windGlyphs">
     <span class="toggle-text"><span class="toggle-label">@Model.Label</span></span>
     <input @ref="_input" type="checkbox" id="@_id" role="switch" checked="@Model.On" disabled="@Model.Disabled" aria-describedby="@Described"
-           @onchange="e => Model.Set(new LayerPatch { WindGlyphs = e.Value is true })" />
+           @onchange="e => Model.Set(new LayerChange { WindGlyphs = e.Value is true })" />
     <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
 </label>
 

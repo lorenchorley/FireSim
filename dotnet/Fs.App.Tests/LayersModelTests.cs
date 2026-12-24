@@ -78,8 +78,8 @@ public sealed class LayersModelTests
     public void ScenePatch_ATile_FlipsItsOwnLayer(string key, string wind)
     {
         // Arrange
-        var state = new LayerState { Wind = wind };
-        var expected = key == "roads" ? new LayerPatch { Roads = false } : new LayerPatch { Wind = wind == "off" ? "surface" : "off" };
+        var state = new LayerState { Wind = LayerWords.Parse(wind, WindParticles.Off) };
+        var expected = key == "roads" ? new LayerChange { Roads = false } : new LayerChange { Wind = wind == "off" ? "surface" : "off" };
 
         // Act
         var patch = LayersModel.ScenePatch(state, key);

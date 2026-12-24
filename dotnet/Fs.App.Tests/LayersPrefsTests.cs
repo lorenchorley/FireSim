@@ -12,7 +12,7 @@ public sealed class LayersPrefsTests
 
     private static LayersPrefs Fresh() => new(new Prefs(new MemoryPreferenceStore()));
 
-    private static void AssertLayers(string expected, LayerPatch actual)
+    private static void AssertLayers(string expected, LayerChange actual)
     {
         var node = JsonSerializer.SerializeToNode(actual, Prefs.Json)!.AsObject();
         foreach (var key in node.Where(p => p.Value is null).Select(p => p.Key).ToList()) node.Remove(key);
@@ -111,8 +111,8 @@ public sealed class LayersPrefsTests
     {
         // Arrange
         var prefs = Fresh();
-        prefs.Remember(new LayerPatch { Roads = false }, nightLook: "daylight");
-        prefs.Remember(new LayerPatch { Homes = true, CrossSection = new() { Enabled = true } });
+        prefs.Remember(new LayerChange { Roads = false }, nightLook: "daylight");
+        prefs.Remember(new LayerChange { Homes = true, CrossSection = new() { Enabled = true } });
 
         // Act
         prefs.Remember(plainGround: true, groups: new Dictionary<string, bool> { ["Places"] = true });
@@ -136,7 +136,7 @@ public sealed class LayersPrefsTests
     {
         // Arrange
         var prefs = Fresh();
-        prefs.Remember(new LayerPatch { Roads = false }, nightLook: "brighter");
+        prefs.Remember(new LayerChange { Roads = false }, nightLook: "brighter");
 
         // Act
         prefs.Forget();

@@ -29,7 +29,7 @@ public static class MapLegendModel
     public static async ValueTask<Legend?> Current(MapPanelContext ctx)
     {
         var s = ctx.Layers.Get();
-        if (s.Overlay != "none") return await Overlay(ctx, s.Overlay);
+        if (s.Overlay != OverlayKind.None) return await Overlay(ctx, s.OverlayWord);
         if (s.Vegetation && s.CanopyStyle == "coded" && await ctx.Map.CanopyLegend() is { } coded) return Legends.FromExternalLegend(coded, null);
         var run = ctx.Run.Get();
         if (s.CrossSection.Enabled)
@@ -43,18 +43,18 @@ public static class MapLegendModel
         if (s.WindGlyphs && run.ViewMode != "ground"
             && await ctx.Map.SceneLegend("windGlyphs", GlyphWords.LegendHeightWords(WindMapWords.HeightNow(s, run.Snapshot))) is { } glyphs)
             return Legends.FromExternalLegend(glyphs, null);
-        if (s.Wind != "off" && await ctx.Map.SceneLegend("wind", s.Wind) is { } streaks) return Legends.FromExternalLegend(streaks, null);
+        if (s.Wind != WindParticles.Off && await ctx.Map.SceneLegend("wind", s.WindWord) is { } streaks) return Legends.FromExternalLegend(streaks, null);
         return null;
     }
 
     /// <summary>What changes the legend: it is worked out again only when this changes. The arrival ramp grows every 30 simulated minutes.</summary>
     public static string Key(LayerState s, PanelRun run, SectionColour? section) => string.Join('|',
-        s.Overlay + (s.Overlay == "windSpeed" && WindMapWords.NoDataNow(s, run.Snapshot) ? "|nodata" : ""),
+        s.OverlayWord + (s.Overlay == OverlayKind.WindSpeed && WindMapWords.NoDataNow(s, run.Snapshot) ? "|nodata" : ""),
         s.IsochroneMinutes,
-        s.Overlay == "arrival" ? Math.Floor(run.ViewTime / 1800) : "",
+        s.Overlay == OverlayKind.Arrival ? Math.Floor(run.ViewTime / 1800) : "",
         s.CrossSection.Enabled,
         section is null ? "" : $"{section.Field}.{section.Kind}",
-        s.Wind,
+        s.WindWord,
         s.WindGlyphs ? $"{WindMapWords.HeightNow(s, run.Snapshot)}.{run.ViewMode == "ground"}" : "",
         s.Vegetation,
         s.CanopyStyle,
