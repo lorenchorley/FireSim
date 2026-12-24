@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Fs.Analyzers/Fs.Analyzers.csproj" />
+  <Project Path="Fs.Kernel/Fs.Kernel.csproj" />
+  <Project Path="Fs.Solver/Fs.Solver.csproj" />
+  <Project Path="Fs.Solver.Tests/Fs.Solver.Tests.csproj" />
+</Solution>
