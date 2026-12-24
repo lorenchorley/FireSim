@@ -10,11 +10,12 @@ internal static class Scenarios
     public static Ignition PointIgnition(string id, double x, double y, double time = 0, double radius = 45) =>
         new() { Id = id, Kind = IgnitionKind.Point, Points = [(x, y)], Time = time, Radius = radius, Origin = IgnitionOrigin.Observed };
 
-    public static ScenarioData Synthetic(Ignition[]? ignitions = null, double extent = 3000, double snapshotInterval = 60, bool embers = true, double seed = 7)
+    public static ScenarioData Synthetic(Ignition[]? ignitions = null, double extent = 3000, double snapshotInterval = 60, bool embers = true, double seed = 7,
+        double slopeDeg = 15, double windKmh = 20, double windFromDeg = 270, double duration = 4 * 3600, TierRequest tier = TierRequest.Fast)
     {
         var origin = new LatLon { Lat = -33.715, Lon = 150.285 };
         GridSpec grid = Grid.MakeGridSpec(origin, extent, 30);
-        double tan = FsMath.Tan((15 * Math.PI) / 180);
+        double tan = FsMath.Tan((slopeDeg * Math.PI) / 180);
         var z = new float[grid.Nx * grid.Ny];
         for (int j = 0; j < grid.Ny; j++)
             for (int i = 0; i < grid.Nx; i++) z[j * grid.Nx + i] = (float)(500 + Math.Max(0, grid.X0 + i * 30) * tan);
@@ -25,13 +26,13 @@ internal static class Scenarios
         {
             hours.Add(new WeatherHour
             {
-                Time = start + h * 3.6e6, Temperature = 32, RelativeHumidity = 20, WindSpeed10 = 20 / 3.6, WindDir10 = 270, CloudCover = 0, Precipitation = 0,
+                Time = start + h * 3.6e6, Temperature = 32, RelativeHumidity = 20, WindSpeed10 = windKmh / 3.6, WindDir10 = windFromDeg, CloudCover = 0, Precipitation = 0,
             });
         }
         SimOptions options = SimOptions.Default();
         options.Seed = seed;
         options.MaxEmbers = 1000;
-        options.Tier = TierRequest.Fast;
+        options.Tier = tier;
         options.SnapshotInterval = snapshotInterval;
         options.Embers = embers;
         return new ScenarioData
@@ -48,7 +49,7 @@ internal static class Scenarios
                 Hours = [.. hours], Kbdi = 100, DroughtFactor = 9,
             },
             StartTime = start,
-            Duration = 4 * 3600,
+            Duration = duration,
             Ignitions = ignitions ?? [],
             Edits = [],
             Options = options,
