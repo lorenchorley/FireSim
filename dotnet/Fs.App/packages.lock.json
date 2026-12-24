@@ -113,6 +113,12 @@
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
+      "fs.scenario": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Solver": "[1.0.0, )"
+        }
+      },
       "fs.solver": {
         "type": "Project",
         "dependencies": {

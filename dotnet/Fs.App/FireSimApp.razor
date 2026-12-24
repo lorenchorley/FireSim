@@ -11,6 +11,7 @@
 @inject Dialogs Dialogs
 @inject IServiceSource ServiceSource
 @inject IClock Clock
+@inject DesktopSlot LinkSlot
 
 @if (_ready)
 {
@@ -131,6 +132,8 @@
         if (Params.HighContrast) overrides["highContrast"] = true;
         Settings.Init(overrides);
         Services = ServiceSource.Resolve(Params.Mock);
+        // A run takes the open desktop link when Desktop was chosen; with no desktop host nothing changes.
+        Services = Services with { Controllers = new DesktopControllerFactory(Services.Controllers, LinkSlot) };
         Back.SetBase(new BackBase(BaseBack, () => _scenario is not null || _building is not null));
         _self = DotNetObjectReference.Create(this);
         _systemDark = await Page.Invoke<bool>("start", _self);
