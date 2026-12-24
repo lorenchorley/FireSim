@@ -12,10 +12,15 @@ import { loadScenarioImagery } from '../../../src/ui/imagery';
 import { MockSceneView } from '../../../src/ui/mockScene';
 import { drawWeatherChart, chartHeight, type ChartInput } from '../../../src/ui/screens/sim/weatherChart';
 import { heatPreview, heatPreviewData } from '../../../src/ui/screens/datasetViz';
+import { attachAir, type AirViewHandle } from './air/airView';
+import { drawSection, type SectionFrame, type SectionLook } from './air/sectionDraw';
+import { showTargets } from '../../../src/ui/screens/datasetsModel';
+import { availabilityContext } from '../../../src/render/layerCatalog';
 import * as sliceDraw from '../../../src/ui/screens/sim/sliceDraw';
 import * as slicePanelModel from '../../../src/ui/screens/sim/slicePanelModel';
 
 export { sliceDraw, slicePanelModel };
+export { modelLayers, siteNames } from './modelLayers';
 
 /** A .NET object the bridge calls back (DotNetObjectReference). */
 interface DotNet {
@@ -59,6 +64,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   let scenario: Any = null;
   let snapshot: Any = null;
   let disposed = false;
+  let air: AirViewHandle | null = null;
   const expose = (): void => {
     if (!opts.debug) return;
     const w = window as unknown as { __firesim?: Record<string, unknown> };
@@ -136,12 +142,12 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     setInteractionEnabled: (on: boolean) => view.setInteractionEnabled(on),
     canopyLegend: () => plain(view.canopyLegend?.()),
     setPlainGround: (on: boolean) => view.setPlainGround?.(on),
-    plainGround: () => view.plainGround?.() ?? null,
-    hasImagery: () => view.hasImagery?.() ?? false,
+    plainGround: () => view.plainGround ?? null,
+    hasImagery: () => view.hasImagery ?? false,
     setNightLook: (look: 'realistic' | 'brighter' | 'daylight') => view.setNightLook?.(look),
-    nightLook: () => view.nightLook?.() ?? null,
+    nightLook: () => view.nightLook ?? null,
     renderQuality: () => view.renderQuality ?? null,
-    qualityInfo: () => plain(view.qualityInfo?.()),
+    qualityInfo: () => plain(view.qualityInfo),
     frameStats: () => plain(view.frameStats?.()),
     terrainStats: () => plain(view.terrainStats?.()),
     windGlyphStats: () => plain(view.windGlyphStats?.()),
@@ -155,6 +161,13 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     setCovered: (covered: boolean) => view.setCovered?.(covered),
     resize: () => view.resize(),
 
+    /** The Data sets screen's "Show on map": the layers one record can be shown on, with the layer catalog's words. */
+    datasetTargets(layerId: string | null, overlay: string | null, status: string, hasImagery: boolean) {
+      if (!scenario) return [];
+      const record = { status, layer: { layerId: layerId ?? undefined, overlay: overlay ?? undefined } } as Any;
+      return showTargets(record, availabilityContext({ fuel: scenario.fuel, snapshot, context: scenario.context ?? null, hasImagery, fire: !!snapshot }));
+    },
+
     /** datasetViz: the small north-up picture of one heat map of the current scenario, into `host`. */
     heatPreview(host: HTMLElement, overlay: string, title: string): boolean {
       const data = scenario ? heatPreviewData(overlay as Any, scenario, snapshot) : null;
@@ -164,9 +177,17 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       return true;
     },
 
+    /** The air views, the difference of two runs and the playback of a stored run (air/airView.ts), made on first use. */
+    airView(events: DotNet | null): AirViewHandle {
+      air ??= attachAir(view, kind === '3d', events);
+      if (opts.debug) (window as unknown as { __firesimAir?: AirViewHandle }).__firesimAir = air;
+      return air;
+    },
+
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      air?.dispose();
       offSlice?.();
       resizer.disconnect();
       container.removeEventListener('pointerdown', onDown);
@@ -184,4 +205,19 @@ export function weatherChart(canvas: HTMLCanvasElement, frame: Uint8Array) {
 
 export function weatherChartHeight(element?: Element): number {
   return chartHeight(element);
+}
+
+/** The section averaged along the fire front, drawn on a canvas. frame: a SectionFrame (air/sectionDraw.ts). */
+export function frontSection(canvas: HTMLCanvasElement, frame: Uint8Array): void {
+  const css = getComputedStyle(canvas);
+  const v = (name: string, or: string): string => css.getPropertyValue(name).trim() || or;
+  const look: SectionLook = {
+    text: css.color,
+    ground: v('--section-ground', '#6d5f50'),
+    groundEdge: v('--section-ground-edge', '#3a3128'),
+    arrow: '#1b1f24',
+    halo: 'rgba(255,255,255,0.75)',
+    font: `12px ${css.fontFamily}`,
+  };
+  drawSection(canvas, decodeValue(frame) as unknown as SectionFrame, look);
 }

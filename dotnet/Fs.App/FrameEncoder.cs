@@ -135,6 +135,8 @@ public sealed class FrameEncoder : IFrameEncoder
     {
         public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => throw new NotSupportedException();
         public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) => writer.WriteStringValue(Wire<T>.Name(value));
+        // A count per status is an object keyed by the same strings (DatasetSummary).
+        public override void WriteAsPropertyName(Utf8JsonWriter writer, T value, JsonSerializerOptions options) => writer.WritePropertyName(Wire<T>.Name(value));
     }
 
     /// <summary>A [number, number] of the TypeScript is a pair of doubles in C#.</summary>
