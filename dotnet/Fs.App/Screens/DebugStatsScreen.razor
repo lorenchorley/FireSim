@@ -1,10 +1,354 @@
+@* "Simulation debug statistics" (src/ui/screens/debugStats.ts): the content is DebugStats, this reads the sources, draws
+   it and reads them again once a second while open. It never pauses or changes playback. Copy puts the page on the
+   clipboard as text; nothing leaves the phone. *@
 @implements IOverlayScreen
-@* STUB for lane U2: the frame of the screen only. See SCREENS.md. *@
-<div class="screen debugstats-screen" data-testid="debug-stats" role="dialog" aria-modal="true" aria-labelledby="debug-stats-title">
-    <AppBar Title="Simulation debug statistics" TitleId="debug-stats-title" OnBack="OnClose" BackTestId="close-debug-stats" />
-    <main class="screen-main"><p data-testid="not-ported">This screen is not ported to .NET yet.</p></main>
-</div>
+@implements IAsyncDisposable
+@inject IServiceProvider Provider
+@inject IJSRuntime Js
+@inject EventLog Events
+@inject IClipboard Clipboard
+
+<section class="screen debugstats-screen" role="dialog" aria-modal="true" aria-labelledby="@_titleId" data-testid="debug-stats" @ref="_root">
+    <AppBar Title="@DebugStats.TITLE" TitleId="@_titleId" OnBack="OnClose" BackLabel="Close" BackTestId="debug-stats-close">
+        <Trailing><IconButton Icon="copy" Label="Copy as text" OnClick="Copy" TestId="debug-stats-copy-icon" /></Trailing>
+    </AppBar>
+    <main class="screen-main mc-main" data-testid="debug-stats-main">
+        <section class="card mc-intro" aria-label="Summary">
+            <p class="@Css("ds-state", _stats.Header.Status == "Live" ? "is-live" : null)" data-testid="debug-stats-state">@_stats.Header.Status</p>
+            <p class="mc-headline" data-testid="debug-stats-headline">@_stats.Groups[0].Rows[0].Value</p>
+            <p class="mc-subtitle t-secondary" data-testid="debug-stats-header">@Subtitle(_stats.Header)</p>
+            <div class="mc-actions cluster"><Button Label="Copy as text" Icon="copy" Size="sm" Class="ds-copy" TestId="debug-stats-copy" OnClick="Copy" /></div>
+            <p class="hint">Copies this page as text. Nothing is sent anywhere. The numbers are measured on this phone and update every second while this page is open.</p>
+            <p class="@Css("mc-status t-secondary", _status.Length > 0 ? "is-shown" : null)" role="status" aria-live="polite" data-testid="debug-stats-status">@_status</p>
+            <textarea class="ds-box" readonly rows="8" hidden="@(_box is null)" aria-label="The statistics as text" data-testid="debug-stats-fallback" @ref="_boxElement" value="@_box"></textarea>
+        </section>
+        @foreach (var group in _stats.Groups)
+        {
+            var g = group;
+            var open = _open.Contains(g.Id);
+            var bodyId = $"{_titleId}-{g.Id}";
+            <section class="@Css("card", "mc-section", open ? "is-open" : null)" data-group="@g.Id" @key="g.Id">
+                <h2 class="mc-heading">
+                    <button type="button" class="mc-toggle" aria-expanded="@(open ? "true" : "false")" aria-controls="@bodyId" data-testid="debug-group-@g.Id" @onclick="() => Toggle(g.Id)">
+                        <span class="mc-toggle-text"><span class="mc-toggle-title">@g.Title</span><span class="mc-summary t-secondary">@g.Summary</span></span>
+                        <Icon Name="chevron-down" Class="mc-chevron" />
+                    </button>
+                </h2>
+                <div class="mc-body" id="@bodyId" data-testid="debug-group-@g.Id-body" hidden="@(!open)">
+                    <div class="mc-facts">
+                        <dl class="kv kv-stack kv-dense" aria-label="@g.Title">
+                            @foreach (var row in g.Rows)
+                            {
+                                <div class="kv-row" data-row="@row.Id" @key="row.Id">
+                                    <dt class="kv-key">@row.Label</dt>
+                                    <dd class="kv-val">
+                                        <span class="mc-fact">
+                                            @if (row.Spark is { } series)
+                                            {
+                                                <svg class="ds-chart" viewBox="0 0 @(ChartBars * 10) 32" preserveAspectRatio="none" role="img" aria-label="Chart of the computing speed samples, oldest first">
+                                                    @foreach (var (x, y, height) in Bars(series))
+                                                    {
+                                                        <rect x="@x" width="8" y="@y" height="@height"></rect>
+                                                    }
+                                                </svg>
+                                            }
+                                            else
+                                            {
+                                                <span class="mc-fact-value ds-val">@row.Value</span>
+                                            }
+                                            <span class="mc-fact-note t-secondary ds-val" hidden="@(row.Note is null)">@row.Note</span>
+                                        </span>
+                                    </dd>
+                                </div>
+                            }
+                        </dl>
+                    </div>
+                    @if (g.Rows.Any(r => r.Id == "speed-test"))
+                    {
+                        var facts = SpeedFacts();
+                        <div>
+                            <div class="mc-actions cluster">
+                                <Button Label="@SpeedTestModel.SPEED_TEST_LABEL" Icon="speed" Variant="tonal" TestId="speed-test" OnClick="RunTest" Disabled="facts.State != SpeedTestState.Idle"
+                                        Attributes="@(new Dictionary<string, object> { ["aria-describedby"] = _speedStatusId, ["aria-busy"] = facts.State == SpeedTestState.Running ? "true" : "false" })" />
+                            </div>
+                            <p class="hint" id="@_speedStatusId" role="status" aria-live="polite" data-testid="speed-test-status">@(_stopped && facts.State == SpeedTestState.Idle ? SpeedTestModel.SPEED_TEST_STOPPED : SpeedTestModel.SpeedTestStatus(facts))</p>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+    </main>
+</section>
+
 @code {
     [CascadingParameter] public IAppHost Host { get; set; } = default!;
     [Parameter] public EventCallback OnClose { get; set; }
+
+    private const int RefreshMs = 1000;
+    /// <summary>The battery level and the storage in use are read again every this many refreshes.</summary>
+    private const int VolatileEvery = 15;
+    private const int ChartBars = 20;
+
+    private readonly string _titleId = Primitives.UniqueId("ds-title");
+    private readonly string _speedStatusId = Primitives.UniqueId("ds-speed-status");
+    private readonly HashSet<string> _open = [];
+    private readonly CancellationTokenSource _gone = new();
+    private DebugStatsPage _stats = default!;
+    private ElementReference _root;
+    private ElementReference _boxElement;
+    private string? _box;
+    private string _status = "";
+    private CancellationTokenSource? _statusTimer;
+
+    private IJSObjectReference? _device;
+    private IJSObjectReference? _app;
+    private IJSObjectReference? _watch;
+    private DotNetObjectReference<object>? _self;
+    private DeviceRawNow _now = new();
+    private DeviceLater? _later;
+    private Task? _laterRead;
+    private PageRecord _page = new();
+    private ViewFacts? _view;
+    private IReadOnlyDictionary<string, string> _sites = new Dictionary<string, string>();
+
+    private bool _running;
+    private bool _failed;
+    private bool _stopped;
+    private SpeedTestResult? _last;
+    private CancellationTokenSource? _test;
+
+    private sealed record PageRecord
+    {
+        public string[] Errors { get; init; } = [];
+        public double[][]? LongTasks { get; init; }
+        public double NowMs { get; init; }
+        public JsHeap? Heap { get; init; }
+        public bool Hidden { get; init; }
+        public double TzOffsetMin { get; init; }
+    }
+
+    private RunReports? Reports => Provider.GetService(typeof(RunReports)) as RunReports;
+
+    private static string Subtitle(DebugStatsHeader h) => $"{h.App} · {h.Run}{(h.Seed is not null ? $" · {h.Seed}" : "")}";
+
+    private static IEnumerable<(int X, string Y, string Height)> Bars(double?[] series)
+    {
+        var top = Math.Max(1e-9, series.Max(v => v is { } x && double.IsFinite(x) ? x : 0) ?? 0);
+        for (var i = 0; i < ChartBars; i++)
+        {
+            var v = i < series.Length ? series[i] : null;
+            var h = v is { } x && double.IsFinite(x) ? Math.Max(1, x / top * 30) : 0;
+            yield return (i * 10, Fs.Solver.JsText.Number(32 - h), Fs.Solver.JsText.Number(h));
+        }
+    }
+
+    private SpeedTestFacts SpeedFacts()
+    {
+        if (_running) return new(SpeedTestState.Running, _last);
+        var run = Reports?.Current;
+        var reason = _failed ? SpeedTestModel.SPEED_TEST_FAILED
+            : _page.Hidden ? SpeedTestModel.SPEED_TEST_BLOCKED.Hidden
+            : run?.Playback is { } p && (p.Playing || p.Seeking) ? SpeedTestModel.SPEED_TEST_BLOCKED.Playing
+            : run?.Computing == true ? SpeedTestModel.SPEED_TEST_BLOCKED.Computing
+            : null;
+        return reason is null ? new(SpeedTestState.Idle, _last) : new(SpeedTestState.Blocked, _last, reason);
+    }
+
+    private DebugStatsInput Collect()
+    {
+        var run = Reports?.Current;
+        var sc = Host.Scenario;
+        var device = DeviceInfo.Now(_now, OperatingSystem.IsAndroid());
+        var custom = sc is not null && !_sites.Keys.Any(k => sc.Id.StartsWith(k + "-", StringComparison.Ordinal));
+        var tasks = (_page.LongTasks ?? []).Where(t => _page.NowMs - t[0] <= 60_000).ToArray();
+        var store = run?.Store;
+        return new DebugStatsInput
+        {
+            Engine = run?.Snapshot?.Engine,
+            MockEngine = Host.Services.SimSource == "mock",
+            Desktop = run?.Desktop,
+            Run = sc is null ? null : new RunFacts(sc.Id, sc.Extent, sc.Terrain.Grid.CellSize, sc.Duration, sc.StartTime, sc.Options.Seed) { Detail = run?.Detail },
+            Playback = run?.Playback,
+            Frames = _view?.Frames,
+            LongTasks = new(_page.LongTasks is not null, tasks.Length, tasks.Sum(t => t[1]), tasks.Length > 0 ? tasks.Max(t => t[1]) : 0),
+            Quality = _view?.Quality,
+            QualityAsk = run?.QualityAsk,
+            Terrain = _view?.Terrain,
+            TerrainKnown = _view?.TerrainKnown ?? false,
+            WindGlyphs = _view?.WindGlyphs,
+            SpeedTest = SpeedFacts(),
+            Store = store,
+            SliceRecording = run?.SliceRecording,
+            HistoryBudget = (store?.MaxBytes ?? run?.HistoryBudgetBytes) is { } bytes ? new HistoryBudget(bytes, device.MemoryGb) : null,
+            Heap = _page.Heap is { UsedBytes: > 0 } heap ? heap : null,
+            Device = device,
+            DeviceLater = _later,
+            Events = Events.List(),
+            Errors = _page.Errors,
+            // A custom place's name may sit in an error or an event text: it is hidden wherever it appears.
+            Hide = custom ? [sc!.Name] : [],
+            // The version and build id are BuildInfo's (lane U6, src/ui/buildInfo.ts); not on this branch yet.
+            Build = new BuildFacts("Not available", "Not available", "production"),
+            Clock = new ClockFacts(TimeProvider.System.GetUtcNow().ToUnixTimeMilliseconds(), _page.NowMs, Events.RunStartMs, _page.TzOffsetMin),
+            SiteNames = _sites,
+        };
+    }
+
+    private void Build() => _stats = DebugStats.BuildDebugStats(Collect());
+
+    protected override void OnInitialized() => Build();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _app = await Js.InvokeAsync<IJSObjectReference>("import", PageServices.Script);
+            _device = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Fs.App/js/device.js");
+            var map = await Js.InvokeAsync<IJSObjectReference>("import", Fs.Map.SceneView.Module);
+            _sites = await map.InvokeAsync<Dictionary<string, string>>("siteNames");
+            _self = DotNetObjectReference.Create<object>(this);
+            _watch = await _device.InvokeAsync<IJSObjectReference>("watch", _root, _self);
+            await Refresh();
+            // The slow facts (Client Hints, battery, graphics, refresh rate) arrive a moment after the page opens.
+            _laterRead = ReadLater();
+            var ticks = 0;
+            while (!_gone.IsCancellationRequested)
+            {
+                await Task.Delay(RefreshMs, _gone.Token);
+                if (++ticks % VolatileEvery == 0) await ReadVolatile();
+                await Refresh();
+            }
+        }
+        catch (Exception e) when (e is OperationCanceledException or JSDisconnectedException or ObjectDisposedException)
+        {
+            // The screen was closed.
+        }
+    }
+
+    private async Task ReadLater()
+    {
+        _later = DeviceInfo.Later(await _device!.InvokeAsync<DeviceRawLater>("later", _gone.Token));
+        await Refresh();
+    }
+
+    private async Task ReadVolatile()
+    {
+        if (_later is null) return;
+        var v = await _device!.InvokeAsync<DeviceRawLater>("live", _gone.Token);
+        _later = _later with { Battery = DeviceInfo.CleanBattery(v.Battery), Storage = DeviceInfo.CleanStorage(v.Storage) };
+    }
+
+    private async Task Refresh()
+    {
+        _page = await _app!.InvokeAsync<PageRecord>("pageRecord", _gone.Token);
+        // Nothing is patched while the app is hidden.
+        if (_page.Hidden) return;
+        _now = await _device!.InvokeAsync<DeviceRawNow>("now", _gone.Token);
+        _view = Reports?.Current is { } run ? await run.ViewFacts() : null;
+        Build();
+        StateHasChanged();
+    }
+
+    private void Toggle(string id)
+    {
+        if (!_open.Remove(id)) _open.Add(id);
+    }
+
+    private async Task Copy()
+    {
+        if (_laterRead is null) return; // the page is not ready: there is nothing to copy yet
+        try
+        {
+            // A copy made in the first second would carry "Reading..." in place of the phone's facts: it waits for them.
+            await _laterRead;
+            await ReadVolatile();
+            await Refresh();
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        var body = DebugStats.DebugStatsToText(_stats);
+        if (await Clipboard.CopyText(body))
+        {
+            _box = null;
+            await Say("Copied: these statistics as text, ready to paste.");
+            return;
+        }
+
+        _box = body;
+        StateHasChanged();
+        await _device!.InvokeVoidAsync("selectAll", _boxElement);
+        await Say("This phone did not allow copying. Touch and hold to select, then Copy.");
+    }
+
+    private async Task Say(string text)
+    {
+        _status = text;
+        _statusTimer?.Cancel();
+        var timer = _statusTimer = CancellationTokenSource.CreateLinkedTokenSource(_gone.Token);
+        StateHasChanged();
+        try
+        {
+            await Task.Delay(8000, timer.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        _status = "";
+        StateHasChanged();
+    }
+
+    private async Task RunTest()
+    {
+        if (SpeedFacts().State != SpeedTestState.Idle) return;
+        var cancel = _test = CancellationTokenSource.CreateLinkedTokenSource(_gone.Token);
+        _running = true;
+        _stopped = false;
+        Build(); // the row and the button say "Testing" at once, not at the next tick
+        StateHasChanged();
+        try
+        {
+            _last = await SpeedTest.RunSpeedTest(cancel.Token);
+            _failed = false;
+        }
+        catch (OperationCanceledException)
+        {
+            _stopped = !_gone.IsCancellationRequested;
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine(e);
+            _failed = true;
+        }
+
+        _test = null;
+        _running = false;
+        if (_gone.IsCancellationRequested) return;
+        Build();
+    }
+
+    /// <summary>The app going to the background mid-test would make the number unfair: stop it.</summary>
+    [JSInvokable]
+    public void OnHidden() => _test?.Cancel();
+
+    public async ValueTask DisposeAsync()
+    {
+        // Closing the screen stops a test in progress: nothing is shown.
+        await _gone.CancelAsync();
+        try
+        {
+            if (_watch is not null) await _watch.InvokeVoidAsync("dispose");
+        }
+        catch (Exception e) when (e is JSDisconnectedException or ObjectDisposedException)
+        {
+            // The page is gone.
+        }
+
+        _self?.Dispose();
+    }
 }

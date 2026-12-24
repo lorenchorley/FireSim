@@ -10,7 +10,22 @@ public interface IRunReport
     bool OnDesktop => false;
     /// <summary>The time-scrubber history's memory cap on this device, bytes.</summary>
     double? HistoryBudgetBytes => null;
+    /// <summary>The session's playback state.</summary>
+    PlaybackFacts? Playback => null;
+    /// <summary>The engine is computing: the speed test waits.</summary>
+    bool Computing => false;
+    StoreFacts? Store => null;
+    DesktopFacts? Desktop => null;
+    /// <summary>A finer Desktop detail of the run.</summary>
+    RunDetail? Detail => null;
+    /// <summary>What asked for the picture quality when the view was built.</summary>
+    string? QualityAsk => null;
+    SliceRecordingFacts? SliceRecording => null;
+    /// <summary>What the 3-D view says about itself; null where it cannot (the 2-D map, no run).</summary>
+    Task<ViewFacts?> ViewFacts() => Task.FromResult<ViewFacts?>(null);
 }
+
+public sealed record ViewFacts(FrameStatsInfo? Frames, QualityInfo? Quality, TerrainDrawStats? Terrain, bool TerrainKnown, WindGlyphStats? WindGlyphs);
 
 /// <summary>One per page: the simulation screen sets itself as <see cref="Current"/>, and clears it when it goes.</summary>
 public sealed class RunReports

@@ -16,7 +16,7 @@ import * as sliceDraw from '../../../src/ui/screens/sim/sliceDraw';
 import * as slicePanelModel from '../../../src/ui/screens/sim/slicePanelModel';
 
 export { sliceDraw, slicePanelModel };
-export { modelLayers } from './modelLayers';
+export { modelLayers, siteNames } from './modelLayers';
 
 /** A .NET object the bridge calls back (DotNetObjectReference). */
 interface DotNet {

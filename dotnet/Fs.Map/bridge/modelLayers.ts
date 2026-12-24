@@ -2,6 +2,7 @@
  * The layer catalog of src/render worded for one run, for the model card (src/ui/modelInfo.ts `layersBlock`). The screen
  * gives the facts of the run; the catalog's own functions give the words.
  */
+import { DEMO_SITES } from '../../../src/data/demoSites';
 import {
   DIMENSION_HELP,
   LAYER_CATALOG,
@@ -41,3 +42,6 @@ export function modelLayers(facts: ModelLayerFacts) {
   const dimensions = (Object.keys(DIMENSION_HELP) as LayerDimension[]).filter((d) => used.has(d)).map((d) => ({ dimension: d, help: DIMENSION_HELP[d] }));
   return { dimensions, groups };
 }
+
+/** The bundled sites by id (the statistics name a bundled place and no other). */
+export const siteNames = (): Record<string, string> => Object.fromEntries(DEMO_SITES.map((s) => [s.id, s.name]));

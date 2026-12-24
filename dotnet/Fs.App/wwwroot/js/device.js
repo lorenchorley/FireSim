@@ -1,6 +1,34 @@
 // What the page can read of this device, for the debug statistics (from the probes of src/ui/deviceInfo.ts). It only
 // reads; DeviceInfo.cs says what the answers mean. Nothing leaves the device.
 
+/** Calls `dotnet.OnHidden` when the app goes to the background, and keeps Tab inside `el`. */
+export function watch(el, dotnet) {
+  const hidden = () => { if (document.hidden) void dotnet.invokeMethodAsync('OnHidden').catch(() => {}); };
+  const tab = (e) => {
+    if (e.key !== 'Tab') return;
+    const focusable = [...el.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.closest('[hidden]') && x.offsetParent !== null);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || !el.contains(active))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || !el.contains(active))) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+  document.addEventListener('visibilitychange', hidden);
+  el.addEventListener('keydown', tab);
+  return { dispose: () => { document.removeEventListener('visibilitychange', hidden); el.removeEventListener('keydown', tab); } };
+}
+
+export function selectAll(box) {
+  box.focus();
+  box.select();
+}
+
 export function now() {
   const nav = navigator;
   const data = nav.userAgentData;
