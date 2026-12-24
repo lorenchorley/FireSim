@@ -1,6 +1,7 @@
 // The words and numbers of "How this simulation works", from src/ui/modelInfo.ts. Every number comes from the engine report,
 // the scenario, the settings or the code's own parameter tables; the evidence words are those of the specification.
 using System.Globalization;
+using Fs.App.Contracts;
 using Fs.Solver;
 using Fs.Solver.Atmosphere;
 using Fs.Solver.Embers;
@@ -97,6 +98,26 @@ public sealed record PlannedRun
     public double? SnapshotInterval { get; init; }
     public double? MaxStepS { get; init; }
     public DesktopDetailLevel? DesktopDetail { get; init; }
+
+    /// <summary>The plan of the request Setup's form would build (modelInfo.ts <c>numbersOf</c>, the request branch).</summary>
+    public static PlannedRun From(ScenarioRequest r)
+    {
+        var o = r.Options;
+        return new PlannedRun
+        {
+            ExtentM = r.Extent,
+            FireCellM = SetupModel.BuiltFireCell(r.Extent, o?.FireCellSize, o?.Tier ?? TierRequest.Auto, o?.DesktopDetail).CellM,
+            // Demo sites carry the 10 m ground model; elsewhere it is made from whatever terrain is found.
+            HiResCellM = r.DemoSiteId is null ? null : 10,
+            DurationS = r.Duration,
+            WeatherKind = r.Weather switch { Contracts.WeatherMode.Preset => WeatherSourceKind.Preset, Contracts.WeatherMode.Manual => WeatherSourceKind.Manual, _ => null },
+            Tier = o?.Tier,
+            MaxEmbers = o?.MaxEmbers,
+            SnapshotInterval = o?.SnapshotInterval,
+            MaxStepS = o?.MaxStepS,
+            DesktopDetail = o?.DesktopDetail,
+        };
+    }
 }
 
 /// <summary><c>navigator.hardwareConcurrency</c> and <c>deviceMemory</c>; null where the device does not say.</summary>

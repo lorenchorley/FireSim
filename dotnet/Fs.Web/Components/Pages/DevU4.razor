@@ -1,5 +1,5 @@
-@* The full screens of lane U4 with something to open them from, until the Setup and simulation screens have their buttons.
-   Test host only. "?planned=1" gives the model card a Setup choice to plan from. *@
+@* The full screens of lane U4 with something to open them from, before the simulation screen has its buttons.
+   Test host only. *@
 @page "/dev/u4"
 @using System.Text.Json
 @using System.Text.Json.Serialization
@@ -7,8 +7,6 @@
 @using Fs.Solver
 @using Fs.Solver.Core
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
-@inject RunReports Reports
-@inject NavigationManager Navigation
 
 <FireSimApp @ref="_app" />
 <div style="position:fixed;left:4px;top:40%;z-index:5;display:flex;flex-direction:column;gap:4px">
@@ -21,11 +19,6 @@
 
 @code {
     private FireSimApp? _app;
-
-    protected override void OnInitialized() =>
-        Reports.Planned = Navigation.Uri.Contains("planned=1")
-            ? () => new PlannedRun { ExtentM = 6000, FireCellM = 30, HiResCellM = 10, DurationS = 14400, WeatherKind = WeatherSourceKind.Preset }
-            : null;
 
     // The mock .NET scenario has no data-set inventory yet: give the run a recorded one (tests/fixtures/datasets).
     private async Task Recorded()

@@ -53,8 +53,9 @@ test('statistics before any run: groups, phone facts, Copy as text, Escape, Back
   expect(early).toContain('Battery:');
   await expect(page.getByRole('heading', { name: 'Simulation debug statistics', level: 1 })).toBeVisible();
   await expect(page.getByTestId('debug-stats-header')).toContainText('no run yet');
-  await expect(page.getByTestId('debug-stats-headline')).toContainText('No run yet');
-  await expect(page.getByTestId('debug-stats-state')).toHaveText('No run yet');
+  // .NET has only the demo engine so far: the screen says so, as the TypeScript does with ?mock=1.
+  await expect(page.getByTestId('debug-stats-headline')).toContainText('The demo engine is running: nothing is simulated');
+  await expect(page.getByTestId('debug-stats-state')).toHaveText('Demo engine');
   await expect(page.getByTestId('debug-group-summary')).toHaveAttribute('aria-expanded', 'false');
   await expect(screen.locator('.mc-toggle-title')).toHaveText(GROUPS);
   await shot(page, 'statistics-light');

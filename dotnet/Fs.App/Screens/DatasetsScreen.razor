@@ -11,6 +11,9 @@
 @inject Page Page
 @inject Dialogs Dialogs
 @inject RunReports Reports
+@inject SetupDraft Draft
+@inject SettingsStore Settings
+@inject IClock Clock
 @inject IServiceProvider Provider
 
 <section class="screen datasets-screen" data-testid="datasets-screen" role="dialog" aria-modal="true" aria-label="Data sets">
@@ -90,7 +93,8 @@
         _tz = string.IsNullOrEmpty(_scenario?.Weather?.Timezone) ? "Australia/Sydney" : _scenario!.Weather.Timezone;
         _records = _scenario?.Datasets?.ToList() ?? [];
         _summary = _scenario?.DatasetSummary;
-        if (_scenario is null && Provider.GetService(typeof(IDataPlan)) is IDataPlan) _planState = "loading";
+        // Before a run: what the builder would read for the Setup form's choice.
+        if (_scenario is null && Draft.Current is not null) _planState = "loading";
         if (_planState != "loading") OpenInitial();
     }
 
@@ -173,14 +177,16 @@
 
     private async Task LoadPlan()
     {
-        if (_planState != "loading" || Provider.GetService(typeof(IDataPlan)) is not IDataPlan plan) return;
+        if (_planState != "loading" || Draft.Current is not { } form) return;
         try
         {
-            var planned = await plan.Plan();
+            if (Provider.GetService(typeof(ISetupData)) is not ISetupData data) throw new InvalidOperationException("no data planner");
+            var desktop = (ISetupDesktop?)Provider.GetService(typeof(ISetupDesktop));
+            var planned = await data.Estimate(SetupModel.BuildRequest(form, Settings.Get(), Clock.UtcNow.ToUnixTimeMilliseconds(), desktop));
             if (_gone) return;
-            _records = planned?.ToList() ?? [];
+            _records = planned.ToList();
             _summary = null;
-            _planState = planned is null ? "none" : "ready";
+            _planState = "ready";
         }
         catch (Exception e)
         {

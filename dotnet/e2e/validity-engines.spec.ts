@@ -14,7 +14,7 @@ const data = JSON.parse(readFileSync(resolve(fileURLToPath(import.meta.url), '..
 };
 
 test('the validation card shows the figures of card.json when "How sure are we?" is opened', async ({ page }) => {
-  await page.goto('/dev/u4?mock=1&planned=1');
+  await page.goto('/dev/u4?mock=1');
   await page.getByTestId('accept-notice').click();
   await expect(page.getByTestId('notice')).toHaveCount(0);
   await page.getByTestId('dev-model-card').click();

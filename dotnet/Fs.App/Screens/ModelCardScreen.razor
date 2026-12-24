@@ -5,6 +5,8 @@
 @inject IServiceProvider Provider
 @inject IJSRuntime Js
 @inject SettingsStore Settings
+@inject SetupDraft Draft
+@inject IClock Clock
 @inject IClipboard Clipboard
 
 <section class="screen modelcard-screen" role="dialog" aria-modal="true" aria-labelledby="@_titleId" data-testid="model-card">
@@ -81,12 +83,27 @@
             Scenario = scenario,
             Snapshot = run?.Snapshot,
             Settings = Settings.Get(),
-            Request = scenario is null ? Reports?.Planned?.Invoke() : null,
+            Request = scenario is null ? Planned() : null,
             HistoryBudgetBytes = run?.HistoryBudgetBytes,
             MockEngine = Host.Services.SimSource == "mock",
             Phone = _phone,
             OnDesktop = run?.OnDesktop ?? false,
         };
+    }
+
+    /// <summary>What Setup's form would build; null before a choice, or while it cannot be built (coordinates not valid yet).</summary>
+    private PlannedRun? Planned()
+    {
+        if (Draft.Current is not { } form) return null;
+        try
+        {
+            var desktop = (ISetupDesktop?)Provider.GetService(typeof(ISetupDesktop));
+            return PlannedRun.From(SetupModel.BuildRequest(form, Settings.Get(), Clock.UtcNow.ToUnixTimeMilliseconds(), desktop));
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     protected override void OnInitialized() => _card = ModelInfo.DescribeModel(Input());

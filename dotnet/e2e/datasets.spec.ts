@@ -106,7 +106,8 @@ test('data sets in the dark theme, and before any run', async ({ page }) => {
   await page.goto('/dev/u4?mock=1&theme=dark');
   await page.getByTestId('dev-datasets').click();
   const screen = page.getByTestId('datasets-screen');
-  await expect(screen.getByTestId('datasets-summary')).toContainText('No model built yet');
+  // No shell registers the data planner yet (ISetupData): the screen says so in the TypeScript's words.
+  await expect(screen.getByTestId('datasets-summary')).toContainText('The data plan is not available right now.');
   await expect(screen.getByTestId('datasets-storage')).toContainText('could not be read on this phone');
   await shot(page, 'datasets-empty');
   await page.getByTestId('datasets-close').click();

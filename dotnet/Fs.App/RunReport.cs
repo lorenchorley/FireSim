@@ -39,6 +39,4 @@ public sealed record ViewFacts(FrameStatsInfo? Frames, QualityInfo? Quality, Ter
 public sealed class RunReports
 {
     public IRunReport? Current { get; set; }
-    /// <summary>Setup's choice before a run, as the builder would build it; set by the Setup screen.</summary>
-    public Func<PlannedRun?>? Planned { get; set; }
 }
