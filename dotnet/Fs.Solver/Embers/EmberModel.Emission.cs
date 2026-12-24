@@ -60,7 +60,7 @@ public sealed partial class EmberModel
         for (int a = 0; a < nAct; a++)
         {
             double tArr = ATArr[a];
-            double tau = ATau[a];
+            double tau = FsConv.D(ATau[a]);
             double t0 = Math.Max(AUntil[a], tArr);
             double tFin = tArr + e.FlamingWindow * tau;
             double t1 = Math.Min(tEnd, tFin);
@@ -70,7 +70,7 @@ public sealed partial class EmberModel
             if (!(t1 > t0)) continue;
             double frac = (FsMath.Exp(-(t0 - tArr) / tau) - FsMath.Exp(-(t1 - tArr) / tau)) / E3;
             int k = ACell[a];
-            double amp = AAmp[a];
+            double amp = FsConv.D(AAmp[a]);
             if (amp > 0)
             {
                 int m = AMask[a];
@@ -84,7 +84,7 @@ public sealed partial class EmberModel
                     classSum[c] += dN;
                 }
             }
-            double hk = AHeat[a] * frac; // kJ released in the window
+            double hk = FsConv.D(AHeat[a]) * frac; // kJ released in the window
             heat += hk;
             double cx = _gx0 + (k % nx) * _h;
             double cy = _gy0 + (k / nx) * _h;
@@ -93,19 +93,19 @@ public sealed partial class EmberModel
             if (plumeOn && AFL13[a] > 0)
             {
                 int col = FsConv.ToInt32(Math.Floor((cx - _xMin) / _dxa) + Math.Floor((cy - _yMin) / _dxa) * _nxa);
-                double w0 = cw * AFL13[a];
+                double w0 = cw * FsConv.D(AFL13[a]);
                 double alpha = vls != null && vls[k] != 0 ? p.Transport.AlphaPVls : p.Transport.AlphaP;
                 int s = _colIndex[col];
                 if (s < 0)
                 {
-                    _colIndex[col] = _sources.Push(cx, cy, _terrain.Elevation[k], w0, alpha);
+                    _colIndex[col] = _sources.Push(cx, cy, FsConv.D(_terrain.Elevation[k]), w0, alpha);
                     _usedCols.Add(col);
                 }
                 else if (w0 > _sources.W0[s])
                 {
                     _sources.X[s] = cx;
                     _sources.Y[s] = cy;
-                    _sources.Z0[s] = _terrain.Elevation[k];
+                    _sources.Z0[s] = FsConv.D(_terrain.Elevation[k]);
                     _sources.W0[s] = w0;
                     _sources.Alpha[s] = alpha;
                 }
@@ -159,7 +159,7 @@ public sealed partial class EmberModel
         int b = 0;
         while (b < NAct)
         {
-            if (ATArr[b] + e.FlamingWindow * ATau[b] <= tEnd)
+            if (ATArr[b] + e.FlamingWindow * FsConv.D(ATau[b]) <= tEnd)
             {
                 CellState[ACell[b]] = 2;
                 RemoveActive(b);
@@ -175,7 +175,7 @@ public sealed partial class EmberModel
     private void AddCell(int k, FireField fire, FuelMap fuel, double tEnd)
     {
         if (CellState[k] != 0) return;
-        double tArr = fire.ArrivalTime[k];
+        double tArr = FsConv.D(fire.ArrivalTime[k]);
         if (!(tArr <= tEnd)) return;
         if (fire.BurnState[k] == (byte)BurnState.NonFlammable)
         {
@@ -185,13 +185,13 @@ public sealed partial class EmberModel
         var e = Params.Emission;
         var cf = CellFuel(k);
         // A non-finite intensity, spread rate, flame height or bark hazard emits nothing.
-        double iRaw = fire.Intensity[k];
+        double iRaw = FsConv.D(fire.Intensity[k]);
         double intensity = iRaw > 0 && iRaw < double.PositiveInfinity ? iRaw : 0;
-        double rRaw = fire.Ros[k];
+        double rRaw = FsConv.D(fire.Ros[k]);
         double ros = rRaw > e.RosFloor ? rRaw : e.RosFloor;
-        double fhRaw = fire.FlameHeight[k];
+        double fhRaw = FsConv.D(fire.FlameHeight[k]);
         double fh = fhRaw > 0 ? fhRaw : 0;
-        double bhRaw = fuel.BarkHazard[k];
+        double bhRaw = FsConv.D(fuel.BarkHazard[k]);
         double bh = !double.IsNaN(bhRaw) ? bhRaw : 0;
         double h = _h;
         double amp = 0;
@@ -220,7 +220,7 @@ public sealed partial class EmberModel
         AMask[a] = (byte)mask;
         double t = (_env.TemperatureC ?? _env.Weather?.Temperature ?? 25) + 273.15;
         AFL13[a] = (float)(intensity > 0
-            ? FsMath.Cbrt(EmberPhysics.LineBuoyancyFlux(intensity, RhoAt(_terrain.Elevation[k]), t, Params.Transport.Chi))
+            ? FsMath.Cbrt(EmberPhysics.LineBuoyancyFlux(intensity, RhoAt(FsConv.D(_terrain.Elevation[k])), t, Params.Transport.Chi))
             : 0);
         AHeat[a] = (float)(intensity > 0 ? (intensity / ros) * h * h : 0);
         AFH[a] = (float)fh;
@@ -348,8 +348,8 @@ public sealed partial class EmberModel
         double x = _gx0 + (ci + _r.Next() - 0.5) * _h;
         double y = _gy0 + (cj + _r.Next() - 0.5) * _h;
         double zg = Ground(x, y);
-        double fh = AFH[a];
-        double ho = AHO[a];
+        double fh = FsConv.D(AFH[a]);
+        double ho = FsConv.D(AHO[a]);
         double hl;
         switch (cp.Launch)
         {
@@ -357,7 +357,7 @@ public sealed partial class EmberModel
                 hl = _r.Range(0.3, 1) * Math.Min(fh, e.HBark);
                 break;
             case LaunchRule.Ribbon:
-                if ((ho > 0 && fh > e.LeafFhFrac * ho) || AI[a] > e.RibbonCrownI)
+                if ((ho > 0 && fh > e.LeafFhFrac * ho) || FsConv.D(AI[a]) > e.RibbonCrownI)
                 {
                     double top = ho > 0 ? ho : Math.Min(fh, e.HBark);
                     hl = _r.Range(e.CrownBaseFrac * top, top);
@@ -383,7 +383,7 @@ public sealed partial class EmberModel
         if (!(hl > 0.1)) hl = 0.1;
         double wNew = (WC[c] + WCarry[c]) * d.Weight;
         WCarry[c] = 0;
-        InitParticle(i, c, x, y, zg + hl, zg, d.Vt0, d.TauF, d.TauB, wNew, tBirth, k, _ncField != null ? _ncField[k] : 0, AFL13[a]);
+        InitParticle(i, c, x, y, zg + hl, zg, d.Vt0, d.TauF, d.TauB, wNew, tBirth, k, _ncField != null ? _ncField[k] : 0, FsConv.D(AFL13[a]));
         SrcClass[i] = (byte)SourceClassCode(k);
         if (_loftMode == EmberLoft.Briggs) State[i] = StNeedLoft;
     }
@@ -449,7 +449,7 @@ public sealed partial class EmberModel
         var age = Age;
         pri.Sort((a, b) =>
         {
-            double d = (double)age[a] - age[b];
+            double d = FsConv.D(age[a]) - FsConv.D(age[b]);
             return d < 0 ? -1 : d > 0 ? 1 : b - a;
         });
         _victimsBuilt = true;
@@ -465,7 +465,7 @@ public sealed partial class EmberModel
         double uy = FsMath.Cos(from * Units.Deg);
         double x0 = _gx0 + (k % _nx) * _h;
         double y0 = _gy0 + (k / _nx) * _h;
-        double zmax = _terrain.Elevation[k];
+        double zmax = FsConv.D(_terrain.Elevation[k]);
         double steps = Math.Ceiling(Params.Mountain.CrestSearch / _h);
         for (int s = 1; s <= steps; s++)
         {
@@ -484,10 +484,10 @@ public sealed partial class EmberModel
         var t = _terrain;
         var m = Params.Mountain;
         var lf = (Landform)t.Landform[k];
-        double tpi = t.Tpi[k];
+        double tpi = FsConv.D(t.Tpi[k]);
         if (lf == Landform.Ridge || lf == Landform.Peak || lf == Landform.Spur || tpi >= m.TpiRidge) return 0;
         if (lf == Landform.ValleyFloor || lf == Landform.Gully || tpi <= m.TpiValley) return 3;
-        double asp = t.AspectDeg[k];
+        double asp = FsConv.D(t.AspectDeg[k]);
         if (double.IsNaN(asp)) return 1;
         return FsMath.Cos((asp - WindToDeg) * Units.Deg) > 0 ? 2 : 1;
     }
