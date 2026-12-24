@@ -16,6 +16,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<IBackHistory, PageHistory>();
         services.TryAddScoped<BackStack>();
         services.TryAddScoped<Dialogs>();
+        services.TryAddScoped<SetupDraft>();
         services.TryAddScoped<ILocationProvider, BrowserLocation>();
         services.TryAddScoped<IClipboard, BrowserClipboard>();
         services.TryAddScoped<IFileSave, BrowserFileSave>();

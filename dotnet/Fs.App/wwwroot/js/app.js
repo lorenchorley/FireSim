@@ -1,6 +1,7 @@
 // The few things of the screens that only the page can do: history, keys, focus, storage, position, files.
 
 export function start(dotnet) {
+  window.fsBoot?.step('settings');
   const call = (name, ...args) => void dotnet.invokeMethodAsync(name, ...args).catch(() => {});
   window.addEventListener('popstate', () => call('OnPopState'));
   // Cordova-style hardware Back event; without it a native shell maps Back to goBack(), which arrives as popstate.
@@ -28,6 +29,7 @@ export function start(dotnet) {
 
 /** The app is on screen: what main.ts does after start. */
 export function booted() {
+  window.fsBoot?.done();
   document.querySelector('.boot-splash')?.remove();
   document.documentElement.classList.add('booted');
 }
@@ -119,6 +121,29 @@ export function position() {
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
     );
   });
+}
+
+// A fix or why there is none (src/ui/location.ts).
+export function fix() {
+  return new Promise((resolve) => {
+    const none = (failure) => resolve({ failure, lat: 0, lon: 0, accuracyM: 0, heading: null, time: 0 });
+    if (!navigator.geolocation) return none('unsupported');
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ failure: null, lat: p.coords.latitude, lon: p.coords.longitude, accuracyM: p.coords.accuracy, heading: Number.isFinite(p.coords.heading) ? p.coords.heading : null, time: p.timestamp }),
+      (e) => none(e.code === e.PERMISSION_DENIED ? 'denied' : e.code === e.TIMEOUT ? 'timeout' : 'unavailable'),
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 30000 },
+    );
+  });
+}
+
+export async function readText() {
+  try {
+    if (typeof navigator.clipboard?.readText !== 'function') return { ok: false, text: null };
+    const text = await navigator.clipboard.readText();
+    return { ok: true, text: typeof text === 'string' ? text : '' };
+  } catch {
+    return { ok: false, text: null };
+  }
 }
 
 export async function copyText(text) {

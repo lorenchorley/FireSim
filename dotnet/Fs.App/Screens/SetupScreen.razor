@@ -1,4 +1,5 @@
-@* STUB for lane U2: header, intro and a Build button that asks for one fixed scenario. See SCREENS.md. *@
+@* The Setup screen (src/ui/screens/setup.ts): where, area and detail, weather, run length, the data plan, offline
+   storage and Build. The code is in SetupScreen.razor.cs. *@
 <div class="screen setup-screen" data-testid="setup">
     <header class="app-bar setup-bar">
         <span class="brand-mark" aria-hidden="true"><Icon Name="flame" /></span>
@@ -10,28 +11,359 @@
     </header>
     <main class="screen-main setup-main">
         <p class="setup-intro">Build a 3-D model of the country, choose the weather, mark the fire and see why it behaves the way it does.</p>
-        <p class="setup-intro" data-testid="not-ported">The Setup form is not ported to .NET yet: Build makes one demo scenario (Katoomba, hot north-westerly ahead of a change).</p>
+
+        <CardSection Title="Where" Icon="pin" Id="setup-where">
+            <ul class="list card-list">
+                <li><ListRow Title="Use my location" Sub="GPS fix, up to 30 s in steep country" Icon="my-location" TestId="use-location" Disabled="_locating" OnClick="Locate" /></li>
+            </ul>
+            <div class="gps-result" aria-live="polite">
+                @if (_locating)
+                {
+                    <p class="status-line"><span class="spinner" aria-hidden="true"></span>Getting a GPS fix…</p>
+                }
+                else if (_s.Gps is { } gps)
+                {
+                    var d = Location.DescribeFix(gps.Position, gps.Accuracy);
+                    var selected = _s.Where == WhereMode.Gps;
+                    <div class="@Css("fix", selected ? "selected" : null)">
+                        <div class="fix-main">
+                            <Icon Name="pin" />
+                            <span class="t-num">@Format.FormatLatLon(gps.Position.Lat, gps.Position.Lon)</span>
+                            @if (selected) {<span class="fix-selected"><Icon Name="check" />Selected</span>}
+                        </div>
+                        <div class="chips">
+                            <Chip Label="@($"±{Round(gps.Accuracy)} m")" Tone="@(d.Poor ? "watch" : "ok")" />
+                            <Chip Label="@(d.InNsw ? "In NSW" : "Outside NSW")" Tone="@(d.InNsw ? "ok" : "watch")" />
+                            @if (d.NearDemo is not null) {<Chip Label="@($"Bundled data: {d.NearDemo.Region}")" Tone="info" />}
+                        </div>
+                        @if (d.Poor) {<p class="hint">GPS is uncertain here. Check your position on the map before marking a fire.</p>}
+                        @if (!d.InNsw) {<p class="hint">@OUTSIDE_NSW</p>}
+                        @if (!selected) {<Button Label="Use this location" Variant="tonal" Size="sm" OnClick="UseGps" />}
+                    </div>
+                }
+                else if (_gpsError is not null)
+                {
+                    <p class="callout callout-warn"><Icon Name="warning" /><span>@_gpsError</span></p>
+                }
+            </div>
+            <div class="@Css("manual-box", _s.Where == WhereMode.Manual && _view.Kind == ViewKind.Ok ? "selected" : null)">
+                <div class="manual-row">
+                    <div class="field">
+                        <label class="field-label" for="manual-coords">Or paste a Google Maps link or coordinates</label>
+                        <div class="input-wrap">
+                            <input @ref="_box" type="text" id="manual-coords" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+                                   placeholder="Google Maps link, or -33.715, 150.285" data-testid="manual-coords" aria-describedby="manual-hint" value="@_boxValue" />
+                        </div>
+                    </div>
+                    <IconButton Icon="link" Label="Paste a Google Maps link from the clipboard" TestId="manual-paste" Variant="tonal" Disabled="_pasting" OnClick="PasteFromClipboard" />
+                </div>
+                <p class="hint" id="manual-hint" data-testid="manual-hint" hidden="@(_view.Kind is not (ViewKind.Empty or ViewKind.Typing))">Share a place from Google Maps and paste it here — a link, or lat, lon</p>
+                <div class="manual-result" aria-live="polite" data-testid="manual-result">
+                    @if (_view.Kind == ViewKind.Looking)
+                    {
+                        <p class="status-line" data-testid="manual-looking"><span class="spinner" aria-hidden="true"></span>Looking up the place with Google Maps…</p>
+                        <div class="fix-actions">@ClearButton</div>
+                    }
+                    else if (_view.Kind == ViewKind.Error)
+                    {
+                        <p class="callout callout-warn" data-testid="manual-message"><Icon Name="warning" /><span>@_view.Message</span></p>
+                        <div class="fix-actions">@ClearButton</div>
+                    }
+                    else if (_view.Kind == ViewKind.Ok && _view.Position is { } p)
+                    {
+                        var d = Location.DescribePlace(p);
+                        var selected = _s.Where == WhereMode.Manual;
+                        <div class="@Css("fix", "manual-fix", selected ? "selected" : null)" data-testid="manual-fix">
+                            <div class="fix-main">
+                                <Icon Name="pin" />
+                                <span class="t-num" data-testid="manual-latlon">@Format.FormatLatLon(p.Lat, p.Lon)</span>
+                                @if (!string.IsNullOrEmpty(_view.Name)) {<span class="fix-name" dir="auto" data-testid="manual-name">@_view.Name</span>}
+                                @if (selected) {<span class="fix-selected"><Icon Name="check" />Selected</span>}
+                            </div>
+                            <div class="chips">
+                                <Chip Label="@_view.Label" Tone="neutral" />
+                                <Chip Label="@(d.InNsw ? "In NSW" : "Outside NSW")" Tone="@(d.InNsw ? "ok" : "watch")" />
+                                @if (d.NearDemo is not null) {<Chip Label="@($"Bundled data: {ShortName(d.NearDemo)}")" Tone="info" />}
+                            </div>
+                            @if (!string.IsNullOrEmpty(_view.Note)) {<p class="hint">@_view.Note</p>}
+                            @if (d.SouthHint) {<p class="hint">South of the equator the latitude is negative. Did you mean the same place with a minus sign, or S after the number?</p>}
+                            @if (!d.InNsw) {<p class="hint">@OUTSIDE_NSW</p>}
+                            <div class="fix-actions">
+                                @if (!selected) {<Button Label="Use this place" Variant="tonal" Size="sm" TestId="manual-use" OnClick="UseManual" />}
+                                @ClearButton
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+            <h3 class="section-header setup-sub"><span>Demo sites</span><span class="section-note">Work offline</span></h3>
+            <div class="site-scroll" role="radiogroup" aria-label="Demo sites" @ref="_sites">
+                @foreach (var site in DemoSiteList.DEMO_SITES)
+                {
+                    var on = _s.Where == WhereMode.Demo && site.Id == _s.DemoSiteId;
+                    <button type="button" class="@Css("site-card", on ? "selected" : null)" data-site="@site.Id" data-testid="site-@site.Id" role="radio" aria-checked="@(on ? "true" : "false")" @onclick="() => PickSite(site.Id)" @key="site.Id">
+                        <span class="site-thumb" aria-hidden="true" data-thumb="_content/Fs.Map/dist/demo/@site.Id/imagery.jpg"><Icon Name="image" /></span>
+                        <span class="site-check" aria-hidden="true"><Icon Name="check" /></span>
+                        <span class="site-body"><span class="site-name">@site.Name</span><span class="site-region">@site.Region</span><span class="site-teach">@site.Teaching</span></span>
+                    </button>
+                }
+            </div>
+        </CardSection>
+
+        <CardSection Title="Area and detail" Icon="target" Id="setup-area">
+            <ChipChoice TValue="int" Label="Area (a square)" Options="ExtentOptions" Value="_s.ExtentKm" ValueChanged="SetExtent" TestId="extent" />
+            <ChipChoice TValue="Detail" Label="Detail" Options="SetupModel.DetailChoices(_s.ExtentKm, Tier, _desktop?.ChosenDetail)" Value="_s.Detail" ValueChanged="SetDetail" TestId="detail" />
+            <p class="hint" data-testid="detail-hint">@SetupModel.DetailHint(_s.ExtentKm, _s.Detail, Tier)</p>
+            <ul class="list card-list">
+                <li><ListRow Title="How this simulation works" Sub="What is 2-D and what is 3-D, grids and time steps" Icon="help-circle" Chevron="true" TestId="setup-model-card" OnClick="Host.OpenModelCard" /></li>
+                <li><ListRow Title="Simulation debug statistics" Sub="Speed, memory and what this phone can do" Icon="speed" Chevron="true" TestId="setup-debug-stats" OnClick="Host.OpenDebugStats" /></li>
+            </ul>
+        </CardSection>
+
+        <CardSection Title="Weather" Icon="wind" Id="setup-weather">
+            <ChipChoice TValue="WeatherChoice" Label="Weather source" HideLabel="true" Scroll="true" TestId="weather-source" Options="WeatherOptions" Value="_s.Weather" ValueChanged="SetWeather" />
+            <div class="weather-panel">
+                <p class="panel-intro">@Intro(_s.Weather)</p>
+                @WeatherPanel
+            </div>
+        </CardSection>
+
+        <CardSection Title="Run" Icon="clock" Id="setup-run">
+            <ChipChoice TValue="int" Label="Simulate for" Options="DurationOptions" Value="_s.DurationH" ValueChanged="SetDuration" TestId="duration" />
+            <div class="list card-list">
+                <Toggle Label="Use the network" Description="Live weather and map data. Off: bundled data, saved areas and stored copies only." Value="_s.Online" ValueChanged="SetOnline" Icon="online" TestId="online" />
+            </div>
+            @_desktop?.EngineRow(Build, DemoSiteForDesktop)
+        </CardSection>
+
+        <CardSection Title="Data for this run" Icon="database" Id="setup-data" Class="plan-card" TestId="data-preview">
+            <p class="plan-total" aria-live="polite" data-testid="plan-total">@_planHead</p>
+            <div class="plan-warnings">
+                @foreach (var warning in _planWarnings)
+                {
+                    <div class="callout callout-warn"><Icon Name="@(_s.Online ? "offline" : "warning")" /><div>@warning</div></div>
+                }
+            </div>
+            <ul class="list card-list plan-list" aria-label="Planned data sets">
+                @foreach (var row in _planRows)
+                {
+                    <li @key="row.Id">
+                        <button type="button" class="list-row two-line plan-row" data-testid="plan-@row.Id" aria-label="@PlanLabel(row)" @onclick="() => Host.OpenDatasets(row.Id)">
+                            <span class="list-lead"><Icon Name="@Labels.DatasetIcon(row.Id, RoleWord(row.Role))" /></span>
+                            <span class="list-body"><span class="list-title">@row.Title</span><span class="list-sub">@row.Provider</span></span>
+                            <span class="list-trail plan-trail">
+                                @if (row.Badge.Kind == "origin") {<OriginChip Origin="@(row.Badge.Origin!)" Text="@row.Badge.Label" />}
+                                else {<Badge Text="@row.Badge.Label" Tone="@(row.Badge.Tone ?? "neutral")" />}
+                                @if (row.Size.Length > 0) {<span class="plan-size t-num">@row.Size</span>}
+                            </span>
+                        </button>
+                    </li>
+                }
+            </ul>
+            <p class="hint plan-note">@_planNote</p>
+            <ul class="list card-list">
+                <li><ListRow Title="All data sets and storage" Icon="database" Chevron="true" TestId="open-datasets" OnClick="() => Host.OpenDatasets()" /></li>
+            </ul>
+        </CardSection>
+
+        <CardSection Title="Offline and storage" Icon="offline" Id="setup-offline">
+            <ul class="list card-list">
+                <li><ListRow Title="Save this area for offline use" Sub="Terrain, map layers and weather of the chosen square" Icon="download" TestId="save-pack" Disabled="_saving" OnClick="SavePack" /></li>
+            </ul>
+            <p class="hint pack-status" aria-live="polite" data-testid="pack-status">@_packStatus</p>
+            <h3 class="section-header setup-sub" hidden="@(_storage is { Packs.Count: 0 })">Saved areas</h3>
+            <ul class="list card-list" aria-label="Saved areas" data-testid="saved-areas">
+                @foreach (var pack in _storage?.Packs ?? [])
+                {
+                    <li @key="pack.Id">
+                        <ListRow Title="@pack.Name" Sub="@PackSub(pack)" Icon="offline">
+                            <Trailing><IconButton Icon="trash" Label="@($"Delete the saved area {pack.Name}")" TestId="@($"delete-pack-{pack.Id}")" OnClick="() => DeletePack(pack)" /></Trailing>
+                        </ListRow>
+                    </li>
+                }
+            </ul>
+            <ul class="list card-list" data-testid="storage">
+                @if (_storage is { } rep)
+                {
+                    <li><ListRow Title="Storage on this phone" Sub="@StorageSub(rep)" Icon="storage" /></li>
+                    <li><ListRow Title="Clear downloaded map cache" Sub="@ClearSub(rep)" Icon="trash" TestId="clear-cache" Disabled="rep.CacheBytes <= 0" OnClick="() => ClearCache(rep)" /></li>
+                    @foreach (var warning in rep.Warnings)
+                    {
+                        <li><div class="callout callout-warn"><Icon Name="warning" /><div>@warning</div></div></li>
+                    }
+                }
+            </ul>
+        </CardSection>
     </main>
     <div class="bottom-bar setup-footer">
-        <Button Label="Build 3D model" Icon="cube" Variant="primary" Size="lg" Block="true" TestId="build" OnClick="Build" />
+        <div class="footer-errors" aria-live="polite">
+            @if (_showErrors || _s.Where != WhereMode.Demo)
+            {
+                @foreach (var error in Errors)
+                {
+                    <p class="error-line"><Icon Name="warning" />@error</p>
+                }
+            }
+        </div>
+        <p class="footer-summary">@Summary</p>
+        <Button Label="Build 3D model" Icon="cube" Variant="primary" Size="lg" Block="true" TestId="build" OnClick="Build"
+                Class="@(Errors.Count > 0 ? "is-disabled" : null)" aria-disabled="@(Errors.Count > 0 ? "true" : "false")" />
     </div>
+    @if (_snack is not null)
+    {
+        <Snackbar @key="_snackId" Text="@_snack" OnDismiss="() => _snack = null" />
+    }
 </div>
 @code {
-    [CascadingParameter] public IAppHost Host { get; set; } = default!;
-    [Inject] public IClock Clock { get; set; } = default!;
+    private RenderFragment ClearButton => @<Button Label="Clear" Icon="close" Variant="text" Size="sm" TestId="manual-clear" OnClick="ClearManual" />;
 
-    private Task Build()
+    private RenderFragment WeatherPanel => __builder =>
     {
-        var now = Clock.UtcNow.ToUnixTimeMilliseconds();
-        var date = Format.ZonedDate(now);
-        return Host.BuildAndRun(new ScenarioRequest
+        var now = Now;
+        switch (_s.Weather)
         {
-            Name = "Katoomba – Narrow Neck & Megalong escarpment",
-            Centre = new LatLon { Lat = -33.715, Lon = 150.285 },
-            Extent = 6000,
-            DemoSiteId = "katoomba",
-            Weather = new WeatherMode.Preset("hot-nw-sw-change", Format.ZonedTime(date, 11)),
-            Duration = 6 * 3600,
-        });
-    }
+            case WeatherChoice.Now:
+                <p class="hint">Hourly data for the site from Open-Meteo: its automatic 'best match' forecast for the location, with ECMWF as the fallback.</p>
+                @if (!_s.Online)
+                {
+                    <p class="callout callout-warn"><Icon Name="offline" /><span>Offline: the last downloaded forecast is used if there is one. Belt weather kit readings are more reliable without signal.</span></p>
+                }
+                break;
+            case WeatherChoice.Forecast:
+                @DateTimeField("Start at", _s.ForecastTime, ms => Update(s => s with { ForecastTime = ms }), now, now + 16 * 24 * 3600_000.0, "forecast-time")
+                <div class="chips">
+                    <Chip Label="+1 h" Kind="assist" Icon="clock" OnClick="() => SetForecast(now + 3600_000)" />
+                    <Chip Label="+3 h" Kind="assist" Icon="clock" OnClick="() => SetForecast(now + 3 * 3600_000)" />
+                    <Chip Label="Tomorrow 14:00" Kind="assist" Icon="clock" OnClick="() => SetForecast(Format.ZonedTime(Format.ZonedDate(now + 24 * 3600_000), 14))" />
+                </div>
+                <p class="hint">Hourly, up to about 16 days ahead; forecasts lose skill after 3–4 days.</p>
+                break;
+            case WeatherChoice.Past:
+                @DateTimeField("Start at", _s.PastTime, ms => Update(s => s with { PastTime = ms }), null, now, "past-time")
+                <p class="hint">Archived forecasts and reanalysis for that day (needs the network).</p>
+                break;
+            case WeatherChoice.Preset:
+                var lon = _s.Where == WhereMode.Demo ? DemoSiteList.DEMO_SITES.FirstOrDefault(x => x.Id == _s.DemoSiteId)?.Lon ?? 150.3 : _s.Gps?.Position.Lon ?? 150.3;
+                <div class="list choice-list" role="radiogroup" aria-label="Weather presets">
+                    @foreach (var preset in Content.WEATHER_PRESETS)
+                    {
+                        var chosen = preset.Id == _s.PresetId;
+                        var start = SetupModel.PresetStart(preset.Id, lon, now);
+                        <button type="button" class="@Css("list-row", "choice-row", chosen ? "selected" : null)" role="radio" aria-checked="@(chosen ? "true" : "false")" data-testid="preset-@preset.Id" @onclick="() => Update(s => s with { PresetId = preset.Id })" @key="preset.Id">
+                            <span class="list-lead choice-mark" aria-hidden="true"><Icon Name="@(chosen ? "check-circle" : "point")" /></span>
+                            <span class="list-body choice-body">
+                                <span class="choice-head"><span class="list-title">@preset.Name</span><span class="@Css("rating-pill", $"rating-{RatingKey(preset.Rating)}")">@preset.Rating</span></span>
+                                <span class="list-sub">@preset.Description</span>
+                                @if (start is { } at)
+                                {
+                                    <span class="list-sub choice-when"><Icon Name="clock" /><span>Starts @Format.FormatDateTime(at)</span></span>
+                                }
+                            </span>
+                        </button>
+                    }
+                </div>
+                break;
+            case WeatherChoice.Replay:
+                var siteId = _s.Where == WhereMode.Demo ? _s.DemoSiteId : null;
+                <div class="list choice-list" role="radiogroup" aria-label="Historic fire days">
+                    @foreach (var replay in Content.REPLAYS.OrderByDescending(r => r.SiteId == siteId))
+                    {
+                        var chosen = replay.Id == _s.ReplayId;
+                        <button type="button" class="@Css("list-row", "choice-row", chosen ? "selected" : null)" role="radio" aria-checked="@(chosen ? "true" : "false")" data-testid="replay-@replay.Id" @onclick="() => PickReplay(replay)" @key="replay.Id">
+                            <span class="list-lead choice-mark" aria-hidden="true"><Icon Name="@(chosen ? "check-circle" : "point")" /></span>
+                            <span class="list-body choice-body">
+                                <span class="choice-head"><span class="list-title">@replay.Name</span>@if (replay.SiteId == siteId) {<Chip Label="This site" Tone="info" />}</span>
+                                <span class="list-sub">@replay.Description</span>
+                            </span>
+                        </button>
+                    }
+                </div>
+                <p class="hint">A historic day also selects its demo site; the weather is the recorded hourly data of that day.</p>
+                break;
+            case WeatherChoice.Belt:
+                @BeltPanel
+                break;
+            case WeatherChoice.Manual:
+                @ManualPanel
+                break;
+        }
+    };
+
+    private RenderFragment BeltPanel => __builder =>
+    {
+        var b = _s.Belt;
+        var elev = SetupModel.ApproxElevation(_s);
+        var rh = SetupModel.BeltRh(b.Dry, b.Wet, elev);
+        var readable = double.IsFinite(rh);
+        var fi = readable ? WeatherCalc.Ffdi(b.Dry, rh, b.WindKmh, b.DroughtFactor) : 0;
+        var bf = WeatherCalc.BeaufortFromKmh(b.WindKmh);
+        <div class="grid-2">
+            <NumberField Label="Dry bulb" Unit="°C" Value="b.Dry" Step="0.5" TestId="belt-dry" ValueChanged="@((double v) => SetBelt(x => x with { Dry = v }))" />
+            <NumberField Label="Wet bulb" Unit="°C" Value="b.Wet" Step="0.5" TestId="belt-wet" ValueChanged="@((double v) => SetBelt(x => x with { Wet = v }))" />
+        </div>
+        <div class="readout-box">
+            <output class="big-readout" aria-live="polite" data-testid="belt-rh">@(readable ? $"RH {Round(rh)}%" : "RH –")</output>
+            <p class="hint">@(readable
+                ? $"Dew point {Whole(WeatherCalc.DewPoint(b.Dry, rh))} °C · FFDI about {Round(fi)} ({WeatherCalc.RatingFromIndex(fi).Label}) · corrected for about {Number(elev)} m elevation"
+                : "The wet bulb cannot read warmer than the dry bulb — re-wet the wick and whirl again.")</p>
+        </div>
+        <NumberField Label="Wind speed" Unit="km/h" Value="b.WindKmh" Min="0" Max="150" Step="1" TestId="belt-wind" ValueChanged="@((double v) => SetBelt(x => x with { WindKmh = v }))" />
+        <div class="field">
+            <label class="field-label" for="beaufort">Beaufort helper</label>
+            <div class="input-wrap">
+                <select id="beaufort" @onchange="PickBeaufort">
+                    <option value="" disabled selected>No anemometer? Pick what you see…</option>
+                    @foreach (var force in WeatherCalc.BEAUFORT.Take(9))
+                    {
+                        <option value="@force.Force">@force.Force @force.Name — @force.Cue</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <p class="hint beaufort-readout" aria-live="polite">@($"Beaufort {bf.Force} · {bf.Name}: {bf.Cue}")</p>
+        <CompassRose Label="Wind direction — drag to where the wind comes FROM" Value="b.WindDir" TestId="belt-dir" ValueChanged="@((double v) => SetBelt(x => x with { WindDir = v }))" />
+        @DateTimeField("Reading taken at", OrNow(b.Time), ms => SetBelt(x => x with { Time = ms }))
+        <Slider Label="Drought factor" Min="0" Max="10" Step="1" Value="b.DroughtFactor" Format="OutOfTen" Hint="From the district forecast or the brigade (10 = long drought, all fine fuel available)."
+                ValueChanged="@((double v) => SetBelt(x => x with { DroughtFactor = v }))" />
+    };
+
+    private RenderFragment ManualPanel => __builder =>
+    {
+        var m = _s.Manual;
+        var c = m.Change;
+        <div class="grid-3">
+            <NumberField Label="Temp" Unit="°C" Value="m.Temperature" TestId="manual-t" ValueChanged="@((double v) => SetManual(x => x with { Temperature = v }))" />
+            <NumberField Label="RH" Unit="%" Value="m.Rh" Min="1" Max="100" TestId="manual-rh" ValueChanged="@((double v) => SetManual(x => x with { Rh = v }))" />
+            <NumberField Label="Wind" Unit="km/h" Value="m.WindKmh" Min="0" TestId="manual-wind" ValueChanged="@((double v) => SetManual(x => x with { WindKmh = v }))" />
+        </div>
+        <CompassRose Label="Wind comes FROM" Value="m.WindDir" ValueChanged="@((double v) => SetManual(x => x with { WindDir = v }))" />
+        @DateTimeField("Start at", OrNow(m.Start), ms => SetManual(x => x with { Start = ms }))
+        <Slider Label="Drought factor" Min="0" Max="10" Step="1" Value="m.DroughtFactor" Format="OutOfTen" ValueChanged="@((double v) => SetManual(x => x with { DroughtFactor = v }))" />
+        <Toggle Label="Wind change" Description="e.g. a south-westerly change in the afternoon" Value="c.Enabled" ValueChanged="@((bool v) => SetChange(x => x with { Enabled = v }))" />
+        <div class="change-box" hidden="@(!c.Enabled)">
+            @if (c.Enabled)
+            {
+                <Slider Label="Change arrives after" Min="0.5" Max="11" Step="0.5" Value="c.AfterHours" Format="Hours" ValueChanged="@((double v) => SetChange(x => x with { AfterHours = v }))" />
+                <CompassRose Label="New wind comes FROM" Value="c.WindDir" Size="190" ValueChanged="@((double v) => SetChange(x => x with { WindDir = v }))" />
+                <div class="grid-3">
+                    <NumberField Label="Wind" Unit="km/h" Value="c.WindKmh" Min="0" ValueChanged="@((double v) => SetChange(x => x with { WindKmh = v }))" />
+                    <NumberField Label="Temp" Unit="°C" Value="c.Temperature" ValueChanged="@((double v) => SetChange(x => x with { Temperature = v }))" />
+                    <NumberField Label="RH" Unit="%" Value="c.Rh" Min="1" Max="100" ValueChanged="@((double v) => SetChange(x => x with { Rh = v }))" />
+                </div>
+            }
+        </div>
+    };
+
+    /// <summary>A date and time in NSW time, whatever the zone of the device; the label says so when the two differ.</summary>
+    private RenderFragment DateTimeField(string label, double value, Action<double> onChange, double? min = null, double? max = null, string? testId = null) => __builder =>
+    {
+        var id = "dt-" + NonWord().Replace(label, "-").ToLowerInvariant();
+        <div class="field">
+            <label class="field-label" for="@id">@(SameZone(value) ? label : $"{label} (NSW time)")</label>
+            <div class="input-wrap">
+                <input type="datetime-local" id="@id" value="@Format.ToZonedInput(value)" min="@(min is { } a ? Format.ToZonedInput(a) : "")" max="@(max is { } z ? Format.ToZonedInput(z) : "")"
+                       data-testid="@testId" @onchange="e => DateChanged(e, onChange)" />
+            </div>
+        </div>
+    };
 }
