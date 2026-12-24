@@ -44,12 +44,8 @@ else if (_ready)
         else
         {
             <section data-testid="sim">
-                <DesktopBar Bar="_bar" Scenario="_run.Scenario" />
-                <div class="@(_bar?.Acts == true ? "error-chip error-chip-acts" : "error-chip")" data-testid="error-chip" role="alert" hidden="@(_run.RestartState.Error is null)" style="position:static">
-                    <Icon Name="warning" />
-                    <span class="@(_bar?.Acts == true ? "error-chip-text error-chip-says" : "error-chip-text")" title="@_bar?.ErrorTitle">@(_bar?.ErrorText ?? "Simulation problem")</span>
-                    <DesktopContinueButton Bar="_bar" />
-                    <button type="button" class="btn btn-text btn-sm error-chip-btn" data-testid="error-details">Details</button>
+                <div style="position:relative;min-height:170px">
+                    <DesktopSimLink Session="_run" MakeController="_controllers.CreateLocalController" Announce="text => _announced = text" Exit="Leave" />
                 </div>
                 <p data-testid="dev-announced">@_announced</p>
                 <p>
@@ -74,7 +70,6 @@ else if (_ready)
     private Services _services = default!;
     private StubLink? _link;
     private DevSession? _run;
-    private DesktopSimBar? _bar;
     private string? _refused;
     private string _announced = "";
     private bool _ready;
@@ -178,8 +173,6 @@ else if (_ready)
         var scenario = await _services.Builder.BuildScenario(request, _ => { });
         var controller = new DesktopControllerFactory(_controllers, Slot).CreateController();
         _run = new DevSession(scenario, controller, () => _ = InvokeAsync(StateHasChanged));
-        _bar = DesktopSimBar.Create(Slot, Detail, _run, _controllers.CreateLocalController, text => _announced = text, Leave);
-        if (_bar is not null) _bar.Changed += Redraw;
         await controller.Init(scenario);
         if (_query["failafter"] is { } after) _ = FailAfter(int.Parse(after, System.Globalization.CultureInfo.InvariantCulture));
     }
@@ -190,23 +183,15 @@ else if (_ready)
         await InvokeAsync(() => _link?.End("The desktop connection closed.", false));
     }
 
-    private void Redraw() => _ = InvokeAsync(StateHasChanged);
-
     private void Leave()
     {
-        _bar?.Dispose();
-        _bar = null;
         _run?.Dispose();
         _run = null;
         Slot.Get().Host?.Release();
-        Redraw();
+        _ = InvokeAsync(StateHasChanged);
     }
 
-    public void Dispose()
-    {
-        _bar?.Dispose();
-        _run?.Dispose();
-    }
+    public void Dispose() => _run?.Dispose();
 
     /// <summary>As much of the simulation session as "Continue on this device" reads: the error the engine said.</summary>
     private sealed class DevSession : IRestartSession, IDisposable
