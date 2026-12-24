@@ -1,5 +1,6 @@
 // src/scenario/memoryModel.test.ts: the working-memory model. Carried here: what needs only the model. Not carried: the comparison
 // with the arrays of a real simulation run and with the screens' snapshot store (other parts of the port).
+using Fs.Solver;
 using Fs.Solver.Core;
 
 namespace Fs.Scenario.Tests.Scenario;
@@ -135,5 +136,131 @@ public sealed class MemoryModelTests
         StringAssert.Contains(read.Note, "screen thread only");
         Assert.IsFalse(none.Available);
         StringAssert.Contains(none.Note, "Not available on this device");
+    }
+
+    /// What:  the model's atmosphere grid against the engine's, for every tier and extent.
+    /// Why:   the estimate would count cells the engine does not have.
+    /// ELI18: The estimate uses the same air grid as the simulation.
+    [TestMethod]
+    [TestCategory("Memory")]
+    public void AtmosphereGrid_EveryTierAndExtent_IsTheEnginesGrid()
+    {
+        // Arrange
+        (double, QualityTier)[] cases = [.. new[] { QualityTier.Fast, QualityTier.Standard, QualityTier.High }
+            .SelectMany(tier => new double[] { 2000, 3000, 4500, 6000, 9000, 12000 }.Select(ext => (ext, tier)))];
+
+        // Act
+        var got = cases.Select(c => (c, g: MemoryModel.AtmosphereGrid(c.Item1, c.Item2))).ToList();
+
+        // Assert
+        foreach (var ((ext, tier), g) in got)
+        {
+            double cell = Fs.Solver.Atmosphere.Grid.AtmosCellSize(ext, tier);
+            GridSpec spec = Fs.Solver.Core.Grid.MakeGridSpec(new LatLon { Lat = -33.7, Lon = 150.3 }, ext, cell);
+            Assert.AreEqual(cell, g.CellM, 1e-9);
+            Assert.AreEqual(((double)spec.Nx, (double)spec.Ny, tier == QualityTier.High ? 24 : 20), (g.Nx, g.Ny, g.Nz));
+        }
+    }
+
+    /// What:  the budget and sample size of the Air slices recording.
+    /// Why:   the note would promise another size than the recorder takes.
+    /// ELI18: The estimate and the recorder agree on the size of a recording.
+    [TestMethod]
+    [DataRow(48.0, 6.0)]
+    [DataRow(61.44, 7.68)]
+    [DataRow(96.0, 12.0)]
+    [DataRow(160.0, 12.0)]
+    [TestCategory("Memory")]
+    public void SliceRecorderBudgetBytes_AHistoryBudget_IsAnEighthUpTo12MiB(double historyMiB, double wantMiB)
+    {
+        // Arrange
+        // Act
+        double bytes = MemoryModel.SliceRecorderBudgetBytes(historyMiB * MiB);
+
+        // Assert
+        Assert.AreEqual(wantMiB, bytes / MiB, 0.005);
+    }
+
+    /// What:  the bytes of one recorded sample per tier.
+    /// Why:   a recording would be shorter or longer than announced.
+    /// ELI18: A sample of a line has a known size.
+    [TestMethod]
+    [DataRow(90, 54, QualityTier.Standard, 48696)]
+    [DataRow(90, 54, QualityTier.High, 48696)]
+    [DataRow(90, 54, QualityTier.Fast, 29256)]
+    [DataRow(192, 56, QualityTier.Standard, 107616)]
+    [TestCategory("Memory")]
+    public void SliceSampleBytesModel_ALine_IsTheKnownSize(int columns, int rows, QualityTier tier, double want)
+    {
+        // Arrange
+        // Act
+        double bytes = MemoryModel.SliceSampleBytesModel(columns, rows, tier);
+
+        // Assert
+        Assert.AreEqual(want, bytes);
+    }
+
+    private const double MiB = 1048576;
+
+    private static MemoryModelInput Run(TierRequest tier = TierRequest.Standard, double? budget = null) => new()
+    {
+        Tier = tier, FireNx = 300, FireNy = 300, ExtentM = 9000, DurationS = 6 * 3600, SnapshotIntervalS = 60, SnapshotBudgetBytes = budget,
+    };
+
+    /// What:  the one note about the recording.
+    /// Why:   the recording would be hidden, or take the place of the tier note.
+    /// ELI18: The list says at the end how much a recording adds.
+    [TestMethod]
+    [TestCategory("Memory")]
+    public void WorkingMemory_ForTheRecording_AppendsOneNoteLast()
+    {
+        // Arrange
+        // Act
+        WorkingMemory auto = MemoryModel.WorkingMemory(Run(TierRequest.Auto, 48 * MiB));
+        WorkingMemory standard = MemoryModel.WorkingMemory(Run(budget: 48 * MiB));
+
+        // Assert
+        StringAssert.StartsWith(auto.Notes[0], "Auto tier: shown for Standard");
+        Assert.AreEqual("An Air slices recording adds up to 6.3 MB while a line is recorded; it is not in the figures above.", auto.Notes[^1]);
+        Assert.AreEqual(1, auto.Notes.Count(n => n.Contains("Air slices recording")));
+        Assert.DoesNotContain("Air slices recording", standard.Notes[0]);
+        StringAssert.Contains(MemoryModel.WorkingMemory(Run(budget: 61.44 * MiB)).Notes[^1], "8.1 MB");
+        StringAssert.Contains(MemoryModel.WorkingMemory(Run(budget: 122.88 * MiB)).Notes[^1], "12.6 MB");
+        StringAssert.Contains(MemoryModel.WorkingMemory(Run()).Notes[^1], "12.6 MB");
+    }
+
+    /// What:  the history item and the totals at three budgets, long and short runs.
+    /// Why:   the recording would take bytes from the history.
+    /// ELI18: Adding the recording changed none of the old figures.
+    [TestMethod]
+    [DataRow(TierRequest.Fast, 3903328.0)]
+    [DataRow(TierRequest.Standard, 5810880.0)]
+    [TestCategory("Memory")]
+    public void WorkingMemory_TheHistory_IsUnchangedByTheRecording(TierRequest tier, double shortRun)
+    {
+        // Arrange
+        double fireWind = Fs.Solver.Core.FireWind.FireWindBytesModel(100, 100, 30);
+        double[] budgets = [48, 61.44, 122.88];
+        double[] capped = [50331648, 64424509, 128849019];
+        MemoryModelInput Short(double budget) => new()
+        {
+            Tier = tier, FireNx = 100, FireNy = 100, ExtentM = 3000, DurationS = 1800, SnapshotIntervalS = 60, SnapshotBudgetBytes = budget,
+        };
+
+        // Act
+        var runs = budgets.Select(b => (
+            Long: MemoryModel.WorkingMemory(Run(tier, FsConv.Round(b * MiB))),
+            Short: MemoryModel.WorkingMemory(Short(FsConv.Round(b * MiB))))).ToList();
+
+        // Assert
+        Assert.AreEqual(10064, fireWind);
+        for (int k = 0; k < runs.Count; k++)
+        {
+            Assert.AreEqual(capped[k], Item(runs[k].Long, "snapshots")!.Bytes);
+            Assert.AreEqual(shortRun + 8 * fireWind, Item(runs[k].Short, "snapshots")!.Bytes);
+            Assert.IsNull(Item(runs[k].Long, "slice-recording"));
+            Assert.AreEqual(runs[k].Long.MainBytes + runs[k].Long.WorkerBytes + runs[k].Long.GpuBytes, runs[k].Long.TotalBytes);
+        }
+        Assert.AreEqual(Item(runs[2].Long, "snapshots")!.Bytes - Item(runs[0].Long, "snapshots")!.Bytes, runs[2].Long.TotalBytes - runs[0].Long.TotalBytes);
     }
 }

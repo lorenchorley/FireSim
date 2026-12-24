@@ -1,6 +1,7 @@
-// src/scenario/memoryModel.quality.test.ts: the picture quality tier of the working-memory estimate. A built area with its fine terrain
+// src/scenario/memoryModel.quality.test.ts, and the tests of memoryModel.test.ts that need a built scenario. A built area with its fine terrain
 // removed stands for the TypeScript's synthetic scenario, which has none (with fine terrain the cliff copies kept in the main thread also
 // follow the tier). Not carried: the comparison with the 3-D view's table (the view is not part of this project).
+using System.Text.RegularExpressions;
 using Fs.Scenario.Data;
 using Fs.Solver.Core;
 
@@ -74,5 +75,89 @@ public sealed class MemoryModelQualityTests
         // Assert
         Assert.AreEqual(md.TotalBytes, none.TotalBytes);
         CollectionAssert.AreEqual(md.Items.Select(x => x.Bytes).ToArray(), none.Items.Select(x => x.Bytes).ToArray());
+    }
+
+    // The next tests are of src/scenario/memoryModel.test.ts: they need a built scenario too.
+
+    /// What:  the totals and texts of the estimate of a built scenario.
+    /// Why:   the table would not add up, or print NaN.
+    /// ELI18: The memory list adds up and every line can be read.
+    [TestMethod]
+    [TestCategory("Memory")]
+    public async Task WorkingMemoryForScenario_AnAutoTier_AddsUpForStandard()
+    {
+        // Arrange
+        ScenarioData s = await Built();
+        var options = new WorkingMemoryOptions { Imagery = new MemoryImagery { Width = 1125, Height = 1125 }, SnapshotBudgetBytes = 96 * 1024 * 1024 };
+        s.Options.Tier = TierRequest.Auto;
+
+        // Act
+        WorkingMemory wm = MemoryModel.WorkingMemoryForScenario(s, options);
+        s.Options.Tier = TierRequest.Standard;
+
+        // Assert
+        Assert.AreEqual(QualityTier.Standard, wm.Tier);
+        StringAssert.StartsWith(wm.Notes[0], "Auto tier: shown for Standard, the usual result; on a phone far too slow for the 3-D air, Auto picks Fast at the start");
+        Assert.AreEqual(100 * 100, wm.Cells);
+        Assert.AreEqual(wm.MainBytes + wm.WorkerBytes + wm.GpuBytes, wm.TotalBytes);
+        Assert.AreEqual(MemoryModel.ScenarioArrayBytes(s), Row(wm, "scenario-main").Bytes);
+        Assert.IsLessThanOrEqualTo(96 * 1024 * 1024, Row(wm, "snapshots").Bytes);
+        Assert.IsTrue(wm.Items.Any(x => x.Id == "gpu-imagery"));
+        foreach (WorkingMemoryItem x in wm.Items)
+        {
+            Assert.IsTrue(double.IsFinite(x.Bytes) && x.Bytes >= 0, x.Id);
+            Assert.DoesNotMatchRegex(new Regex("NaN|undefined|Infinity"), $"{x.Label} {x.Formula} {x.Note}");
+        }
+    }
+
+    /// What:  the figures of the fast tier against the others.
+    /// Why:   the fast tier would be described as the 3-D air.
+    /// ELI18: The fast mode needs less memory and says it is the fast mode.
+    [TestMethod]
+    [TestCategory("Memory")]
+    public async Task WorkingMemoryForScenario_TheFastTier_HoldsLessAndSaysSo()
+    {
+        // Arrange
+        ScenarioData s = await Built();
+        WorkingMemory Of(TierRequest tier) => MemoryModel.WorkingMemoryForScenario(s, new WorkingMemoryOptions { Tier = tier });
+
+        // Act
+        WorkingMemory fast = Of(TierRequest.Fast), high = Of(TierRequest.High), auto = Of(TierRequest.Auto);
+
+        // Assert
+        Assert.IsLessThan(high.WorkerBytes, fast.WorkerBytes);
+        Assert.IsLessThan(auto.WorkerBytes, fast.WorkerBytes);
+        Assert.AreEqual(QualityTier.Fast, fast.Tier);
+        StringAssert.Contains(Row(fast, "atmosphere").Label, "fast mode");
+        Assert.DoesNotContain("3-D", Row(fast, "atmosphere").Label);
+        StringAssert.Contains(Row(auto, "atmosphere").Label, "3-D");
+        Assert.DoesNotContain("Auto tier", string.Join(' ', fast.Notes));
+    }
+
+    /// What:  the cliff rows of a scenario given a 10 m terrain.
+    /// Why:   the mesh would be counted finer than the terrain it draws.
+    /// ELI18: A small fine terrain gives a small mesh.
+    [TestMethod]
+    [TestCategory("Memory")]
+    public async Task WorkingMemoryForScenario_WithAFineTerrain_HasTheCliffRows()
+    {
+        // Arrange
+        ScenarioData s = await Built();
+        GridSpec g = s.Terrain.Grid;
+        s.TerrainHiRes = new TerrainHiRes
+        {
+            Grid = new GridSpec { Nx = 300, Ny = 300, CellSize = 10, X0 = g.X0, Y0 = g.Y0, Origin = g.Origin },
+            Elevation = new float[300 * 300],
+        };
+
+        // Act
+        WorkingMemory wm = MemoryModel.WorkingMemoryForScenario(s, new WorkingMemoryOptions { RenderQuality = RenderQuality.Medium });
+        s.TerrainHiRes = null;
+
+        // Assert
+        Assert.AreEqual(300 * 300 * (1 + 8) + 300 * 300 * 4, Row(wm, "cliff-main").Bytes);
+        Assert.AreEqual(300 * 300 * 4, Row(wm, "gpu-cliff-rock").Bytes);
+        foreach (WorkingMemoryItem x in wm.Items.Where(y => y.Id.Contains("cliff", StringComparison.Ordinal)))
+            Assert.DoesNotMatchRegex(new Regex("NaN|undefined|Infinity"), $"{x.Label} {x.Formula} {x.Note}");
     }
 }
