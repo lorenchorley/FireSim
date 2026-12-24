@@ -98,7 +98,7 @@ Two properties to test: no cell is a wall that was not one before, and without c
 **Not established.**
 
 - That fire *climbs* it. The map shows the final burnt area, not the direction. Fire may have come down, or embers may have lit it.
-- How fast fire moves on it. The slope rule has not been checked above 20 degrees.
+- How fast fire moves on it. The slope rule has not been checked above 20 degrees. The outlines of past fires end at such slopes 2 to 4 times as often as on other ground, so real fires may be slower there than this rule makes them.
 - The exact limits (0.7, 60 degrees, 0.3). Other limits were not tried.
 - Mild weather. All the fires measured burnt in the drought of 2019-20.
 - Other countries and other rock. All six places are in New South Wales.
