@@ -4,7 +4,7 @@
 @using Fs.App.Components
 @implements IAsyncDisposable
 
-<PanelShell Title="Air and runs" Icon="wind" TestId="views-panel" Class="views-panel" OnClose="OnClose">
+<PanelShell Title="Air and runs" Icon="wind" TestId="views-panel" Class="views-panel" CloseLabel="Close tool" OnClose="OnClose">
     <Body>
         <AirParticlesPanel View="Ctx.View" Picture="Shown?.Time" />
         <FrontSectionPanel View="Ctx.View" Snapshot="Shown" />
