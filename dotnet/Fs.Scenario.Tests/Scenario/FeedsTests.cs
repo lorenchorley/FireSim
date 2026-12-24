@@ -1,5 +1,6 @@
 // src/scenario/feeds.test.ts: live context feeds (spec §11.7, doc 08b §8–9): RFS incidents, fire danger and bans, DEA hotspots.
 
+using Fs.Solver.Core;
 namespace Fs.Scenario.Tests.Scenario;
 
 [TestClass]

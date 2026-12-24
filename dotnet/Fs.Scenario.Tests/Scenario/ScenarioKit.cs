@@ -1,5 +1,6 @@
 // What the scenario tests share (src/scenario/testing.ts): the recorded service responses of tests/fixtures/live and a network
 // that answers from them.
+using Fs.Solver.Core;
 using System.Text.Json;
 using Fs.Scenario.Data;
 using Fs.Scenario.Tests.DataLoading;

@@ -1,5 +1,6 @@
 // src/scenario/estimate.test.ts: planned data of a scenario (before any download): likely origins, estimated sizes, offline
 // availability, no network.
+using Fs.Solver.Core;
 using Fs.Scenario.Data;
 using Fs.Scenario.Tests.DataLoading;
 
