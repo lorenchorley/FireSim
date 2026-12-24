@@ -1,6 +1,6 @@
-// src/scenario/memoryModel.quality.test.ts: the picture quality tier of the working-memory estimate. A built area with no data stands
-// for the TypeScript's synthetic scenario (a demo area has fine terrain, whose cliff copies also follow the tier). Not carried: the
-// comparison with the 3-D view's table (the view is not part of this project).
+// src/scenario/memoryModel.quality.test.ts: the picture quality tier of the working-memory estimate. A built area with its fine terrain
+// removed stands for the TypeScript's synthetic scenario, which has none (with fine terrain the cliff copies kept in the main thread also
+// follow the tier). Not carried: the comparison with the 3-D view's table (the view is not part of this project).
 using Fs.Scenario.Data;
 using Fs.Solver.Core;
 
@@ -20,12 +20,14 @@ public sealed class MemoryModelQualityTests
     private static async Task<ScenarioData> Build()
     {
         using var n = new ScenarioKit.Network();
-        return await Fs.Scenario.Build.BuildScenario(new ScenarioRequest
+        ScenarioData s = await Fs.Scenario.Build.BuildScenario(new ScenarioRequest
         {
             Centre = new LatLon { Lat = -34.4, Lon = 150.0 }, Extent = 3000, Duration = 3600, Online = false,
             Options = new SimOptionsPatch { Tier = TierRequest.Standard },
             Weather = new WeatherMode.Preset { PresetId = "mild-spring-hr", Start = ScenarioKit.KatoombaNow },
         });
+        s.TerrainHiRes = null;
+        return s;
     }
 
     private static WorkingMemory Memory(ScenarioData s, RenderQuality? q) =>
