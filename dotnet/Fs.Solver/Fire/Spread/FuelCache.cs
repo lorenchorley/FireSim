@@ -56,11 +56,16 @@ public sealed class FuelCache
     /// <summary>1 where the family has enough fine fuel to spread at all.</summary>
     public byte[] Spreadable { get; }
 
-    readonly CellFuelParams _scratch = FuelMapExt.MakeCellFuelParams();
+    CellFuelParams? _scratch;
 
-    public FuelCache(FuelMap fuel)
+    public FuelCache(FuelMap fuel) : this(fuel.Grid.Nx * fuel.Grid.Ny)
     {
-        int n = fuel.Grid.Nx * fuel.Grid.Ny;
+        for (int k = 0; k < N; k++) Refresh(fuel, k);
+    }
+
+    /// <summary>The empty arrays of n cells (the tests fill them without a fuel map).</summary>
+    internal FuelCache(int n)
+    {
         N = n;
         Type = new byte[n];
         FuelClass = new byte[n];
@@ -87,7 +92,6 @@ public sealed class FuelCache
         TauF = new float[n];
         Receptivity = new float[n];
         Spreadable = new byte[n];
-        for (int k = 0; k < n; k++) Refresh(fuel, k);
     }
 
     static byte CodeOf<T>(T[] list, T v)
@@ -97,9 +101,10 @@ public sealed class FuelCache
     }
 
     /// <summary>Resolves cell k again from the fuel map (after an edit).</summary>
-    public void Refresh(FuelMap fuel, int k)
+    public void Refresh(FuelMap fuel, int k) => Store(k, FuelMapExt.FuelParamsInto(fuel, k, _scratch ??= FuelMapExt.MakeCellFuelParams()));
+
+    internal void Store(int k, CellFuelParams p)
     {
-        CellFuelParams p = FuelMapExt.FuelParamsInto(fuel, k, _scratch);
         Type[k] = (byte)p.Type;
         FuelClass[k] = FsConv.ToUint8(p.FuelClass);
         Family[k] = CodeOf(s_families, p.Family);
