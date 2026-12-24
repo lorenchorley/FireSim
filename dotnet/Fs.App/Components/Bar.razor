@@ -1,0 +1,8 @@
+<span class="@Css("bar", Large ? "bar-lg" : null, Colour == "neutral" ? null : $"bar-{Colour}")" style="--v:@Pct(Fraction)" role="img" aria-label="@Label"><span class="bar-fill"></span></span>
+@code {
+    [Parameter, EditorRequired] public double Fraction { get; set; }
+    /// <summary>"neutral", "ok", "watch", "danger", "fire" or "s1".."s5".</summary>
+    [Parameter] public string Colour { get; set; } = "neutral";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public bool Large { get; set; }
+}

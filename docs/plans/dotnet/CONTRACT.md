@@ -120,6 +120,13 @@ In this order, each behind a parameter so that the comparison with the TypeScrip
 4. The C# runs of the same fires give the figures of the study.
 5. In damp or light forest in calm air, a point fire starts more slowly than today (31 % to 41 % of full speed after 10 minutes, before 68 %). For training this is the unsafe side. The application must not present it as certain.
 
+**Fire on cliffs: the study is done, one small change is accepted for C#.** Specification: [`SPEC-FOR-CSHARP.md`](../../../studies/cliff-effect/SPEC-FOR-CSHARP.md), evidence: [`EVIDENCE.md`](../../../studies/cliff-effect/EVIDENCE.md). A wall cell opens when trees are known to cover 70 % or more of it, its slope is at most 60 degrees and less than 30 % of it is steeper than 60. Broken cliffs and bare rock stay walls. Conditions:
+
+1. The counts of section 6 of the specification are reproduced (433, 1,112 and 359 cells opened at Katoomba, Kanangra and Grose).
+2. The claim says what is not known: that fire climbs these slopes, and how fast. Outlines of past fires suggest that it is slower there.
+3. The limits (0.7, 60 degrees, 0.3) are varied once, to know how much the result depends on them.
+4. The wording changes of the study go in: legend of landforms, coarse terrain warning, and a line in the help that says that a cliff stops the simulated fire but not always a real one.
+
 ## 9. The gate
 
 A merge into `develop` that changes `dotnet/` needs, in the container: a build with no error, all tests of the projects it touches passed, and for solver code the comparison with the recorded samples. The old gate stays for the frozen TypeScript, which nobody changes.

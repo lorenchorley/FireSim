@@ -1,0 +1,27 @@
+<div class="top-bar">
+    <div class="search-bar">
+        @Leading
+        @if (OnTextClick.HasDelegate)
+        {
+            <button type="button" class="@TextClass" @onclick="OnTextClick">@Text</button>
+        }
+        else
+        {
+            <div class="@TextClass">@Text</div>
+        }
+        @Trailing
+    </div>
+    @if (Sub is not null)
+    {
+        <div class="top-bar-sub">@Sub</div>
+    }
+</div>
+@code {
+    [Parameter] public RenderFragment? Leading { get; set; }
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public bool Placeholder { get; set; }
+    [Parameter] public RenderFragment? Trailing { get; set; }
+    [Parameter] public RenderFragment? Sub { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnTextClick { get; set; }
+    private string TextClass => Css("search-bar-text", Placeholder ? "is-placeholder" : null);
+}
