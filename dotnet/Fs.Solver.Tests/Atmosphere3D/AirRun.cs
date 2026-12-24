@@ -20,6 +20,7 @@ internal sealed class AirRun
     private int stampIdx;
 
     public Atmosphere.Atmosphere Atm { get; }
+    public GridSpec FireGrid => scenario.Terrain.Grid;
     public JsonElement Steps { get; }
     public JsonElement Calls { get; }
 

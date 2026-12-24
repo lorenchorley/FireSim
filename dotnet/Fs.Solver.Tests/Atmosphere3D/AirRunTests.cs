@@ -174,6 +174,10 @@ public sealed class AirRunTests
         var outputs = new float[6][];
         for (int i = 0; i < 6; i++) outputs[i] = (float[])((float[])args[i]!).Clone();
         var ctx = Codec.Bind<FireWindContextExt>(args[6]!);
+        // The fire's reach on each cell is the base class's: it is set by the whole call, before the tier's part.
+        var scratch = new float[7][];
+        for (int i = 0; i < 7; i++) scratch[i] = new float[outputs[0].Length];
+        run.Atm.SurfaceWindForFire(run.FireGrid, scratch[0], scratch[1], scratch[2], scratch[3], scratch[4], scratch[5], scratch[6], ctx);
 
         // Act
         run.Call("FireWindTier", outputs[0], outputs[1], outputs[2], outputs[3], outputs[4], outputs[5], ctx, Recorded.Num(args[7]), null, null);
