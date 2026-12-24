@@ -170,7 +170,7 @@ public static class Profile
         if (hasLevels)
         {
             var lo = tSamples[0];
-            var lo2 = tSamples.Count > 1 ? tSamples[1] : (lo.Z + 1000, lo.Th + 3.3, lo.Q);
+            (double Z, double Th, double Q) lo2 = tSamples.Count > 1 ? tSamples[1] : (lo.Z + 1000, lo.Th + 3.3, lo.Q);
             double gLo = Units.Clamp((lo2.Th - lo.Th) / (lo2.Z - lo.Z), 0, AtmosParams.ProfileGradMax);
             tSamples.Insert(0, (lo.Z - 3000, lo.Th - gLo * 3000, lo.Q));
             var hi = tSamples[^1];
