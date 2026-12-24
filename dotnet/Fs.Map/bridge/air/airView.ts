@@ -171,8 +171,13 @@ export function attachAir(view: SceneViewApi, is3d: boolean, dotnet: DotNet | nu
   // ── the difference of two runs ──
   let difference: DifferenceMap | null = null;
   let before: { layers: Partial<LayerState>; plain: boolean } | null = null;
+  const setTime = (t: number): void => {
+    if (inside) Object.assign(inside, { displayTime: t, timeFrom: t, timeTo: t, timeT0: performance.now(), timeDur: 1 });
+  };
   const paintDifference = (): void => {
-    if (difference) inside?.terrainLayer?.setOverlay(differenceField(difference), differenceScale(difference.kind), false);
+    if (!difference) return;
+    inside?.terrainLayer?.setOverlay(differenceField(difference), differenceScale(difference.kind), false);
+    setTime(-1); // before the fire: the glowing edge belongs to one run only
   };
   const showDifference = (map: DifferenceMap | null): void => {
     if (!inside) return;
@@ -186,6 +191,7 @@ export function attachAir(view: SceneViewApi, is3d: boolean, dotnet: DotNet | nu
     difference = map;
     paintDifference();
     if (!map && before) {
+      setTime(snap?.time ?? 0);
       base.setLayers(before.layers);
       inside.terrainLayer?.setOverlay(null, null, false);
       view.setPlainGround?.(before.plain);
