@@ -1,7 +1,7 @@
 {
  "katoomba-preset": {
   "bytes": 1776320,
-  "sha256": "97de9d217b6d36740e8611fb7b3b889f6043d9cc6ebff3d26b506cb68fb5fc57",
+  "sortedSha256": "f30f8807c6e080aba45dfa1949f268814025e237d5b401db2bbada0942c6b78a",
   "parts": {
    "id": "862339ce1f05e709",
    "name": "e4154f8876e43218",
@@ -136,7 +136,7 @@
  },
  "warrumbungles-replay": {
   "bytes": 6966098,
-  "sha256": "17ec09f8931530179495275df5c1f1902bfcb645eb92ebe194c5d0a117141e2b",
+  "sortedSha256": "067c85ebd55e978e165aa82c0b967fc435cb02a456df79f54c76b6b8eeab2c70",
   "parts": {
    "id": "b4ad89e46a8d1b50",
    "name": "58859caf284a22da",
@@ -272,7 +272,7 @@
  },
  "grose-replay-high": {
   "bytes": 16303195,
-  "sha256": "63c9e661f4bfec9626bc5663c0b9536a917d6f1da0ce3ba763fcc5c15f1c9647",
+  "sortedSha256": "8304272987592d62c6983922907978a77b5805e1c32dcae4c40428c189b69ee3",
   "parts": {
    "id": "9e9b860cdac6829e",
    "name": "d3ac0d4a4ed60cdd",
@@ -408,7 +408,7 @@
  },
  "nowhere-synthetic": {
   "bytes": 1745256,
-  "sha256": "3d2aba2fbcb32dd682c728aa45114524b47dab35ec2b386abcf8268e110700fc",
+  "sortedSha256": "b58cabda0209cebff987838a30de3550f79949a0fece9b87825169ca8fb7cdbe",
   "parts": {
    "id": "7bd1a4535a172f90",
    "name": "ae62a2fe1a1d8328",
@@ -540,7 +540,7 @@
  },
  "katoomba-edge-beltkit": {
   "bytes": 6805191,
-  "sha256": "83288dc9770a03c5ec7ad1d687c7bf5dff6f4316e50865e11609dd3b795a21c2",
+  "sortedSha256": "f145d3ba6e7dadb053c6c28ffba329ada9b11662f6dd45d9aabd02c2ece93967",
   "parts": {
    "id": "ede80026648eb5b4",
    "name": "f26dbf8093f1d3dd",
@@ -673,7 +673,7 @@
  },
  "tomah-manual": {
   "bytes": 1835721,
-  "sha256": "6fb55148ee6c378510c897c68a379ce195fe2a9ae7ee39302caa37c9c8b8b315",
+  "sortedSha256": "b14b9d1e3d7bdbe5f8f2982e2bff06756f77faf1e1e3ae23cf6928fe7a353ef8",
   "parts": {
    "id": "d30ca1ba8b8dc69f",
    "name": "62e62c3c2d9cd904",
