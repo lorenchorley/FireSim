@@ -13,8 +13,12 @@ public sealed class EstimateTests
 
     private static SessionSize Size(double frameMib, double cells, double extent, double embers = 4000) => new(frameMib * Mib, cells, extent, embers);
 
+    private static string Text(double x) => x.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string Grid(double nx, double ny, double cell) => """{"grid":{"nx":NX,"ny":NY,"cellSize":CELL}}""".Replace("NX", Text(nx)).Replace("NY", Text(ny)).Replace("CELL", Text(cell));
+
     private static string Scenario(int n, double cell, double extent, int embers = 1000) =>
-        FormattableString.Invariant($$$"""{"extent":{{{extent}}},"terrain":{"grid":{"nx":{{{n}}},"ny":{{{n}}},"cellSize":{{{cell}}}}},"fuel":{"grid":{"nx":{{{n}}},"ny":{{{n}}},"cellSize":{{{cell}}}}},"options":{"maxEmbers":{{{embers}}}}}""");
+        """{"extent":EXTENT,"terrain":GRID,"fuel":GRID,"options":{"maxEmbers":EMBERS}}""".Replace("EXTENT", Text(extent)).Replace("GRID", Grid(n, n, cell)).Replace("EMBERS", Text(embers));
 
     /// <summary>
     /// What:  the estimates of the shapes of the plan, against the figures of the TypeScript.
@@ -102,7 +106,7 @@ public sealed class EstimateTests
     public void SizeOfScenario_FineTerrain_CountsOnlyAMatchingArray(int length, double expected)
     {
         // Arrange
-        var scenario = Json($$$"""{"terrainHiRes":{"grid":{"nx":600,"ny":600},"elevation":{"$ta":"f32","o":0,"n":{{{length}}}}}}""");
+        var scenario = Json("""{"terrainHiRes":{"grid":{"nx":600,"ny":600},"elevation":{"$ta":"f32","o":0,"n":LENGTH}}}""".Replace("LENGTH", Text(length)));
         // Act
         var size = SessionEstimate.SizeOfScenario(1, scenario);
         // Assert
@@ -122,7 +126,7 @@ public sealed class EstimateTests
     public void SizeOfScenario_LongThinGrid_CountsTheSquareOfTheLongerSide(int nx, int ny, double cell, double cells)
     {
         // Arrange
-        var scenario = Json(FormattableString.Invariant($$$"""{"terrain":{"grid":{"nx":{{{nx}}},"ny":{{{ny}}},"cellSize":{{{cell}}}}}}"""));
+        var scenario = Json("""{"terrain":GRID}""".Replace("GRID", Grid(nx, ny, cell)));
         // Act
         var size = SessionEstimate.SizeOfScenario(0, scenario);
         // Assert
