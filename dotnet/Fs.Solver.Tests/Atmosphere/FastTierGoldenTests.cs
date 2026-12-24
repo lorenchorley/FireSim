@@ -6,7 +6,7 @@ using Fs.Solver.Sim.Remote;
 using Fs.Solver.Terrain;
 using Fs.Solver.Tests.Probes;
 
-namespace Fs.Solver.Tests.Air;
+namespace Fs.Solver.Tests.AirArea;
 
 using Terrain = Fs.Solver.Core.Terrain;
 using Map = OrderedDictionary<string, object?>;

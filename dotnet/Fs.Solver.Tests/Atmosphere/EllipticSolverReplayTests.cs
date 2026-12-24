@@ -4,7 +4,7 @@ using Fs.Solver.Core;
 using Fs.Solver.Sim.Remote;
 using Fs.Solver.Tests.Probes;
 
-namespace Fs.Solver.Tests.Air;
+namespace Fs.Solver.Tests.AirArea;
 
 [TestClass]
 public class EllipticSolverReplayTests
