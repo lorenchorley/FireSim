@@ -11,6 +11,8 @@ public sealed record SliceRecordingStatus
     public double? To { get; init; }
     public double SpacingS { get; init; }
     public int Count { get; init; }
+    public double Bytes { get; init; }
+    public double BudgetBytes { get; init; }
     /// <summary>"preset" or "chord".</summary>
     public string? OffFor { get; init; }
     /// <summary>"line", "cleared" or "model".</summary>
