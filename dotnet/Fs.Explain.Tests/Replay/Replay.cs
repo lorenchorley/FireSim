@@ -313,6 +313,8 @@ internal sealed class Replay
                 if (Tree_(p.GetValue(value)) is { } v) o[char.ToLowerInvariant(p.Name[0]) + p.Name[1..]] = v;
             return o;
         }
+        // An OrderedDictionary is also an IList: the dictionary first.
+        if (value is IDictionary) return Decoded(value);
         if (value is IList list) return list.Cast<object?>().Select(Tree_).ToList();
         return Decoded(value);
     }
