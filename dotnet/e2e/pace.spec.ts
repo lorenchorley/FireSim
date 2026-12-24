@@ -35,6 +35,11 @@ for (const [w, h, name] of [[412, 915, 'portrait'], [844, 390, 'landscape']] as 
     await page.getByTestId('build').click();
     await expect(page.getByTestId('sim')).toBeVisible({ timeout: 120_000 });
     await armPopupWatch(page);
+    // The test hook is published once the map is made, a moment after the screen shows.
+    await page.waitForFunction(() => {
+      const fs = (window as unknown as { __firesim?: { session?: unknown; scenario?: unknown } }).__firesim;
+      return !!fs?.session && !!fs.scenario;
+    });
     // Park the clock at 40 % of the run, so the thumb is mid-track (at the very start the run under the rail has no length).
     await page.evaluate(() => {
       const fs = (window as unknown as { __firesim: { session: { seek(t: number): void }; scenario: { duration: number } } }).__firesim;

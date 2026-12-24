@@ -128,7 +128,7 @@ test('the chrome is collapsed by default; every menu opens on demand and collaps
   if (await ported('the Wind panel', async () => (await page.getByTestId('wind-panel').count()) > 0)) {
     await page.getByTestId('wind-panel').getByRole('button', { name: 'Close tool' }).click();
   } else {
-    await pickTool(page, 'wind'); // picking the open tool again closes it
+    await page.keyboard.press('Escape'); // no panel, so no close button: Escape closes the tool
   }
 
   // View menu: opening one closes the other; zoom keeps it open for repeated taps.
@@ -269,8 +269,11 @@ test('timeline: jump anywhere (forward beyond the computed range, back), cancel 
   await page.mouse.move(to.x, to.y, { steps: 4 });
   await expect(page.locator('.tl-bubble')).toBeVisible();
   await page.mouse.up();
-  const dragged = await waitForSeekEnd(page);
-  expect(Math.abs(dragged.viewTime - D * 0.8)).toBeLessThan(250);
+  // The release reaches .NET after a round trip: wait for it (the bubble goes) before reading where the run landed.
+  await expect(page.locator('.tl-bubble')).toBeHidden();
+  await waitForSeekEnd(page);
+  await expect.poll(async () => Math.abs((await session(page)).viewTime - D * 0.8)).toBeLessThan(250);
+  const dragged = await session(page);
   expect(dragged.playing).toBe(false);
   await expect(page.locator('.tl-bubble')).toBeHidden();
 
