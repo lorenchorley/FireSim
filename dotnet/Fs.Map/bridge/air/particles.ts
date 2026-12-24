@@ -36,7 +36,7 @@ const JUMP_S = 900;
 /** Particles start this far above the ground at least, and are drawn at least this far above the drawn ground (m). */
 const CLEAR_M = 3;
 
-const NO_SMOKE = { peak: 0, cells: new Int32Array(0), upTo: new Float64Array(0) };
+const NO_SMOKE: ReturnType<AirPair['smokyCells']> = { peak: 0, cells: new Int32Array(0), upTo: new Float64Array(0) };
 
 /** Small repeatable random generator, so that two runs of a test draw the same particles. */
 class Draw {

@@ -33,8 +33,8 @@ public static class AirWords
     /// <summary>Below 0.1 m/s nothing is said about a direction.</summary>
     private static string Drawn(double v) => !double.IsFinite(v) ? "Outside the calculated air" : v switch
     {
-        >= 0.1 => $"Drawn towards the fire, {Speed(v)}",
-        <= -0.1 => $"Away from the fire, {Speed(v)}",
+        >= 0.1 => $"Drawn towards the fire, by {Speed(v)} compared with the main wind",
+        <= -0.1 => $"Away from the fire, by {Speed(v)} compared with the main wind",
         _ => "No clear change",
     };
 
