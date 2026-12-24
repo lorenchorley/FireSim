@@ -1,4 +1,6 @@
 // The C# fire model against recordings of the TypeScript one (record/record.ts): areas A7 and A8, checkpoints and evaluation.
+using Fs.Solver.Tests.Probes;
+
 namespace Fs.Solver.Tests.FireSpread;
 
 [TestClass]
@@ -39,15 +41,18 @@ public sealed class FireSpreadReplayTests
     {
         // Arrange
         using Recording recording = Open(name);
-        var replay = new ModelReplay(recording);
+        string? tape = Samples.Fix is { } fix ? Path.Combine(fix, name, "probes", "steps.json") : null;
+        var replay = new ModelReplay(recording) { TapePath = File.Exists(tape) ? tape : null };
 
         // Act
         IReadOnlyList<string> differences = replay.Run();
 
         // Assert
-        TestContext.WriteLine($"{name}: {replay.Calls} calls, {replay.Steps} steps, {replay.Probes} probes compared");
+        TestContext.WriteLine(
+            $"{name}: {replay.Calls} calls, {replay.Steps} steps, {replay.Probes} probes compared; {replay.TapeSteps} steps against steps.json");
         Assert.IsEmpty(differences, $"{differences.Count} differences\n{string.Join('\n', differences.Take(12))}");
         Assert.IsGreaterThan(30, replay.Steps);
+        Assert.AreEqual(replay.TapePath is null ? 0 : replay.Steps, replay.TapeSteps);
     }
 
     // The step is never a multiple of 50: a probe follows those, and a restored model has no environment until its next step.
