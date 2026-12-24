@@ -1,0 +1,197 @@
+@* The "Engine" row of Setup, drawn only when there is a desktop host object: This device / Desktop (NAME, N cores), the box for
+   the desktop's address (a phone application) and for the code it shows, what went wrong in words under them, and the Desktop
+   detail row. Nothing pops up and nothing is announced as an alert. From src/ui/screens/engineRow.ts. *@
+@implements IAsyncDisposable
+@inject DesktopStarter Starter
+@inject DesktopSlot Slot
+@inject DesktopDetailChoice Detail
+@inject IJSRuntime Js
+
+@if (_host is not null && _view is { } v)
+{
+    var wantsAddress = v.Typed && v.Engine == EngineChoice.Desktop;
+    var wantsCode = v.Engine == EngineChoice.Desktop && (v.Typed || !(v.HasCode && v.FromLink));
+    var level = Detail.ChosenDetail();
+    <div class="engine-row" data-testid="engine-row" @ref="_row">
+        <ChipChoice TValue="EngineChoice" Label="@DesktopWords.ENGINE_LABEL" Options="Choices(v)" Value="v.Engine" ValueChanged="Choose" TestId="engine" />
+        <div class="field engine-address" data-testid="engine-address-field" hidden="@(!wantsAddress)">
+            <label class="field-label" for="@_addressId">@DesktopWords.ADDRESS_LABEL</label>
+            <div class="input-wrap">
+                <input type="text" id="@_addressId" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" placeholder="@DesktopWords.ADDRESS_PLACEHOLDER"
+                       data-testid="engine-address" aria-describedby="@_hintId" disabled="@v.Busy" @ref="_address" @bind:get="_addressText" @bind:set="TypeAddress" @bind:event="oninput" />
+            </div>
+        </div>
+        <div class="field engine-code" data-testid="engine-code-field" hidden="@(!wantsCode)">
+            <label class="field-label" for="@_codeId">@DesktopWords.CODE_LABEL</label>
+            <div class="input-wrap">
+                <input type="text" id="@_codeId" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="@DesktopWords.CODE_PLACEHOLDER"
+                       data-testid="engine-code" aria-describedby="@_hintId" disabled="@v.Busy" @ref="_code" @bind:get="_codeText" @bind:set="TypeCode" @bind:event="oninput" />
+            </div>
+        </div>
+        @* One note that is always there (so a screen reader has the region before the words change): the hint, or what went wrong. *@
+        <div class="engine-note" id="@_hintId" aria-live="polite" data-testid="engine-note">
+            @if (!v.Busy && v.Problem is { } problem)
+            {
+                var act = problem is EngineProblem.Unreachable or EngineProblem.NoAnswer or EngineProblem.NotAllowed or EngineProblem.NoSession or EngineProblem.Version;
+                <div class="callout callout-warn" data-testid="engine-problem">
+                    <Icon Name="warning" />
+                    <div>
+                        @Words(problem, v.Note)
+                        @if (act && level is { } chosen) {<p>@DesktopWords.ContinueStandardNote(chosen)</p>}
+                        @if (act)
+                        {
+                            <div class="engine-act">
+                                <Button Label="@(level is null ? DesktopWords.CONTINUE_HERE : DesktopWords.CONTINUE_STANDARD)" Variant="secondary" TestId="continue-here-setup" OnClick="ContinueHere" />
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <p class="hint" data-testid="engine-hint">@Hint(v)</p>
+            }
+        </div>
+    </div>
+    <DesktopDetailRow Host="_host" />
+}
+
+@code {
+    /// <summary>Presses Setup's Build button.</summary>
+    [Parameter, EditorRequired] public Func<Task> Build { get; set; } = default!;
+    /// <summary>The bundled demo site Setup would build now (null: none).</summary>
+    [Parameter] public Func<string?>? SiteOf { get; set; }
+    /// <summary>The engines of the app; by default those of the cascading app host.</summary>
+    [Parameter] public ISimControllerFactory? Controllers { get; set; }
+    [CascadingParameter] private IAppHost? App { get; set; }
+
+    private readonly string _hintId = UniqueId("engine-hint");
+    private readonly string _codeId = UniqueId("engine-code");
+    private readonly string _addressId = UniqueId("engine-address");
+    private ElementReference _row;
+    private ElementReference _address;
+    private ElementReference _code;
+    private DesktopHost? _host;
+    private DesktopView? _view;
+    private string _addressText = "";
+    private string _codeText = "";
+    private EngineProblem? _pointedAt;
+    private readonly List<Action> _stops = [];
+    private IJSObjectReference? _js;
+    private bool _gone;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var controllers = Controllers ?? App?.Services.Controllers ?? throw new InvalidOperationException("EngineRow needs the app's engines.");
+        await Starter.Start(controllers);
+        if (_gone || Slot.Get().Host is not { } host) return;
+        _host = host;
+        // A Setup shown again forgets the run that ended (and closes a link nobody used).
+        host.Release();
+        host.Site(SiteOf?.Invoke());
+        _view = host.State.Get();
+        _addressText = _view.Address;
+        _codeText = host.TypedCode();
+        _stops.Add(host.State.Subscribe((s, _) =>
+        {
+            _view = s;
+            if (!s.HasCode) _codeText = ""; // a refused code is forgotten, in the box too
+            Redraw();
+        }));
+        _stops.Add(Detail.State.Subscribe((_, _) => Redraw(), s => s.Level));
+    }
+
+    private IReadOnlyList<Option<EngineChoice>> Choices(DesktopView v) =>
+    [
+        new(EngineChoice.Device, DesktopWords.ENGINE_THIS_DEVICE),
+        new(EngineChoice.Desktop, DesktopWords.DesktopChoiceLabel(v.Host, v.Typed)),
+    ];
+
+    private void Choose(EngineChoice choice)
+    {
+        _host!.Choose(choice);
+        _host.Site(SiteOf?.Invoke());
+    }
+
+    private void TypeAddress(string? text)
+    {
+        _addressText = text ?? "";
+        _host!.TypeAddress(_addressText);
+    }
+
+    private void TypeCode(string? text)
+    {
+        _codeText = text ?? "";
+        _host!.TypeCode(_codeText);
+    }
+
+    private Task ContinueHere()
+    {
+        _host!.Choose(EngineChoice.Device);
+        return Build();
+    }
+
+    private static string Words(EngineProblem problem, string? note) => problem switch
+    {
+        EngineProblem.NeedsCode => DesktopWords.ENGINE_PROBLEM.NeedsCode,
+        EngineProblem.Refused => DesktopWords.ENGINE_PROBLEM.Refused,
+        EngineProblem.RateLimited => DesktopWords.ENGINE_PROBLEM.RateLimited,
+        EngineProblem.Unreachable => DesktopWords.ENGINE_PROBLEM.Unreachable,
+        EngineProblem.NeedsAddress => DesktopWords.ENGINE_PROBLEM.NeedsAddress,
+        EngineProblem.NoAnswer => DesktopWords.ENGINE_PROBLEM.NoAnswer,
+        EngineProblem.NotAllowed => DesktopWords.ENGINE_PROBLEM.NotAllowed,
+        EngineProblem.NoSession => DesktopWords.ENGINE_PROBLEM.NoSession,
+        _ => note ?? DesktopWords.ENGINE_PROBLEM.NeedsAddress,
+    };
+
+    private static string Hint(DesktopView v) =>
+        v.Busy ? DesktopWords.ENGINE_HINT.Connecting
+        : v.Engine == EngineChoice.Device ? DesktopWords.ENGINE_HINT.Device
+        : v.Typed ? DesktopWords.ENGINE_HINT.DesktopAddress
+        : v.HasCode && v.FromLink ? DesktopWords.ENGINE_HINT.DesktopLink
+        : DesktopWords.ENGINE_HINT.DesktopCode;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_view is not { } v) return;
+        if (v.Busy || v.Problem is not { } problem)
+        {
+            _pointedAt = null;
+            return;
+        }
+
+        // Build is pressed at the bottom of the screen: once for each problem, the words and the box they are about come into view.
+        if (_pointedAt == problem) return;
+        _pointedAt = problem;
+        var wantsAddress = v.Typed && v.Engine == EngineChoice.Desktop;
+        var wantsCode = v.Engine == EngineChoice.Desktop && (v.Typed || !(v.HasCode && v.FromLink));
+        ElementReference? box =
+            wantsAddress && problem is EngineProblem.NeedsAddress or EngineProblem.BadAddress or EngineProblem.NoAnswer or EngineProblem.NotAllowed ? _address
+            : problem is EngineProblem.NeedsCode or EngineProblem.Refused && wantsCode ? _code
+            : null;
+        try
+        {
+            _js ??= await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Fs.App/js/desktop.js");
+            await _js.InvokeVoidAsync("pointAt", _row, box);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+        foreach (var stop in _stops) stop();
+        if (_js is null) return;
+        try
+        {
+            await _js.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

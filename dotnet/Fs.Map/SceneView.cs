@@ -11,6 +11,7 @@ public sealed class SceneView : IAsyncDisposable
     private readonly IJSObjectReference _map;
     private readonly Events _events;
     private readonly DotNetObjectReference<Events> _self;
+    private Task<AirView>? _air;
     private bool _disposed;
 
     private SceneView(IJSObjectReference module, IJSObjectReference map, Events events, DotNetObjectReference<Events> self, string kind)
@@ -24,6 +25,9 @@ public sealed class SceneView : IAsyncDisposable
 
     /// <summary>"3d" or "2d": the 2-D map is also the fallback when WebGL is not there.</summary>
     public string Kind { get; }
+
+    /// <summary>The JavaScript map, for a collocated module that works with it (taps, measuring, drawing).</summary>
+    public IJSObjectReference Handle => _map;
 
     public event Action<MapTap>? Tapped { add => _events.Tapped += value; remove => _events.Tapped -= value; }
 
@@ -98,12 +102,19 @@ public sealed class SceneView : IAsyncDisposable
     /// <summary>The weather chart (src/ui/screens/sim/weatherChart.ts). frame: its ChartInput.</summary>
     public async Task<IJSObjectReference> WeatherChart(object canvasElement, byte[] frame) => await _module.InvokeAsync<IJSObjectReference>("weatherChart", canvasElement, frame);
 
+    /// <summary>The air views, the difference of two runs and the playback of a stored run, made on first use.</summary>
+    public Task<AirView> Air() => _air ??= AirView.Create(_map);
+
+    /// <summary>The section averaged along the fire front. frame: a SectionFrame of bridge/air/sectionDraw.ts.</summary>
+    public ValueTask FrontSection(object canvasElement, byte[] frame) => _module.InvokeVoidAsync("frontSection", canvasElement, frame);
+
     public async ValueTask DisposeAsync()
     {
         if (_disposed) return;
         _disposed = true;
         try
         {
+            if (_air is not null) await (await _air).DisposeAsync();
             await _map.InvokeVoidAsync("dispose");
             await _map.DisposeAsync();
             await _module.DisposeAsync();

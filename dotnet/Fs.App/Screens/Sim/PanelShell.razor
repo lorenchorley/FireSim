@@ -1,0 +1,27 @@
+@* The frame of a tool panel: header, scrolling body and a fixed action bar in thumb reach (panelShell of editPanels.ts
+   and shell of viewPanels.ts). *@
+
+<section class="@Css("tool-panel", Class)" data-testid="@TestId" aria-label="@Title">
+    <header class="panel-head">
+        <h2 class="panel-title"><Icon Name="@Icon" />@Title</h2>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="@CloseLabel" @onclick="OnClose"><Icon Name="close" /></button>
+    </header>
+    <div class="panel-body">@Body</div>
+    @if (Foot is not null)
+    {
+        <footer class="@Css("panel-foot", Pending ? "pending-box" : null)" aria-live="@(Pending ? "polite" : null)">@Foot</footer>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public string TestId { get; set; } = "";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string CloseLabel { get; set; } = "Close";
+    /// <summary>The foot holds what is being placed: it is announced, and it collapses when empty.</summary>
+    [Parameter] public bool Pending { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public RenderFragment? Body { get; set; }
+    [Parameter] public RenderFragment? Foot { get; set; }
+}

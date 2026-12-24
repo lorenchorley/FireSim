@@ -1,11 +1,1299 @@
+@* The Data sets screen: what every data set is, where it came from, how big it is, and what the phone keeps.
+   From src/ui/screens/datasets.ts; the words come from DatasetsModel. *@
+@using System.Globalization
+@using Fs.App.Components
+@using Fs.Solver
+@using Fs.Solver.Core
+@using D = Fs.Solver.Core.Datasets
 @implements IOverlayScreen
-@* STUB for lane U2: the frame of the screen only. See SCREENS.md. *@
-<div class="screen datasets-screen" data-testid="datasets" role="dialog" aria-modal="true" aria-labelledby="datasets-title">
-    <AppBar Title="Data sets" TitleId="datasets-title" OnBack="OnClose" BackTestId="datasets-close" />
-    <main class="screen-main"><p data-testid="not-ported">This screen is not ported to .NET yet.</p></main>
-</div>
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject Page Page
+@inject Dialogs Dialogs
+@inject RunReports Reports
+@inject SetupDraft Draft
+@inject SettingsStore Settings
+@inject IClock Clock
+@inject IServiceProvider Provider
+
+<section class="screen datasets-screen" data-testid="datasets-screen" role="dialog" aria-modal="true" aria-label="Data sets">
+    <div class="ds-page" data-testid="datasets-list-page" hidden="@(_detail is not null)">
+        <AppBar Title="Data sets" TitleId="@_titleId" OnBack="OnClose" BackLabel="Close data sets" BackTestId="datasets-close" />
+        <main class="screen-main ds-main" data-testid="datasets-main" @ref="_main">
+            <section class="card ds-summary" data-testid="datasets-summary" aria-label="Summary">@SummaryBody()</section>
+            <section class="card ds-list-card" data-testid="datasets-list" aria-label="The data sets">@ListBody()</section>
+            <section class="card ds-memory" data-testid="datasets-memory" aria-label="Working memory" hidden="@(Memory() is null)">@MemoryBody()</section>
+            <section class="card ds-storage" data-testid="datasets-storage" aria-label="On this phone">@StorageBody()</section>
+            <section class="card ds-how" data-testid="datasets-how" aria-label="How to read this">@HowBody()</section>
+            <section class="card ds-export" data-testid="datasets-export" aria-label="Copy the inventory" hidden="@(_records.Count == 0)">
+                @if (_records.Count > 0)
+                {
+                    @CardTitle("Copy the inventory", "share")
+                    <p class="hint">Copies the whole list to the clipboard, to paste into a message, a note or a spreadsheet. Nothing is sent anywhere.</p>
+                    @ExportButtons("export-status", null)
+                    @StatusLine("export-status")
+                }
+            </section>
+        </main>
+    </div>
+    <div class="ds-page ds-detail-page" hidden="@(_detail is null)" data-testid="dataset-detail" data-dataset="@_detail?.Id" aria-labelledby="@_detailTitleId" role="region">
+        <header class="app-bar">
+            <button type="button" class="icon-btn" aria-label="Back to the data sets" data-testid="dataset-detail-back" @onclick="CloseDetail"><Icon Name="arrow-back" /></button>
+            <h1 class="app-bar-title" id="@_detailTitleId" tabindex="-1" @ref="_detailTitle">@(_detail is null ? "" : TitleOf(_detail))</h1>
+        </header>
+        <main class="screen-main ds-main ds-detail-main" @ref="_detailMain">
+            @if (_detail is not null)
+            {
+                <div class="ds-detail-body" style="display:contents" @key="_detail.Id">@DetailBody(_detail)</div>
+            }
+        </main>
+    </div>
+</section>
+
 @code {
     [CascadingParameter] public IAppHost Host { get; set; } = default!;
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public string? DatasetId { get; set; }
+
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+    private readonly string _titleId = Primitives.UniqueId("ds-title");
+    private readonly string _detailTitleId = Primitives.UniqueId("ds-detail");
+
+    private ScenarioData? _scenario;
+    private string _tz = "Australia/Sydney";
+    private List<DatasetRecord> _records = [];
+    private DatasetSummary? _summary;
+    private PhoneStorage? _storage;
+    private bool _storageLoading = true;
+    private string _planState = "none";
+    private string _filter = "all";
+    private string _sort = "kind";
+    private bool _sortOpen;
+    private bool _focusSort, _focusTitle;
+    private string? _focusRow;
+    private DatasetRecord? _detail;
+    private ShowTarget[] _targets = [];
+    private bool _drawHeat, _heatShown;
+    private double _listScroll;
+    private bool _restoreScroll;
+    private readonly Dictionary<string, (string Text, int Stamp)> _status = [];
+    private readonly HashSet<string> _linkCopied = [];
+    private int _stamps;
+    private JsHeap? _heap;
+    private bool _gone;
+    private readonly CancellationTokenSource _stop = new();
+
+    private ElementReference _main, _detailMain, _detailTitle, _sortButton, _sortMenu, _heat;
+    private IJSObjectReference? _script, _outside;
+    private DotNetObjectReference<DatasetsScreen>? _self;
+
+    protected override void OnInitialized()
+    {
+        _scenario = Host.Scenario;
+        _tz = string.IsNullOrEmpty(_scenario?.Weather?.Timezone) ? "Australia/Sydney" : _scenario!.Weather.Timezone;
+        _records = _scenario?.Datasets?.ToList() ?? [];
+        _summary = _scenario?.DatasetSummary;
+        // Before a run: what the builder would read for the Setup form's choice.
+        if (_scenario is null && Draft.Current is not null) _planState = "loading";
+        if (_planState != "loading") OpenInitial();
+    }
+
+    private void OpenInitial()
+    {
+        var first = DatasetId is null ? null : _records.FirstOrDefault(r => r.Id == DatasetId);
+        if (first is not null) OpenDetail(first.Id);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_gone) return;
+        try
+        {
+            if (firstRender)
+            {
+                _script = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Fs.App/js/datasets.js");
+                _self = DotNetObjectReference.Create(this);
+                _ = LoadStorage();
+                _ = LoadPlan();
+                _ = WatchMemory();
+            }
+
+            if (_focusTitle && _detail is not null)
+            {
+                _focusTitle = false;
+                if (_script is not null) await _script.InvokeVoidAsync("setScroll", _detailMain, 0);
+                await _detailTitle.FocusAsync(preventScroll: true);
+            }
+
+            if (_restoreScroll && _script is not null)
+            {
+                _restoreScroll = false;
+                await _script.InvokeVoidAsync("setScroll", _main, _listScroll);
+                if (_focusRow is not null) await Page.Invoke("focusFirst", ".datasets-screen", _focusRow);
+                _focusRow = null;
+            }
+
+            if (_focusSort)
+            {
+                _focusSort = false;
+                await Page.Invoke("focusFirst", ".datasets-screen", _sortOpen ? ".ds-sort-menu [aria-checked=true]" : "[data-testid=datasets-sort]");
+            }
+
+            if (_drawHeat && _detail is not null)
+            {
+                _drawHeat = false;
+                if (Reports.Current is { } run && _detail.Layer?.Overlay is { } overlay)
+                {
+                    _heatShown = await run.HeatPreview(_heat, overlay, DatasetsModel.Clean(_detail.Title));
+                    if (_heatShown) StateHasChanged();
+                }
+            }
+        }
+        catch (Exception e) when (e is JSDisconnectedException or OperationCanceledException)
+        {
+            // The page is gone.
+        }
+    }
+
+    // ───────────── the async parts ─────────────
+
+    private async Task LoadStorage()
+    {
+        _storageLoading = true;
+        await InvokeAsync(StateHasChanged);
+        try
+        {
+            _storage = Provider.GetService(typeof(IPhoneStorage)) is IPhoneStorage s ? await s.Report() : null;
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine($"[FireSim] storage report failed: {e.Message}");
+            _storage = null;
+        }
+
+        _storageLoading = false;
+        if (!_gone) await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadPlan()
+    {
+        if (_planState != "loading" || Draft.Current is not { } form) return;
+        try
+        {
+            if (Provider.GetService(typeof(ISetupData)) is not ISetupData data) throw new InvalidOperationException("no data planner");
+            var desktop = (ISetupDesktop?)Provider.GetService(typeof(ISetupDesktop));
+            var planned = await data.Estimate(SetupModel.BuildRequest(form, Settings.Get(), Clock.UtcNow.ToUnixTimeMilliseconds(), desktop));
+            if (_gone) return;
+            _records = planned.ToList();
+            _summary = null;
+            _planState = "ready";
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine($"[FireSim] data plan unavailable: {e.Message}");
+            if (_gone) return;
+            _planState = "failed";
+        }
+
+        OpenInitial();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Every 5 s: the live memory, and the cards again when the engine's tier changed.</summary>
+    private async Task WatchMemory()
+    {
+        try
+        {
+            while (!_gone)
+            {
+                if (Memory() is not null)
+                {
+                    _heap = (await Page.Invoke<PageRecord>("pageRecord")).Heap;
+                    await InvokeAsync(StateHasChanged);
+                }
+
+                await Task.Delay(5000, _stop.Token);
+            }
+        }
+        catch (Exception e) when (e is JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
+        {
+            // The screen is gone.
+        }
+    }
+
+    // ───────────── Back, the sort menu, the detail page ─────────────
+
+    public bool Back()
+    {
+        if (_sortOpen)
+        {
+            _ = CloseSort(true);
+            StateHasChanged();
+            return true;
+        }
+
+        if (_detail is null) return false;
+        CloseDetail();
+        StateHasChanged();
+        return true;
+    }
+
+    private async Task ToggleSort()
+    {
+        if (_sortOpen)
+        {
+            await CloseSort(true);
+            return;
+        }
+
+        _sortOpen = true;
+        _focusSort = true;
+        if (_script is not null) _outside = await _script.InvokeAsync<IJSObjectReference>("watchOutside", _sortMenu, _sortButton, _self);
+    }
+
+    private async Task CloseSort(bool focus)
+    {
+        if (!_sortOpen) return;
+        _sortOpen = false;
+        _focusSort = focus;
+        var watch = _outside;
+        _outside = null;
+        if (watch is null) return;
+        await watch.InvokeVoidAsync("dispose");
+        await watch.DisposeAsync();
+    }
+
+    [JSInvokable]
+    public async Task OutsideSort()
+    {
+        await CloseSort(true);
+        StateHasChanged();
+    }
+
+    private async Task PickSort(string id)
+    {
+        _sort = id;
+        await CloseSort(true);
+    }
+
+    private void OpenDetail(string id)
+    {
+        var r = _records.FirstOrDefault(x => x.Id == id);
+        if (r is null) return;
+        _ = CloseSort(false);
+        _detail = r;
+        _targets = [];
+        _heatShown = false;
+        _drawHeat = HasHeat(r);
+        _focusTitle = true;
+        _linkCopied.Clear();
+        _status.Remove("detail-copy-status");
+        _status.Remove("link-status-provider");
+        _status.Remove("link-status-licence");
+        _ = LoadTargets(r);
+    }
+
+    private async Task OpenRow(string id)
+    {
+        if (_script is not null) _listScroll = await _script.InvokeAsync<double>("scrollOf", _main);
+        OpenDetail(id);
+    }
+
+    private void CloseDetail()
+    {
+        if (_detail is null) return;
+        _focusRow = $"[data-testid=\"dataset-row-{_detail.Id}\"]";
+        _detail = null;
+        _restoreScroll = true;
+    }
+
+    private bool HasImagery => _records.Any(x => x.Id == "imagery" && x.Status is DatasetStatus.Used or DatasetStatus.Partial);
+
+    private bool HasHeat(DatasetRecord r) =>
+        _scenario is not null && !string.IsNullOrEmpty(r.Layer?.Overlay) && r.Plan is null && r.Status is not (DatasetStatus.Unavailable or DatasetStatus.Skipped);
+
+    private async Task LoadTargets(DatasetRecord r)
+    {
+        if (Reports.Current is not { } run || _scenario is null || r.Plan is not null || r.Layer is null) return;
+        var targets = await run.DatasetTargets(r.Layer.LayerId, r.Layer.Overlay, Wire<DatasetStatus>.Name(r.Status), HasImagery);
+        if (_gone || _detail != r) return;
+        _targets = targets;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task Show(ShowTarget target)
+    {
+        Host.ShowLayer(target.Target);
+        await OnClose.InvokeAsync();
+    }
+
+    // ───────────── copy, clear, delete, open ─────────────
+
+    private void Say(string line, string message, int ms = 6000)
+    {
+        var stamp = ++_stamps;
+        _status[line] = (message, stamp);
+        StateHasChanged();
+        if (message.Length > 0 && ms > 0) _ = Expire(line, stamp, ms);
+    }
+
+    private async Task Expire(string line, int stamp, int ms)
+    {
+        try { await Task.Delay(ms, _stop.Token); }
+        catch (OperationCanceledException) { return; }
+        if (!_status.TryGetValue(line, out var s) || s.Stamp != stamp) return;
+        _status.Remove(line);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task<bool> CopyText(string value) => await Page.Invoke<bool>("copyText", value);
+
+    private async Task CopyInto(string line, string value, string what)
+    {
+        var ok = value.Length > 0 && await CopyText(value);
+        if (_gone) return;
+        Say(line, ok ? $"Copied {what} ({D.FormatBytes(System.Text.Encoding.UTF8.GetByteCount(value))} of text)." : $"Could not copy {what}: this phone did not allow it.");
+    }
+
+    private async Task CopyLink(string what, string url)
+    {
+        var ok = await CopyText(url);
+        if (_gone) return;
+        _linkCopied.Add(what);
+        Say($"link-status-{what}", ok ? $"Link copied: {url}" : $"Could not copy. The link is {url}", 12000);
+    }
+
+    private async Task OpenLink(string url)
+    {
+        var ok = await Dialogs.Confirm(new ConfirmOptions("Open this page in your browser?", url, "Open") { TestId = "confirm-open-link" });
+        if (ok && !_gone) await Js.InvokeVoidAsync("open", url, "_blank", "noopener,noreferrer");
+    }
+
+    private async Task ClearKind(CacheRow c)
+    {
+        var lower = c.Title.ToLowerInvariant();
+        var ok = await Dialogs.Confirm(new ConfirmOptions(
+            $"Clear {lower}?",
+            $"This deletes {c.Size} of stored copies ({c.Entries}) from this phone. The app downloads them again the next time a model needs them and there is a signal. Saved areas are not touched.",
+            "Clear") { Danger = true, TestId = "confirm-clear-cache" });
+        if (!ok || _gone || Provider.GetService(typeof(IPhoneStorage)) is not IPhoneStorage s) return;
+        Say("storage-result", $"Clearing {lower}…", 0);
+        try
+        {
+            var r = await s.ClearCache(c.Kind);
+            if (_gone) return;
+            Say("storage-result", $"Cleared {lower}: {DatasetsModel.Count(r.Removed)} {(r.Removed == 1 ? "item" : "items")}, {D.FormatBytes(r.Bytes)} freed.", 0);
+        }
+        catch (Exception e)
+        {
+            Say("storage-result", $"Could not clear {lower}: {e.Message}", 0);
+        }
+
+        await LoadStorage();
+    }
+
+    private async Task DeletePack(PackRow p)
+    {
+        var ok = await Dialogs.Confirm(new ConfirmOptions(
+            $"Delete the saved area “{p.Name}”?",
+            $"This deletes {p.Size} from this phone. Runs there will need a signal again (or use estimates when offline). Stored copies of other downloads are not touched.",
+            "Delete") { Danger = true, TestId = "confirm-delete-pack" });
+        if (!ok || _gone || Provider.GetService(typeof(IPhoneStorage)) is not IPhoneStorage s) return;
+        Say("storage-result", $"Deleting “{p.Name}”…", 0);
+        try
+        {
+            var done = await s.DeleteAreaPack(p.Id);
+            if (_gone) return;
+            Say("storage-result", done ? $"Deleted “{p.Name}”: {p.Size} freed." : $"“{p.Name}” was already gone.", 0);
+        }
+        catch (Exception e)
+        {
+            Say("storage-result", $"Could not delete “{p.Name}”: {e.Message}", 0);
+        }
+
+        await LoadStorage();
+    }
+
+    // ───────────── small pieces ─────────────
+
+    private static string TitleOf(DatasetRecord r) => DatasetsModel.Clean(r.Title) is { Length: > 0 } t ? t : r.Id;
+
+    private static string Pct(double v) => v.ToString(Inv);
+
+    private RenderFragment StatusLine(string line) =>@<p class="@Primitives.Css("ds-status", "t-secondary", _status.ContainsKey(line) ? "is-shown" : null)" role="status" aria-live="polite" data-testid="@line">@(_status.TryGetValue(line, out var s) ? s.Text : "")</p>;
+
+    private static RenderFragment CardTitle(string label, string icon, RenderFragment? extra = null) =>
+        @<div class="ds-card-head"><h2 class="card-title"><Icon Name="@icon" /><span>@label</span></h2>@extra</div>;
+
+    private static RenderFragment Value(string v) => v.Contains('\n') ? @<span class="ds-multiline">@v</span> : @<text>@v</text>;
+
+    private static List<Kv.Row> Rows(IEnumerable<Fact> facts) => facts.Select(f => new Kv.Row(f.Key, Value(f.Value))).ToList();
+
+    private static RenderFragment Legend(string colour, string text, string? role = null) =>
+        @<span class="legend-chip" role="@role"><span class="swatch ds-swatch ds-swatch-@colour"></span>@text</span>;
+
+    private static RenderFragment Big(string value, string? unit, string caption, string? id = null, string? prefix = null) =>
+        @<div class="stat" data-stat="@id"><span class="stat-num">@if (!string.IsNullOrEmpty(prefix)) {<span class="stat-unit ds-pre">@prefix</span>}@value@if (!string.IsNullOrEmpty(unit)) {<span class="stat-unit">@unit</span>}</span><span class="stat-cap">@caption</span></div>;
+
+    // ───────────── summary ─────────────
+
+    private RenderFragment SummaryBody() => __builder =>
+    {
+        var hd = DatasetsModel.SummaryHeader(_records, _summary, _storage?.OnDeviceBytes ?? 0);
+        @CardTitle(hd.Title, hd.Mode == "planned" ? "calendar" : "database")
+        if (_planState == "loading")
+        {
+            <p class="t-secondary" aria-live="polite">Working out the data this run needs…</p>
+            <span class="skeleton skeleton-line ds-skel"></span>
+            return;
+        }
+
+        if (_planState == "failed")
+        {
+            <p class="t-secondary">The data plan is not available right now. What is stored on this phone is listed below.</p>
+        }
+
+        <div class="stat-row ds-stats" role="group" aria-label="@hd.Sentence" data-testid="datasets-totals">
+            @foreach (var s in hd.Stats)
+            {
+                @Big(s.Value, s.Unit, s.Caption, s.Id, s.Prefix)
+            }
+        </div>
+        foreach (var n in hd.Notes)
+        {
+            <p class="hint ds-note">@n</p>
+        }
+
+        var mix = DatasetsModel.OriginMix(_records, _summary);
+        if (mix.Parts.Length > 0)
+        {
+            <h3 class="sub-title">Where the data come from</h3>
+            <StackedBar Large="true" Label="@mix.Label" Segments="@(mix.Parts.Select(p => new StackedBar.Segment(p.Share * 1000, DatasetsModel.ORIGIN_CLASS_INFO[p.Cls].Colour, $"{p.Label} {p.Text}")).ToList())" />
+            <div class="chips ds-legend" role="list" data-testid="origin-mix">
+                @foreach (var p in mix.Parts)
+                {
+                    @Legend(DatasetsModel.ORIGIN_CLASS_INFO[p.Cls].Colour, $"{p.Label} {p.Text}", "listitem")
+                }
+            </div>
+            <p class="hint">@(mix.Caption).</p>
+            var counts = DatasetsModel.StatusCountsLine(_records);
+            if (counts.Length > 0)
+            {
+                <p class="hint">By data set: @(counts).</p>
+            }
+        }
+
+        var fr = DatasetsModel.Freshness(_records, _summary, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), _tz);
+        if (fr.Lines.Length > 0)
+        {
+            <h3 class="sub-title">How recent</h3>
+            <ul class="ds-lines" data-testid="datasets-freshness">
+                @for (var i = 0; i < fr.Lines.Length; i++)
+                {
+                    var l = fr.Lines[i];
+                    var weather = l.StartsWith("Weather", StringComparison.Ordinal);
+                    <li class="@Primitives.Css("ds-line", fr.WeatherStale && weather ? "is-watch" : null)">
+                        <Icon Name="@(i == 0 && l.Contains("captured") ? "calendar" : weather ? "thermometer" : "clock")" Size="18" />
+                        <span>@l</span>
+                    </li>
+                }
+            </ul>
+        }
+
+        var fb = DatasetsModel.FallbackNotes(_records, _summary);
+        if (fb.Length > 0)
+        {
+            <div class="callout callout-warn ds-fallbacks" role="note" data-testid="datasets-fallbacks">
+                <Icon Name="warning" />
+                <div>
+                    <p class="t-medium">@(hd.Mode == "planned" ? "Not real data, or only partly, on this plan:" : "Not real data, or only partly:")</p>
+                    <ul class="ds-fallback-list">
+                        @foreach (var f in fb)
+                        {
+                            <li data-dataset="@f.Id"><span class="t-medium">@f.Title</span> (@f.Status.ToLowerInvariant()): @f.Reason</li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
+
+        var mf = DatasetsModel.ModelFacts(_summary, Engine);
+        if (mf.Length > 0)
+        {
+            <h3 class="sub-title">The model</h3>
+            <Kv Rows="Rows(mf)" Label="The model grid" Dense="true" />
+        }
+
+        if (_summary?.Reproduce is not null)
+        {
+            <h3 class="sub-title">Rebuild this run</h3>
+            <Kv Label="Scenario id and seed" Dense="true" Rows="@ReproduceRows(_summary)" />
+            <div class="row-actions ds-actions">
+                <Button Label="Copy recipe" Icon="copy" Variant="tonal" Size="sm" TestId="copy-reproduce" OnClick="@(() => CopyInto("reproduce-status", DatasetsModel.ReproduceText(_summary), "the recipe of this run"))" />
+            </div>
+            @StatusLine("reproduce-status")
+        }
+    };
+
+    private static List<Kv.Row> ReproduceRows(DatasetSummary s) =>
+    [
+        new("Scenario", Code(DatasetsModel.Clean(s.ScenarioId))),
+        new("Random seed", Value(DatasetsModel.Count(s.Seed))),
+    ];
+
+    private static RenderFragment Code(string text) => @<code class="code">@text</code>;
+
+    /// <summary>What the running engine reports now; null before it reports, or on the demo engine.</summary>
+    private EngineInfo? Engine => Reports.Current?.Snapshot?.Engine is { Mock: not true } e ? e : null;
+
+    // ───────────── the list ─────────────
+
+    private RenderFragment ListBody() => __builder =>
+    {
+        var filters = DatasetsModel.AvailableFilters(_records);
+        if (!filters.Any(f => f.Id == _filter)) _filter = "all";
+        var sortLabel = DatasetsModel.SORTS.First(s => s.Id == _sort).Label;
+        <div class="ds-card-head">
+            <h2 class="card-title"><Icon Name="list" /><span>Data sets</span></h2>
+            <div class="ds-sort-wrap">
+                <button type="button" class="chip ds-sort" aria-haspopup="menu" aria-expanded="@(_sortOpen ? "true" : "false")" data-testid="datasets-sort" @onclick="ToggleSort" @ref="_sortButton">
+                    <Icon Name="filter" /><span>Sort: @sortLabel</span><Icon Name="chevron-down" />
+                </button>
+                <div class="popover ds-sort-menu" hidden="@(!_sortOpen)" role="menu" aria-label="Sort the data sets" data-testid="datasets-sort-menu" @ref="_sortMenu">
+                    <ul class="list no-lead">
+                        @foreach (var s in DatasetsModel.SORTS)
+                        {
+                            <li>
+                                <button type="button" class="list-row ds-menu-row" role="menuitemradio" aria-checked="@(s.Id == _sort ? "true" : "false")" data-sort="@s.Id" @onclick="() => PickSort(s.Id)">
+                                    <span class="list-body"><span class="list-title">@s.Label</span></span>
+                                    @if (s.Id == _sort)
+                                    {
+                                        <span class="list-trail"><Icon Name="check" /></span>
+                                    }
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+        if (_planState == "ready")
+        {
+            <p class="hint">≈ sizes are planned estimates of the uncompressed answers; bundled sizes are exact. Tap a data set for how each estimate was made.</p>
+        }
+        else if (_records.Count > 0)
+        {
+            <p class="hint">Tap a data set for its origin, dates, resolution, statistics and licence.</p>
+        }
+
+        if (_records.Count > 0)
+        {
+            <div class="ds-filters">
+                <ChipChoice TValue="string" Label="Show" HideLabel="true" Scroll="true" TestId="datasets-filters" @bind-Value="_filter"
+                            Options="@(filters.Select(f => new Option<string>(f.Id, f.Id == "all" ? $"All {f.Count}" : $"{f.Label} {f.Count}")).ToList())" />
+            </div>
+        }
+
+        var sections = DatasetsModel.ListModel(_records, _filter, _sort);
+        var shown = sections.Sum(s => s.Rows.Length);
+        <p class="sr-only" role="status" aria-live="polite" data-testid="datasets-list-status">Showing @shown of @_records.Count data sets, by @(sortLabel.ToLowerInvariant()).</p>
+        <div class="ds-rows" aria-busy="false">
+            @foreach (var s in sections)
+            {
+                if (s.Title.Length > 0)
+                {
+                    <h3 class="section-header ds-group">@s.Title</h3>
+                }
+
+                <ul class="list card-list ds-list" aria-label="@(s.Title.Length > 0 ? s.Title : "Data sets")">
+                    @foreach (var m in s.Rows)
+                    {
+                        <li @key="m.Id">@Row(m)</li>
+                    }
+                </ul>
+            }
+
+            @if (sections.Length == 0)
+            {
+                <p class="empty">@(_planState == "loading" ? "Working out the data sets…" : _scenario is not null || _planState == "ready" ? "No data set of this kind." : "No model built yet: build one to see the data sets it uses.")</p>
+            }
+        </div>
+    };
+
+    private RenderFragment Chips(DatasetRowModel m) => __builder =>
+    {
+        if (m.Origin is not null)
+        {
+            <OriginChip Origin="@m.Origin.Cls" Text="@m.Origin.Label" />
+        }
+
+        if (m.Status is not null)
+        {
+            <Badge Text="@m.Status.Label" Tone="@(m.Status.Tone == "watch" ? "watch" : "neutral")" Icon="@(m.Status.NotUsed ? "close" : "warning")" />
+        }
+    };
+
+    private RenderFragment Row(DatasetRowModel m) => __builder =>
+    {
+        var sub = string.Join(" · ", new[] { m.Provider, m.Resolution }.Where(x => x.Length > 0));
+        <button type="button" class="@Primitives.Css("list-row", "three-line", "ds-row", m.NotUsed ? "is-not-used" : null)" data-testid="@($"dataset-row-{m.Id}")" data-dataset="@m.Id" aria-label="@m.Label" @onclick="() => OpenRow(m.Id)">
+            <span class="list-lead"><Icon Name="@m.Icon" /></span>
+            <span class="list-body">
+                <span class="list-title">@m.Title</span>
+                @if (sub.Length > 0)
+                {
+                    <span class="list-sub">@sub</span>
+                }
+                @if (m.Origin is not null || m.Status is not null || m.Size.Length > 0 || m.Memory.Length > 0)
+                {
+                    <span class="ds-row-chips">
+                        @Chips(m)
+                        @if (m.Size.Length > 0)
+                        {
+                            <span class="ds-size t-num"><Icon Name="download" Size="16" />@m.Size</span>
+                        }
+                        @if (m.Memory.Length > 0)
+                        {
+                            <span class="ds-size t-num"><Icon Name="storage" Size="16" />@m.Memory in memory</span>
+                        }
+                    </span>
+                }
+                @if (m.Reason.Length > 0)
+                {
+                    <span class="ds-row-reason">@m.Reason</span>
+                }
+                @if (m.Fraction > 0)
+                {
+                    <Bar Fraction="m.Fraction" Label="@($"{m.SizeLabel}: {Math.Floor(m.Fraction * 100 + 0.5)} % of the largest data set")" />
+                }
+            </span>
+            <span class="list-trail ds-row-trail">
+                @if (m.Spark is not null)
+                {
+                    <Sparkbar Values="m.Spark" Label="@m.SparkLabel" />
+                }
+                <Icon Name="chevron-right" />
+            </span>
+        </button>
+    };
+
+    // ───────────── working memory ─────────────
+
+    private WorkingMemory? Memory() => _scenario is null ? null : Reports.Current?.CurrentWorkingMemory() ?? _summary?.WorkingMemory;
+
+    private RenderFragment MemoryBody() => __builder =>
+    {
+        var wm = Memory();
+        if (wm is null) return;
+        var mg = DatasetsModel.MemoryGroups(wm);
+        var total = mg.Total.Split(' ');
+        @CardTitle("Working memory while it runs", "bar-chart")
+        <div class="stat-row ds-stats" role="group" aria-label="About @mg.Total in all">
+            @Big(total[0], total.Length > 1 ? total[1] : null, "in all (modelled)")
+            @foreach (var g in mg.Groups)
+            {
+                var parts = g.Text.Split(' ');
+                @Big(parts[0], parts.Length > 1 ? parts[1] : null, g.Title)
+            }
+        </div>
+        <StackedBar Large="true" Label="@string.Join(", ", mg.Groups.Select(g => $"{g.Title} {g.Text}"))" Segments="@(mg.Groups.Select(g => new StackedBar.Segment(g.Bytes, g.Colour, $"{g.Title} {g.Text}")).ToList())" />
+        <div class="chips ds-legend">
+            @foreach (var g in mg.Groups)
+            {
+                @Legend(g.Colour, g.Title)
+            }
+        </div>
+        foreach (var g in mg.Groups)
+        {
+            <h3 class="section-header ds-group"><span>@g.Title</span><span class="t-num">@g.Text</span></h3>
+            <p class="hint ds-group-gloss">@g.Gloss</p>
+            <ul class="list card-list no-lead ds-mem-list" aria-label="@g.Title">
+                @foreach (var it in g.Items)
+                {
+                    <li data-memory="@it.Id">
+                        <div class="list-row two-line no-lead ds-mem-row">
+                            <span class="list-body">
+                                <span class="list-title ds-mem-title">@it.Label</span>
+                                <span class="list-sub">@it.Formula@(it.Note.Length > 0 ? $". {it.Note}" : "")</span>
+                                <Bar Fraction="it.Fraction" Colour="@g.Colour" Label="@($"{it.Text}, {Math.Floor(it.Fraction * 100 + 0.5)} % of the largest part")" />
+                            </span>
+                            <span class="list-trail t-num">@it.Text</span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+
+        <h3 class="sub-title">Measured now</h3>
+        <div class="ds-live" aria-live="off" data-testid="memory-live">@Live()</div>
+        foreach (var n in mg.Notes)
+        {
+            <p class="hint ds-note">@n</p>
+        }
+    };
+
+    // The words of liveMemory() (src/scenario/memoryModel.ts), then what the engine measured.
+    private RenderFragment Live() => __builder =>
+    {
+        if (_heap is { UsedBytes: > 0 } heap)
+        {
+            var used = (double)heap.UsedBytes;
+            if (heap.LimitBytes is { } limit && (double)limit > 0)
+            {
+                <Meter Label="Screen side, measured now" ValueText="@($"{D.FormatBytes(used)} of {D.FormatBytes((double)limit)}")" Fraction="used / (double)limit" />
+            }
+            else
+            {
+                <p class="t-body">Screen side, measured now: @D.FormatBytes(used)</p>
+            }
+
+            <p class="hint">JavaScript heap of the screen thread only (the simulation worker and the graphics memory are not included); the browser rounds it.</p>
+        }
+        else
+        {
+            <p class="hint">Not available on this device: its browser engine does not report memory use.</p>
+        }
+
+        var eng = Engine;
+        if (eng?.Memory is not null)
+        {
+            <p class="t-body">Simulation engine, measured by the engine: @D.FormatBytes(eng.Memory.TotalBytes) (at @Format.FormatDuration(eng.Memory.MeasuredAt) of simulated time).</p>
+            <p class="t-body">Rewind checkpoints held now: @DatasetsModel.Count(eng.Run.Checkpoints), @(D.FormatBytes(eng.Run.CheckpointBytes)).</p>
+        }
+
+        if (Reports.Current?.Snapshot is { } snap && _scenario is not null)
+        {
+            var budget = _scenario.Options?.MaxEmbers;
+            <p class="hint">At the latest picture: @DatasetsModel.Count(snap.Stats?.ActiveEmbers ?? 0) embers in the air@(budget is > 0 ? $" (the ember budget is {DatasetsModel.Count(Convert.ToDouble(budget))})" : ""). Embers and the burning front take a little more memory as the fire grows.</p>
+        }
+    };
+
+    // ───────────── on this phone ─────────────
+
+    private static RenderFragment GroupHead(string title, string value) =>
+        @<h3 class="section-header ds-group"><span>@title</span><span class="t-num">@value</span></h3>;
+
+    private RenderFragment StorageBody() => __builder =>
+    {
+        @CardTitle("On this phone", "smartphone")
+        @StatusLine("storage-result")
+        if (_storageLoading && _storage is null)
+        {
+            <p class="t-secondary">Reading what the app keeps on this phone…</p>
+            <span class="skeleton skeleton-line ds-skel"></span>
+            return;
+        }
+
+        if (_storage is null)
+        {
+            <p class="t-secondary">The app’s storage could not be read on this phone.</p>
+            return;
+        }
+
+        var sm = DatasetsModel.Storage(_storage, _tz);
+        <p class="t-body ds-storage-head" data-testid="storage-headline">@sm.Headline</p>
+        foreach (var w in sm.Warnings)
+        {
+            <div class="callout callout-warn" role="note"><Icon Name="warning" /><div>@w</div></div>
+        }
+
+        if (sm.Quota is not null)
+        {
+            <Meter Label="Space used (the browser’s estimate)" ValueText="@sm.Quota.Text" Fraction="sm.Quota.Fraction" Tone="@sm.Quota.Tone" />
+        }
+
+        @GroupHead("Stored copies of downloads", D.FormatBytes(_storage.CacheBytes))
+        if (sm.Caches.Length > 0)
+        {
+            <ul class="list card-list ds-store-list" aria-label="Stored copies">
+                @foreach (var c in sm.Caches)
+                {
+                    <li data-cache="@c.Kind">
+                        <div class="list-row three-line ds-store-row">
+                            <span class="list-lead"><Icon Name="storage" /></span>
+                            <span class="list-body">
+                                <span class="list-title">@c.Title</span>
+                                <span class="list-sub">@c.Size · @c.Entries@(c.Dates.Length > 0 ? $" · {c.Dates}" : "")</span>
+                                @if (c.Places.Length > 0)
+                                {
+                                    <span class="list-sub">@c.Places</span>
+                                }
+                                <Bar Fraction="c.Fraction" Label="@c.Size" Colour="s4" />
+                            </span>
+                            <span class="list-trail"><Button Label="Clear" Variant="ghost" Size="sm" TestId="@($"clear-cache-{c.Kind}")" OnClick="() => ClearKind(c)" /></span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="hint">None yet: downloads for places away from the demo sites are kept here so they can be run again with no signal.</p>
+        }
+
+        @GroupHead("Saved areas for offline use", D.FormatBytes(_storage.PackBytes))
+        if (sm.Packs.Length > 0)
+        {
+            <ul class="list card-list ds-store-list" aria-label="Saved areas">
+                @foreach (var p in sm.Packs)
+                {
+                    <li data-pack="@p.Id">
+                        <div class="list-row three-line ds-store-row">
+                            <span class="list-lead"><Icon Name="download" /></span>
+                            <span class="list-body">
+                                <span class="list-title">@p.Name</span>
+                                <span class="list-sub">@p.Size · @p.Items@(p.Created.Length > 0 ? $" · saved {p.Created}" : "")</span>
+                                @if (p.Area.Length > 0)
+                                {
+                                    <span class="list-sub">@p.Area</span>
+                                }
+                                <Bar Fraction="p.Fraction" Label="@p.Size" Colour="s4" />
+                            </span>
+                            <span class="list-trail"><Button Label="Delete" Variant="ghost" Size="sm" TestId="@($"delete-pack-{p.Id}")" OnClick="() => DeletePack(p)" /></span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="hint">None: save an area from Setup (“Save this area for offline use”) to train there with no signal.</p>
+        }
+
+        @GroupHead("Bundled with the app", sm.Bundled.Available ? sm.Bundled.Total : "")
+        if (sm.Bundled.Available)
+        {
+            <ul class="list card-list ds-store-list" aria-label="Bundled demo sites">
+                @foreach (var s in sm.Bundled.Sites)
+                {
+                    <li data-site="@s.Id">
+                        <div class="list-row two-line">
+                            <span class="list-lead"><Icon Name="map" /></span>
+                            <span class="list-body">
+                                <span class="list-title">@s.Name</span>
+                                <span class="list-sub">@(s.Captured.Length > 0 ? $"Demo site, captured {s.Captured}" : "Demo site")</span>
+                                <Bar Fraction="s.Fraction" Label="@s.Size" Colour="s1" />
+                            </span>
+                            <span class="list-trail t-num">@s.Size</span>
+                        </div>
+                    </li>
+                }
+                @if (sm.Bundled.Replays.Length > 0)
+                {
+                    <li>
+                        <div class="list-row">
+                            <span class="list-lead"><Icon Name="replay" /></span>
+                            <span class="list-body"><span class="list-title">Weather of past fire days (replays)</span></span>
+                            <span class="list-trail t-num">@sm.Bundled.Replays</span>
+                        </div>
+                    </li>
+                }
+            </ul>
+            <p class="hint">Part of the app: these cannot be deleted, and they let the demo sites work with no signal.</p>
+        }
+        else
+        {
+            <p class="hint">The list of bundled files is missing from this build, so its size is not shown.</p>
+        }
+
+        foreach (var n in sm.Notes)
+        {
+            <p class="hint ds-note">@n</p>
+        }
+    };
+
+    // ───────────── how to read this ─────────────
+
+    private static RenderFragment Terms(string title, DatasetTerm[] entries) => __builder =>
+    {
+        <h3 class="sub-title">@title</h3>
+        <Kv Layout="stack" Dense="true" Rows="@(entries.Select(x => new Kv.Row(x.Term, Value(x.Text))).ToList())" />
+    };
+
+    private RenderFragment HowBody() => __builder =>
+    {
+        var g = DatasetsModel.Glossary(_summary?.Model.CellSizeM);
+        <details class="ds-details" data-testid="datasets-how-to-read">
+            <summary>How to read this</summary>
+            <div class="ds-details-body">
+                @Terms("Where the data come from", g.Origins)
+                @Terms("How far to trust it", g.Evidence)
+                @Terms("Resolution", g.Resolution)
+                @Terms("Sizes", g.Sizes)
+            </div>
+        </details>
+        <ul class="list card-list">
+            <li>
+                <button type="button" class="list-row two-line" data-testid="datasets-model-card" @onclick="Host.OpenModelCard">
+                    <span class="list-lead"><Icon Name="help-circle" /></span>
+                    <span class="list-body"><span class="list-title">How this simulation works</span><span class="list-sub">What is 2-D and what is 3-D, grids, time steps and limits</span></span>
+                    <span class="list-trail"><Icon Name="chevron-right" /></span>
+                </button>
+            </li>
+        </ul>
+    };
+
+    // ───────────── copy / export ─────────────
+
+    private RenderFragment ExportButtons(string line, DatasetRecord? one) => __builder =>
+    {
+        var n = DatasetsModel.Count(_records.Count);
+        <div class="row-actions ds-actions ds-export-actions">
+            @if (one is not null)
+            {
+                <Button Label="Copy details" Icon="copy" Variant="tonal" Size="sm" TestId="copy-details" OnClick="@(() => CopyInto(line, D.DatasetsToText([one]), $"the details of “{one.Title}”"))" />
+            }
+            <Button Label="@(one is not null ? "Copy all as text" : "Copy as text")" Icon="copy" Variant="@(one is not null ? "secondary" : "tonal")" Size="sm" TestId="copy-text" OnClick="@(() => CopyInto(line, D.DatasetsToText(_records, _summary), $"{n} data sets as text"))" />
+            <Button Label="Copy as CSV" Icon="table" Variant="secondary" Size="sm" TestId="copy-csv" OnClick="@(() => CopyInto(line, D.DatasetsToCsv(_records), $"{n} data sets as CSV"))" />
+            <Button Label="Copy as JSON" Icon="file" Variant="secondary" Size="sm" TestId="copy-json" OnClick="@(() => CopyInto(line, D.DatasetsToJson(_records, _summary), $"{n} data sets as JSON"))" />
+            @if (one is null)
+            {
+                <Button Label="Statistics as CSV" Icon="stats" Variant="secondary" Size="sm" TestId="copy-stats-csv" OnClick="@(() => CopyInto(line, D.DatasetsToCsv(_records, stats: true), "the statistics as CSV"))" />
+            }
+        </div>
+    };
+
+    // ───────────── the detail page ─────────────
+
+    private static RenderFragment FactList(IReadOnlyList<Fact> facts, string label, bool stack = false, string? testId = null, Func<Fact, RenderFragment?>? value = null) => __builder =>
+    {
+        <dl class="@Primitives.Css("kv", "ds-kv", stack ? "kv-stack" : null)" aria-label="@label" data-testid="@testId">
+            @foreach (var f in facts)
+            {
+                <div class="kv-row" data-key="@f.Key">
+                    <dt class="kv-key">@f.Key</dt>
+                    <dd class="kv-val">@(value?.Invoke(f) ?? Value(f.Value))</dd>
+                    @if (f.Note is not null)
+                    {
+                        <dd class="ds-kv-note">@f.Note</dd>
+                    }
+                </div>
+            }
+        </dl>
+    };
+
+    private static RenderFragment Section(string title, string icon, RenderFragment body, string testId) =>
+        @<section class="card" data-testid="@testId" aria-label="@title">@CardTitle(title, icon)@body</section>;
+
+    private static string HostOf(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) ? System.Text.RegularExpressions.Regex.Replace(u.Authority, "^www\\.", "") : url;
+
+    private RenderFragment LinkValue(string name, string? url, string what) => __builder =>
+    {
+        <div class="ds-link-val">
+            <span>@name</span>
+            @if (!string.IsNullOrEmpty(url))
+            {
+                <div class="ds-link-actions">
+                    <button type="button" class="chip ds-link" data-testid="@($"copy-link-{what}")" aria-label="Copy the link of @name: @url" @onclick="() => CopyLink(what, url)">
+                        <Icon Name="link" /><span class="ds-link-host">@HostOf(url)</span>
+                    </button>
+                    @if (_linkCopied.Contains(what))
+                    {
+                        <Button Label="Open" Icon="open-in-new" Variant="ghost" Size="sm" TestId="@($"open-{what}")" OnClick="() => OpenLink(url)" />
+                    }
+                </div>
+                @StatusLine($"link-status-{what}")
+            }
+        </div>
+    };
+
+    private RenderFragment DetailBody(DatasetRecord r) => __builder =>
+    {
+        double now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var m = DatasetsModel.ListModel([r], "all", "name").FirstOrDefault()?.Rows.FirstOrDefault();
+        var ev = DatasetsModel.Evidence(r);
+        var reason = m?.Reason ?? "";
+        var what = DatasetsModel.Clean(r.What);
+        var why = DatasetsModel.Clean(r.Why);
+        <section class="card ds-identity" data-testid="dataset-identity">
+            <div class="ds-identity-head">
+                <span class="ds-identity-icon"><Icon Name="@(m?.Icon ?? "database")" /></span>
+                <div class="ds-identity-titles">
+                    <h2 class="t-title">@TitleOf(r)</h2>
+                    <p class="t-secondary">@DatasetsModel.ShortProvider(r.Provider?.Name)</p>
+                </div>
+            </div>
+            @if (m?.Origin is not null || m?.Status is not null || ev is not null || r.Plan is not null)
+            {
+                <div class="ds-row-chips ds-identity-chips">
+                    @if (m is not null)
+                    {
+                        @Chips(m)
+                    }
+                    @if (ev is not null)
+                    {
+                        <Badge Text="@ev.Title" Tone="@ev.Tone" Dot="true" />
+                    }
+                    @if (r.Plan is not null)
+                    {
+                        <Badge Text="≈ estimate" />
+                    }
+                </div>
+            }
+            <p class="t-body">@what</p>
+            @if (why.Length > 0)
+            {
+                <h3 class="sub-title">Why the simulator uses it</h3>
+                <p class="t-body">@why</p>
+            }
+            @if (reason.Length > 0)
+            {
+                var notUsed = m?.Status?.NotUsed == true;
+                <div class="callout @(notUsed ? "callout-info" : "callout-warn")" role="note" data-testid="dataset-reason">
+                    <Icon Name="@(notUsed ? "info" : "warning")" />
+                    <div><p class="t-medium">@(m?.Status?.Label)</p><p>@reason</p></div>
+                </div>
+            }
+            @if (_targets.Length > 0)
+            {
+                <div class="row-actions ds-actions">
+                    @for (var i = 0; i < _targets.Length; i++)
+                    {
+                        var t = _targets[i];
+                        <Button Label="@t.Label" Icon="@(t.Kind == "heat" ? "layers" : "map")" Variant="@(i == 0 ? "primary" : "tonal")" Size="sm" Disabled="@(!t.Ok)" TestId="@(i == 0 ? "show-on-map" : "show-heat")" OnClick="() => Show(t)" />
+                    }
+                </div>
+            }
+            @if (_targets.Any(t => !t.Ok || _targets.Length > 1))
+            {
+                <p class="hint">@string.Join(" ", _targets.Select(t => t.Ok ? $"{t.Label}: {t.LayerTitle}." : $"{t.LayerTitle}: {t.Reason}."))</p>
+            }
+        </section>
+        @Section("Where it comes from", "globe", FactList(DatasetsModel.SourceFacts(r), "Source", stack: true,
+            value: f => f.Key == "Provider" ? LinkValue(f.Value, r.Provider?.Url, "provider") : f.Key == "Licence" ? LinkValue(f.Value, r.Licence?.Url, "licence") : null), "dataset-source")
+
+        var tf = DatasetsModel.TimeFacts(r, now, _tz);
+        if (tf.Length > 0)
+        {
+            @Section("When", "calendar", FactList(tf, "Dates", stack: true), "dataset-time")
+        }
+
+        var sp = DatasetsModel.SpaceFacts(r);
+        if (sp.Length > 0 || HasHeat(r))
+        {
+            <section class="card" data-testid="dataset-space" aria-label="Where and how fine" hidden="@(sp.Length == 0 && !_heatShown)">
+                @CardTitle("Where and how fine", "grid")
+                @if (sp.Length > 0)
+                {
+                    @FactList(sp, "Coordinates and resolution", stack: true, value: f => f.Key == "Real data cover" && r.Plan is null ? Coverage(f.Value, r.Coverage.Fraction) : null)
+                }
+                @if (_heatShown)
+                {
+                    <h3 class="sub-title">Preview in the heat map’s colours</h3>
+                }
+                @if (HasHeat(r))
+                {
+                    <div @ref="_heat"></div>
+                }
+            </section>
+        }
+
+        @SizeSection(r)
+        @StatSection(r)
+        @TrustSection(r, ev)
+        <section class="card" data-testid="dataset-copy" aria-label="Copy">
+            @CardTitle("Copy", "copy")
+            @ExportButtons("detail-copy-status", r)
+            @StatusLine("detail-copy-status")
+        </section>
+    };
+
+    private static RenderFragment Coverage(string text, double fraction) => __builder =>
+    {
+        <span class="ds-coverage"><span>@text</span><Bar Fraction="fraction" Label="@($"Real data cover {Math.Floor(fraction * 100 + 0.5)} % of the model area")" Colour="ok" Large="true" /></span>
+    };
+
+    private RenderFragment SizeSection(DatasetRecord r) => __builder =>
+    {
+        var sz = DatasetsModel.SizeFacts(r);
+        var parts = DatasetsModel.PartFacts(r);
+        if (sz.Parts.Length <= 1 && sz.Bars.Length == 0 && sz.Facts.Length == 0 && parts.Length == 0) return;
+        <section class="card" data-testid="dataset-size" aria-label="Size">
+            @CardTitle("Size", "storage")
+            @if (sz.Parts.Length > 1)
+            {
+                <StackedBar Large="true" Label="@($"Obtained from: {string.Join(", ", sz.Parts.Select(p => $"{p.Label} {D.FormatBytes(p.Bytes)}"))}")"
+                            Segments="@(sz.Parts.Select(p => new StackedBar.Segment(p.Bytes, p.Colour, $"{p.Label} {D.FormatBytes(p.Bytes)}")).ToList())" />
+                <div class="chips ds-legend">
+                    @foreach (var p in sz.Parts)
+                    {
+                        @Legend(p.Colour, $"{p.Label} {D.FormatBytes(p.Bytes)}")
+                    }
+                </div>
+            }
+            @if (sz.Bars.Length > 0)
+            {
+                var max = sz.Bars.Max(b => b.Bytes);
+                <dl class="kv kv-dense ds-size-bars" aria-label="Sizes compared">
+                    @foreach (var b in sz.Bars)
+                    {
+                        <div class="kv-row">
+                            <dt class="kv-key">@b.Label</dt>
+                            <dd class="kv-val"><Bar Fraction="b.Bytes / max" Label="@($"{b.Label} {b.Text}")" /><span class="ds-bar-text">@b.Text</span></dd>
+                        </div>
+                    }
+                </dl>
+            }
+            @if (sz.Facts.Length > 0)
+            {
+                @FactList(sz.Facts, "Sizes", stack: r.Plan is not null)
+            }
+            @if (parts.Length > 0)
+            {
+                <h3 class="sub-title">Made up of</h3>
+                <ul class="list card-list no-lead ds-parts">
+                    @foreach (var p in parts)
+                    {
+                        <li>
+                            <div class="@Primitives.Css("list-row", p.Note.Length > 0 ? "two-line" : null, "no-lead")">
+                                <span class="list-body">
+                                    <span class="list-title ds-part-title">@p.Label</span>
+                                    @if (p.Note.Length > 0)
+                                    {
+                                        <span class="list-sub">@p.Note</span>
+                                    }
+                                </span>
+                                <span class="list-trail t-num">@p.Value</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    };
+
+    private static string PctText(double share)
+    {
+        var p = share * 100;
+        return p >= 10 ? $"{Pct(Math.Floor(p + 0.5))} %" : p >= 0.1 ? $"{Pct(Math.Floor(p * 10 + 0.5) / 10)} %" : "<0.1 %";
+    }
+
+    private static RenderFragment StatSection(DatasetRecord r) => __builder =>
+    {
+        var st = DatasetsModel.StatFacts(r);
+        var dm = DatasetsModel.Distribution(r);
+        if (st.Length == 0 && dm is null) return;
+        <section class="card" data-testid="dataset-stats" aria-label="Statistics">
+            @CardTitle("Statistics", "stats")
+            @if (dm is { Kind: "histogram" })
+            {
+                <h3 class="sub-title">@dm.Title</h3>
+                <figure class="ds-hist-fig">
+                    <span class="sparkbar ds-hist" role="img" aria-label="@dm.Label">
+                        @foreach (var b in dm.Bars)
+                        {
+                            <i style="--h:@Pct(Math.Floor(b.Height * 100 + 0.5))%" title="@b.Label"></i>
+                        }
+                    </span>
+                    @if (dm.Axis is not null)
+                    {
+                        <figcaption class="ds-hist-axis t-caption"><span>@dm.Axis.Lo</span><span>@dm.Caption</span><span>@dm.Axis.Hi</span></figcaption>
+                    }
+                    else
+                    {
+                        <figcaption class="t-caption">@dm.Caption</figcaption>
+                    }
+                </figure>
+            }
+            else if (dm is not null)
+            {
+                <h3 class="sub-title">@dm.Title</h3>
+                <dl class="kv kv-dense ds-cats" aria-label="@dm.Label">
+                    @foreach (var b in dm.Bars)
+                    {
+                        <div class="kv-row">
+                            <dt class="kv-key ds-cat-key">
+                                @if (b.Colour is not null)
+                                {
+                                    <span class="swatch" style="background:@b.Colour"></span>
+                                }
+                                @b.Label
+                            </dt>
+                            <dd class="kv-val">
+                                <span class="bar ds-cat-bar" style="--v:@Pct(Math.Floor(b.Height * 1000 + 0.5) / 10)%@(b.Colour is null ? "" : $";--bar-color:{b.Colour}")" role="img" aria-label="@b.Label @Pct(Math.Floor(b.Share * 1000 + 0.5) / 10) %"><span class="bar-fill"></span></span>
+                                <span class="ds-bar-text">@PctText(b.Share)</span>
+                            </dd>
+                        </div>
+                    }
+                </dl>
+                <p class="t-caption">@dm.Caption</p>
+            }
+            @if (st.Length > 0)
+            {
+                <h3 class="sub-title">As recorded</h3>
+                @FactList(st, "Statistics", testId: "dataset-stat-list")
+            }
+        </section>
+    };
+
+    private static RenderFragment TrustSection(DatasetRecord r, EvidenceModel? ev) => __builder =>
+    {
+        var warnings = r.Warnings.Select(DatasetsModel.Clean).Where(x => x.Length > 0).ToArray();
+        var limits = r.Limitations.Select(DatasetsModel.Clean).Where(x => x.Length > 0).ToArray();
+        if (ev is null && warnings.Length == 0 && limits.Length == 0) return;
+        <section class="card" data-testid="dataset-trust" aria-label="How far to trust it">
+            @CardTitle("How far to trust it", "check-circle")
+            @if (ev is not null)
+            {
+                <div class="ds-row-chips"><Badge Text="@ev.Title" Tone="@ev.Tone" Dot="true" /></div>
+                <p class="t-body">@ev.Gloss</p>
+                @if (ev.Note.Length > 0)
+                {
+                    <p class="t-body">@ev.Note</p>
+                }
+                @if (ev.SpecRef.Length > 0)
+                {
+                    <p class="hint">Explained in <code class="code">@ev.SpecRef</code></p>
+                }
+            }
+            @if (warnings.Length > 0)
+            {
+                <div class="callout callout-warn" role="note">
+                    <Icon Name="warning" />
+                    <div>
+                        <p class="t-medium">Problems met while building it</p>
+                        <ul class="ds-bullets">
+                            @foreach (var w in warnings)
+                            {
+                                <li>@w</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            }
+            @if (limits.Length > 0)
+            {
+                <h3 class="sub-title">What it cannot tell you</h3>
+                <ul class="ds-bullets t-body">
+                    @foreach (var l in limits)
+                    {
+                        <li>@l</li>
+                    }
+                </ul>
+            }
+        </section>
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+        _stop.Cancel();
+        try
+        {
+            if (_outside is not null)
+            {
+                await _outside.InvokeVoidAsync("dispose");
+                await _outside.DisposeAsync();
+            }
+
+            if (_script is not null) await _script.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        _self?.Dispose();
+        _stop.Dispose();
+    }
 }

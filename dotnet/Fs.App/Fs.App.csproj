@@ -15,7 +15,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fs.Map\Fs.Map.csproj" />
+    <ProjectReference Include="..\Fs.Scenario\Fs.Scenario.csproj" />
     <ProjectReference Include="..\Fs.Solver\Fs.Solver.csproj" />
+  </ItemGroup>
+
+  <!-- The figures of the validation card. One source for both applications: scripts/validity-card.mjs writes it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\src\sim\validation\card.json" LogicalName="FireSim.validity-card.json" />
   </ItemGroup>
 
   <ItemGroup>
