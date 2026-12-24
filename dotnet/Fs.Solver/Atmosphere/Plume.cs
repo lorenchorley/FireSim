@@ -8,7 +8,7 @@ public sealed class PlumeResult
     public required double LclASL { get; set; }
     public required double ThetaLcl { get; set; }
     public required double MaxW { get; set; }
-    public required double F0 { get; set; }
+    [WireName("F0")] public required double F0 { get; set; }
     public required double B0 { get; set; }
     public required double W0 { get; set; }
 }
