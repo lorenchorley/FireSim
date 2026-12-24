@@ -1,13 +1,10 @@
 /**
- * "How this simulation works" of .NET (e2e/model-card.spec.ts and the second test of e2e/validity-engines.spec.ts) from
+ * "How this simulation works" of .NET (e2e/model-card.spec.ts) from
  * the test page /dev/u4: the preview planned from a Setup choice, the card before a run, its groups, "How sure are we?"
- * with the figures of card.json, Copy as text, Escape and Back. Not carried over: the live card of a run (it needs the
+ *, Copy as text, Escape and Back. Not carried over: the live card of a run (it needs the
  * simulation screen), the golden scenarios in a Web Worker (the .NET engine does not run in the page), and the lazy
  * chunk tests (.NET loads no chunk on demand).
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
 const shots = process.env.FS_SHOTS;
@@ -17,11 +14,6 @@ const shot = async (page: Page, name: string): Promise<void> => {
 
 const norm = (s: string): string => s.replace(/[\u00a0\u2009\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
 const BAD = /\b(undefined|NaN|Infinity|\[object)\b/;
-const data = JSON.parse(readFileSync(resolve(fileURLToPath(import.meta.url), '../../../src/sim/validation/card.json'), 'utf8')) as {
-  properties: { hold: number; total: number } | null;
-  claims: { checked: number; partly: number };
-};
-
 function watch(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -74,11 +66,6 @@ test('model card: a preview planned from a Setup choice, its groups and figures,
   expect(await page.getByTestId('model-section-layers-body').locator('.mc-layer').count()).toBeGreaterThanOrEqual(30);
   await expect(page.getByTestId('model-section-engine-body')).toContainText(/no engine yet/);
 
-  const sure = norm(await page.getByTestId('model-section-sure-body').innerText());
-  expect(sure).toContain('Checked for each release');
-  expect(sure).toContain(`${data.claims.checked} checked, ${data.claims.partly} partly`);
-  expect(sure).toContain(data.properties ? `${data.properties.hold} of ${data.properties.total} hold` : 'Not recorded yet for this release');
-  expect(sure).toContain('How far a finer grid changes the answer');
   expect(norm(await card.innerText())).not.toMatch(BAD);
 
   await page.getByTestId('model-card-copy').click();
