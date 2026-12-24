@@ -62,10 +62,79 @@ public sealed class FuelParams
     public required double InferWetGullyMaxSlopeDeg { get; set; }
     public FuelParams Copy() => (FuelParams)MemberwiseClone();
 
-    public static double YearMs => throw new NotImplementedException();
-    public static double DayMs => throw new NotImplementedException();
+    /// <summary>Milliseconds in a Julian year.</summary>
+    public static double YearMs => 365.25 * 86400 * 1000;
+    public static double DayMs => 86400 * 1000;
+
     /// <summary>FUEL_PARAMS (shared: do not change it).</summary>
-    public static FuelParams Default => throw new NotImplementedException();
+    public static FuelParams Default { get; } = new()
+    {
+        EndDateDefaultDays = 3,
+        ActiveGraceDays = 1,
+        RecordDedupeDays = 1,
+        FireCountWindowYears = 30,
+        TfiThreshold = TfiThreshold.MinSfaz,
+        TfiAvoidYears = 50,
+        TfiDefaultMinYears = 7,
+        Patchiness = 0.6,
+        PostFireWeightUnknownSeverity = 0.5,
+        PostFireWeightHighSeverity = 1,
+        PostFireWeightLowSeverity = 0,
+        PostFireTsfMin = 1,
+        PostFireTsfMax = 15,
+        PostFireNsMult = 4,
+        PostFireElMult = 2.5,
+        PostFireKNsEl = 0.45,
+        PostFireKSurfaceMult = 0.67,
+        PostFireKBark = 0.02,
+        PostFireWrfDelta = 1,
+        PostFireWrfMin = 1.5,
+        PostFireElHeightFactor = 0.25,
+        EditBurnPatchiness = 1,
+        HOEffTypeFactor = 0.8,
+        WrfRidgeDelta = 0.5,
+        WrfRidgeChmMaxM = 12,
+        WrfLowCoverDelta = 1,
+        WrfLowCoverThreshold = 0.3,
+        WrfMin = 1.5,
+        WrfMax = 6,
+        CuringMonthly = [90, 95, 90, 80, 70, 55, 45, 45, 50, 60, 75, 85],
+        CuringHighElevM = 1400,
+        CuringHighElevDelta = 15,
+        CuringDfSlope = 3,
+        CuringDfRef = 5,
+        CuringMin = 20,
+        CuringMax = 100,
+        UnderWoodlandChmMinM = 8,
+        UnderWoodlandCoverMin = 0.1,
+        CliffFlagFraction = 0.3,
+        HeavyFuelFhsS = 3.5,
+        HeavyFuelBarkHazard = 3,
+        LaiCoverRatioMax = 1.5,
+        FaBlendTpiEdgeM = 30,
+        FaBlendAspectPeakDeg = 315,
+        MoistureOffsetMin = -10,
+        MoistureOffsetMax = 40,
+        FreshwaterWetlandSplitM = 1200,
+        InferCliffFraction = 0.5,
+        InferCliffSlopeDeg = 55,
+        InferCoverOpen = 0.15,
+        InferCoverForest = 0.4,
+        InferHeightShrubM = 3,
+        InferHeightTreeM = 6,
+        InferHeightWetForestM = 15,
+        InferAlpineTreelineM = 1500,
+        InferAlpineHeathM = 1850,
+        InferWetGullyMaxSlopeDeg = 30,
+    };
+
     /// <summary><c>resolveFuelParams(p)</c>: a copy of the defaults, then the override.</summary>
-    public static FuelParams ResolveFuelParams(Action<FuelParams>? p = null) => throw new NotImplementedException();
+    public static FuelParams ResolveFuelParams(Action<FuelParams>? p = null)
+    {
+        FuelParams r = Default.Copy();
+        // The TypeScript array is frozen: an override cannot write into the shared one.
+        r.CuringMonthly = (double[])r.CuringMonthly.Clone();
+        p?.Invoke(r);
+        return r;
+    }
 }
