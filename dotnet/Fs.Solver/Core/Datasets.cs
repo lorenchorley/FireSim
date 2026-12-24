@@ -220,8 +220,8 @@ public sealed class DatasetDistribution
 {
     public required DistributionKind Kind { get; set; }
     public required string Title { get; set; }
-    public required double[] Values { get; set; }
-    public double[]? Edges { get; set; }
+    [WirePlain] public required double[] Values { get; set; }
+    [WirePlain] public double[]? Edges { get; set; }
     public string[]? Labels { get; set; }
     public string[]? Colours { get; set; }
     public string? Unit { get; set; }
