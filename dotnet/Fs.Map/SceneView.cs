@@ -22,6 +22,9 @@ public sealed class SceneView : IAsyncDisposable
     /// <summary>"3d" or "2d": the 2-D map is also the fallback when WebGL is not there.</summary>
     public string Kind { get; }
 
+    /// <summary>The JavaScript map, for a collocated module that works with it (taps, measuring, drawing).</summary>
+    public IJSObjectReference Handle => _map;
+
     public event Action<MapTap>? Tapped { add => _events.Tapped += value; remove => _events.Tapped -= value; }
 
     /// <summary>The air slice changed: its description, without the big arrays.</summary>

@@ -1,0 +1,170 @@
+@* "Why here?": the explanation of a tapped point and "Where you are" (whyPanel.ts). *@
+@using System.Globalization
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+
+<PanelShell Title="Why here?" Icon="why" TestId="why-panel" Class="why-panel" OnClose="OnClose">
+    <Body>
+        @if (Ctx.Ui.Get().Why is not { } w)
+        {
+            <p class="hint">Tap anywhere on the map to see what drives the fire at that spot.</p>
+        }
+        else
+        {
+            @* The tapped icon (if any) comes first in every state, so a tap on an icon is told apart at once. *@
+            @if (w.Marker is { } marker)
+            {
+                var row = MarkerWords.Row(marker, t => Ctx.Clock(t));
+                <div class="why-marker" data-testid="why-marker" data-kind="@row.Kind">
+                    @if (row.Pic.Icon == "home")
+                    {
+                        <span class="why-marker-pic" style="color: @row.Pic.Colour" aria-hidden="true"><Icon Name="home" Size="28" /></span>
+                    }
+                    else
+                    {
+                        <img class="why-marker-pic" src="@_glyphs.GetValueOrDefault(row.Pic.Icon)" alt="" aria-hidden="true" />
+                    }
+                    <div class="why-marker-text">
+                        <p class="why-marker-name">@row.Name</p>
+                        <p class="why-marker-detail">@row.Detail</p>
+                        @if (row.More is not null) {<p class="why-marker-more" data-testid="why-marker-more">@row.More</p>}
+                    </div>
+                </div>
+            }
+            if (w.Loading)
+            {
+                <p class="status-line"><span class="spinner" aria-hidden="true"></span>Working out why…</p>
+            }
+            else if (w.Error is not null || w.Explanation is null)
+            {
+                <p class="callout callout-warn"><Icon Name="warning" /><span>@(w.Error ?? "No explanation available here.")</span></p>
+            }
+            else
+            {
+                var e = w.Explanation;
+                var burnt = double.IsFinite(e.ArrivalTime);
+                var unit = Ctx.Settings.Get().Units;
+                var ground = double.IsFinite(e.AspectDeg) ? $" facing\u00a0{Units.CompassName(e.AspectDeg)}" : "";
+                <p class="why-place"><strong>@(Labels.LANDFORM_LABELS.GetValueOrDefault(e.Landform, "Slope"))</strong> · @($"{Units.JsRound(e.SlopeDeg)}°\u00a0slope{ground} · {Units.JsRound(e.Elevation)}\u00a0m")</p>
+                <p class="why-when">At @Ctx.Clock(w.Time) (@Format.FormatElapsedShort(w.Time)) · updates as you play</p>
+                if (burnt && e.Driver != SpreadDriver.None)
+                {
+                    <p class="driver-chip"><span class="swatch" style="background: @_driver"></span>Main driver: <strong>@Labels.DRIVER_LABELS[e.Driver]</strong></p>
+                }
+                else
+                {
+                    <p class="driver-chip muted"><Icon Name="info" Size="18" />@(burnt ? "Burnt" : "Not burnt yet — showing what a head fire would do here now")</p>
+                }
+                <ul class="narrative">@foreach (var n in e.Narrative) {<li>@n</li>}</ul>
+                <h3 class="sub-title">What sets the spread rate</h3>
+                <div class="factor-table" role="table" aria-label="Spread-rate factors">
+                    <div class="factor-row base" role="row">
+                        <span class="factor-label" role="cell">Flat ground, no wind</span>
+                        <span class="factor-bar" role="cell"><span class="factor-note">starting point for this fuel</span></span>
+                        <span class="factor-value" role="cell">@Format.FormatRos(e.Factors.Base)</span>
+                    </div>
+                    @foreach (var r in WhyWords.FactorRows(e))
+                    {
+                        var bar = WhyWords.BarGeometry(r.Factor);
+                        <div class="factor-row" role="row">
+                            <span class="factor-label" role="cell">@r.Label<span class="factor-note">@r.Note</span></span>
+                            <span class="factor-bar" role="cell" aria-hidden="true"><span class="factor-mid"></span><span class="@($"factor-fill {(bar.Up ? "up" : "down")}")" style="left: @N(bar.Left)%; width: @N(bar.Width)%"></span></span>
+                            <span class="@Css("factor-value", r.Factor >= 1.05 ? "up" : r.Factor <= 0.95 ? "down" : null)" role="cell">@Format.FormatMultiplier(r.Factor)</span>
+                        </div>
+                    }
+                    <div class="factor-row total" role="row">
+                        <span class="factor-label" role="cell">@(burnt ? "Spread rate here" : "Head fire here now")</span>
+                        <span class="factor-bar" role="cell"></span>
+                        <span class="factor-value" role="cell">@Format.FormatRos(e.Ros)</span>
+                    </div>
+                </div>
+                <dl class="facts">
+                    <dt class="wide">Fuel</dt><dd class="wide">@e.FuelSummary</dd>
+                    <dt>Litter moisture</dt><dd>@($"{e.DeadFuelMoisture.ToString("F1", CultureInfo.InvariantCulture)}%")</dd>
+                    <dt>Time since fire</dt><dd>@Format.FormatYears(e.TimeSinceFire)</dd>
+                    <dt>Wind here</dt><dd>@Units.CompassName(e.WindDir10) @Format.FormatWind(e.WindSpeed10, unit)</dd>
+                    <dt>Fire arrived</dt><dd>@(burnt ? $"{Ctx.Clock(e.ArrivalTime)} ({Format.FormatElapsedShort(e.ArrivalTime)})" : "Not yet")</dd>
+                    <dt>Intensity</dt><dd>@(burnt ? Format.FormatIntensity(e.Intensity) : "–")</dd>
+                    <dt>Flame height</dt><dd>@(burnt ? Format.FormatMetres(e.FlameHeight) : "–")</dd>
+                </dl>
+            }
+
+            var where = Where(w.X, w.Y);
+            <section class="why-where" data-testid="why-where" aria-label="Where you are">
+                <h3 class="section-header"><span>Where you are</span></h3>
+                <dl class="kv kv-stack kv-dense" aria-label="Where you are">
+                    @foreach (var row in where)
+                    {
+                        <div class="kv-row"><dt class="kv-key">@row.Key</dt><dd class="kv-val"><span data-place="@row.Id">@row.Value</span></dd></div>
+                    }
+                </dl>
+                <p class="why-where-note">@WhyWords.PlaceSourceNote(Ctx.Scenario.Context)</p>
+            </section>
+        }
+    </Body>
+</PanelShell>
+
+@code {
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly Dictionary<string, string> _glyphs = [];
+    private Action _off = () => { };
+    private IJSObjectReference? _module;
+    private IReadOnlyList<PlaceRow> _where = [];
+    private string _whereKey = "";
+    private string _driver = "#9e9e9e";
+
+    private static string N(double v) => v.ToString(CultureInfo.InvariantCulture);
+
+    protected override void OnInitialized() => _off = Ctx.Ui.Subscribe((_, _) => StateHasChanged(), s => s.Why);
+
+    // The map's own icon pictures and driver colours live in the bundle.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var w = Ctx.Ui.Get().Why;
+        var icon = w?.Marker is { } m ? MarkerWords.Row(m, t => "").Pic.Icon : null;
+        var changed = false;
+        if (icon is not null && icon != "home" && !_glyphs.ContainsKey(icon))
+        {
+            _glyphs[icon] = await (await Module()).InvokeAsync<string>("iconGlyph", icon);
+            changed = true;
+        }
+
+        if (w?.Explanation is { } e)
+        {
+            var colour = await (await Module()).InvokeAsync<string>("driverColour", (int)e.Driver);
+            changed |= colour != _driver;
+            _driver = colour;
+        }
+
+        if (changed) StateHasChanged();
+    }
+
+    private async Task<IJSObjectReference> Module() => _module ??= await Js.InvokeAsync<IJSObjectReference>("import", Fs.Map.SceneView.Module);
+
+    /// <summary>"Where you are" depends only on the point: worked out once per tapped point.</summary>
+    private IReadOnlyList<PlaceRow> Where(double x, double y)
+    {
+        var key = $"{Units.JsRound(x)},{Units.JsRound(y)}";
+        if (key != _whereKey)
+        {
+            _whereKey = key;
+            _where = PlaceInfo.Rows(PlaceInfo.Of(x, y, Ctx.Scenario.Context, Ctx.Scenario.Terrain));
+        }
+
+        return _where;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _off();
+        try
+        {
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}
