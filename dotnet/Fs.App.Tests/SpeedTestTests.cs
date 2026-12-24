@@ -190,6 +190,30 @@ public sealed partial class SpeedTestTests
         Assert.IsTrue(stopped is not null && SpeedTest.Now() - start < 1500);
     }
 
+    /// <summary>
+    /// What:  measures the reference of SpeedTest.SPEED_TEST_REFERENCE: the median of 12 runs. Runs only with SPEEDTEST_REF=1.
+    /// Why:   without it a new kernel version could not be compared with the build machine.
+    /// ELI18: This measures the computer that builds the app. You run it by hand.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("SpeedTest")]
+    public void MeasureAll_OnTheBuildMachine_PrintsTheReference()
+    {
+        if (Environment.GetEnvironmentVariable("SPEEDTEST_REF") != "1") Assert.Inconclusive("Set SPEEDTEST_REF=1 to measure the reference.");
+
+        // Arrange
+        var runs = new List<SpeedRaw>();
+
+        // Act
+        for (var i = 0; i < 12; i++) runs.Add(SpeedTest.MeasureAll(SpeedTest.Now));
+        var stencil = runs.Select(r => r.StencilMcellsPerS).Order().ToArray();
+        var copy = runs.Select(r => r.CopyGBps).Order().ToArray();
+        Console.WriteLine(FormattableString.Invariant($"SPEEDTEST stencil median {(stencil[5] + stencil[6]) / 2} best {stencil[11]} worst {stencil[0]}; copy median {(copy[5] + copy[6]) / 2} best {copy[11]} worst {copy[0]}"));
+
+        // Assert
+        Assert.IsTrue(stencil[0] > 0 && copy[0] > 0);
+    }
+
     [GeneratedRegex(@"//.*|@\*[\s\S]*?\*@|/\*[\s\S]*?\*/")]
     private static partial Regex Comments();
 
