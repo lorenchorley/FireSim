@@ -291,15 +291,13 @@ const run = (name, opts) => {
   if (opts.rainLast20) series.rainLast20 = opts.rainLast20;
   const night = M.spinUpStableNight(series, t0);
   const nightAtT0 = { ...night };
-  const m = new M.MoistureModel(terrain, fuel, derived, opts.params);
+  const m = new M.MoistureModel(terrain, fuel, derived, opts.params, opts.local ? M.localMoistureCellParams : undefined);
   m.initialise(series, t0, opts.drought, night);
   const rec = {
-    name, series, t0, drought: opts.drought, night: nightAtT0, params: opts.params, afterInit: hashes(m), warnings: m.warnings, steps: [],
+    name, local: !!opts.local, series, t0, drought: opts.drought, night: nightAtT0, params: opts.params, afterInit: hashes(m), warnings: m.warnings, steps: [],
     breakdowns: [0, 1, 7, 100, cells - 1].map((k) => ({ k, b: m.breakdown(k) })),
     familyAt: [0, 1, 2, 3, 4].map((k) => m.familyAt(k)),
-    offsets: [t0 - 30 * H, t0].map((t) => ({ t })),
   };
-  delete rec.offsets;
   let t = t0;
   const loc = series.location;
   for (const [i, dt] of opts.dts.entries()) {
@@ -341,12 +339,14 @@ run('winter night, short series, no look-up table', {
   date: [2026, 6, 20], hour: 3, back: 20, zS: 700, night: { dThetaMax: 6, hInv: 150 }, drought: { kbdi: 20, df: 3 },
   shape: { tMin: 2, tMax: 14, td: 1, uDay: 3, uNight: 0.5, cloud: 0, dir: 270, rain: rainy(winter) },
   daily: [{ date: '2026-06-17', rain: 8, tMax: 14 }, { date: '2026-06-18', rain: 0, tMax: 15 }, { date: '2026-06-19', rain: 3, tMax: 13 }],
+  local: true,
   params: { spinUpLut: false, calibrationWarnPp: 0 },
   dts: [600, 600, 3600, 600, 600, 6 * 3600], rainAt: 2,
 });
 run('summer morning, hourly rain totals', {
   date: [2027, 1, 12], hour: 9.5, back: 0, zS: 300, drought: { kbdi: 140, df: 9.5 },
   shape: { tMin: 18, tMax: 40, td: 8, uDay: 7, uNight: 2, cloud: 40, dir: 320 },
+  local: true,
   rainLast20: [0, 0, 0, 1.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0.4],
   daily: [{ date: '2027-01-09', rain: 20, tMax: 30 }, { date: '2027-01-10', rain: 1, tMax: 33 }],
   params: { calibrationWarnPp: 0 },
