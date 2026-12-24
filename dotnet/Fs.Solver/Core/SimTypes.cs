@@ -259,9 +259,9 @@ public sealed class EmberStats
 {
     public required int Active { get; set; }
     public required int LeftDomain { get; set; }
-    public required int Landings10min { get; set; }
+    public required double Landings10min { get; set; }
     public required int Ignitions10min { get; set; }
-    public required int ShortRange10min { get; set; }
+    public required double ShortRange10min { get; set; }
     public required double MaxIgnitableDistance10min { get; set; }
     public required float[] BeyondEdgeHistogram { get; set; }
     public required double IgnitionCapableShare { get; set; }
