@@ -3,7 +3,6 @@
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @implements IAsyncDisposable
 @inject IJSRuntime Js
-@inject IFrameEncoder Frames
 @inject RunShelf Shelf
 <link rel="stylesheet" href="dev.css" />
 <div class="dev-air" data-testid="dev-air" data-ready="@(_snapshot is not null)">
@@ -32,7 +31,7 @@
         if (!firstRender) return;
         var (scenario, run) = await Shelf.Open(Name);
         var view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions { Kind = Map == "2d" ? "2d" : "3d", Debug = true });
-        await view.SetScenario(Frames.Encode(new { scenario }));
+        await view.SetScenario(RunShelf.ScenarioFrame(scenario));
         (_view, _run, _times) = (view, run, run.Times);
         StateHasChanged();
     }

@@ -30,7 +30,7 @@
         var (scenario, a) = await Shelf.Open(A ?? RunShelf.Demo);
         var (_, b) = await Shelf.Open(B ?? RunShelf.DemoMoved);
         var view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions { Debug = true });
-        await view.SetScenario(Frames.Encode(new { scenario }));
+        await view.SetScenario(RunShelf.ScenarioFrame(scenario));
         await view.Update(Frames.Encode(await a.Snapshot(a.Times.Count - 1)));
         (_view, _a, _b) = (view, a, b);
         StateHasChanged();
