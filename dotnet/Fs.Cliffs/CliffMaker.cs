@@ -40,10 +40,18 @@ public sealed class CliffMaker(IDepthNetwork? network, IPhotoReader? reader = nu
         double shrink = (double)photo.Width / full.Width;
         var points = q.Points.Select(m => m with { U = m.U * shrink, V = m.V * shrink }).ToList();
 
+        Nearness? near = null;
+        if (network is null) notes.Add("There is no depth network: the surface has the shape of the terrain.");
+        else
+        {
+            progress?.Report("Estimating what is near and far");
+            near = (await Task.Run(() => network.Estimate(photo, stop), stop)).ResizedTo(photo.Width, photo.Height);
+        }
+
         progress?.Report("Finding the camera");
         var start = Start(q, facts, photo);
         var sky = Skyline.Find(photo);
-        var pose = await Task.Run(() => PoseSolver.Solve(q.Terrain, sky, points, start, photo.Width, photo.Height, stop), stop);
+        var pose = await Task.Run(() => PoseSolver.Solve(q.Terrain, sky, points, start, photo.Width, photo.Height, near, stop), stop);
         if (!pose.Sure)
         {
             if (!q.AcceptUnsureCamera) throw new CliffException("The place and direction of the photo could not be found well enough. " + pose.Why);
@@ -65,12 +73,9 @@ public sealed class CliffMaker(IDepthNetwork? network, IPhotoReader? reader = nu
         }
 
         DepthFit? fit = null;
-        Nearness? near = null;
-        if (network is null) notes.Add("There is no depth network: the surface has the shape of the terrain.");
-        else
+        if (near is not null)
         {
-            progress?.Report("Estimating the relief");
-            near = (await Task.Run(() => network.Estimate(photo, stop), stop)).ResizedTo(photo.Width, photo.Height);
+            progress?.Report("Fitting the relief to the terrain");
             fit = DepthFit.Make(near, seen, Usable(photo, sky, reading));
             if (fit.Correlation < DepthFit.MinCorrelation || fit.MedianError > DepthFit.MaxMedianError)
             {

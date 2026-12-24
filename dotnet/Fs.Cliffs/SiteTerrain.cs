@@ -91,6 +91,32 @@ public sealed class SiteTerrain
         return new(azimuthDeg, at, new(eye.X + dx * at, eye.Y + dy * at, eye.Z + best * at), at > last * 0.93);
     }
 
+    /// <summary>
+    /// Distance along a line of sight (in lengths of <paramref name="ray"/>) to the ground; infinity when it leaves the terrain. A line that is
+    /// already under the ground at the near distance gives that distance.
+    /// </summary>
+    public double Cast(Vec3 eye, Vec3 ray, double nearM)
+    {
+        double flat = Math.Sqrt(ray.X * ray.X + ray.Y * ray.Y);
+        if (flat < 1e-6) return double.PositiveInfinity;
+        double t = nearM / flat, before = t;
+        while (true)
+        {
+            double x = eye.X + ray.X * t, y = eye.Y + ray.Y * t;
+            if (!Grid.Contains(x, y)) return double.PositiveInfinity;
+            double over = eye.Z + ray.Z * t - Height(x, y) + CurveDrop(t * flat);
+            if (over <= 0) break;
+            before = t;
+            t += Math.Max(4, over * 0.35) / flat;
+        }
+        for (int i = 0; i < 10 && t > before; i++)
+        {
+            double m = (t + before) / 2;
+            if (eye.Z + ray.Z * m - Height(eye.X + ray.X * m, eye.Y + ray.Y * m) + CurveDrop(m * flat) <= 0) t = m; else before = m;
+        }
+        return t;
+    }
+
     /// <summary>SHA-256 of the heights at the corners of some squares, in their order.</summary>
     public string CornerSha256(ReadOnlySpan<uint> cells)
     {
