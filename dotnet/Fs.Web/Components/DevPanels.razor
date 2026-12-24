@@ -120,7 +120,7 @@
     }
 
     private void OnTapped(Fs.Map.MapTap tap)
-    {
+    { _live = $"DIAG tap {tap.ClientX} {tap.ClientY} ground={(tap.Ground is { } g ? string.Join(",", g) : "null")} placing={_context!.Slice.Get().Slice?.Placing}"; _ = InvokeAsync(StateHasChanged);
         if (tap.Ground is { } at && _context!.TapWhilePlacing(at[0], at[1])) _ = InvokeAsync(StateHasChanged);
     }
 
