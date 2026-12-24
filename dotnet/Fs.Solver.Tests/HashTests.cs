@@ -1,6 +1,7 @@
 // snapshotHash (src/sim/testing/hash.ts, card T4.1) against the hashes that the TypeScript recorded.
 using System.Globalization;
 using System.Text;
+using Fs.Solver.Sim;
 using Fs.Solver.Sim.Remote;
 using Fs.Solver.Tests.Probes;
 
@@ -32,7 +33,7 @@ public sealed class HashTests
     }
 
     /// <summary>
-    /// What:  every recorded snapshot (FS_SNAPS) has the hash of its hashes.json.
+    /// What:  every recorded snapshot (FIX/snaps) has the hash of its hashes.json.
     /// Why:   the large snapshots have fields that the small one does not have.
     /// ELI18: C# calculates the same number as JavaScript for each saved snapshot.
     /// </summary>
@@ -42,7 +43,7 @@ public sealed class HashTests
     {
         // Arrange
         var files = Samples.Recorded("snap-*.bin");
-        if (files.Count == 0) Assert.Inconclusive("No snapshot recordings: set FS_SNAPS (ts-export with --keep all).");
+        if (files.Count == 0) Assert.Inconclusive("No snapshot recordings: set FIX (its snaps/ is made by ts-export with --keep all).");
 
         // Act
         var differences = new List<string>();
@@ -60,45 +61,86 @@ public sealed class HashTests
         Assert.IsEmpty(differences, string.Join('\n', differences.Take(5)));
     }
 
+    private static OrderedDictionary<string, object?> OneFloat(float x) => new() { ["a"] = new[] { x } };
+
+    private static SimSnapshot Committed() =>
+        ((Sim.FromWorker.Snapshot)Codec.DecodeMessage(Samples.Bytes(Path.Combine(Samples.Frames, "snap.bin.gz")))).SimSnapshot;
+
     /// <summary>
-    /// What:  any NaN in a typed array gives the same hash, and -0 does not give the hash of 0.
-    /// Why:   NaN bits differ between engines, and the sign of zero changes later results.
-    /// ELI18: Two "not a number" values count as equal. Zero and minus zero count as different.
+    /// What:  any NaN in a typed array gives the same hash.
+    /// Why:   NaN bits differ between engines; equal runs would look different.
+    /// ELI18: Two "not a number" values count as equal.
     /// </summary>
     [TestMethod]
     [TestCategory("Hash")]
-    public void SnapshotHash_NaNAndMinusZero_NaNIsCanonicalAndZeroKeepsItsSign()
+    public void SnapshotHash_NaNWithAPayload_EqualsThatOfAnyNaN()
     {
         // Arrange
-        static OrderedDictionary<string, object?> Of(float x) => new() { ["a"] = new[] { x } };
+        float payload = BitConverter.UInt32BitsToSingle(0x7fc00001);
 
         // Act
-        uint quiet = Hash.SnapshotHash(Of(float.NaN));
-        uint payload = Hash.SnapshotHash(Of(BitConverter.UInt32BitsToSingle(0x7fc00001)));
+        uint hash = Hash.SnapshotHash(OneFloat(payload));
 
         // Assert
-        Assert.AreEqual(quiet, payload);
-        Assert.AreNotEqual(Hash.SnapshotHash(Of(0f)), Hash.SnapshotHash(Of(-0f)));
+        Assert.AreEqual(Hash.SnapshotHash(OneFloat(float.NaN)), hash);
     }
 
     /// <summary>
-    /// What:  the engine card and the wall-clock time do not change the hash.
+    /// What:  -0 in a typed array does not give the hash of 0.
+    /// Why:   the sign of zero changes later results.
+    /// ELI18: Zero and minus zero count as different.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Hash")]
+    public void SnapshotHash_MinusZero_DiffersFromThatOfZero()
+    {
+        // Arrange
+        uint zero = Hash.SnapshotHash(OneFloat(0f));
+
+        // Act
+        uint minusZero = Hash.SnapshotHash(OneFloat(-0f));
+
+        // Assert
+        Assert.AreNotEqual(zero, minusZero);
+    }
+
+    /// <summary>
+    /// What:  the wall-clock time per simulated minute does not change the hash.
     /// Why:   two equal runs on two computers would look different.
     /// ELI18: The hash ignores the speed of the computer.
     /// </summary>
     [TestMethod]
     [TestCategory("Hash")]
-    public void SnapshotHash_WallClockFields_AreSkipped()
+    public void SnapshotHash_OtherMsPerSimMinute_IsTheSame()
     {
         // Arrange
-        var message = (Sim.FromWorker.Snapshot)Codec.DecodeMessage(Samples.Bytes(Path.Combine(Samples.Frames, "snap.bin.gz")));
-        uint before = Hash.SnapshotHash(message.SimSnapshot);
+        SimSnapshot snapshot = Committed();
+        uint before = Hash.SnapshotHash(snapshot);
 
         // Act
-        message.SimSnapshot.Stats.MsPerSimMinute += 1000;
-        message.SimSnapshot.Engine = null;
+        snapshot.Stats.MsPerSimMinute += 1000;
 
         // Assert
-        Assert.AreEqual(before, Hash.SnapshotHash(message.SimSnapshot));
+        Assert.AreEqual(before, Hash.SnapshotHash(snapshot));
+    }
+
+    /// <summary>
+    /// What:  the engine card does not change the hash.
+    /// Why:   it describes the device, so two equal runs on two devices would look different.
+    /// ELI18: The hash ignores the description of the computer.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Hash")]
+    public void SnapshotHash_NoEngineCard_IsTheSame()
+    {
+        // Arrange
+        SimSnapshot snapshot = Committed();
+        uint before = Hash.SnapshotHash(snapshot);
+
+        // Act
+        snapshot.Engine = null;
+
+        // Assert
+        Assert.AreEqual(before, Hash.SnapshotHash(snapshot));
     }
 }
