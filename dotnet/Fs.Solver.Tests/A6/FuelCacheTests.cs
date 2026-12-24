@@ -91,9 +91,13 @@ public sealed class FuelCacheTests
             if (records.Count == 0) continue;
             FuelMap fuel = Fuel(run);
             var cache = new FuelCache(fuel.Grid.Nx * fuel.Grid.Ny);
-            foreach (JsonElement r in records)
+            // The recording keeps some calls only; the constructor refreshes the cells in order, so the ones between are replayed too.
+            int next = 0;
+            foreach (JsonElement r in records.OrderBy(r => r.GetProperty("i").GetInt32()))
             {
-                cache.Refresh(fuel, r.GetProperty("a")[1].GetInt32());
+                int k = r.GetProperty("a")[1].GetInt32();
+                Assert.AreEqual(r.GetProperty("i").GetInt32(), k, "a refresh after the constructor is not supported");
+                while (next <= k) cache.Refresh(fuel, next++);
                 n++;
                 foreach (JsonProperty p in r.GetProperty("s").GetProperty("a").EnumerateObject())
                 {
