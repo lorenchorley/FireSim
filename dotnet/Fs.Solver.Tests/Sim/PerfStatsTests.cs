@@ -634,7 +634,7 @@ public sealed class PerfStatsTests
             s.AddLap("diagnostics", 0.9);
             s.AddLap("snapshot", 4.4);
             s.AddLap("checkpoint", 0.7);
-            s.NoteAirStep(i % 4, 31.37 + i / 1000.0, 7.77, 2 + (i % 3) / 3.0);
+            s.NoteAirStep(i % 4, 31.37 + i / 1000.0, 7.77, 2 + (i % 3));
             s.NoteFireSubSteps(i % 5);
             s.EndStep(t, t + 61.73 + (i % 9) * 11.1, 11.43, i * 11.43);
             t += 1000 + ((i * 7) % 300);
