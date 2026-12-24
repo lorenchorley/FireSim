@@ -830,6 +830,7 @@ public sealed partial class Atmosphere : AtmosBase
         int maxC = minC + AtmosParams.ProjExtraCycles;
         int it = 0;
         double est = double.NaN;
+        proj.Exec = Exec;
         proj.Correct(phi, u, v, w);
         for (; ; )
         {
