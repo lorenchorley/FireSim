@@ -274,7 +274,7 @@ const hashBytes = (a) => {
 const FIELDS = ['field', 'afdrs', 'anomaly', 'fuelTemp', 'airT', 'airRH', 'availability'];
 const hashes = (m) => Object.fromEntries(FIELDS.map((f) => [f, hashBytes(m[f])]));
 
-const grid = synth.testGrid(720, 30);
+const grid = synth.testGrid(510, 30);
 const terrain = terrainLib.buildTerrain(grid, synth.randomHills(grid, 3, 12, 220), 'synthetic');
 const derived = terrainLib.terrainDerived(terrain);
 const cells = terrain.elevation.length;
@@ -333,6 +333,7 @@ const day = M.lmstMs(2026, 10, 15, 14);
 run('spring afternoon after rain', {
   date: [2026, 10, 15], hour: 14, back: 200, zS: 500, drought: { kbdi: 80, df: 7 },
   shape: { tMin: 10, tMax: 29, td: 5, uDay: 4, uNight: 1, cloud: 10, dir: 300, rain: rainy(day) },
+  params: { calibrationWarnPp: 0 },
   dts: [600, 600, 600, 0, 600, 3 * 3600, -600],
 });
 const winter = M.lmstMs(2026, 6, 20, 3);
