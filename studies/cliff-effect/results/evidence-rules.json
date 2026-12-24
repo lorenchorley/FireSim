@@ -6,6 +6,16 @@
    "D": 1378,
    "E": 845
   },
+  "opened": {
+   "D": {
+    "cells": 433,
+    "stillBare": 2
+   },
+   "E": {
+    "cells": 966,
+    "stillBare": 13
+   }
+  },
   "wallsNotInA": 0,
   "waysUpM": [
    {
@@ -29,6 +39,16 @@
    "D": 1839,
    "E": 1387
   },
+  "opened": {
+   "D": {
+    "cells": 1112,
+    "stillBare": 1
+   },
+   "E": {
+    "cells": 1564,
+    "stillBare": 1
+   }
+  },
   "wallsNotInA": 0,
   "waysUpM": [
    {
@@ -51,6 +71,16 @@
    "C": 291,
    "D": 1432,
    "E": 776
+  },
+  "opened": {
+   "D": {
+    "cells": 359,
+    "stillBare": 4
+   },
+   "E": {
+    "cells": 1015,
+    "stillBare": 34
+   }
   },
   "wallsNotInA": 0,
   "waysUpM": [

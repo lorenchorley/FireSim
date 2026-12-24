@@ -7,6 +7,7 @@ import { buildFuelMap, type BuildFuelArgs, type FuelMapExt } from '../../../src/
 import { computeTerrainFeatures } from '../../../src/fire/terrainFeatures';
 import { buildTerrain, terrainDerived } from '../../../src/terrain/analysis';
 import { slopeDegOf } from '../../../src/scenario/terrain';
+import { opens, OPEN } from './cliffRule';
 import { FuelType, Landform, type QualityTier, type ScenarioData, type Terrain } from '../../../src/core/types';
 
 export const SITES = ['katoomba', 'kanangra', 'grose'] as const;
@@ -14,13 +15,6 @@ export type Treatment = 'A' | 'B' | 'C' | 'D' | 'E';
 export const TREATMENTS: readonly Treatment[] = ['A', 'B', 'C'];
 export const EXTENT = 6000;
 export const START: [number, number, number, number] = [2025, 12, 20, 11];
-/**
- * D and E come from the evidence study (EVIDENCE.md). Both keep today's walls and open some of them. They are not in TREATMENTS,
- * so the first study is unchanged.
- *   D: a wall with canopy cover of 0.7 or more opens if its slope is at most 60 degrees and less than 30 % of it is steeper than 60.
- *   E: a wall with canopy cover of 0.7 or more opens, however steep.
- */
-export const OPEN = { cover: 0.7, slopeMaxDeg: 60, cliffFraction: 0.3 } as const;
 /** The wind direction the preset has before its change (degrees, from). */
 export const PRESET_DIR = 310;
 
@@ -158,13 +152,15 @@ export async function loadSite(id: string, tier: QualityTier): Promise<Site> {
     wallC[k] = rock[k]! >= ROCK.wall && !chute[k] ? 1 : 0;
   }
 
-  // Rules D and E of the evidence study.
+  // D and E come from the evidence study (EVIDENCE.md). Both keep today's walls and open some of them; they are not in TREATMENTS, so the first study is unchanged.
+  //   D: the rule of cliffRule.ts (canopy cover 0.7 or more, slope at most 60 degrees, less than 30 % of the cell steeper than 60).
+  //   E: every wall with canopy cover 0.7 or more opens, however steep.
   const openD = new Uint8Array(n);
   const openE = new Uint8Array(n);
   for (let k = 0; k < n; k++) {
     if (!features.cliff[k] || !valid || valid[k] !== 1 || !(cover![k]! >= OPEN.cover)) continue;
     openE[k] = 1;
-    openD[k] = t.slopeDeg[k]! <= OPEN.slopeMaxDeg && t.cliffFraction![k]! < OPEN.cliffFraction ? 1 : 0;
+    openD[k] = opens({ slopeDeg: t.slopeDeg[k]!, cliffFraction: t.cliffFraction![k]!, slopeP90Deg: t.slopeP90Deg![k]!, coverValid: true, cover: cover![k]! }) ? 1 : 0;
   }
 
   let mappedNonFuel = 0;
