@@ -67,7 +67,7 @@ public sealed class CodecTests
     }
 
     /// <summary>
-    /// What:  every recorded init.bin and snap-*.bin (FIX and FS_SNAPS) is decoded to its classes and encoded again.
+    /// What:  every recorded init.bin and snap-*.bin (FIX and its snaps/) is decoded to its classes and encoded again.
     /// Why:   only real scenarios carry every field, among them the data-set records and the engine card.
     /// ELI18: C# reads the large files that TypeScript recorded and writes them again. The bytes do not change.
     /// </summary>
@@ -77,7 +77,7 @@ public sealed class CodecTests
     {
         // Arrange
         var files = Samples.Recorded("init.bin").Concat(Samples.Recorded("snap-*.bin")).ToList();
-        if (files.Count == 0) Assert.Inconclusive("No recordings: set FIX (and FS_SNAPS).");
+        if (files.Count == 0) Assert.Inconclusive("No recordings: set FIX.");
 
         // Act
         var differences = new List<string>();
@@ -137,32 +137,90 @@ public sealed class CodecTests
         Assert.IsNull(FrameDiff(frame, again));
     }
 
+    private static OrderedDictionary<string, object?> Kinds() =>
+        (OrderedDictionary<string, object?>)Codec.DecodeValue(Samples.Bytes(Path.Combine(Samples.Frames, "kinds.bin.gz")))!;
+
     /// <summary>
-    /// What:  the decoded tree has the types and the bit patterns that TypeScript put in.
+    /// What:  each typed array is decoded to the CLR array of its element type.
     /// Why:   a round trip alone would not see an array read as the wrong element type.
-    /// ELI18: C# reads the values. Each value has the correct type and the correct bits.
+    /// ELI18: C# reads each list of numbers with the correct type.
     /// </summary>
     [TestMethod]
     [TestCategory("Codec")]
-    public void DecodeValue_FrameOfEveryKind_GivesTypedArraysAndNumbers()
+    [DataRow("i8", typeof(sbyte[]))]
+    [DataRow("u8", typeof(byte[]))]
+    [DataRow("u8c", typeof(ClampedBytes))]
+    [DataRow("u32", typeof(uint[]))]
+    public void DecodeValue_TypedArray_HasItsElementType(string field, Type expected)
     {
         // Arrange
-        byte[] frame = Samples.Bytes(Path.Combine(Samples.Frames, "kinds.bin.gz"));
+        var frame = Kinds();
 
         // Act
-        var v = (OrderedDictionary<string, object?>)Codec.DecodeValue(frame)!;
+        object? value = frame[field];
 
         // Assert
-        Assert.AreEqual(typeof(sbyte[]), v["i8"]!.GetType());
-        Assert.AreEqual(typeof(byte[]), v["u8"]!.GetType());
-        Assert.IsInstanceOfType<ClampedBytes>(v["u8c"]);
-        Assert.AreEqual(typeof(uint[]), v["u32"]!.GetType());
-        Assert.AreEqual(0xffc12345u, BitConverter.SingleToUInt32Bits(((float[])v["nan"]!)[1]));
-        var numbers = (List<object?>)v["numbers"]!;
-        Assert.IsTrue(double.IsNaN((double)numbers[0]!));
-        Assert.IsTrue(double.IsNegative((double)numbers[3]!));
-        Assert.AreEqual(double.Epsilon, (double)numbers[6]!);
-        StringAssert.Contains((string)v["text"]!, "lone \ud800 surrogate \udc00");
+        Assert.AreEqual(expected, value!.GetType());
+    }
+
+    /// <summary>
+    /// What:  the bits of a NaN in a typed array are kept.
+    /// Why:   the frame would not encode back to the same bytes.
+    /// ELI18: C# keeps each bit of a "not a number" in a list.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Codec")]
+    public void DecodeValue_NaNInATypedArray_KeepsItsBits()
+    {
+        // Arrange
+        var frame = Kinds();
+
+        // Act
+        var nan = (float[])frame["nan"]!;
+
+        // Assert
+        Assert.AreEqual(0xffc12345u, BitConverter.SingleToUInt32Bits(nan[1]));
+    }
+
+    /// <summary>
+    /// What:  NaN, -0 and the smallest number written in the header are decoded to those doubles.
+    /// Why:   JSON cannot carry them; a plain reader would give null or 0.
+    /// ELI18: C# reads the special numbers correctly.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Codec")]
+    [DataRow(0, 0xfff8000000000000UL)]
+    [DataRow(3, 0x8000000000000000UL)]
+    [DataRow(6, 1UL)]
+    public void DecodeValue_SpecialNumber_GivesTheDouble(int index, ulong bits)
+    {
+        // Arrange
+        var frame = Kinds();
+
+        // Act
+        double value = (double)((List<object?>)frame["numbers"]!)[index]!;
+
+        // Assert
+        Exact.Same(BitConverter.UInt64BitsToDouble(bits), value, "numbers");
+    }
+
+    /// <summary>
+    /// What:  a lone surrogate in a string is kept.
+    /// Why:   a replaced letter would change the bytes of the header.
+    /// ELI18: C# keeps a half letter as it is.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Codec")]
+    public void DecodeValue_LoneSurrogate_IsKept()
+    {
+        // Arrange
+        var frame = Kinds();
+
+        // Act
+        var text = (string)frame["text"]!;
+
+        // Assert
+        StringAssert.Contains(text, "lone \ud800 surrogate \udc00");
     }
 
     /// <summary>
@@ -279,32 +337,239 @@ public sealed class CodecTests
         // Arrange
         byte[] frame = Frame(header, new byte[32]);
 
-        // Act, Assert
-        Assert.ThrowsExactly<CodecError>(() => Codec.DecodeValue(frame));
+        // Act
+        Action decode = () => Codec.DecodeValue(frame);
+
+        // Assert
+        Assert.ThrowsExactly<CodecError>(decode);
     }
 
+    /// <summary>A header of <paramref name="n"/> empty typed arrays.</summary>
+    private static string Empties(int n) =>
+        """{"type":"x","list":[""" + string.Join(',', Enumerable.Repeat("""{"$ta":"u8","o":0,"n":0}""", n)) + "]}";
+
+    /// <summary>A message header of exactly that many bytes.</summary>
+    private static string Padded(int bytes) => "{\"type\":\"x\",\"pad\":\"" + new string('a', bytes - 21) + "\"}";
+
+    private static int ListLength(object? tree) => ((List<object?>)((OrderedDictionary<string, object?>)tree!)["list"]!).Count;
+
     /// <summary>
-    /// What:  the limits on the header size, the number of arrays and the nesting depth are enforced.
-    /// Why:   a hostile frame would exhaust memory or the stack of the host.
-    /// ELI18: C# refuses a file that is too large or too deep.
+    /// What:  a frame of 4096 typed arrays is decoded.
+    /// Why:   a lower limit would refuse a large snapshot.
+    /// ELI18: C# reads a file that has the largest permitted number of lists.
     /// </summary>
     [TestMethod]
     [TestCategory("Codec")]
-    public void DecodeValue_BeyondALimit_Throws()
+    public void DecodeValue_As4096TypedArrays_DecodesThemAll()
     {
         // Arrange
-        string Empties(int n) => "[" + string.Join(',', Enumerable.Repeat("""{"$ta":"u8","o":0,"n":0}""", n)) + "]";
-        byte[] tooManyArrays = Frame(Empties(4097));
-        byte[] tooLong = Frame("\"" + new string('a', 8 * 1024 * 1024) + "\"");
-        byte[] tooDeep = Frame(new string('[', 50000) + new string(']', 50000));
-        byte[] shortFrame = Frame("{}", declaredLength: 4_000_000_000);
+        byte[] frame = Frame(Empties(4096));
 
-        // Act, Assert
-        Assert.HasCount(4096, (List<object?>)Codec.DecodeValue(Frame(Empties(4096)))!);
-        StringAssert.Contains(Assert.ThrowsExactly<CodecError>(() => Codec.DecodeValue(tooManyArrays)).Message, "more than 4096 typed arrays");
-        StringAssert.Contains(Assert.ThrowsExactly<CodecError>(() => Codec.DecodeValue(tooLong)).Message, "larger than 8388608 bytes");
-        Assert.ThrowsExactly<CodecError>(() => Codec.DecodeValue(tooDeep));
-        StringAssert.Contains(Assert.ThrowsExactly<CodecError>(() => Codec.DecodeValue(shortFrame)).Message, "shorter than its header");
+        // Act
+        object? tree = Codec.DecodeValue(frame);
+
+        // Assert
+        Assert.AreEqual(4096, ListLength(tree));
+    }
+
+    /// <summary>
+    /// What:  a frame of more than 4096 typed arrays is refused.
+    /// Why:   a million empty arrays would cost the host about 1 GB.
+    /// ELI18: C# refuses a file that has too many lists.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Codec")]
+    public void DecodeValue_MoreThan4096TypedArrays_Throws()
+    {
+        // Arrange
+        byte[] frame = Frame(Empties(4097));
+
+        // Act
+        var error = Assert.ThrowsExactly<CodecError>(() => Codec.DecodeValue(frame));
+
+        // Assert
+        StringAssert.Contains(error.Message, "more than 4096 typed arrays");
+    }
+
+    /// <summary>
+    /// What:  a frame with as many typed arrays as the caller's limit is decoded.
+    /// Why:   a host that sets its own limit would refuse a permitted message.
+    /// ELI18: The host gives a maximum. C# accepts a file that has that number of lists.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Codec")]
+    public void DecodeValue_AsManyArraysAsTheGivenLimit_DecodesThemAll()
+    {
+        // Arrange
+        byte[] frame = Frame(Empties(3));
+
+        // Act
+        object? tree = Codec.DecodeValue(frame, new DecodeLimits { MaxArrays = 3 });
+
+        // Assert
+        Assert.AreEqual(3, ListLength(tree));
+    }
+
+    /// <summary>
+    /// What:  a frame with more typed arrays than the caller's limit is refused.
+    /// Why:   the limit that a host sets for a phone would have no effect.
+    /// ELI18: The host gives a maximum. C# refuses a file that has more lists.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Codec")]
+    public void DecodeValue_MoreArraysThanTheGivenLimit_Throws()
+    {
+        // Arrange
+        byte[] frame = Frame(Empties(4));
+
+        // Act
+        var error = Assert.ThrowsExactly<CodecError>(() => Codec.DecodeValue(frame, new DecodeLimits { MaxArrays = 3 }));
+
+        // Assert
+        StringAssert.Contains(error.Message, "more than 3 typed arrays");
+    }
+
+    /// <summary>
+    /// What:  a header of exactly 8 MiB is decoded.
+    /// Why:   a lower limit would refuse a large scenario.
+    /// ELI18: C# accepts a text part of the largest permitted size.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Codec")]
+    public void DecodeValue_HeaderOf8MiB_IsDecoded()
+    {
+        // Arrange
+        byte[] frame = Frame(Padded(8 * 1024 * 1024));
+
+        // Act
+        var tree = (OrderedDictionary<string, object?>)Codec.DecodeValue(frame)!;
+
+        // Assert
+        Assert.AreEqual("x", tree["type"]);
+    }
+
+    /// <summary>
+    /// What:  a header of more than 8 MiB is refused for its size, before it is read.
+    /// Why:   a hostile frame would exhaust the memory of the host while it is parsed.
+    /// ELI18: C# refuses a text part that is too large. It does not read it first.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Codec")]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void DecodeValue_HeaderOver8MiB_Throws(bool json)
+    {
+        // Arrange
+        byte[] frame = Frame(json ? Padded(8 * 1024 * 1024 + 1) : new string('x', 9 * 1024 * 1024));
+
+        // Act
+        var error = Assert.ThrowsExactly<CodecError>(() => Codec.DecodeValue(frame));
+
+        // Assert
+        StringAssert.Contains(error.Message, "header is larger than 8388608 bytes");
+    }
+
+    /// <summary>
+    /// What:  a header larger than the caller's limit is refused.
+    /// Why:   the limit that a host sets for a phone would have no effect.
+    /// ELI18: The host gives a maximum size. C# refuses a larger text part.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Codec")]
+    public void DecodeValue_HeaderOverTheGivenLimit_Throws()
+    {
+        // Arrange
+        byte[] frame = Frame(Padded(1000));
+
+        // Act
+        var error = Assert.ThrowsExactly<CodecError>(() => Codec.DecodeValue(frame, new DecodeLimits { MaxHeaderBytes = 999 }));
+
+        // Assert
+        StringAssert.Contains(error.Message, "larger than 999 bytes");
+    }
+
+    /// <summary>
+    /// What:  a header nested far deeper than any message is refused with a CodecError.
+    /// Why:   a stack overflow would end the host's process.
+    /// ELI18: C# refuses a file with too many levels. It does not crash.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Codec")]
+    [DataRow("[", "", "]")]
+    [DataRow("{\"a\":", "1", "}")]
+    public void DecodeValue_HeaderNestedTooDeep_Throws(string open, string middle, string close)
+    {
+        // Arrange
+        const int depth = 50_000;
+        byte[] frame = Frame(string.Concat(Enumerable.Repeat(open, depth)) + middle + string.Concat(Enumerable.Repeat(close, depth)));
+
+        // Act
+        Action decode = () => Codec.DecodeValue(frame);
+
+        // Assert
+        Assert.ThrowsExactly<CodecError>(decode);
+    }
+
+    /// <summary>
+    /// What:  a header length larger than the frame is refused.
+    /// Why:   the decoder would read outside the frame.
+    /// ELI18: C# refuses a file that says it is longer than it is.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Codec")]
+    public void DecodeValue_HeaderLengthBeyondTheFrame_Throws()
+    {
+        // Arrange
+        byte[] frame = Frame("{}", declaredLength: 4_000_000_000);
+
+        // Act
+        var error = Assert.ThrowsExactly<CodecError>(() => Codec.DecodeValue(frame));
+
+        // Assert
+        StringAssert.Contains(error.Message, "shorter than its header");
+    }
+
+    /// <summary>
+    /// What:  a header that is not UTF-8 is refused.
+    /// Why:   a damaged text would become a message with replaced letters, without any error.
+    /// ELI18: C# refuses a file whose text part has a wrong byte.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Codec")]
+    public void DecodeValue_HeaderNotUtf8_Throws()
+    {
+        // Arrange
+        byte[] frame = Frame("""{"type":"x"}""");
+        frame[13] = 0xff; // the letter x: with a replacement letter the header would still be valid JSON
+
+        // Act
+        var error = Assert.ThrowsExactly<CodecError>(() => Codec.DecodeValue(frame));
+
+        // Assert
+        StringAssert.Contains(error.Message, "not valid JSON");
+    }
+
+    /// <summary>
+    /// What:  a frame whose value has no message type is not a message.
+    /// Why:   a host would act on a value that is no command, or fail with another error.
+    /// ELI18: C# refuses a correct file that is not a message.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Codec")]
+    [DataRow("""{"no":"type"}""")]
+    [DataRow("""{"type":5}""")]
+    [DataRow("[1,2]")]
+    [DataRow("5")]
+    public void DecodeMessage_ValueWithoutAType_Throws(string header)
+    {
+        // Arrange
+        byte[] frame = Frame(header);
+
+        // Act
+        var error = Assert.ThrowsExactly<CodecError>(() => Codec.DecodeMessage(frame));
+
+        // Assert
+        StringAssert.Contains(error.Message, "not a message");
     }
 
     /// <summary>

@@ -39,9 +39,62 @@ public sealed class SimRecord
 
 public static class Records
 {
-    public static int RecordOrder(SimRecord a, SimRecord b) => throw new NotImplementedException();
+    /// <summary>(time, seq) order.</summary>
+    public static int RecordOrder(SimRecord a, SimRecord b)
+    {
+        double d = a.Time - b.Time;
+        return d > 0 ? 1 : d < 0 ? -1 : a.Seq - b.Seq;
+    }
+
+    /// <summary>
+    /// Active edits after applying <paramref name="applied"/> (record seqs in application order): an edit replaces an
+    /// active edit with the same id (moving to the end), a removal drops it.
+    /// </summary>
     public static (FuelEdit[] Fuel, WindEdit[] Wind, WindDirectionEdit[] WindDirection) ActiveEdits(IReadOnlyDictionary<int, SimRecord> records, IReadOnlyList<int> applied)
-        => throw new NotImplementedException();
-    public static int[] FuelSequence(IReadOnlyDictionary<int, SimRecord> records, IReadOnlyList<int> applied) => throw new NotImplementedException();
-    public static bool SameSequence(IReadOnlyList<int> a, IReadOnlyList<int> b) => throw new NotImplementedException();
+    {
+        var list = new List<ScenarioEdit>();
+        foreach (int seq in applied)
+        {
+            if (!records.TryGetValue(seq, out SimRecord? r)) continue;
+            if (r.Body is RecordBody.Edit edit)
+            {
+                int i = list.FindIndex(e => e.Id == edit.ScenarioEdit.Id);
+                if (i >= 0) list.RemoveAt(i);
+                list.Add(edit.ScenarioEdit);
+            }
+            else if (r.Body is RecordBody.RemoveEdit remove)
+            {
+                int i = list.FindIndex(e => e.Id == remove.Id);
+                if (i >= 0) list.RemoveAt(i);
+            }
+        }
+        return ([.. list.OfType<FuelEdit>()], [.. list.OfType<WindEdit>()], [.. list.OfType<WindDirectionEdit>()]);
+    }
+
+    /// <summary>The seqs of records that change the fuel map (fuel edits and their removals), in application order.</summary>
+    public static int[] FuelSequence(IReadOnlyDictionary<int, SimRecord> records, IReadOnlyList<int> applied)
+    {
+        var @out = new List<int>();
+        var fuelIds = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (int seq in applied)
+        {
+            if (!records.TryGetValue(seq, out SimRecord? r)) continue;
+            if (r.Body is RecordBody.Edit edit)
+            {
+                bool fuel = edit.ScenarioEdit is FuelEdit;
+                fuelIds[edit.ScenarioEdit.Id] = fuel;
+                if (fuel) @out.Add(seq);
+            }
+            else if (r.Body is RecordBody.RemoveEdit remove && fuelIds.GetValueOrDefault(remove.Id)) @out.Add(seq);
+        }
+        return [.. @out];
+    }
+
+    public static bool SameSequence(IReadOnlyList<int> a, IReadOnlyList<int> b)
+    {
+        if (a.Count != b.Count) return false;
+        for (int i = 0; i < a.Count; i++)
+            if (a[i] != b[i]) return false;
+        return true;
+    }
 }

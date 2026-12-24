@@ -1,0 +1,91 @@
+@inject IClock Clock
+<div class="@Css("screen", "building-screen", Model.Failure is null ? null : "failed")" data-testid="building">
+    <main class="screen-main building-main">
+        <section class="card build-card build-head">
+            <div class="build-title-row">
+                <span class="brand-mark" aria-hidden="true"><Icon Name="cube" /></span>
+                <div class="build-titles"><h1 class="building-title" tabindex="-1">@Model.Title</h1><p class="building-sub">@Model.Subtitle</p></div>
+            </div>
+            <div class="progress-row">
+                <div class="progress building-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Model.Percent" aria-label="Build progress">
+                    <div class="progress-fill" style="width: @(Model.Percent)%"></div>
+                </div>
+                <span class="progress-pct t-num">@Model.Percent %</span>
+            </div>
+            <p class="build-message" aria-live="polite">@Model.Message</p>
+            <p class="build-total t-num" data-testid="build-total">@Model.Total</p>
+        </section>
+        <div class="build-warnings" aria-live="polite">
+            @if (Model.Failure is not null)
+            {
+                <div class="banner banner-danger" role="alert"><Icon Name="danger" /><span class="banner-text">@Model.Failure</span></div>
+            }
+            @foreach (var warning in Model.Warnings)
+            {
+                <div class="banner banner-warn" role="note"><Icon Name="warning" /><span class="banner-text">@warning</span></div>
+            }
+        </div>
+        <section class="card card-flush build-card">
+            <h2 class="section-header">Steps and data sets</h2>
+            <ol class="list build-steps" aria-label="Build steps and the data sets each one read" data-testid="build-datasets">
+                @for (var i = 0; i < Labels.BUILD_STEPS.Count; i++)
+                {
+                    var (step, label) = Labels.BUILD_STEPS[i];
+                    var state = Model.States[i];
+                    <li class="step @state.ToString().ToLowerInvariant()" data-step="@step" aria-current="@(state == BuildStepState.Active ? "step" : "false")" @key="step">
+                        <span class="list-row build-row">
+                            <span class="list-lead step-icon" aria-hidden="true">
+                                @if (state == BuildStepState.Done) {<Icon Name="check-circle" />}
+                                else if (state == BuildStepState.Active && Model.Failure is not null) {<Icon Name="danger" />}
+                                else if (state == BuildStepState.Active) {<span class="spinner"></span>}
+                                else {<span class="step-dot"></span>}
+                            </span>
+                            <span class="list-body"><span class="list-title">@label</span></span>
+                        </span>
+                        <ul class="build-step-data" aria-label="Data sets of: @label">
+                            @foreach (var row in Model.Rows(step))
+                            {
+                                <li data-dataset="@row.Id" @key="row.Id">
+                                    <span class="@Css("list-row", "build-row", "build-data-row", row.Sub is null ? null : "two-line")">
+                                        <span class="list-lead" aria-hidden="true"><Icon Name="@Labels.DatasetIcon(row.Id)" /></span>
+                                        <span class="list-body"><span class="list-title">@row.Title</span>@if (row.Sub is not null) {<span class="list-sub">@row.Sub</span>}</span>
+                                        <span class="list-trail build-trail">
+                                            @if (row.Origin is "watch" or "neutral") {<Badge Text="@row.BadgeLabel" Tone="@row.Origin" />}
+                                            else {<OriginChip Origin="@row.Origin" Text="@row.BadgeLabel" />}
+                                            @if (row.Size.Length > 0) {<span class="build-size t-num">@row.Size</span>}
+                                        </span>
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    </li>
+                }
+            </ol>
+        </section>
+    </main>
+    <div class="bottom-bar build-actions">
+        @if (Model.Failure is null)
+        {
+            <Button Label="Cancel" Icon="close" Variant="secondary" Size="lg" TestId="cancel-build" OnClick="Cancel" />
+        }
+        else
+        {
+            <Button Label="Back to setup" Icon="arrow-back" Variant="secondary" Size="lg" TestId="build-back" OnClick="OnBack" />
+            <Button Label="Try again" Icon="replay" Variant="primary" Size="lg" TestId="build-retry" OnClick="OnRetry" />
+        }
+    </div>
+</div>
+@code {
+    /// <summary>A double tap on "Build" must not cancel the build with its second tap.</summary>
+    public const int CANCEL_GUARD_MS = 600;
+
+    [Parameter, EditorRequired] public BuildingModel Model { get; set; } = default!;
+    [Parameter] public EventCallback OnCancel { get; set; }
+    [Parameter] public EventCallback OnRetry { get; set; }
+    [Parameter] public EventCallback OnBack { get; set; }
+    private DateTimeOffset _shownAt;
+
+    protected override void OnInitialized() => _shownAt = Clock.UtcNow;
+
+    private Task Cancel() => (Clock.UtcNow - _shownAt).TotalMilliseconds >= CANCEL_GUARD_MS ? OnCancel.InvokeAsync() : Task.CompletedTask;
+}

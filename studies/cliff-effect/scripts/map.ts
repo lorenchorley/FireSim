@@ -4,7 +4,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { FuelType, type Terrain } from '../../../src/core/types';
-import { loadSite, SITES, TREATMENTS, type Site } from './kit';
+import { loadSite, SITES, TREATMENTS, type Site, type Treatment } from './kit';
 
 const DEG = Math.PI / 180;
 /** The rules that choose the places. Fixed before any fire was run. */
@@ -136,7 +136,7 @@ function findStarts(s: Site): Start[] {
 }
 
 /** Length (m) of the shortest way on open cells from the start to the first fixed point, or null. `extra` closes more cells. */
-function wayUp(s: Site, p: Start, q: 'A' | 'C', extra: (k: number) => boolean): number | null {
+export function wayUp(s: Site, p: Pick<Start, 'x' | 'y' | 'points'>, q: Treatment, extra: (k: number) => boolean): number | null {
   const g = s.terrain.grid;
   const shut = s.treated[q].blocked;
   const goal = cellAt(s.terrain, p.points[0]!.x, p.points[0]!.y);

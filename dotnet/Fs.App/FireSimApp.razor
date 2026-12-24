@@ -1,0 +1,355 @@
+@* The app shell and screen flow (src/ui/app.ts and main.ts): safety notice, Setup, Building, Simulation, full screens
+   on top, the Back button and the TRAINING strip. A shell renders it inside its <div id="app" class="app">. *@
+@implements IAppHost
+@implements IAsyncDisposable
+@inject Page Page
+@inject NavigationManager Navigation
+@inject IPreferenceStore Store
+@inject Prefs Prefs
+@inject SettingsStore Settings
+@inject BackStack Back
+@inject Dialogs Dialogs
+@inject IServiceSource ServiceSource
+@inject IClock Clock
+
+@if (_ready)
+{
+    <CascadingValue Value="(IAppHost)this" IsFixed="true">
+        <div class="training-badge" data-testid="training-badge" role="note" aria-label="Training aid, not for operational use">
+            <Icon Name="warning" Size="14" />
+            <span class="badge-full" aria-hidden="true">Training aid · not for operational use</span>
+            <span class="badge-short" aria-hidden="true">Training aid only</span>
+        </div>
+        <div class="stage" inert="@(_overlays.Count > 0)">
+            @if (_building is not null)
+            {
+                <BuildingScreen Model="_building" OnCancel="CancelBuild" OnRetry="Retry" OnBack="BackToSetup" @key="_building" />
+            }
+            else if (_scenario is not null)
+            {
+                <SimScreen Scenario="_scenario" @ref="_sim" @key="_scenario" />
+            }
+            else
+            {
+                <SetupScreen />
+            }
+        </div>
+        @foreach (var overlay in _overlays)
+        {
+            var current = overlay;
+            <div class="app-overlay" data-overlay="@current.Id" inert="@(current != _overlays[^1])" @key="current">
+                @switch (current.Id)
+                {
+                    case "settings": <SettingsScreen OnClose="() => Close(current)" @ref="current.Screen" /> break;
+                    case "datasets": <DatasetsScreen DatasetId="@current.Argument" OnClose="() => Close(current)" @ref="current.Screen" /> break;
+                    case "model-card": <ModelCardScreen OnClose="() => Close(current)" @ref="current.Screen" /> break;
+                    default: <DebugStatsScreen OnClose="() => Close(current)" @ref="current.Screen" /> break;
+                }
+            </div>
+        }
+        <div class="sr-only" aria-live="polite" role="status">@_live</div>
+        @if (_notice)
+        {
+            <NoticeDialog Review="_review" Closing="_closing" OnAccept="CloseNotice" />
+        }
+        <DialogHost />
+    </CascadingValue>
+}
+
+@code {
+    private sealed class Overlay(string id, string? argument)
+    {
+        public string Id { get; } = id;
+        public string? Argument { get; } = argument;
+        public object? Screen;
+        public Action Remove = () => { };
+    }
+
+    private readonly List<Overlay> _overlays = [];
+    private bool _ready;
+    private bool _systemDark;
+    private DotNetObjectReference<FireSimApp>? _self;
+    private Action? _unsubscribe;
+
+    private BuildingModel? _building;
+    private ScenarioData? _scenario;
+    private ScenarioData? _pending;
+    private SimScreen? _sim;
+    private CancellationTokenSource? _build;
+    private (ScenarioRequest Request, GeoFix? Gps)? _last;
+    private DateTimeOffset _buildGuardUntil;
+    private bool _leaving;
+
+    private bool _notice;
+    private bool _review;
+    private bool _closing;
+    private Action _removeNotice = () => { };
+    private TaskCompletionSource? _noticeClosed;
+
+    private string _live = "";
+    private bool _focusScreen;
+    private string? _focusOverlay;
+    private int _restoreFocus;
+
+    public AppParams Params { get; private set; } = new();
+    public Services Services { get; private set; } = default!;
+    public ScenarioData? Scenario => _scenario;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Start();
+            return;
+        }
+
+        if (_focusScreen)
+        {
+            _focusScreen = false;
+            await Page.Invoke("focusFirst", ".stage", "h1, [data-autofocus]");
+        }
+
+        if (_focusOverlay is { } id)
+        {
+            _focusOverlay = null;
+            await Page.Invoke("focusFirst", $".app-overlay[data-overlay={id}]", "h1, [data-autofocus], button");
+        }
+
+        while (_restoreFocus > 0)
+        {
+            _restoreFocus--;
+            await Page.Invoke("restoreFocus");
+        }
+    }
+
+    private async Task Start()
+    {
+        Params = AppParams.Parse(Navigation.Uri);
+        await Store.Load();
+        var overrides = new System.Text.Json.Nodes.JsonObject();
+        if (Params.Theme is not null) overrides["theme"] = Params.Theme;
+        if (Params.HighContrast) overrides["highContrast"] = true;
+        Settings.Init(overrides);
+        Services = ServiceSource.Resolve(Params.Mock);
+        Back.SetBase(new BackBase(BaseBack, () => _scenario is not null || _building is not null));
+        _self = DotNetObjectReference.Create(this);
+        _systemDark = await Page.Invoke<bool>("start", _self);
+        _unsubscribe = Settings.Subscribe((_, _) => _ = ApplyAppearance(), s => s.Theme, s => s.HighContrast);
+        await ApplyAppearance();
+        _ready = true;
+        _focusScreen = true;
+        var accepted = Prefs.GetPref(PrefKeys.Notice, 0) >= Content.NOTICE_VERSION;
+        if (!accepted || Params.Notice) _ = ShowNotice(review: false);
+        StateHasChanged();
+        await Page.Invoke("booted");
+    }
+
+    private Task ApplyAppearance()
+    {
+        var a = SettingsModel.ResolveAppearance(Settings.Get(), _systemDark);
+        return Page.Invoke("applyAppearance", a.Theme, a.HighContrast, a.ThemeColor);
+    }
+
+    // ── events of the page ──
+
+    [JSInvokable] public Task OnPopState() => InvokeAsync(() => { Back.OnPopState(); StateHasChanged(); });
+    [JSInvokable] public Task OnHardwareBack() => InvokeAsync(() => { if (!FirstRunNotice) Back.Back(); StateHasChanged(); });
+    [JSInvokable] public Task OnEscape() => InvokeAsync(() =>
+    {
+        // Escape on Setup closes nothing; the first-run notice can only be accepted.
+        if (!FirstRunNotice && (Back.Depth > 0 || _scenario is not null || _building is not null)) Back.Back();
+        StateHasChanged();
+    });
+    [JSInvokable] public Task OnSystemTheme(bool dark) => InvokeAsync(() => { _systemDark = dark; return ApplyAppearance(); });
+
+    private bool FirstRunNotice => _notice && !_review;
+
+    // ── notice ──
+
+    public Task ShowNotice(bool review)
+    {
+        if (_notice) return _noticeClosed!.Task;
+        (_notice, _review, _closing) = (true, review, false);
+        _noticeClosed = new TaskCompletionSource();
+        if (review) _removeNotice = Back.Push(new BackLayer("notice", () => _ = CloseNotice()));
+        StateHasChanged();
+        return _noticeClosed.Task;
+    }
+
+    private async Task CloseNotice()
+    {
+        if (_closing || !_notice) return;
+        _closing = true;
+        _removeNotice();
+        _removeNotice = () => { };
+        Prefs.SetPref(PrefKeys.Notice, Content.NOTICE_VERSION);
+        StateHasChanged();
+        await Task.Delay(160);
+        _notice = false;
+        _restoreFocus++;
+        _noticeClosed?.TrySetResult();
+        StateHasChanged();
+    }
+
+    // ── overlays ──
+
+    private async Task Open(string id, string? argument = null)
+    {
+        var existing = _overlays.Find(o => o.Id == id);
+        if (existing is not null)
+        {
+            if (id == "settings") return;
+            Close(existing);
+        }
+
+        await Page.Invoke("saveFocus");
+        var overlay = new Overlay(id, argument);
+        overlay.Remove = Back.Push(new BackLayer(id, () => Close(overlay), () => (overlay.Screen as IOverlayScreen)?.Back() ?? false));
+        _overlays.Add(overlay);
+        _focusOverlay = id;
+        await UpdateCovered();
+        StateHasChanged();
+    }
+
+    private void Close(Overlay overlay)
+    {
+        if (!_overlays.Remove(overlay)) return;
+        overlay.Remove();
+        _restoreFocus++;
+        _ = UpdateCovered();
+        StateHasChanged();
+    }
+
+    private void CloseOverlays()
+    {
+        foreach (var overlay in Enumerable.Reverse(_overlays).ToList()) Close(overlay);
+    }
+
+    private Task UpdateCovered() => _sim?.SetCovered(_overlays.Count > 0) ?? Task.CompletedTask;
+
+    public void OpenSettings() => _ = Open("settings");
+    public void OpenDatasets(string? datasetId = null) => _ = Open("datasets", datasetId);
+    public void OpenModelCard() => _ = Open("model-card");
+    public void OpenDebugStats() => _ = Open("debug-stats");
+
+    public void ShowLayer(ShowLayerTarget target)
+    {
+        CloseOverlays();
+        _ = _sim?.ShowLayer(target);
+    }
+
+    // ── Back ──
+
+    /// <summary>Back with no overlay open: cancel a build; in the simulation close its top-most menu, else ask to leave.</summary>
+    private bool BaseBack()
+    {
+        if (_building is not null)
+        {
+            _build?.Cancel();
+            ShowSetup();
+            return true;
+        }
+
+        if (_scenario is null) return false;
+        if (_sim?.Back() == true) return true;
+        _ = ConfirmLeave();
+        return true;
+    }
+
+    private async Task ConfirmLeave()
+    {
+        if (_leaving) return;
+        _leaving = true;
+        var ok = await Dialogs.Confirm(new ConfirmOptions("Leave this simulation?",
+            "The model and everything you marked are closed, and you go back to Setup to start a new scenario.", "Leave")
+        {
+            CancelLabel = "Stay",
+            TestId = "confirm-leave",
+        });
+        _leaving = false;
+        if (ok && _scenario is not null) ShowSetup();
+    }
+
+    // ── build and run ──
+
+    public void ShowSetup()
+    {
+        (_building, _scenario, _sim) = (null, null, null);
+        CloseOverlays();
+        _focusScreen = true;
+        Back.Sync();
+        StateHasChanged();
+    }
+
+    public void Announce(string message)
+    {
+        _live = message;
+        StateHasChanged();
+    }
+
+    private void CancelBuild()
+    {
+        _build?.Cancel();
+        BackToSetup();
+    }
+
+    /// <summary>Setup shows where Cancel / Back to setup were: ignore "Build" for a moment (a double tap).</summary>
+    private void BackToSetup()
+    {
+        _buildGuardUntil = Clock.UtcNow.AddMilliseconds(500);
+        ShowSetup();
+    }
+
+    private Task Retry() => _last is { } last ? Run(last.Request, last.Gps) : Task.CompletedTask;
+
+    public Task BuildAndRun(ScenarioRequest request, GeoFix? gps = null) => Clock.UtcNow < _buildGuardUntil ? Task.CompletedTask : Run(request, gps);
+
+    private async Task Run(ScenarioRequest request, GeoFix? gps)
+    {
+        _last = (request, gps);
+        _build?.Cancel();
+        var cancel = _build = new CancellationTokenSource();
+        var model = new BuildingModel("Building the 3-D model",
+            FormattableString.Invariant($"{request.Name ?? "Scenario"} · {request.Extent / 1000} km square"));
+        CloseOverlays();
+        (_scenario, _sim, _building) = (null, null, model);
+        _focusScreen = true;
+        Back.Sync();
+        StateHasChanged();
+        var warnings = (IReadOnlyList<string>)[];
+        try
+        {
+            _pending = await Services.Builder.BuildScenario(request, p => _ = InvokeAsync(() =>
+            {
+                if (cancel.IsCancellationRequested) return;
+                warnings = p.Warnings;
+                model.Progress(p);
+                StateHasChanged();
+            }), cancel.Token);
+        }
+        catch (Exception e)
+        {
+            if (cancel.IsCancellationRequested) return;
+            Console.Error.WriteLine(e);
+            model.Fail(string.IsNullOrEmpty(e.Message) ? "Unknown error" : e.Message);
+            StateHasChanged();
+            return;
+        }
+
+        if (cancel.IsCancellationRequested) return;
+        model.Progress(new BuildProgress("done", 1, "Starting the simulation…", warnings));
+        if (_pending.Datasets is { Length: > 0 } inventory) model.Inventory(inventory);
+        (_building, _scenario) = (null, _pending);
+        _focusScreen = true;
+        Back.Sync();
+        Announce($"Model ready: {_scenario.Name}. Mark where the fire is with the Fire tool, then press Play.");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _build?.Cancel();
+        _unsubscribe?.Invoke();
+        _self?.Dispose();
+        await Page.DisposeAsync();
+    }
+}

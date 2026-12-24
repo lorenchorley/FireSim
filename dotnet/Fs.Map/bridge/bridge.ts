@@ -1,0 +1,187 @@
+/**
+ * The one door between the .NET screens and the JavaScript map: src/render (3-D), src/ui/mockScene (the 2-D map of
+ * "?mock=1") and the canvas-2D helpers of src/ui. Data crosses as one binary frame of src/sim/remote/codec.ts; the
+ * calls are coarse (never one for each animation frame).
+ */
+import type { SceneViewApi } from '../../../src/render/api';
+import type { LayerState } from '../../../src/render/layers';
+import { SceneView } from '../../../src/render/SceneView';
+import { setAssetBase } from '../../../src/data/assets';
+import { decodeValue } from '../../../src/sim/remote/codec';
+import { loadScenarioImagery } from '../../../src/ui/imagery';
+import { MockSceneView } from '../../../src/ui/mockScene';
+import { drawWeatherChart, chartHeight, type ChartInput } from '../../../src/ui/screens/sim/weatherChart';
+import { heatPreview, heatPreviewData } from '../../../src/ui/screens/datasetViz';
+import * as sliceDraw from '../../../src/ui/screens/sim/sliceDraw';
+import * as slicePanelModel from '../../../src/ui/screens/sim/slicePanelModel';
+
+export { sliceDraw, slicePanelModel };
+
+/** A .NET object the bridge calls back (DotNetObjectReference). */
+interface DotNet {
+  invokeMethodAsync(method: string, ...args: unknown[]): Promise<unknown>;
+}
+
+export interface MapOptions {
+  kind: '3d' | '2d';
+  quality?: 'low' | 'medium' | 'high' | null;
+  /** Folder that holds demo/<site>/imagery.*, relative to the page. */
+  assetBase: string;
+  /** Put the view and the scenario on window.__firesim, as src/ui/app.ts does for the tests. */
+  debug: boolean;
+}
+
+// The frames carry plain objects of the shapes of src/core/types.ts.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Any = any;
+
+/** A value as JSON can carry it back to .NET: typed arrays and functions left out. */
+function plain(v: unknown): unknown {
+  if (v === undefined || v === null) return null;
+  return JSON.parse(JSON.stringify(v, (_k, x) => (ArrayBuffer.isView(x) || typeof x === 'function' ? undefined : (x as unknown))));
+}
+
+export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotNet | null) {
+  setAssetBase(new URL(opts.assetBase, document.baseURI).href);
+  let kind = opts.kind;
+  let view: SceneViewApi;
+  if (kind === '3d') {
+    try {
+      view = new SceneView(container, opts.quality ? { quality: opts.quality } : {});
+    } catch (e) {
+      console.warn('[FireSim] 3-D view unavailable on this device — showing the 2-D map instead.', e);
+      container.replaceChildren();
+      kind = '2d';
+      view = new MockSceneView(container);
+    }
+  } else view = new MockSceneView(container);
+
+  let scenario: Any = null;
+  let snapshot: Any = null;
+  let disposed = false;
+  const expose = (): void => {
+    if (!opts.debug) return;
+    const w = window as unknown as { __firesim?: Record<string, unknown> };
+    w.__firesim = { ...w.__firesim, view, scenario, snapshot };
+  };
+
+  const resizer = new ResizeObserver(() => view.resize());
+  resizer.observe(container);
+
+  // A tap (no drag) on the map: report it once, with the ground point under it.
+  let down: { x: number; y: number; id: number } | null = null;
+  const onDown = (e: PointerEvent): void => void (down = { x: e.clientX, y: e.clientY, id: e.pointerId });
+  const onUp = (e: PointerEvent): void => {
+    if (!down || down.id !== e.pointerId) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    down = null;
+    if (moved > 8 || !dotnet) return;
+    void dotnet.invokeMethodAsync('OnTap', e.clientX, e.clientY, view.pickGround(e.clientX, e.clientY));
+  };
+  container.addEventListener('pointerdown', onDown);
+  container.addEventListener('pointerup', onUp);
+  const offSlice = dotnet ? view.onSlice?.((u) => void dotnet.invokeMethodAsync('OnSlice', plain(u))) : undefined;
+
+  return {
+    kind: () => kind,
+
+    /** frame: { scenario, demoSiteId? }. Returns the photo's attribution, or null without a photo. */
+    async setScenario(frame: Uint8Array): Promise<string | null> {
+      const m = decodeValue(frame) as Any;
+      scenario = m.scenario;
+      snapshot = null;
+      const imagery = m.demoSiteId ? await loadScenarioImagery(scenario.terrain.grid, m.demoSiteId).catch(() => null) : null;
+      if (disposed) return null;
+      view.setStartTime?.(scenario.startTime);
+      view.setScenario(scenario.terrain, scenario.fuel, { imagery, context: scenario.context ?? null, hiRes: scenario.terrainHiRes });
+      view.setIgnitions(scenario.ignitions ?? [], []);
+      expose();
+      return imagery?.attribution ?? null;
+    },
+    refreshFuel(frame: Uint8Array): void {
+      const fuel = decodeValue(frame) as Any;
+      if (scenario) scenario.fuel = fuel;
+      view.refreshFuel(fuel);
+    },
+    /** frame: a SimSnapshot. */
+    update(frame: Uint8Array): void {
+      snapshot = decodeValue(frame) as Any;
+      view.update(snapshot);
+      expose();
+    },
+
+    setLayers: (partial: Partial<LayerState>) => view.setLayers(partial),
+    /** frame: { ignitions, spots }. */
+    setIgnitions(frame: Uint8Array): void {
+      const m = decodeValue(frame) as Any;
+      view.setIgnitions(m.ignitions, m.spots);
+    },
+    /** frame: { insights }. */
+    setInsights: (frame: Uint8Array) => view.setInsights((decodeValue(frame) as Any).insights),
+    setContext: (frame: Uint8Array) => view.setContext(decodeValue(frame) as Any),
+    /** frame: { insight }, the insight left out to clear. */
+    focusInsight: (frame: Uint8Array, fly: boolean) => view.focusInsight((decodeValue(frame) as Any).insight ?? null, fly),
+    pickGround: (x: number, y: number) => view.pickGround(x, y),
+    projectToScreen: (x: number, y: number) => view.projectToScreen(x, y),
+    flyTo: (x: number, y: number, distance?: number | null) => view.flyTo(x, y, distance ?? undefined),
+    setViewMode: (mode: 'orbit' | 'top' | 'ground') => view.setViewMode(mode),
+    setUserLocation: (x: number, y: number, heading?: number | null) => view.setUserLocation(x, y, heading ?? null),
+    setViewInsets: (insets: Any) => view.setViewInsets(insets),
+    zoomBy: (factor: number) => view.zoomBy(factor),
+    heading: () => view.heading,
+    setHeading: (deg: number) => view.setHeading(deg),
+    cameraState: () => view.cameraState(),
+    gliding: () => view.gliding,
+    setBrushPreview: (brush: Any) => view.setBrushPreview(brush),
+    setInteractionEnabled: (on: boolean) => view.setInteractionEnabled(on),
+    canopyLegend: () => plain(view.canopyLegend?.()),
+    setPlainGround: (on: boolean) => view.setPlainGround?.(on),
+    plainGround: () => view.plainGround?.() ?? null,
+    hasImagery: () => view.hasImagery?.() ?? false,
+    setNightLook: (look: 'realistic' | 'brighter' | 'daylight') => view.setNightLook?.(look),
+    nightLook: () => view.nightLook?.() ?? null,
+    renderQuality: () => view.renderQuality ?? null,
+    qualityInfo: () => plain(view.qualityInfo?.()),
+    frameStats: () => plain(view.frameStats?.()),
+    terrainStats: () => plain(view.terrainStats?.()),
+    windGlyphStats: () => plain(view.windGlyphStats?.()),
+    overlayStats: () => plain(view.overlayStats?.()),
+    pickMarker: (x: number, y: number) => plain(view.pickMarker?.(x, y)),
+    stats: () => plain(view.stats()),
+    viewSection: (animate?: boolean) => view.viewSection?.(animate as Any),
+    /** For the air-slice panel (kept in JavaScript: its arrays are drawn on a canvas, not sent to .NET). */
+    slice: () => view.slice?.() ?? null,
+    sliceRecording: () => view.sliceRecording ?? null,
+    setCovered: (covered: boolean) => view.setCovered?.(covered),
+    resize: () => view.resize(),
+
+    /** datasetViz: the small north-up picture of one heat map of the current scenario, into `host`. */
+    heatPreview(host: HTMLElement, overlay: string, title: string): boolean {
+      const data = scenario ? heatPreviewData(overlay as Any, scenario, snapshot) : null;
+      host.replaceChildren();
+      if (!data) return false;
+      host.appendChild(heatPreview(data, title).el);
+      return true;
+    },
+
+    dispose(): void {
+      if (disposed) return;
+      disposed = true;
+      offSlice?.();
+      resizer.disconnect();
+      container.removeEventListener('pointerdown', onDown);
+      container.removeEventListener('pointerup', onUp);
+      view.dispose();
+    },
+  };
+}
+
+/** The weather chart of the timeline panel on a canvas; `timeAt` turns a pointer position into a time. */
+export function weatherChart(canvas: HTMLCanvasElement, frame: Uint8Array) {
+  const chart = drawWeatherChart(canvas, decodeValue(frame) as ChartInput);
+  return { timeAt: (clientX: number) => chart.timeAt(clientX) };
+}
+
+export function weatherChartHeight(element?: Element): number {
+  return chartHeight(element);
+}
