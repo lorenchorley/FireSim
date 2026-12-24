@@ -268,7 +268,7 @@
                 <div class="list choice-list" role="radiogroup" aria-label="Historic fire days">
                     @foreach (var replay in Content.REPLAYS.OrderByDescending(r => r.SiteId == siteId))
                     {
-                        var chosen = replay.Id == _s.ReplayId;
+                        var chosen = replay.Id == _s.ReplayId && SetupModel.ReplayFitsPlace(_s);
                         <button type="button" class="@Css("list-row", "choice-row", chosen ? "selected" : null)" role="radio" aria-checked="@(chosen ? "true" : "false")" data-testid="replay-@replay.Id" @onclick="() => PickReplay(replay)" @key="replay.Id">
                             <span class="list-lead choice-mark" aria-hidden="true"><Icon Name="@(chosen ? "check-circle" : "point")" /></span>
                             <span class="list-body choice-body">
@@ -278,6 +278,10 @@
                         </button>
                     }
                 </div>
+                @if (!SetupModel.ReplayFitsPlace(_s))
+                {
+                    <p class="error-line" data-testid="no-day-here"><Icon Name="warning" />@SetupModel.NO_DAY_HERE</p>
+                }
                 <p class="hint">A historic day also selects its demo site; the weather is the recorded hourly data of that day.</p>
                 break;
             case WeatherChoice.Belt:

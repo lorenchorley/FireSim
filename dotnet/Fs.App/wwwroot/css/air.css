@@ -1,0 +1,32 @@
+/* The air views, the comparison of two runs and the playback bar. The tokens are those of styles/tokens.css. */
+.air-panel { display: flex; flex-direction: column; gap: 12px; color: var(--text); font-size: var(--fs-sm); }
+.air-panel p { margin: 0; }
+.air-title { margin: 0; font-size: var(--fs-md); }
+.air-note { padding: 10px 12px; border-radius: 8px; background: var(--surface-2); }
+.air-key { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.air-key span { display: inline-flex; align-items: center; gap: 6px; }
+.air-key i { width: 22px; height: 14px; border: 1px solid var(--outline); border-radius: 3px; }
+.air-only-a { background: repeating-linear-gradient(135deg, #2b3036 0 2px, #fff 2px 6px); }
+.air-only-b { background: radial-gradient(circle at 3px 3px, #fff 0 1.2px, transparent 1.6px) 0 0 / 6px 6px, #2b3036; }
+.air-ramp { display: grid; grid-template-columns: 1fr auto 1fr; gap: 2px 8px; font-size: var(--fs-xs); }
+.air-ramp div { grid-column: 1 / -1; height: 14px; border: 1px solid var(--outline); border-radius: 3px; }
+.air-ramp span:last-child { text-align: right; }
+.air-section { display: flex; flex-direction: column; gap: 8px; }
+.air-section[hidden] { display: none; }
+.air-canvas { display: block; width: 100%; height: 260px; color: var(--text); font-family: inherit; }
+:root[data-theme='dark'] .air-canvas { --section-ground: #8a7a66; --section-ground-edge: #cbbca6; }
+.air-facts { display: grid; gap: 6px; margin: 0; }
+.air-facts div { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; }
+.air-facts dt { color: var(--muted); }
+.air-facts dd { margin: 0; }
+.air-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.air-table th, .air-table td { padding: 6px 4px; border-bottom: 1px solid var(--divider); text-align: right; vertical-align: top; }
+.air-table tbody th, .air-table thead td { text-align: left; font-weight: 500; }
+.air-more summary { min-height: 32px; cursor: pointer; color: var(--primary-ink); }
+.air-more p { margin: 6px 0 0; color: var(--muted); }
+.run-playback { padding: 8px 12px; background: var(--surface); color: var(--text); }
+.run-playback p { margin: 0; font-size: var(--fs-xs); }
+.run-playback-row { display: flex; align-items: center; gap: 12px; }
+.run-playback-time { flex: 1; min-width: 0; }
+.run-playback-speed { display: grid; gap: 4px; }
+.run-playback-speed select { min-height: 40px; padding: 0 8px; border: 1px solid var(--outline); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }

@@ -86,13 +86,6 @@ public static partial class DatasetRecordsWeather
 
     static DatasetVintage Generated(double now) => new() { RetrievedAt = now, RetrievedBasis = RetrievedBasis.Generated };
 
-    static void Appear(DatasetRecord r, DatasetLink provider, DatasetLink licence, string attribution)
-    {
-        r.Provider = provider;
-        r.Licence = licence;
-        r.Attribution = attribution;
-    }
-
     public static DatasetRecord WeatherRecord(WeatherInputs i)
     {
         ResolvedWeather w = i.Weather;
