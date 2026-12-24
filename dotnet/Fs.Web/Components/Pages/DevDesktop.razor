@@ -141,7 +141,8 @@ else if (_ready)
         if (request.Code != Code || Set("ratelimited")) throw new CodeRefused(Set("ratelimited") ? RemoteAuthReason.RateLimited : RemoteAuthReason.WrongCode);
         if (Set("nosession")) throw new IOException("The desktop has no free session.");
         if (Set("unreachable")) throw new IOException("connect failed");
-        var link = _link = new StubLink(Log);
+        var after = _query["failafter"] is { } ms ? int.Parse(ms, System.Globalization.CultureInfo.InvariantCulture) : 0;
+        var link = _link = new StubLink(Log, after);
         return new DesktopLink
         {
             Controller = link,
@@ -174,13 +175,6 @@ else if (_ready)
         var controller = new DesktopControllerFactory(_controllers, Slot).CreateController();
         _run = new DevSession(scenario, controller, () => _ = InvokeAsync(StateHasChanged));
         await controller.Init(scenario);
-        if (_query["failafter"] is { } after) _ = FailAfter(int.Parse(after, System.Globalization.CultureInfo.InvariantCulture));
-    }
-
-    private async Task FailAfter(int ms)
-    {
-        await Task.Delay(ms);
-        await InvokeAsync(() => _link?.End("The desktop connection closed.", false));
     }
 
     private void Leave()
@@ -235,7 +229,7 @@ else if (_ready)
     }
 
     /// <summary>The controller of the stand-in's link: it answers Init and writes down what the run asks of it.</summary>
-    private sealed class StubLink(Action<string> log) : ISimController
+    private sealed class StubLink(Action<string> log, int failAfterMs) : ISimController
     {
         private readonly List<Action<string>> _errors = [];
         private readonly List<Action<string>> _ended = [];
@@ -264,6 +258,8 @@ else if (_ready)
         public Task<Insight[]> Init(ScenarioData scenario)
         {
             log($"init {scenario.Name}");
+            // The link ends by itself this long after the run started (the screens have no button for it).
+            if (failAfterMs > 0) _ = Task.Delay(failAfterMs).ContinueWith(_ => End("The desktop connection closed.", false), TaskScheduler.FromCurrentSynchronizationContext());
             return Task.FromResult(Array.Empty<Insight>());
         }
 
