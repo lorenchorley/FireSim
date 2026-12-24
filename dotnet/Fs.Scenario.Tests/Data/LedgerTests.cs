@@ -4,7 +4,9 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Fs.Scenario.Data;
-using Fs.Solver;
+using Fs.Solver.Core;
+
+using TraceOptions = Fs.Scenario.Data.TraceOptions;
 
 namespace Fs.Scenario.Tests.DataLoading;
 

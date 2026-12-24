@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Fs.Scenario.Data;
+using Fs.Solver;
 using Fs.Scenario.Tests.DataLoading;
 using Fs.Solver.Core;
 using Fs.Solver.Sim.Remote;
@@ -144,18 +145,18 @@ public sealed class InitParityTests
     {
         Assets.SetNodePublicDir(Kit.Public + Path.DirectorySeparatorChar);
         Data.Cache.SetDefaultCache(Data.Cache.CreateMemoryKV());
-        Func<double> clock = Scenario.Build.Clock, stopclock = Scenario.Build.Stopclock;
-        Scenario.Build.Clock = () => FixedNow;
-        Scenario.Build.Stopclock = () => 0;
+        Func<double> clock = Fs.Scenario.Build.Clock, stopclock = Fs.Scenario.Build.Stopclock;
+        Fs.Scenario.Build.Clock = () => FixedNow;
+        Fs.Scenario.Build.Stopclock = () => 0;
         ScenarioData scenario;
         try
         {
-            scenario = await Scenario.Build.BuildScenario(Request(name));
+            scenario = await Fs.Scenario.Build.BuildScenario(Request(name));
         }
         finally
         {
-            Scenario.Build.Clock = clock;
-            Scenario.Build.Stopclock = stopclock;
+            Fs.Scenario.Build.Clock = clock;
+            Fs.Scenario.Build.Stopclock = stopclock;
         }
         ScenarioData sent = scenario.Copy();
         sent.Context = null;
