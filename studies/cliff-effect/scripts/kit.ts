@@ -10,10 +10,17 @@ import { slopeDegOf } from '../../../src/scenario/terrain';
 import { FuelType, Landform, type QualityTier, type ScenarioData, type Terrain } from '../../../src/core/types';
 
 export const SITES = ['katoomba', 'kanangra', 'grose'] as const;
-export type Treatment = 'A' | 'B' | 'C';
+export type Treatment = 'A' | 'B' | 'C' | 'D' | 'E';
 export const TREATMENTS: readonly Treatment[] = ['A', 'B', 'C'];
 export const EXTENT = 6000;
 export const START: [number, number, number, number] = [2025, 12, 20, 11];
+/**
+ * D and E come from the evidence study (EVIDENCE.md). Both keep today's walls and open some of them. They are not in TREATMENTS,
+ * so the first study is unchanged.
+ *   D: a wall with canopy cover of 0.7 or more opens if its slope is at most 60 degrees and less than 30 % of it is steeper than 60.
+ *   E: a wall with canopy cover of 0.7 or more opens, however steep.
+ */
+export const OPEN = { cover: 0.7, slopeMaxDeg: 60, cliffFraction: 0.3 } as const;
 /** The wind direction the preset has before its change (degrees, from). */
 export const PRESET_DIR = 310;
 
@@ -68,6 +75,27 @@ function terrainWithWalls(t: Terrain, wall: Uint8Array | null): Terrain {
   if (wall) for (let k = 0; k < n; k++) cliffFraction[k] = wall[k] ? 1 : 0;
   // Present and zero, not absent: when it is absent the features are computed again from the 10 m grid.
   return { ...t, landform, cliffFraction, slopeP90Deg: new Float32Array(n) };
+}
+
+/** Today's terrain with the cliff signs taken away on the cells of `open` only. */
+function terrainOpened(t: Terrain, open: Uint8Array): Terrain {
+  const plain = buildTerrain(t.grid, t.elevation, t.source, { thresholds: { cliffSlopeDeg: 91 } }).landform;
+  const landform = t.landform.slice();
+  const cliffFraction = t.cliffFraction!.slice();
+  const slopeP90Deg = t.slopeP90Deg!.slice();
+  for (let k = 0; k < open.length; k++) {
+    if (!open[k]) continue;
+    if (landform[k] === Landform.Cliff) landform[k] = plain[k]!;
+    cliffFraction[k] = 0;
+    slopeP90Deg[k] = 0;
+  }
+  return { ...t, landform, cliffFraction, slopeP90Deg };
+}
+
+function openWalls(base: ScenarioData, args: BuildFuelArgs, open: Uint8Array): TreatedSite {
+  const terrain = terrainOpened(base.terrain, open);
+  const fuel = buildFuelMap({ ...args, terrain, derived: terrainDerived(terrain) });
+  return finish({ ...base, terrain, fuel }, open.length);
 }
 
 function treat(base: ScenarioData, args: BuildFuelArgs, terrain: Terrain): TreatedSite {
@@ -130,6 +158,15 @@ export async function loadSite(id: string, tier: QualityTier): Promise<Site> {
     wallC[k] = rock[k]! >= ROCK.wall && !chute[k] ? 1 : 0;
   }
 
+  // Rules D and E of the evidence study.
+  const openD = new Uint8Array(n);
+  const openE = new Uint8Array(n);
+  for (let k = 0; k < n; k++) {
+    if (!features.cliff[k] || !valid || valid[k] !== 1 || !(cover![k]! >= OPEN.cover)) continue;
+    openE[k] = 1;
+    openD[k] = t.slopeDeg[k]! <= OPEN.slopeMaxDeg && t.cliffFraction![k]! < OPEN.cliffFraction ? 1 : 0;
+  }
+
   let mappedNonFuel = 0;
   let inferredCells = 0;
   for (let k = 0; k < n; k++) {
@@ -145,7 +182,7 @@ export async function loadSite(id: string, tier: QualityTier): Promise<Site> {
     fuelRebuildIdentical: same,
     mappedNonFuel,
     inferredCells,
-    treated: { A: finish(base, n), B: treat(base, args, terrainWithWalls(t, null)), C: treat(base, args, terrainWithWalls(t, wallC)) },
+    treated: { A: finish(base, n), B: treat(base, args, terrainWithWalls(t, null)), C: treat(base, args, terrainWithWalls(t, wallC)), D: openWalls(base, args, openD), E: openWalls(base, args, openE) },
   };
 }
 

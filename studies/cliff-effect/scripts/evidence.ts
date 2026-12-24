@@ -33,8 +33,8 @@ export const M = {
 const REGION = { lat: -33.68, lon: 150.35, tiles: 5, tileM: 9000 };
 const RAD = Math.PI / 180;
 const R_MERC = 6378137;
-const mercX = (lon: number): number => R_MERC * lon * RAD;
-const mercY = (lat: number): number => R_MERC * Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2));
+export const mercX = (lon: number): number => R_MERC * lon * RAD;
+export const mercY = (lat: number): number => R_MERC * Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2));
 
 type Kind = 'rock' | 'forest' | 'broken' | 'only45' | 'steep60';
 interface Ground {
@@ -43,6 +43,8 @@ interface Ground {
   kind: Uint8Array | null;
   /** 1 where the cell is a wall only because its 30 m slope is over 45 degrees. */
   only45: Uint8Array;
+  /** Canopy cover per cell (sites only). */
+  cover: Float32Array | null;
 }
 
 function ground(id: string, origin: { lat: number; lon: number }, extent: number, fineZ: Float32Array, canopy: Float32Array | null): Ground {
@@ -72,12 +74,12 @@ function ground(id: string, origin: { lat: number; lon: number }, extent: number
     for (let k = 0; k < n; k++) if (app[k] !== wall[k]) throw new Error(`${id}: the wall mask is not the one of the app`);
   }
   let kind: Uint8Array | null = null;
+  const cov = canopy ? new Float32Array(n) : null;
   if (canopy) {
     kind = new Uint8Array(n);
     const sl = slopeDegOf(fine, fineZ);
     for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) {
       const k = j * g.nx + i;
-      if (!wall[k]) continue;
       let steep = 0, cover = 0;
       for (let q = 0; q < b; q++) for (let p = 0; p < b; p++) {
         const f = (j * b + q) * fine.nx + i * b + p;
@@ -85,13 +87,15 @@ function ground(id: string, origin: { lat: number; lon: number }, extent: number
         cover += canopy[f]!;
       }
       steep /= b * b; cover /= b * b;
+      cov![k] = cover;
+      if (!wall[k]) continue;
       kind[k] = steep * (1 - cover) >= M.rock.wall ? 1 : cover >= M.forest.cover && t.slopeDeg[k]! <= M.forest.slopeMax && st.cliffFraction[k]! < c.minFraction ? 2 : 3;
     }
   }
-  return { id, g, fine, z, slope: t.slopeDeg, wall, kind, only45 };
+  return { id, g, fine, z, slope: t.slopeDeg, wall, kind, only45, cover: cov };
 }
 
-function siteGround(id: string): Ground {
+export function siteGround(id: string): Ground {
   const s = DEMO_SITES.find((q) => q.id === id)!;
   const png = decode(readFileSync(`public/demo/${id}/dem5m.png`));
   const N = png.width;
@@ -162,7 +166,7 @@ function legendOf(dir: string, year: number): Map<number, number> {
 }
 
 /** Burnt share of every 30 m cell (NaN where unknown) from one severity picture; (dx, dy) moves the picture, for the check on position. */
-function severity(dir: string, man: Manifest, gr: Ground, tiles: { file: string; i0: number; i1: number; j0: number; j1: number }[], year: number, dx = 0, dy = 0): Float32Array {
+export function severity(dir: string, man: Manifest, gr: Ground, tiles: { file: string; i0: number; i1: number; j0: number; j1: number }[], year: number, dx = 0, dy = 0): Float32Array {
   const lg = legendOf(dir, year);
   const { g, fine } = gr;
   const b = M.cell / M.fine;
@@ -251,7 +255,7 @@ function fires(file: string): { name: string; year: number; fs: Feature[] }[] {
 // ── E1: does the ground on a wall burn when everything around it burnt? ──────────────────────────────────────────
 
 /** 1 where the ring around the cell is known, holds enough open ground, and burnt. */
-function surrounded(gr: Ground, b: Float32Array): Uint8Array {
+export function surrounded(gr: Ground, b: Float32Array): Uint8Array {
   const { nx, ny } = gr.g;
   const out = new Uint8Array(nx * ny);
   const { outer, inner, minCells, burnt } = M.ring;
