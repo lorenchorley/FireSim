@@ -1,5 +1,5 @@
 // Writes legends.json from the TypeScript legends, which the C# ones must copy word for word. From the repository root:
-//   node_modules/.bin/esbuild src/ui/legends.ts --bundle --format=esm --outfile=/tmp/legends.mjs
+//   node_modules/.bin/rolldown src/ui/legends.ts --format esm --file /tmp/legends.mjs
 //   node dotnet/Fs.App.Tests/golden/legends.gen.mjs /tmp/legends.mjs > dotnet/Fs.App.Tests/golden/legends.json
 import { pathToFileURL } from 'node:url';
 
