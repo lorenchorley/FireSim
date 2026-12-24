@@ -132,19 +132,8 @@
 
         if (_height == 0) _height = await _module.InvokeAsync<double>("weatherChartHeight", _canvas);
         var observed = Ctx.Session.Snapshots.All().Where(x => double.IsFinite(x.Stats.DeadFuelMoistureMean))
-            .Select(x => new { time = x.Time, value = x.Stats.DeadFuelMoistureMean }).ToArray();
-        var frame = Ctx.Frames.Encode(new
-        {
-            series,
-            start,
-            duration = Ctx.Scenario.Duration,
-            viewTime = s.ViewTime,
-            tz = Ctx.Tz,
-            units = Unit == SpeedUnit.Kmh ? "kmh" : "ms",
-            changes = kept,
-            moistureObs = observed,
-            inspect = _inspect,
-        });
+            .Select(x => (object)new { time = x.Time, value = x.Stats.DeadFuelMoistureMean }).ToArray();
+        var frame = Ctx.Frames.Encode(new ChartFrame(series, start, Ctx.Scenario.Duration, s.ViewTime, Ctx.Tz, Unit == SpeedUnit.Kmh ? "kmh" : "ms", kept, observed, _inspect));
         await DisposeChart();
         _chart = await _module.InvokeAsync<IJSObjectReference>("weatherChart", _canvas, frame);
     }
@@ -161,6 +150,9 @@
         _inspect = null;
         await Draw();
     }
+
+    /// <summary>ChartInput of weatherChart.ts. "No time inspected" must arrive as null: a field left out reads as a time.</summary>
+    private sealed record ChartFrame(WeatherSeries Series, double Start, double Duration, double ViewTime, string Tz, string Units, IReadOnlyList<WindChange> Changes, object[] MoistureObs, [property: Fs.Solver.WireNull] double? Inspect);
 
     private static RenderFragment Tile(string label, string value) => @<div class="stat sim-stat"><span class="stat-num">@value</span><span class="stat-cap">@label</span></div>;
 

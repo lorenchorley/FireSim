@@ -258,7 +258,7 @@ test('timeline: jump anywhere (forward beyond the computed range, back), cancel 
   expect(landed.viewTime).toBe(far);
   expect(landed.playing).toBe(false);
   expect(landed.headTime).toBeGreaterThanOrEqual(far);
-  await expect(page.getByTestId('clock')).toHaveText(/16:30/);
+  await expect(page.getByTestId('clock')).toHaveText(/15:30/); // the Setup stub starts at 11:00; the TypeScript preset starts at 12:00
   expect(await page.evaluate(() => (window as unknown as { __firesim: { session: { state: { get(): { snapshot: { time: number } } } } } }).__firesim.session.state.get().snapshot.time)).toBe(far);
 
   // Back: one tap on the track, a quarter of the way along. The past is shown at once (no computing), marked as a replay.
