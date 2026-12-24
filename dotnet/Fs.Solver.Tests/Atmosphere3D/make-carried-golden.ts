@@ -44,8 +44,8 @@ function spin(a: Atmosphere, seconds: number): void {
   }
 }
 
-function standard(terrain: Terrain, seconds = 120, hiRes?: any): Atmosphere {
-  const a = new Atmosphere(terrain, hiRes, fuelDouble(terrain.grid), featuresDouble(terrain), 'standard', 6000, SERIES, new Rng(3));
+function standard(terrain: Terrain, seconds = 120, hiRes?: any, tier: 'standard' | 'high' = 'standard'): Atmosphere {
+  const a = new Atmosphere(terrain, hiRes, fuelDouble(terrain.grid), featuresDouble(terrain), tier, 6000, SERIES, new Rng(3));
   a.setAmbient(HOURS[0]!, HOURS[1]!);
   a.setTime(HOURS[0]!.time);
   spin(a, seconds);
@@ -127,6 +127,7 @@ function record(label: string, a: Atmosphere | DiagnosticWind, seed: number): vo
 }
 
 record('cliff.standard', standard(CLIFF), 5);
+record('cliff.high', standard(CLIFF, 120, undefined, 'high'), 5);
 record('flat.standard', standard(FLAT), 5);
 record('cliff.fast', fast(CLIFF), 6);
 record('flat.fast', fast(FLAT), 6);

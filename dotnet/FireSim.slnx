@@ -7,6 +7,12 @@
   <Project Path="Fs.Scenario.Tests/Fs.Scenario.Tests.csproj" />
   <Project Path="Fs.Explain/Fs.Explain.csproj" />
   <Project Path="Fs.Explain.Tests/Fs.Explain.Tests.csproj" />
+  <Project Path="Fs.Cliffs/Fs.Cliffs.csproj" />
+  <Project Path="Fs.Cliffs.Cli/Fs.Cliffs.Cli.csproj" />
+  <Project Path="Fs.Cliffs.Tests/Fs.Cliffs.Tests.csproj" />
+  <Project Path="Fs.Reference/Fs.Reference.csproj" />
+  <Project Path="Fs.Reference.Cli/Fs.Reference.Cli.csproj" />
+  <Project Path="Fs.Reference.Tests/Fs.Reference.Tests.csproj" />
   <Project Path="Fs.Host/Fs.Host.csproj" />
   <Project Path="Fs.Host.Cli/Fs.Host.Cli.csproj" />
   <Project Path="Fs.Host.Tests/Fs.Host.Tests.csproj" />

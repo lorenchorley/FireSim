@@ -12,6 +12,11 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Setup | Replace the copies: demo sites, presets, replays, provider addresses, fire-cell rule, `formatBytes`, `isoDate`, haversine |
 | Setup | Scripted `IShortLinkTransport` in `Fs.Web`, then switch on the 9 short-link browser tests; the shells register `NativeShortLinkTransport` |
 | Setup | Browser tests still marked `fixme`: picture quality (4), data plan and saved areas, pasted place in a run |
+| Simulation screen (statistics, model card) | Set `RunReports.Current` to an `IRunReport` (members in `RunReport.cs`) while a run is on screen; `DatasetTargets` calls the map's `datasetTargets`, `HeatPreview` its `heatPreview`, `CurrentWorkingMemory` gives the memory card |
+| Data sets | A shell registers `IPhoneStorage` (storage report) with the `ISetupData` of Setup: one implementation should serve both |
+| Mock | Port `mockDatasets.ts` (`Mock/MockDatasets.cs`) once the data-set statistics and the memory model are in C#; then the demo engine has an inventory and `/dev/u4` needs no recorded one |
+| Shell | `FireSimApp.Open` awaits between "is it open?" and "add it": two quick taps add two overlays (`dotnet/e2e/model-card.spec.ts`, `fixme`). TypeScript opens one |
+| Desktop | `ModelInfo` holds a copy of `modelCardWords` of `desktopDetail.ts`; `DebugStats` takes the desktop's words as text |
 | Simulation screen | `MapOptions.Quality = SettingsModel.ResolveRenderQuality(...)`; marker of the user's position |
 | Solver tests | The two Katoomba terrain cases, the Gospers replay and the determinism cases need the demo data loader; so do `katoomba.test.ts` and `replay.test.ts` of the moisture |
 | All | A trimmed or AOT build (MAUI, WebAssembly) must keep the data types of `Fs.Solver`: the codec uses reflection |
@@ -21,3 +26,5 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Air | Not compared one by one: the JSON call records of A12 to A14, `airView`, `fireWind`, `vcycle`, `relax`, `build`. They rest on whole runs (lane P8). `diagnostics()` returns the model's own `heatFlux` array, as in the TypeScript |
 | Data | No bit comparison for demo fuel maps, remote canopy and downloads. Never run on Windows or Android. A reference cycle in the cache is written as null |
 | Data | Some time-outs of the tests of `NswContextTests` are looser than in TypeScript, and an upper bound was dropped. The product's own limits are the same |
+| Cliffs from a photo | Not connected to the screens or the map: `Fs.Cliffs/MAP.md` says what the map needs. The walls are a likeness, not a measurement (marks M5 and M6 missed): every screen that shows them says so, and the fire never uses them. The question before a photo is sent must keep saying what the `claude` program sends by itself |
+| Air, high tier | Compared with the TypeScript in one case only (cliffs, 120 s, no fire, no comparison between numbers of threads). A recorded run with fire on the high tier is still to be made. The view and the fire wind of the 3-D tiers are now compared bit for bit |
