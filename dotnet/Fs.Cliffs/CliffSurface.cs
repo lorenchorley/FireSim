@@ -21,7 +21,7 @@ public static class CliffSurface
     /// <summary>No point of a wall moves further than this (m), nor further than 35 % of the height of its face.</summary>
     public const double MaxShiftM = 15;
     public const int MaxCells = 6000;
-    const double MaxPixelM = 2.5, MinFaceM = 12, LedgeDepthM = 1.6, LedgeReachM = 5, OverhangDepthM = 2.2, CrackDepthM = 1.2;
+    const double MaxPixelM = 2.5, MinFaceM = 12, LedgeDepthM = 3, LedgeReachM = 6, OverhangDepthM = 3, CrackDepthM = 2;
 
     /// <summary>The squares to replace: cliffs seen in the photo, with a margin, never at the border of the terrain.</summary>
     public static uint[] ChooseCells(SiteTerrain t, CliffFinder cliffs, Camera c, DepthBuffer seen, double nearM = PoseSolver.NearM)
@@ -179,6 +179,9 @@ public static class CliffSurface
         return (c.OutwardAt(x + r, y).X - c.OutwardAt(x - r, y).X + c.OutwardAt(x, y + r).Y - c.OutwardAt(x, y - r).Y) / (2 * r);
     }
 
+    /// <summary>Full depth from a confidence of 0.5: the depth is an assumption anyway.</summary>
+    static double Weight(ReadLine l) => Math.Min(1, l.Confidence * 2);
+
     static void AddReading(List<int> points, Face[] faces, (float U, float V, float Depth)[] pixel, PhotoReading r, Camera c, float[] extra, Confidence[] sure)
     {
         void Along(IReadOnlyList<ReadLine> lines, double depth, bool under)
@@ -190,7 +193,7 @@ public static class CliffSurface
                     if (line.RowAt(pixel[p].U / c.Width) is not { } row) continue;
                     double up = (row * c.Height - pixel[p].V) * pixel[p].Depth / c.FocalPx; // metres above the line
                     if (Math.Abs(up) > 3 * LedgeReachM) continue;
-                    double s = 0.5 * depth * line.Confidence * Math.Exp(-Math.Abs(up) / LedgeReachM) * Math.Tanh(up / 0.7);
+                    double s = 0.5 * depth * Weight(line) * Math.Exp(-Math.Abs(up) / LedgeReachM) * Math.Tanh(up / 0.7);
                     extra[points[p]] += (float)(under ? s : -s);
                     if (Math.Abs(s) > 0.15 && sure[points[p]] == Confidence.Seen) sure[points[p]] = Confidence.PartlySeen;
                 }
@@ -203,7 +206,7 @@ public static class CliffSurface
                 if (float.IsNaN(pixel[p].Depth) || faces[p].Height < MinFaceM) continue;
                 if (line.ColumnAt(pixel[p].V / c.Height) is not { } column) continue;
                 double off = (column * c.Width - pixel[p].U) * pixel[p].Depth / c.FocalPx;
-                double s = CrackDepthM * line.Confidence * Math.Exp(-off * off);
+                double s = CrackDepthM * Weight(line) * Math.Exp(-off * off);
                 if (s < 0.05) continue;
                 extra[points[p]] -= (float)s;
                 if (sure[points[p]] == Confidence.Seen) sure[points[p]] = Confidence.PartlySeen;

@@ -13,6 +13,8 @@
 
   <ItemGroup>
     <PackageReference Include="MSTest" Version="4.5.3" />
+    <!-- the language model's answer about the drawn scene kanangra/1, asked once on 2026-12-24 -->
+    <None Include="reading-*.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../Fs.Cliffs/Fs.Cliffs.csproj" />
   </ItemGroup>
 

@@ -14,6 +14,7 @@ const string Help = """
         --reading FILE      an answer made before with `read`        --claude            ask Claude (asks you first)
         --yes-send          the answer to "may this photo be sent?" is yes, for this photo and this run only
         --accept-unsure     go on when the camera is not sure
+        --relief            also use the relief that the depth network sees (rough look; tests found it not true)
     fs-cliffs read  --photo FILE --out FILE.json [--claude-program FILE] [--claude-model NAME] [--yes-send]
         Only asks Claude about the photo and keeps its answer.
     fs-cliffs check FILE.fscliff [--site FOLDER]     checks a result file and prints its header
@@ -22,7 +23,7 @@ const string Help = """
 
 var many = new List<string>();
 var opt = new Dictionary<string, string>();
-string[] flags = ["--accept-download", "--claude", "--yes-send", "--accept-unsure"];
+string[] flags = ["--accept-download", "--claude", "--yes-send", "--accept-unsure", "--relief"];
 var free = new List<string>();
 for (int i = 1; i < args.Length; i++)
 {
@@ -104,7 +105,7 @@ async Task<int> Make()
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var r = await maker.MakeAsync(new(terrain, await File.ReadAllBytesAsync(Need("--photo")), Geo(Get("--eye")), Geo(Get("--look-at")), points, Num("--field"), Num("--eye-error") ?? 30,
             Source: Get("--source") ?? "unknown", Licence: Get("--licence") ?? "unknown", TakenOn: Get("--taken") is { } day ? DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null)
-        { AcceptUnsureCamera = opt.ContainsKey("--accept-unsure") }, DateOnly.FromDateTime(DateTime.Now), new Steps(clock));
+        { AcceptUnsureCamera = opt.ContainsKey("--accept-unsure"), NetworkRelief = opt.ContainsKey("--relief") }, DateOnly.FromDateTime(DateTime.Now), new Steps(clock));
         string o = Need("--out");
         await File.WriteAllBytesAsync(o, r.File.ToBytes());
         var c = r.Pose.Camera;

@@ -63,7 +63,7 @@ public static class Preview
         return p;
     }
 
-    /// <summary>A viewer that has walked round the middle of the surface by an angle, at the same distance and height.</summary>
+    /// <summary>A viewer that has walked round the middle of the surface by an angle, at the same distance and 60 m higher.</summary>
     public static Camera Aside(Camera c, CliffMesh mesh, double degrees)
     {
         Vec3 sum = default; int n = 0;
@@ -71,6 +71,6 @@ public static class Preview
         if (n == 0) for (uint v = 0; v < mesh.VertexCount; v++) { sum += mesh.At(v); n++; }
         Vec3 middle = sum * (1.0 / n), d = c.Position - middle;
         double a = degrees * Math.PI / 180, x = d.X * Math.Cos(a) - d.Y * Math.Sin(a), y = d.X * Math.Sin(a) + d.Y * Math.Cos(a);
-        return Camera.LookAt(middle + new Vec3(x, y, d.Z), middle, c.FocalPx, c.Width, c.Height);
+        return Camera.LookAt(middle + new Vec3(x, y, d.Z + 60), middle, c.FocalPx, c.Width, c.Height);
     }
 }

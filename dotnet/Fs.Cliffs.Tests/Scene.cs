@@ -50,6 +50,7 @@ public sealed class Scene
         Camera = Choose(random, int.Parse(part[1]));
         AddShape();
         (Photo, Depth, Square) = Draw(random);
+        if (Environment.GetEnvironmentVariable("FS_CLIFFS_PICTURES") is { } folder) File.WriteAllBytes(Path.Combine(folder, $"scene-{name.Replace('/', '-')}.png"), Photo.ToPng());
     }
 
     double Steep(double x, double y, double reach) { var (gx, gy) = Terrain.Gradient(x, y, reach); return Math.Atan(Math.Sqrt(gx * gx + gy * gy)) * 180 / Math.PI; }

@@ -21,6 +21,12 @@ public sealed record CliffRequest(SiteTerrain Terrain, byte[] PhotoFile, GeoPoin
     double EyeHeightM = 2, string Source = "unknown", string Licence = "unknown", DateOnly? TakenOn = null)
 {
     public bool AcceptUnsureCamera { get; init; }
+
+    /// <summary>
+    /// Also use the relief that the depth network sees. Off, because on drawn scenes with a known shape it made the walls less true, not more
+    /// (DESIGN.md, section 7, M6). It gives walls a rough look; none of it is then called "seen".
+    /// </summary>
+    public bool NetworkRelief { get; init; }
 }
 
 public sealed record CliffResult(CliffFile File, PoseResult Pose, DepthFit? Fit, PhotoReading? Reading, IReadOnlyList<string> Notes, Picture Photo, Skyline Sky, IReadOnlyList<MarkedPoint> Points);
@@ -41,7 +47,7 @@ public sealed class CliffMaker(IDepthNetwork? network, IPhotoReader? reader = nu
         var points = q.Points.Select(m => m with { U = m.U * shrink, V = m.V * shrink }).ToList();
 
         Nearness? near = null;
-        if (network is null) notes.Add("There is no depth network: the surface has the shape of the terrain.");
+        if (network is null) notes.Add("There is no depth network: the camera was found from the skyline and the marked points only.");
         else
         {
             progress?.Report("Estimating what is near and far");
@@ -73,7 +79,7 @@ public sealed class CliffMaker(IDepthNetwork? network, IPhotoReader? reader = nu
         }
 
         DepthFit? fit = null;
-        if (near is not null)
+        if (near is not null && q.NetworkRelief)
         {
             progress?.Report("Fitting the relief to the terrain");
             fit = DepthFit.Make(near, seen, Usable(photo, sky, reading));
@@ -86,6 +92,8 @@ public sealed class CliffMaker(IDepthNetwork? network, IPhotoReader? reader = nu
 
         progress?.Report("Building the surface");
         var mesh = await Task.Run(() => CliffSurface.Build(q.Terrain, cliffs, cells, pose.Camera, seen, fit, reading, stop), stop);
+        if (fit is not null) mesh = mesh with { Sure = Array.ConvertAll(mesh.Sure, v => v == Confidence.Seen ? Confidence.PartlySeen : v) };
+        if (fit is null && reading is null) notes.Add("Nothing was added to the walls: the surface has the shape of the terrain.");
         var c = pose.Camera;
         static double? Known(double v) => double.IsFinite(v) ? Math.Round(v, 2) : null;
         var file = CliffFile.Create(q.Terrain, mesh,
