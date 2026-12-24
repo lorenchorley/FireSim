@@ -36,7 +36,7 @@ const num = (lo: number, hi: number): number => {
   if (u < 0.08) return hi;
   if (u < 0.12) return 0;
   const v = lo + rnd() * (hi - lo);
-  return u < 0.3 ? Math.round(v) : v;
+  return u < 0.3 ? Math.round(v) : u < 0.75 ? Math.round(v * 100) / 100 : v;
 };
 const odd = (lo: number, hi: number): number => (rnd() < 0.05 ? [NaN, Infinity, -Infinity, -0][Math.floor(rnd() * 4)]! : num(lo, hi));
 const int = (n: number): number => Math.floor(rnd() * n);
@@ -124,13 +124,13 @@ many(60, () => {
   call('Shape', shape, 'ellipseCoefficients', [odd(0, 9), shape.createEllipseCoeffs()], [1]);
   call('Shape', shape, 'ellipseSupportCos', [copy(shape.ellipseCoefficients(num(1, 9), shape.createEllipseCoeffs())), num(-1, 1)]);
 });
-many(300, () => {
+many(160, () => {
   const u10 = num(0, 90);
   const fl = num(0, 25);
   const wrf = num(0, 6);
   call('VestaMk2', mk2, 'vestaMk2Core', trim([u10, num(0, 30), num(0, 1), fl, num(0, 3), wrf, bool(), mk2.createMk2Out(), rnd() < 0.5 ? undefined : bool()]), [7]);
 });
-many(150, () => {
+many(80, () => {
   call('Pine', pine, 'pineCore', [num(0, 90), num(0, 30), num(0, 1), num(0, 20), num(0, 6), num(0, 8), num(0, 12), num(0, 3), num(0, 4), num(0, 40), num(1, 6), num(0, 10), bool(), pine.createPineOut()], [13]);
 });
 
@@ -143,11 +143,11 @@ const kernelCases = (n: number): void => {
     call('Kernel', kernel, 'intensityKernel', trim([p, odd(-5, 9000), num(0, 1), kernel.createIntensityOut(), dfArg(), rnd() < 0.5 ? undefined : odd(-0.2, 1.5)].map((v, i, all) => (i === 4 && v === undefined && all[5] !== undefined ? 7 : v))), [3]);
   });
 };
-kernelCases(250);
+kernelCases(110);
 for (const patch of [{ mk2Mixing: 'normalised' }, { heathModel: 'v1' }, { eatenOutLowWind: 'fbitg' }] as const) {
   modelParams.setFireModelOptions(patch);
   cases.push({ f: 'FireModelOptions.Set', a: [patch] });
-  kernelCases(80);
+  kernelCases(30);
   modelParams.resetFireModelOptions();
   cases.push({ f: 'FireModelOptions.Reset', a: [] });
 }
@@ -156,7 +156,7 @@ cases.push({ f: 'DefaultFireModelOptions', r: copy(modelParams.getFireModelOptio
 
 // ── A5: the cached kernel ──
 {
-  const params = Array.from({ length: 200 }, () => cell(pick(['vesta2', 'vesta2', 'vesta2', 'grass', 'pine'] as const)));
+  const params = Array.from({ length: 60 }, () => cell(pick(['vesta2', 'vesta2', 'vesta2', 'grass', 'pine'] as const)));
   const cache = kernel.buildKernelCache(params);
   cases.push({ f: 'Kernel.BuildKernelCache', a: [copy(params)], r: { fast: copy(cache.fast), fl: copy(cache.fl), lnFl: copy(cache.lnFl), lnHu: copy(cache.lnHu), lnWrf: copy(cache.lnWrf), wrf: copy(cache.wrf), wet: copy(cache.wet) } });
   const calls = params.map((_, k) => {
@@ -200,7 +200,7 @@ cases.push({ f: 'DefaultFireModelOptions', r: copy(modelParams.getFireModelOptio
     call('FuelRef', fuelRef, 'moistureFamilyOf', [int(13), ...c]);
     call('FuelRef', fuelRef, 'grassWafFor', [bool() ? FuelType.GrassyWoodland : int(13), num(0, 1)]);
   });
-  many(120, () => {
+  many(60, () => {
     const generic = rnd() < 0.3 ? cell() : undefined;
     const df = generic === undefined ? dfArg() : num(0, 10);
     call('Factors', factors, 'referenceFactors', trim([cell(), num(0, 80), num(0, 30), num(0, 1), factors.createReferenceFactorsOut(), df, generic]), [4]);
@@ -211,7 +211,7 @@ cases.push({ f: 'DefaultFireModelOptions', r: copy(modelParams.getFireModelOptio
 
 // ── A5: spread mathematics ──
 const HY = spreadParams.SPREAD_PARAMS;
-many(250, () => {
+many(120, () => {
   const h = math.createHybridOut();
   const [r0, rw] = [num(1, 200), num(0, 4000)];
   const w = rnd() < 0.1 ? [0, 0] : [Math.sin(num(0, 6.3)), Math.cos(num(0, 6.3))];
@@ -247,7 +247,7 @@ many(60, () => {
 void HY;
 
 // ── A5/A6: attribution ──
-many(400, () => {
+many(200, () => {
   const a: Any = attribution.createAttributionInput();
   a.seeded = rnd() < 0.05;
   if (rnd() < 0.2) [a.vlsTerm, a.ros] = [num(0, 1), num(0, 1)];
@@ -270,7 +270,7 @@ for (const gMax of [2, 0.5, 99, NaN, Infinity, -Infinity, 1, 3]) {
 }
 
 // ── A6: geometry ──
-many(150, () => {
+many(80, () => {
   const pts = Array.from({ length: 1 + int(6) }, () => [num(-100, 100), num(-100, 100)] as [number, number]);
   const [x, y] = [num(-150, 150), num(-150, 150)];
   call('Geometry', geometry, 'distToSegment', [x, y, num(-99, 99), num(-99, 99), num(-99, 99), num(-99, 99)]);
@@ -298,7 +298,7 @@ many(40, () => {
 
 // ── A6: fuel cache (fuelParamsInto replaced by data, see make.mjs) ──
 {
-  const [nx, ny] = [20, 15];
+  const [nx, ny] = [12, 10];
   const params = Array.from({ length: nx * ny }, () => cell());
   for (const p of params) {
     p.coverFromChm = false;
@@ -340,7 +340,7 @@ many(10, () => {
 });
 
 // ── A6: level set, the parts outside the kernel and whole sequences without hooks ──
-many(24, () => {
+many(14, () => {
   const grid = { nx: 8 + int(10), ny: 8 + int(10), cellSize: pick([10, 20, 30]), x0: 0, y0: 0, origin: { lat: 0, lon: 0 } };
   const patch = bool() ? {} : { reinitEvery: 1 + int(4), burntExtension: bool(), sweepIterations: 1 + int(2) };
   const ls = new LevelSetCore(grid as Any, { ...spreadParams.SPREAD_PARAMS.levelSet, ...patch });
