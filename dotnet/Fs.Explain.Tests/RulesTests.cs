@@ -1883,6 +1883,6 @@ public sealed partial class RulesTests
         List<Insight> all = Cards(w);
 
         // Assert
-        Assert.IsTrue(all.Count > 0 && all.All(i => i.Safety.EndsWith(Text.Doctrine, StringComparison.Ordinal) && !string.IsNullOrEmpty(i.Key) && i.Factors.Length > 0));
+        Assert.IsTrue(all.Count > 0 && all.All(i => i.Safety!.EndsWith(Text.Doctrine, StringComparison.Ordinal) && !string.IsNullOrEmpty(i.Key) && i.Factors.Length > 0));
     }
 }
