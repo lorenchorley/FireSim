@@ -21,3 +21,4 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Air | Not compared one by one: the JSON call records of A12 to A14, `airView`, `fireWind`, `vcycle`, `relax`, `build`. They rest on whole runs (lane P8). `diagnostics()` returns the model's own `heatFlux` array, as in the TypeScript |
 | Data | No bit comparison for demo fuel maps, remote canopy and downloads. Never run on Windows or Android. A reference cycle in the cache is written as null |
 | Data | Some time-outs of the tests of `NswContextTests` are looser than in TypeScript, and an upper bound was dropped. The product's own limits are the same |
+| Every area | A browser test that opens all nine areas with the real engine, with a preset and with a historic day, and own coordinates, and checks the ground that was built (not only the name). The unit tests of `SetupModel` cover the choice only |
