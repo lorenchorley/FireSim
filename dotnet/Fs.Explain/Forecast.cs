@@ -2,7 +2,6 @@
 using System.Globalization;
 using Fs.Solver.Fire.Models;
 using Fs.Solver.Fuel.Moisture;
-using Fs.Solver.Terrain;
 
 namespace Fs.Explain;
 

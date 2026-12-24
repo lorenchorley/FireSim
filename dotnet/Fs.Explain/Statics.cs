@@ -1,5 +1,4 @@
 // src/explain/statics.ts: the caches of the insight engine that depend only on the terrain, the features and the fuel.
-using Fs.Solver.Terrain;
 
 namespace Fs.Explain;
 

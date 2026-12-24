@@ -1,6 +1,5 @@
 // src/explain/rules/weather.ts: the weather, diurnal and moisture detectors (spec §10.2). Domain cards use kind:domain keys.
 using Fs.Solver.Fire.Models;
-using Fs.Solver.Terrain;
 using static Fs.Explain.Rules.Types;
 
 namespace Fs.Explain.Rules;

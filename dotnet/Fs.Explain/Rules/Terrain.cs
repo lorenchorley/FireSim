@@ -1,7 +1,6 @@
 // src/explain/rules/terrain.ts: the terrain detectors (spec §10.2).
 // Scores are soft ANDs (1 = threshold); count conditions use the K-th largest per-cell score of the tile (TileTopK).
 using System.Runtime.CompilerServices;
-using Fs.Solver.Terrain;
 using static Fs.Explain.Rules.Types;
 
 namespace Fs.Explain.Rules;
