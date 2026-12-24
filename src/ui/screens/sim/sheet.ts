@@ -12,6 +12,7 @@ import { desktopSlot } from '../../desktopSlot';
 import { h, listen, prefersReducedMotion, setChildren, text } from '../../dom';
 import { icon, type IconName } from '../../icons';
 import { GLOSSARY, HELP_STEPS } from '../../content';
+import { intensityMeaning } from '../../legends';
 import {
   compassName,
   formatArea,
@@ -600,12 +601,4 @@ function pct(a: number, b: number): string {
   if (b <= 0) return 'new';
   const d = ((a - b) / b) * 100;
   return `${d >= 0 ? '+' : '−'}${Math.abs(Math.round(d))}%`;
-}
-
-function intensityMeaning(i: number): string {
-  if (i < 500) return 'hand tools can hold it';
-  if (i < 2000) return 'tankers and machinery';
-  if (i < 4000) return 'limit of direct attack';
-  if (i < 10000) return 'indirect attack only';
-  return 'crown fire likely';
 }

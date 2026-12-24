@@ -27,6 +27,8 @@ export const SHEET = 'docs/validity/safety-wording-review.md';
 
 const load = async (file) => (await runnerImport(join(ROOT, file), { root: ROOT, configFile: false, logLevel: 'error' })).module;
 const source = (file) => readFileSync(join(ROOT, file), 'utf8');
+/** The lines under “Not known, or known to be wrong” on the page “How sure are we?”, as the app shows them. */
+const FAULTS = JSON.parse(source('src/sim/validation/card.json')).knownGaps;
 
 const { CARD_TEXT, DOCTRINE, GENERAL_SUBS } = await load('src/explain/text.ts');
 const { EXPLAIN_PARAMS: P } = await load('src/explain/params.ts');
@@ -34,6 +36,7 @@ const { refugeCheck } = await load('src/explain/safety.ts');
 const { SAFETY_NOTICE, GLOSSARY, HELP_STEPS } = await load('src/ui/content.ts');
 const { LAYER_CATALOG } = await load('src/render/layerCatalog.ts');
 const { legendFor } = await load('src/render/legends.ts');
+const { legendFor: keyFor, OVERLAY_OPTIONS } = await load('src/ui/legends.ts');
 const { svtmToClass } = await load('src/fuel/svtm.ts');
 const { FUEL_TYPES, resolveClass } = await load('src/fuel/catalogue.ts');
 const { SCENARIO_PARAMS } = await load('src/scenario/params.ts');
@@ -92,6 +95,10 @@ const glossary = (term, ...starts) => {
 const layer = (id) => LAYER_CATALOG.find((l) => l.id === id) ?? stop(`no map layer "${id}"`);
 const layerWhy = (...ids) => ({ where: ids.map((id) => `Map layer “${layer(id).title}”, the (i) button`).join('; '), texts: ids.map((id) => layer(id).why) });
 const legendNote = (overlay, start) => pick(legendFor(overlay).note, start, `the map key ${overlay}`);
+/** One sentence of the known faults on the page “How sure are we?”. */
+const fault = (start) => FAULTS.flatMap(sentencesOf).find((s) => s.startsWith(start)) ?? stop(`"${start}…" is no longer among the known faults of card.json`);
+/** The classes of a map key with their meanings, as the key on the map shows them. */
+const keyClasses = (overlay) => (keyFor(overlay).classes ?? stop(`the map key ${overlay} has no classes`)).filter((c) => c.note).map((c) => `${c.label} ${keyFor(overlay).unit}: ${c.note}`);
 /** A text written inside a screen's code: found by its first words, up to the end of its string. */
 const inCode = (file, start) => {
   const s = source(file);
@@ -139,8 +146,8 @@ const PART_A = [
   { n: 20, ...glossary('Junction zone', 'Stay out'), when: 'The user looks up the word.', src: 'As for number 19.' },
   { group: 'When a fire can be attacked' },
   { n: 21, ...card('crown-fire'), when: `The fire is reaching the treetops: ${P.crown.iCrown.toLocaleString('en-AU')} kW/m or more, or from ${P.crown.iGate.toLocaleString('en-AU')} kW/m with flames two thirds as tall as the trees.`, src: 'NSW RFS table of 2014, as copied in a national report of 2019: indirect attack is recommended when the fire crowns.' },
-  { n: 22, ...glossary('Intensity', 'Under about 500'), when: 'The user looks up the word.', src: 'Values compiled in a national report of 2019 from several agencies.', ask: 'The NSW RFS table of 2014 is more careful. It says that a fire is too intense for direct attack from 500 kW/m (parallel attack), and recommends indirect attack from 2,000 kW/m. Which should the app teach?' },
-  { n: 23, where: 'Map key “Fireline intensity”, and the (i) button of that layer', texts: [...legendFor('intensity').entries.map((e) => `${e.label} (kW/m)`), layer('intensity').why], list: true, when: 'The user colours the map by the heat of the fire.', src: 'As for number 22.', ask: 'The same question as for number 22.' },
+  { n: 22, ...glossary('Intensity', 'Under about 500', 'Above that', 'Above 10,000'), when: 'The user looks up the word.', src: 'NSW RFS table of 2014 for forest, as copied in a national report of 2019. We have not seen the original. The last sentence is from the readiness levels of the CFA (Victoria), in the same report.', ask: 'We follow this table. Is it what NSW RFS teaches today? The report also has looser limits from other agencies (direct attack up to 4,000 kW/m); we do not use them.' },
+  { n: 23, where: 'Map key “Fireline intensity”, and the (i) button of that layer', texts: [...keyClasses('intensity'), layer('intensity').why], list: true, when: 'The user colours the map by the heat of the fire.', src: 'As for number 22. “Uncontrollable” is our word: the CFA level says “blow-up”.', ask: 'The same question as for number 22. The table is for forest, but the app shows the same words for grass and heath. Is that right?' },
   { n: 24, ...layerWhy('flames'), when: 'The user asks what the drawn flames show.', src: NONE, ask: 'Should the app link the flame height to how close a person can go?' },
   { group: 'The smoke column' },
   { n: 25, ...card('plume-dominated'), when: 'The heat of the fire is stronger than the wind, and the smoke column stands up.', src: `${NONE} ${G}, page 37, lists the signs of such a column.` },
@@ -151,6 +158,11 @@ const PART_A = [
   { n: 29, where: 'Help, word list, “Time since fire”; map layer “Wildfire or planned burn”, its (i) button and its key', texts: [glossary('Time since fire', 'Recently burnt ground').texts[0], layer('fireHistoryKind').why, legendNote('fireHistoryKind', 'A recent planned burn')], when: 'The user looks up the word, or asks what the layer shows.', src: NONE, ask: 'How many years after a burn would you still use the ground as an anchor?' },
   { n: 30, ...card('moist-gully', { variants: ['', 'drought'], says: [['drought', 'Don\'t expect it']] }), when: `The fire is within ${P.moistGully.fireDistM} m of a damp, shaded gully. The second sentence is for a drought.`, src: `${NONE} The effect of drought is from the national fire danger guide of 2022.` },
   { n: 31, where: 'Map layers “Roads” and “Fire trails”, the (i) buttons; map key “Distance to nearest road or trail”', texts: [layer('roads').why, layer('fireTrails').why, legendNote('roadAccess', 'Roads and fire trails')], when: 'The user asks what the layer shows.', src: NONE, ask: `The research notes that a road half way up a slope can be a trap with fire below (${G}, pages 4 and 85). The app has no sentence about that. Should it?` },
+  // New sentences stand at the end of their part, so that the numbers above keep their place too.
+  { group: 'Time, cliffs and one more map key' },
+  { n: 65, where: 'The page “How sure are we?”, the known faults', texts: [fault('Do not use this app to judge')], when: 'The user reads how far to trust the app. It is the end of a text that says that a new fire here is too slow.', src: 'Worded by FireSim. The slow start was found by a comparison with 120 measured grass fires (CSIRO, 1986).', ask: 'The map still shows when the fire arrives at each place. Is this one sentence enough, or should the warning stand on the map too?' },
+  { n: 66, where: 'The page “How sure are we?”, the known faults', texts: [fault('A plateau that stays unburnt')], when: 'As for number 65. It is the end of a text that says that in the app a fire on the ground cannot climb a cliff, and that only embers cross it.', src: 'Worded by FireSim. In the app the cliff is a wall by our own assumption.', ask: 'On a hot, windy day, does a fire on the ground get up the escarpments that you know?' },
+  { n: 67, where: 'Map key “Time since fire”, only on the plain map that replaces the 3-D view when a device cannot show it', texts: [cut(keyFor('timeSinceFire').about, 'Recently burnt ground')], when: 'The user colours that map by the years since the last fire.', src: 'As for number 29.', ask: 'The same question as for number 29.' },
 ];
 
 /** Part B: what the fire will do next, and what to keep an eye on. */
@@ -211,6 +223,7 @@ const LEFT_OUT = [
   ['Classic cause of burnovers', 'explains a word; gives no advice'],
   ['A wind change was the main factor', 'history; gives no advice'],
   ['Lookouts, Awareness', 'the same list as number 62'],
+  ['No instructor has reviewed', 'says what nobody has checked; gives no advice'],
   ['On these lee slopes fire can sweep', 'explains the behaviour of number 15; gives no advice'],
 ];
 /** Words that mark a sentence as advice. Wide on purpose: a new text that has one must be placed on the sheet or left out by name. */
@@ -239,6 +252,11 @@ const scanned = [
   ...HELP_STEPS.map((s) => [`help ${s.label}`, s.text]),
   ...LAYER_CATALOG.flatMap((l) => [[`layer ${l.id}`, l.what], [`layer ${l.id}`, l.why], [`key ${l.id}`, (l.heat && legendFor(l.heat.overlay)?.note) || '']]),
   ...LAYER_CATALOG.flatMap((l) => ((l.heat && legendFor(l.heat.overlay)?.entries) || []).map((e) => [`key ${l.id}`, [e.label, e.words].filter(Boolean).join(' ')])).filter(([where]) => where !== 'key intensity'),
+  ...FAULTS.map((t) => ['known faults of card.json', t]),
+  ...OVERLAY_OPTIONS.flatMap(({ id }) => {
+    const k = keyFor(id);
+    return k ? [k.about, ...(k.classes ?? k.stops).map((c) => [c.words, c.note].filter(Boolean).join(' '))].map((t) => [`map key ${id}`, t]) : [];
+  }),
 ];
 const advice = scanned.flatMap(([where, text]) => sentencesOf(text).filter((s) => ADVICE.test(s) && !onSheet.some((t) => t.includes(s))).map((s) => [where, s]));
 const unused = LEFT_OUT.filter(([start]) => !advice.some(([, s]) => s.startsWith(start)));

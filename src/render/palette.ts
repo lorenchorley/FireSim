@@ -288,9 +288,9 @@ export const ROS_RAMP = makeRamp(
 );
 
 /**
- * Fireline intensity (kW/m) classes with suppression meaning (commonly used Australian guidance, e.g. Cheney 1990 /
- * NSW RFS training): < 500 hand tools; 500–2000 tankers & machinery; 2000–4000 limit of direct attack by heavy
- * machinery; 4000–10 000 indirect attack only; 10 000–30 000 crown fire likely; > 30 000 uncontrollable.
+ * Fireline intensity (kW/m) classes. What they mean for a crew: the NSW RFS table of 2014 for forest (docs/research/10-firefighter-education.md,
+ * 4.4): < 500 attack usually possible; 500–2000 too intense for direct attack; from 2000 indirect attack recommended (two colours, 2000 and
+ * 4000). CFA readiness levels: 10 000–30 000 crown fire likely; > 30 000 uncontrollable. The words are in src/ui/legends.ts.
  */
 export const INTENSITY_CLASSES = makeRamp([
   { at: 0, colour: '#bfe3a1' },

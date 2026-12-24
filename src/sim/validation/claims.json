@@ -283,7 +283,7 @@
       "passMarkFile": "studies/simulation-validity/annaburroo/METHOD.md",
       "knownError": "All three marks missed. Whole runs with 10 m cells: typical error {{grass:run.mape|d0}} percent, bias {{grass:run.bias|d0}} percent, {{grass:run.within35|d0}} percent of the fires within 35 percent; the middle fire ran at {{grass:run.medianShare|d0}} percent of its measured speed. The cause is this rule: the real fires reached their mean speed in about one minute, and the rule needs about 20 minutes to reach 90 percent of full speed from a point (about 16 for a line of 200 m). THE ERROR IS ON THE UNSAFE SIDE. With the rule taken out, the speed in the second half of the runs agrees with the measured one.",
       "status": "known gap",
-      "note": "The tests hold the code to the rule, not the rule to fires. The rule acts on every fuel and on every ignition; only grass fires lit as lines were compared, so its error for forest fires and for fires that start from a point is not known. Whether to change the rule, and to what, is a separate decision.",
+      "note": "A spot fire gets the same slow start as a point fire (FireSpreadModel.igniteAt gives it its own time of origin). The tests hold the code to the rule, not the rule to fires. The rule acts on every fuel and on every ignition; only grass fires lit as lines were compared, so its error for forest fires and for fires that start from a point is not known. Whether to change the rule, and to what, is a separate decision.",
       "measurements": [
         {
           "file": "studies/simulation-validity/annaburroo/level2.csv",
@@ -294,7 +294,7 @@
           "what": "how fast the real fires reached their mean speed, by the time since ignition"
         }
       ],
-      "cardLine": "The first minutes of a fire are too slow. New grass fires here ran at about {{grass:run.medianShare|d0}} % of the speed of {{grass:run.fires}} real ones that lasted 1 to 7 minutes: the real fires reached their mean speed in about a minute, and a new fire here needs up to 20 minutes. Do not use it to judge how much time you have."
+      "cardLine": "The first minutes of a fire are too slow. New grass fires here ran at about {{grass:run.medianShare|d0}} % of the speed of {{grass:run.fires}} real ones that lasted 1 to 7 minutes: the real fires reached their mean speed in about a minute, and a new fire here needs up to 20 minutes. Do not use this app to judge how much time you have."
     },
     {
       "id": "C-CLIFF-WALL",
@@ -368,7 +368,7 @@
       ],
       "passMark": "typical error at most 30 percent, bias within 20 percent, at least 68 percent of the fires within 35 percent",
       "passMarkSet": "before the check ran",
-      "knownError": "Formula alone (marks met): typical error {{grass:formula.mape|d0}} percent, bias {{grass:formula.bias|d1}} percent, {{grass:formula.within35|d1}} percent of the fires within 35 percent. Whole run, 10 m cells (marks missed): typical error {{grass:run.mape|d0}} percent, bias {{grass:run.bias|d0}} percent, {{grass:run.within35|d0}} percent of the fires within 35 percent (cause: C-FIRE-START).",
+      "knownError": "Formula alone (marks met): typical error {{grass:formula.mape|d0}} percent, bias {{grass:formula.bias|d1}} percent, {{grass:formula.within35|d1}} percent of the fires within 35 percent. Against the steady speed that the authors worked out, which the formula is meant to give: typical error {{grass:formulaSteady.mape|d0}} percent, bias {{grass:formulaSteady.bias|d1}} percent (marks met, on the slow side). Whole run, 10 m cells (marks missed): typical error {{grass:run.mape|d0}} percent, bias {{grass:run.bias|d0}} percent, {{grass:run.within35|d0}} percent of the fires within 35 percent (cause: C-FIRE-START).",
       "status": "partly",
       "note": "These fires were used to make the formula. So this shows that the formula is coded and applied well, not that it predicts new fires. The rule '20 percent of the wind' meets the same marks. It says nothing about forest, slopes, embers or large fires. The runs are in the study and are not run again by a test.",
       "measurements": [
@@ -382,7 +382,7 @@
         }
       ],
       "passMarkFile": "studies/simulation-validity/annaburroo/METHOD.md",
-      "cardFires": "Grass fires at full speed: the speed formula agrees with {{grass:formula.fires}} measured fires (typical error {{grass:formula.mape|d0}} %, no lean to fast or slow). These fires were used to make the formula, so this shows that it is applied well, not that it predicts new fires. A whole run does not agree: it is much too slow in the first minutes (see “Not known, or known to be wrong”)."
+      "cardFires": "Grass fires: the speed formula agrees with the mean speed of {{grass:formula.fires}} measured fires (typical error {{grass:formula.mape|d0}} %, no lean to fast or slow). Against the full speed that the researchers worked out for the same fires, it is about {{grass:formulaSteady.biasSize|d0}} % too slow. These fires were used to make the formula, so this shows that it is applied well, not that it predicts new fires. A whole run does not agree: it is much too slow from the start (see “Not known, or known to be wrong”)."
     },
     {
       "id": "C-HINDCAST-PEER",
@@ -1201,32 +1201,37 @@
     {
       "id": "C-CARDS-SAFETY",
       "area": "Insight cards",
-      "claim": "The safety line on each card (what to do or avoid).",
-      "shownIn": "the insight cards; Help (LACES, the dead-man zone, the flame height rule)",
+      "claim": "The safety advice of the app: the safety line on each card, the advice in Help, and the words of the map keys (what to do or avoid, and what crews can hold).",
+      "shownIn": "the insight cards; Help (LACES, the dead-man zone, the flame height rule, the word list); the map keys and the (i) buttons of the layers; How sure are we?",
       "source": "docs/research/10-firefighter-education.md (section 2.1 and section 11, item 1); spec section 16 item 19",
       "comparedWith": "nothing",
       "checks": [],
       "passMark": "not set: needs NSW RFS instructor review",
       "passMarkSet": "none",
-      "knownError": "Not known: NOT REVIEWED BY AN INSTRUCTOR. The wording of every safety line needs the review of an NSW RFS instructor, and nobody has made it.",
+      "knownError": "Not known: NOT REVIEWED BY AN INSTRUCTOR. No safety advice of the app has been reviewed by an NSW RFS instructor.",
       "status": "known gap",
-      "note": "Place for the review: the sheet for the instructor (contract 0.10.0, 4.6 c) comes with this release. The sheet is not the review: the status stays until the answers are in the text. The app is not given to beginners before that.",
+      "note": "The sheet for the instructor is docs/validity/safety-wording-review.md. The sheet is not the review: the status stays until the answers are in the text. The app is not given to beginners before that.",
       "measurements": [],
-      "cardLine": "The safety lines on the cards have not been reviewed by instructors."
+      "cardLine": "No instructor has reviewed any safety advice in this app: cards, Help or map keys."
     },
     {
       "id": "C-INTENSITY-BANDS",
       "area": "Insight cards",
-      "claim": "Under about 500 kW/m hand tools can hold a fire edge, above about 4,000 kW/m only indirect attack, above 10,000 kW/m crown fire is likely.",
-      "shownIn": "Help glossary, 'Intensity'",
-      "source": "docs/research/10-firefighter-education.md section 4.4 (Alexander 2008; CFA readiness levels, unpublished)",
-      "comparedWith": "nothing",
-      "checks": [],
+      "claim": "Up to about 500 kW/m crews can usually attack a forest fire; above that it is too intense for direct attack; above about 2,000 kW/m indirect attack is recommended. Above 10,000 kW/m crown fire is likely, and above 30,000 kW/m the fire is called uncontrollable.",
+      "shownIn": "the map key and the (i) button of the intensity layer; Stats, 'Max intensity'; Help word list, 'Intensity'",
+      "source": "docs/research/10-firefighter-education.md section 4.4: the NSW RFS table of 2014 for forest with 20 t/ha of fuel, as copied in a national report of 2019 (AFDRS Research Prototype, Table 2.5); 10,000 and 30,000 kW/m: CFA readiness levels (Beaver, unpublished; Table 2.9 of the same report)",
+      "comparedWith": "the copy of the table in docs/research/10-firefighter-education.md",
+      "checks": [
+        {
+          "file": "src/ui/legends.test.ts",
+          "title": "the words and limits of fireline intensity"
+        }
+      ],
       "passMark": "none",
       "passMarkSet": "none",
-      "knownError": "Rules of thumb. No test compares the Help with the source. The source gives 10,000 to 30,000 kW/m as the threshold for continuous crown fire.",
-      "status": "unchecked",
-      "note": "What crews can hold is a safety statement: it belongs to the instructor's review (C-CARDS-SAFETY).",
+      "knownError": "Rules of thumb, not measured by FireSim. The original document of 2014 was not found, and nobody has confirmed that NSW RFS teaches these limits today. The table is for forest, and the app uses the same words for grass and heath. The table has a row from 2,000 kW/m and the next from 12,000 kW/m, with nothing said about the gap; the app keeps indirect attack up to 10,000 kW/m. The CFA level says that 10,000 to 30,000 kW/m is the threshold for continuous crown fire, and calls more than 30,000 kW/m a blow-up; \"uncontrollable\" is our word for it.",
+      "status": "partly",
+      "note": "Until 0.10.0 was checked, the app used a looser set of limits (direct attack up to 4,000 kW/m); the owner chose the stricter NSW table on 2026-12-24. What crews can hold is a safety statement: it belongs to the instructor's review (C-CARDS-SAFETY).",
       "measurements": []
     },
     {
@@ -1470,8 +1475,8 @@
     {
       "id": "C-VALIDATION-SUMMARY",
       "area": "How sure",
-      "claim": "The validation scenarios of the specification run automatically and pass, with three known gaps.",
-      "shownIn": "model card, 'How sure are we?', last paragraph",
+      "claim": "The validation scenarios of the specification run automatically; three of them have a known gap and the others pass.",
+      "shownIn": "model card, 'How sure are we?', after the open issues",
       "source": "README.md 'Known limitations'; docs/research/00-synthesis.md section 15",
       "comparedWith": "the README's summary and the suite itself",
       "checks": [
@@ -1488,7 +1493,7 @@
       "passMarkSet": "with the existing check",
       "knownError": "V1 to V22 hold the code to its specification and to published rules of thumb. None compares a result with a recorded fire, with another model or (before 0.10.0) with a finer run of itself.",
       "status": "partly",
-      "note": "0.10.0 adds the properties, the fixed scenarios, the stress cases, the tier measurement and the comparison with grass fires behind the card; the sentence itself is unchanged.",
+      "note": "The sentence says since 0.10.0 that the larger faults are listed above it, at the top of the section.",
       "measurements": []
     },
     {

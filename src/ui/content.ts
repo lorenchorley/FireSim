@@ -215,7 +215,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   {
     term: 'Intensity',
     short: 'Byram fireline intensity (kW/m)',
-    body: 'Energy released per metre of fire edge. Under about 500 kW/m hand tools can hold it; above about 4,000 kW/m only indirect attack; above 10,000 kW/m crown fire is likely.',
+    body: 'Energy released per metre of fire edge. Under about 500 kW/m crews can usually attack a forest fire. Above that it is too intense for direct attack, and parallel attack is recommended; above about 2,000 kW/m, indirect attack (NSW RFS table for forest, 2014). Above 10,000 kW/m crown fire is likely.',
   },
   {
     term: 'Fuel hazard',

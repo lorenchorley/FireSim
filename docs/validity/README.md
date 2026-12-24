@@ -2,7 +2,7 @@
 
 What the simulation is checked against, how to run the checks, and what they found. The question behind them: **how far can a number the app shows be trusted?**
 The answer so far, in one sentence: it is held to its own formulas, to published rules of thumb, to properties that must hold and to a finer run of itself,
-its grass formula agrees with measured fires, **the first minutes of a fire are far too slow**, and it is held **to no recorded bushfire, no other fire model and no measured wind over hills**.
+its grass formula agrees with measured fires, **new grass fires start far too slowly**, and it is held **to no recorded bushfire, no other fire model and no measured wind over hills**.
 
 The register of every claim is [`claims.md`](claims.md) (made from `src/sim/validation/claims.json`). The desk research and ideas are in
 [`studies/simulation-validity/`](../../studies/simulation-validity/README.md).
@@ -23,7 +23,7 @@ The register of every claim is [`claims.md`](claims.md) (made from `src/sim/vali
 | **Tiers** | `studies/simulation-validity/tiers/` | How far do Fast, Standard and High differ on real terrain with a fire? | see its README (20 rows, about half an hour) |
 | **Real grass fires** | `studies/simulation-validity/annaburroo/`, figures computed in `claimsKit.ts` | Does FireSim give the speeds measured in 120 grass fires (1986)? | see its `RESULTS.md` |
 | **Rules for cliffs** | `studies/cliff-effect/`, figures computed in `claimsKit.ts` | How much does the result change if a cliff is not a wall? | see its `RESULTS.md` |
-| **The register and the card** | `src/sim/validation/claims.json`, `claims.test.ts`, `claimsKit.ts`, `scripts/validity-card.mjs`, `src/ui/validityCard.ts` | Does every claim name a check that exists? Is the card made from the register and the run, with no figure typed by hand? | `node scripts/validity-card.mjs` remakes `card.json` and `claims.md` |
+| **The register and the card** | `src/sim/validation/claims.json`, `claims.test.ts`, `claimsKit.ts`, `scripts/validity-card.mjs`, `src/ui/validityCard.ts` | Does every test that a claim names exist (8 claims have no test, and say so)? Is the card made from the register and the run, with no figure typed by hand? | `node scripts/validity-card.mjs` remakes `card.json` and `claims.md` |
 
 ## The pass marks were written first
 
@@ -36,9 +36,11 @@ a mark **set after measuring**, a **narrowing** and a **failed mark reported as 
 - **Rotation is exact to rounding, not bit for bit.** A terrain, wind and ignition turned by 90, 180 or 270 degrees give the turned fire; the burnt cells at every 600 s mark were equal in
   all 24 turned runs but the arrival times differed by up to 0.0017 s (a few units of a 32-bit float; floating-point order). The pre-registered bit for bit mark was missed; the check asserts the
   measured 0.01 s.
-- **Every new fire starts far too slowly (on the unsafe side).** The comparison with 120 measured grass fires ([result](../../studies/simulation-validity/annaburroo/RESULTS.md)) shows it: the
+- **New grass fires start far too slowly (on the unsafe side).** The comparison with 120 measured grass fires, lit as lines ([result](../../studies/simulation-validity/annaburroo/RESULTS.md)) shows it: the
   formula agrees with them, a whole run gives about 28 % of the measured speed. The cause is the slow start given to each new fire (`build` in `src/fire/spread/params.ts`), a Canadian constant for fires that start
-  from a point. Claim `C-FIRE-START`; it stands first among the known gaps on the card. Whether to change the rule is a decision still to be made.
+  from a point. FireSim gives it to every new fire in every fuel, spot fires included, but only grass fires lit as lines were compared: how wrong it is for forest, or for fires that start from a point, is not known.
+  Claim `C-FIRE-START`; it stands first among the known gaps on the card.
+  Whether to change the rule is a decision still to be made.
 - **Light grass is taken for grazed or eaten out**, because the state of the grass follows from the fuel load. On the same fires this makes the formula about 25 % too slow (`C-GRASS-STATE`).
 - **A cliff is a wall, and that matters a lot.** Fire on the ground cannot climb it; only embers cross it. This is an assumption. With "only bare rock stops the fire" the burnt area after 2 hours is 1.1 to 14 times as large at
   six starts below escarpments ([result](../../studies/cliff-effect/RESULTS.md)). Which rule is nearer to real fires is not known. Claim `C-CLIFF-WALL`, second among the known gaps on the card.
@@ -87,7 +89,7 @@ after it, as long as no result of the solver changes: `golden.test.ts` shows tha
 ## Docs notes (for the docs lane)
 
 - The model card's *How sure are we?* section gained the validation card: five facts (properties, fixed scenarios, stress cases, same result in a browser, claims in the register; before the run of a release only the last one, with a line that says what is not recorded yet), "How far a finer grid
-  changes the answer", "Compared with measured fires", a sentence about the tiers, "Not known, or known to be wrong" and a closing warning. Words: `src/ui/validityCard.ts`; figures: `src/sim/validation/card.json`.
+  changes the answer", "Compared with measured fires", two sentences about the tiers and a closing warning. The block "Not known, or known to be wrong" stands at the top of the section, right after the slope warning. Words: `src/ui/validityCard.ts`; figures: `src/sim/validation/card.json`.
 - New commands: `npm run golden:update`, `node scripts/validity-card.mjs [--merge RUN.jsonl REPORT.json RELEASE \| --sweep RUN.jsonl DAY]`, `node scripts/validity-engines-export.mjs <dir>`.
-- The Help and Glossary content was not touched. The register lists places where a Help figure is not checked against the code: the intensity bands (`C-INTENSITY-BANDS`), "within an hour" (`C-LITTER-LAG`), "10 to 20 years" (`C-FUEL-RECOVERY`), the eruptive slope ("about 24 degrees" against a logistic centred at 22,
+- The Help and Glossary content was not touched. The register lists places where a Help figure is not checked against the code: "within an hour" (`C-LITTER-LAG`), "10 to 20 years" (`C-FUEL-RECOVERY`), the eruptive slope ("about 24 degrees" against a logistic centred at 22,
   claim `C-ERUPTIVE`) and the moisture thresholds (6 and 20 percent, `C-MOISTURE-SLOWS`).

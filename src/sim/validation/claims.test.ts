@@ -11,7 +11,7 @@ import { version } from '../../../package.json';
 import { describeModel, SPEC_OPEN_ISSUES } from '../../ui/modelInfo';
 import { DEFAULT_SETTINGS } from '../../ui/settings';
 import { pointIgnition, syntheticScenario } from '../testing/scenarios';
-import { buildCard, checkProblem, claimProblems, claimsMarkdown, fill, goldenFiles, loadClaims, cliffMeasures, grassMeasures, loadSources, PENDING_SENTENCE, rel, STATUSES, type Claim, type Sources } from './claimsKit';
+import { buildCard, checkProblem, claimProblems, claimsMarkdown, fill, goldenFiles, loadClaims, cliffMeasures, grassMeasures, loadSources, PENDING_SENTENCE, rel, STATUSES, type Claim, type Sources, tierSpan } from './claimsKit';
 import { GOLDEN_SPECS } from './golden/specs';
 import marksFile from './passMarks.json';
 
@@ -216,11 +216,12 @@ describe('the comparison with measured grass fires (contract 0.10.0, 4.6 a)', ()
     // Act
     const first = buildCard(claims, { ...src, run: null, engines: null }, [], []).knownGaps[0];
     // Assert
-    expect(first).toMatch(/^The first minutes of a fire are too slow\..*Do not use it to judge how much time you have\.$/);
+    expect(first).toMatch(/^The first minutes of a fire are too slow\..*Do not use this app to judge how much time you have\.$/);
   });
 
   const rows = [
     ['**Formula, observed speed', sources.grass.formula],
+    ["Formula, authors' steady speed |", sources.grass.formulaSteady],
     ['**Grass state chosen by FireSim from the load**, observed speed', sources.grass.formulaOwnState],
     ['**10 m cells', sources.grass.run],
     ['30 m cells', sources.grass.run30],
@@ -300,6 +301,28 @@ describe('the comparison of the rules for cliffs (contract 0.10.0, 4.6 b)', () =
     const act = (): unknown => cliffMeasures(study);
     // Assert
     expect(act).toThrow(/no group with embers on/);
+  });
+});
+
+describe('tierSpan: how far the settings differ', () => {
+  const pairs = (b2: number): { a: string; areaRatioBoverA: Record<string, number>; meetsMark?: unknown }[] => [
+    { a: 'F30', areaRatioBoverA: { '1': 3, '2': b2 }, meetsMark: {} },
+    { a: 'F20', areaRatioBoverA: { '1': 9, '2': 9 }, meetsMark: {} },
+    { a: 'F30', areaRatioBoverA: { '1': 9, '2': 9 } },
+  ];
+
+  /**
+   * What:  the count and the range use the end of the run, and only the comparisons with Fast that have a pass mark.
+   * Why:   another hour or another pair would give a wrong range on the card.
+   * ELI18: The program must take the last hour and the right pairs.
+   */
+  it('tierSpan gives the range at the end of the run when a site has several hours and pairs', () => {
+    // Arrange
+    const file = { sites: { x: { noembers: { pairs: pairs(0.9) }, embers: { pairs: pairs(1.5) } } } };
+    // Act
+    const span = tierSpan(file);
+    // Assert
+    expect(span).toEqual({ compared: 2, leastPct: 10, mostPct: 50 });
   });
 });
 

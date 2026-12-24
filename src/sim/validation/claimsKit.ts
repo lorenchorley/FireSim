@@ -79,7 +79,18 @@ export interface RunFile {
 
 export interface TiersFile {
   headline: string;
+  sites: Record<string, Record<'noembers' | 'embers', { pairs: { a: string; areaRatioBoverA: Record<string, number>; meetsMark?: unknown }[] }>>;
   [k: string]: unknown;
+}
+
+/** How far the 3-D tiers are from the Fast tier in burnt area at the end of the run (percent, without sign), over every comparison that has a pass mark. */
+export function tierSpan(t: Pick<TiersFile, 'sites'>): CardData['tiers'] {
+  const off = Object.values(t.sites)
+    .flatMap((s) => [...s.noembers.pairs, ...s.embers.pairs])
+    .filter((p) => p.a === 'F30' && p.meetsMark)
+    .map((p) => Math.round(Math.abs(p.areaRatioBoverA[String(Math.max(...Object.keys(p.areaRatioBoverA).map(Number)))]! - 1) * 100));
+  if (!off.length || off.some((x) => !Number.isFinite(x))) throw new Error('tierSpan: no comparison with the Fast tier');
+  return { compared: off.length, leastPct: Math.min(...off), mostPct: Math.max(...off) };
 }
 
 export interface CrossEngineFile {
@@ -97,7 +108,7 @@ export interface Sources {
   /** null until the long sweep of this release is recorded (scripts/validity-card.mjs --sweep). */
   sweep: { fast: SweepPart; standard: SweepPart } | null;
   /** The comparison with the Annaburroo grass fires, computed from the study's tables. */
-  grass: Record<'formula' | 'formulaOwnState' | 'run' | 'run30' | 'runNoSlowStart', GrassMeasures>;
+  grass: Record<'formula' | 'formulaSteady' | 'formulaOwnState' | 'run' | 'run30' | 'runNoSlowStart', GrassMeasures>;
   /** What another rule for cliffs changes, computed from the tables of studies/cliff-effect. */
   cliffs: CliffMeasures;
 }
@@ -180,6 +191,7 @@ export function loadSources(): Sources {
     cliffs: cliffMeasures(readJson<CliffGroups>('studies/cliff-effect/results/groups.json')),
     grass: {
       formula: grassMeasures(table(1), 'ros_ms', 'formula_ms'),
+      formulaSteady: grassMeasures(table(1), 'rss_ms', 'formula_ms'),
       formulaOwnState: grassMeasures(table(1), 'ros_ms', 'formula_own_state_ms'),
       run: grassMeasures(table(2), 'whole_fire_ms', 'main_ms'),
       run30: grassMeasures(table(2), 'whole_fire_ms', 'cell30_ms'),
@@ -366,7 +378,7 @@ export function buildCard(f: ClaimsFile, src: Sources, goldenIds: string[], gold
       { site: 'Katoomba', embers: false, cellsM: [30, 10], hours: 4, ...pair('kat6NoEmbers', 'LN30', 'LN10') },
       { site: 'Warrumbungles', embers: true, cellsM: [30, 10], hours: 2, ...pair('war6', 'W30', 'W10') },
     ],
-    tiers: { headline: src.tiers.headline },
+    tiers: tierSpan(src.tiers),
     fires: f.claims.flatMap((c) => (c.cardFires ? [fill(c.cardFires, src)] : [])),
     studies: f.claims.flatMap((c) => (c.cardStudy ? [fill(c.cardStudy, src)] : [])),
     knownGaps: f.claims.filter((c) => c.status === 'known gap' && c.cardLine).map((c) => fill(c.cardLine!, src)),

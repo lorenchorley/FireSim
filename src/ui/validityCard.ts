@@ -2,7 +2,7 @@
  * The per-release validation card in "How sure are we?" (0.10.0; plan 15d idea 23), pure (no DOM). The words are here; every figure comes
  * from card.json (src/sim/validation/card.json), which scripts/validity-card.mjs makes from the claims register, the golden files and the
  * measured run, so nothing on the card is typed by hand. It says what was checked, what the checks compare with, how far finer cells
- * change the answer, and what is not known, in the words of the register. It never says the simulation is validated. What this release
+ * change the answer, and what is not known or wrong, in the words of the register (that block stands at the top of the section). It never says the simulation is validated. What this release
  * has not recorded yet is said in one line, never shown as a zero or an old figure.
  */
 import type { CardData } from '../sim/validation/cardData';
@@ -17,12 +17,20 @@ function moreOrLess(pct: number): string {
   return pct === 0 ? 'the same area' : `${Math.abs(pct)}${NB}% ${pct > 0 ? 'more' : 'less'} area`;
 }
 
-/** The blocks of the card for "How sure are we?": what the checks did, the grid study, the tiers, the known gaps. */
+/** What is not known or known to be wrong: it stands at the top of "How sure are we?", right after the slope warning, before anything that reassures. */
+export function knownFaults(c: CardData): CardBlock {
+  return { type: 'bullets', title: 'Not known, or known to be wrong', bullets: c.knownGaps.map((text) => ({ kind: 'issue', text })) };
+}
+
+/** The other blocks of the card for "How sure are we?": what the checks did, the measured fires, the grid study, the tiers. */
 export function validityBlocks(c: CardData): CardBlock[] {
   const p = c.properties;
   const g = c.goldens;
   const e = c.engines;
   const facts: CardFact[] = [];
+  // The results of the fixed scenarios were first stored in 0.10.0.
+  const firstRecording = !!c.release?.startsWith('0.10.');
+  const fixed = g ? `${n(g.total, 'scenario', 'scenarios')} (flat, slope, ridge, wind change, Katoomba in the ${g.tiers.length > 1 ? 'Fast and Standard tiers' : 'Fast tier'})` : '';
   if (p)
     facts.push({
       id: 'val-properties',
@@ -36,15 +44,17 @@ export function validityBlocks(c: CardData): CardBlock[] {
     facts.push({
       id: 'val-golden',
       key: 'Fixed scenarios',
-      value: `${g.hold} of ${g.total} unchanged`,
-      note: `${n(g.total, 'scenario', 'scenarios')} (flat, slope, ridge, wind change, Katoomba in the ${g.tiers.length > 1 ? 'Fast and Standard tiers' : 'Fast tier'}) are run at each release and compared with the stored results, so a change in results is noticed and explained.`,
+      value: `${g.hold} of ${g.total} ${firstRecording ? 'recorded' : 'unchanged'}`,
+      note: firstRecording
+        ? `${fixed} were recorded for the first time in this release, so there is no earlier result to compare with. A second run gave the same results. From the next release on, a change in results is noticed and explained.`
+        : `${fixed} are run at each release and compared with the stored results, so a change in results is noticed and explained.`,
     });
   if (c.fuzz)
     facts.push({
       id: 'val-stress',
       key: 'Random stress cases',
       value: `${c.fuzz.cases} run`,
-      note: `Gale and calm, bone dry and saturated, steep and flat, ignitions at an edge or a corner. No number went wrong, no area was impossible, no burnt cell un-burnt${c.fuzz.findings > 0 ? `; in ${n(c.fuzz.findings, 'case', 'cases')} the Head fire speed stayed on the screen after the fire had stopped (below)` : ''}.`,
+      note: `Gale and calm, bone dry and saturated, steep and flat, ignitions at an edge or a corner. No number went wrong, no area was impossible, no burnt cell un-burnt${c.fuzz.findings > 0 ? `; in ${n(c.fuzz.findings, 'case', 'cases')} the Head fire speed stayed on the screen after the fire had stopped (above)` : ''}.`,
     });
   if (e)
     facts.push({
@@ -59,7 +69,7 @@ export function validityBlocks(c: CardData): CardBlock[] {
     id: 'val-claims',
     key: 'Claims in the register',
     value: `${c.claims.total}`,
-    note: `What this app says about the fire, the wind and its data, each with its source and the check on it: ${c.claims.checked} checked, ${c.claims.partly} partly, ${c.claims.unchecked} not checked, ${c.claims.knownGap} known gaps.`,
+    note: `What this app says about the fire, the wind and its data, each with its source and, where there is one, the check on it: ${c.claims.checked} checked, ${c.claims.partly} partly, ${c.claims.unchecked} not checked, ${c.claims.knownGap} known gaps.`,
   });
   const missing = [...(p && g && c.fuzz ? [] : ['the properties that must hold, the fixed scenarios and the random stress cases']), ...(e ? [] : ['the same scenarios in a browser'])];
   const pending: CardBlock[] = missing.length ? [{ type: 'text', tone: 'warn', text: `Not recorded yet for this release: ${missing.join('; ')}.` }] : [];
@@ -69,7 +79,6 @@ export function validityBlocks(c: CardData): CardBlock[] {
     kind: 'note',
     text: `${x.site}, ${x.hours} hours, ${x.embers ? 'with' : 'without'} embers: ${x.cellsM[1]}${NB}m cells burn ${moreOrLess(x.areaPct)} than ${x.cellsM[0]}${NB}m cells, and ${x.blocksPct}${NB}% of the 60${NB}m blocks that either run burnt are burnt in both.`,
   }));
-  const gaps: CardBullet[] = c.knownGaps.map((text) => ({ kind: 'issue', text }));
   return [
     {
       type: 'facts',
@@ -86,9 +95,13 @@ export function validityBlocks(c: CardData): CardBlock[] {
         { kind: 'note', text: 'Finer cells are a different setting of the same model, not a more accurate one: nothing shows which is closer to a real fire.' },
       ],
     },
-    { type: 'text', text: c.tiers.headline },
+    {
+      type: 'text',
+      text:
+        'The Fast, Standard and High settings give different fires. ' +
+        `In ${c.tiers.compared} test runs with Standard or High on two real places, the burnt area at the end differed from the one with Fast by ${c.tiers.leastPct}${NB}% to ${c.tiers.mostPct}${NB}%, and nothing shows which setting is closest to a real fire.`,
+    },
     ...studies,
-    { type: 'bullets', title: 'Not known, or known to be wrong', bullets: gaps },
     {
       type: 'text',
       tone: 'warn',

@@ -3,7 +3,7 @@
 **Since 2026-12-23 (decision D41) this topic is the content of release 0.10.0** ([contract](../../docs/plans/0.10.0/CONTRACT-0.10.0.md)); the status below is the record from before.
 
 **Compared with real grass fires since 2026-12-23:** [`annaburroo/RESULTS.md`](annaburroo/RESULTS.md) ([method](annaburroo/METHOD.md)). The speed formula for grass agrees with 120 measured fires, which were
-also used to make it. A whole run does not: FireSim starts every new fire far too slowly. Forest, slopes, embers and large fires are still compared with nothing.
+also used to make it. A whole run does not: FireSim starts new grass fires far too slowly. Forest, slopes, embers and large fires are still compared with nothing.
 
 **Update 2026-11-08 (0.10.0, lane V): started.** The cheap, no-outside-data part was built: properties that must hold, golden scenarios, stress and fuzz, the
 claims register, the per-release card in *How sure are we?*, a tier comparison on real terrain, and a cross-engine check. **Nothing in that part compares the simulation

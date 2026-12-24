@@ -18,7 +18,8 @@ export interface CardData {
   engines: { same: boolean; scenariosIdentical: number; scenarios: number; marks: number; browser: string; maxRelativePct: number } | null;
   /** Cells of the first size against the second on a bundled site (the 4 h study of the desktop work), area and block overlap in percent. */
   convergence: { site: string; embers: boolean; cellsM: number[]; hours: number; areaPct: number; blocksPct: number }[];
-  tiers: { headline: string };
+  /** Runs of the 3-D tiers compared with the Fast tier on two real sites: how many, and the smallest and largest difference in burnt area at the end (percent). */
+  tiers: { compared: number; leastPct: number; mostPct: number };
   /** What comparisons with measured fires found (the register's cardFires); empty while there is none. */
   fires: string[];
   /** What measurements of the simulation itself found (the register's cardStudy). */

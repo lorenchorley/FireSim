@@ -411,13 +411,39 @@ describe('facts quoted from the specification and the README are still true', ()
     for (const i of SPEC_OPEN_ISSUES) expect(s16, `item ${i.item}`).toMatch(new RegExp(`\\n${i.item}\\. \\*\\*${i.key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\*\\*`));
   });
 
+  /**
+   * What:  each statement of the validation summary on the page has its counterpart in the README, the pointer to the larger faults included.
+   * Why:   one of the two could still say "pass, with three known gaps" after the other was corrected.
+   * ELI18: The page and the README tell the same thing. When one changes, the other must change.
+   */
   it('the validation summary matches the README', () => {
+    // Arrange
     const readme = readFileSync(resolve(root, 'README.md'), 'utf8').replace(/\n>\s?/g, ' ').replace(/\s+/g, ' ');
-    expect(readme).toMatch(/§15 scenarios pass/);
-    expect(readme).toMatch(/V20 speed gates are missed for very large \(≈ 3 000–5 000 ha\) fires/);
-    expect(readme).toMatch(/≈ 1 % on average but up to ≈ 4 % in single cells \(V21\)/);
-    expect(readme).toMatch(/one long forecast-fixture scenario is still an expected failure/);
-    expect(readme).toMatch(/real fires are often faster than any model/);
+    const pairs: [RegExp, RegExp][] = [
+      [/Three of these scenarios have a known gap/, /§15 scenarios run automatically\. Three of them have a known gap/],
+      [/missed for very large fires \(about 3 000–5 000 ha, V20\)/, /V20 speed gates are missed for very large \(≈ 3 000–5 000 ha\) fires/],
+      [/about 1 % on average but up to about 4 % in single cells \(V21\)/, /≈ 1 % on average but up to ≈ 4 % in single cells \(V21\)/],
+      [/one long forecast-based scenario is still an expected failure\. The others pass\./, /one long forecast-fixture scenario is still an expected failure\. The others pass/],
+      [/The larger faults are listed above/, /The larger faults are in the \*\*0\.10\.0\*\* bullet below/],
+    ];
+    // Act
+    const missing = pairs.filter(([page, doc]) => !page.test(VALIDATION_SUMMARY) || !doc.test(readme)).map(([page]) => String(page));
+    // Assert
+    expect(missing).toEqual([]);
+  });
+
+  /**
+   * What:  the README says, like the slope warning of the page, that real fires are often faster than any model.
+   * Why:   the README could lose the warning that the page shows.
+   * ELI18: Real fire can be faster than the program. The README must say it.
+   */
+  it('the slope warning matches the README', () => {
+    // Arrange
+    const words = /real fires are often faster than any model/;
+    // Act
+    const readme = readFileSync(resolve(root, 'README.md'), 'utf8').replace(/\n>\s?/g, ' ').replace(/\s+/g, ' ');
+    // Assert
+    expect(readme).toMatch(words);
   });
 
   it('the glossary explains the technical words the card uses', () => {

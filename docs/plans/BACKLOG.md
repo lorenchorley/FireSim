@@ -49,7 +49,7 @@ An NSW RFS instructor must review the safety wording. **The owner finds the inst
 | Every new fire starts slowly (`build` in `src/fire/spread/params.ts`, a constant for fires that start from a point). Real grass fires lit as lines reached their mean speed in about a minute; here it takes about 20 minutes to reach 90 % | The app suggests more time than there is. A change alters every result, so it is the owner's choice |
 | The state of the grass is guessed from the fuel load. On the real fires this gives speeds about 25 % too low | Same direction |
 | Every slope steeper than about 45 degrees stops a fire on the ground, also where trees cover it. The rule is ours, not measured | A plateau above a cliff can look safe when it is not. An expert must say which rule is right |
-| The words of the intensity key allow direct attack up to 4,000 kW/m. These values are from a national report of 2019 that joins several agencies. The NSW RFS table of 2014 is stricter: too intense for direct attack from 500 | The app is for NSW volunteers. Numbers 22 and 23 of the instructor's sheet |
+| ~~The words of the intensity key allow direct attack up to 4,000 kW/m~~ Done on 2026-12-24: the key, Help and Stats follow the NSW RFS table of 2014 (too intense for direct attack from 500 kW/m, indirect attack from 2,000 kW/m) | Still open: is that table what NSW RFS teaches today? Numbers 22 and 23 of the instructor's sheet |
 
 ## Small items, in no release yet
 

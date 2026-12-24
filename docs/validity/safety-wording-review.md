@@ -2,7 +2,7 @@
 
 # FireSim: please check our safety sentences
 
-**For an NSW RFS instructor.** Sheet code: 24da8b38
+**For an NSW RFS instructor.** Sheet code: f8e69092
 
 ## What this is
 
@@ -24,15 +24,15 @@ Add a remark if you want to. A blank means that you did not judge the sentence, 
 
 ## How long it takes
 
-There are **64 numbers** to mark and two other questions. At half a minute to a minute each, the numbers take about 30 to 65 minutes. This is our guess: nobody has timed it.
+There are **67 numbers** to mark and two other questions. At half a minute to a minute each, the numbers take about 35 to 65 minutes. This is our guess: nobody has timed it.
 
-**Short of time? Do Part A only** (31 numbers, about 15 to 30 minutes).
+**Short of time? Do Part A only** (34 numbers, about 15 to 35 minutes).
 
 ## The order
 
 The sentences where a mistake is most dangerous come first. The order is our own judgement.
 
-- **Part A** (31): where to be, how to get out, how big a refuge must be, when a fire can be attacked. A person who follows a wrong sentence here could end up in the path of the fire. The wind change comes first, because the Australian accidents that we studied point to it.
+- **Part A** (34): where to be, how to get out, how big a refuge must be, when a fire can be attacked. A person who follows a wrong sentence here could end up in the path of the fire. The wind change comes first, because the Australian accidents that we studied point to it.
 - **Part B** (26): what the fire may do next. A wrong sentence here could leave a person unprepared.
 - **Part C** (7): the general notices.
 
@@ -390,12 +390,16 @@ Remarks: _______________________________________
 
 #### 22
 
-> Under about 500 kW/m hand tools can hold it; above about 4,000 kW/m only indirect attack; above 10,000 kW/m crown fire is likely.
+> Under about 500 kW/m crews can usually attack a forest fire.
+>
+> Above that it is too intense for direct attack, and parallel attack is recommended; above about 2,000 kW/m, indirect attack (NSW RFS table for forest, 2014).
+>
+> Above 10,000 kW/m crown fire is likely.
 
 - **Where:** Help, word list, “Intensity”
 - **When:** The user looks up the word.
-- **Source:** Values compiled in a national report of 2019 from several agencies.
-- **Please check:** The NSW RFS table of 2014 is more careful. It says that a fire is too intense for direct attack from 500 kW/m (parallel attack), and recommends indirect attack from 2,000 kW/m. Which should the app teach?
+- **Source:** NSW RFS table of 2014 for forest, as copied in a national report of 2019. We have not seen the original. The last sentence is from the readiness levels of the CFA (Victoria), in the same report.
+- **Please check:** We follow this table. Is it what NSW RFS teaches today? The report also has looser limits from other agencies (direct attack up to 4,000 kW/m); we do not use them.
 
 ☐ Correct   ☐ Remove   ☐ Change to: ______________________________
 
@@ -405,18 +409,18 @@ Remarks: _______________________________________
 
 #### 23
 
-> - \< 500 · hand tools (kW/m)
-> - 500–2 000 · tankers, machinery (kW/m)
-> - 2 000–4 000 · limit of direct attack (kW/m)
-> - 4 000–10 000 · indirect attack only (kW/m)
-> - 10 000–30 000 · crown fire likely (kW/m)
-> - \> 30 000 · uncontrollable (kW/m)
-> - It tells you whether hand tools, tankers and machinery, or only indirect attack can work.
+> - \< 500 kW/m: Attack usually possible
+> - 500 – 2,000 kW/m: Too intense for direct attack
+> - 2,000 – 4,000 kW/m: Indirect attack recommended
+> - 4,000 – 10,000 kW/m: Indirect attack recommended
+> - 10,000 – 30,000 kW/m: Crown fire likely
+> - \> 30,000 kW/m: Uncontrollable
+> - It shows where a fire is too intense for direct attack, and where indirect attack is recommended.
 
 - **Where:** Map key “Fireline intensity”, and the (i) button of that layer
 - **When:** The user colours the map by the heat of the fire.
-- **Source:** As for number 22.
-- **Please check:** The same question as for number 22.
+- **Source:** As for number 22. “Uncontrollable” is our word: the CFA level says “blow-up”.
+- **Please check:** The same question as for number 22. The table is for forest, but the app shows the same words for grass and heath. Is that right?
 
 ☐ Correct   ☐ Remove   ☐ Change to: ______________________________
 
@@ -552,6 +556,53 @@ Remarks: _______________________________________
 - **When:** The user asks what the layer shows.
 - **Source:** No source recorded for this advice.
 - **Please check:** The research notes that a road half way up a slope can be a trap with fire below (US pocket guide, pages 4 and 85). The app has no sentence about that. Should it?
+
+☐ Correct   ☐ Remove   ☐ Change to: ______________________________
+
+\________________________________________________
+
+Remarks: _______________________________________
+
+### Time, cliffs and one more map key
+
+#### 65
+
+> Do not use this app to judge how much time you have.
+
+- **Where:** The page “How sure are we?”, the known faults
+- **When:** The user reads how far to trust the app. It is the end of a text that says that a new fire here is too slow.
+- **Source:** Worded by FireSim. The slow start was found by a comparison with 120 measured grass fires (CSIRO, 1986).
+- **Please check:** The map still shows when the fire arrives at each place. Is this one sentence enough, or should the warning stand on the map too?
+
+☐ Correct   ☐ Remove   ☐ Change to: ______________________________
+
+\________________________________________________
+
+Remarks: _______________________________________
+
+#### 66
+
+> A plateau that stays unburnt above a cliff is not a sign of safety.
+
+- **Where:** The page “How sure are we?”, the known faults
+- **When:** As for number 65. It is the end of a text that says that in the app a fire on the ground cannot climb a cliff, and that only embers cross it.
+- **Source:** Worded by FireSim. In the app the cliff is a wall by our own assumption.
+- **Please check:** On a hot, windy day, does a fire on the ground get up the escarpments that you know?
+
+☐ Correct   ☐ Remove   ☐ Change to: ______________________________
+
+\________________________________________________
+
+Remarks: _______________________________________
+
+#### 67
+
+> Recently burnt ground (light) is a safer anchor and slows a fire.
+
+- **Where:** Map key “Time since fire”, only on the plain map that replaces the 3-D view when a device cannot show it
+- **When:** The user colours that map by the years since the last fire.
+- **Source:** As for number 29.
+- **Please check:** The same question as for number 29.
 
 ☐ Correct   ☐ Remove   ☐ Change to: ______________________________
 

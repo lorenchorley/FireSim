@@ -55,7 +55,7 @@ import { formatDuration, formatNumber, formatPlaybackSpeed, formatSpeedHint, for
 import type { IconName } from './icons';
 import type { Tone } from './primitives';
 import type { Settings } from './settings';
-import { validityBlocks } from './validityCard';
+import { knownFaults, validityBlocks } from './validityCard';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -206,9 +206,10 @@ export const SPEC_OPEN_ISSUES: readonly { item: number; key: string; plain: stri
 export const VALIDATION_SUMMARY =
   'The validation scenarios of the specification (§15: slope ratios, wind and slope together, ridge crests, night slowdown, ' +
   'slope winds, spotting distances, lee-slope spread, gullies, wind changes, recent burns, junctions, plumes, determinism and ' +
-  'rewind) run automatically and pass, with three known gaps: the speed targets are missed for very large fires (about ' +
+  'rewind) run automatically. Three of these scenarios have a known gap: the speed targets are missed for very large fires (about ' +
   '3 000–5 000 ha, V20), the 3-D wind on flat ground matches the forecast to about 1 % on average but up to about 4 % in single ' +
-  'cells (V21), and one long forecast-based scenario is still an expected failure.';
+  'cells (V21), and one long forecast-based scenario is still an expected failure. The others pass. They hold the app to its own ' +
+  'specification. The larger faults are listed above, under “Not known, or known to be wrong”.';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Small formatters (never print undefined or NaN)
@@ -1060,6 +1061,8 @@ export function describeModel(input: ModelCardInput): ModelCard {
         tone: 'warn',
         text: `On slopes steeper than about ${slopeMax}° and in extreme weather, real fires are often faster than any model: heads on such slopes are flagged “not validated”. Use the results to understand fire behaviour, never to decide what is safe.`,
       },
+      // The faults first (0.10.0): nobody scrolls down to them.
+      knownFaults(validityData as CardData),
       {
         type: 'facts',
         title: `Evidence tags in the model chapters of the specification (${SPEC_EVIDENCE.chapters})`,

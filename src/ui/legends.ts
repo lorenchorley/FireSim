@@ -129,12 +129,14 @@ const LEGENDS: Partial<Record<Exclude<OverlayKind, 'none'>, Legend>> = {
     kind: 'classes',
     title: 'Fireline intensity',
     unit: 'kW/m',
-    about: 'Energy released per metre of fire edge — what it means for suppression.',
+    about: 'Energy released per metre of fire edge. Limits of attack: NSW RFS table for forest (2014), as copied in a national report of 2019.',
+    // The words of the NSW RFS table (docs/research/10-firefighter-education.md, 4.4). The last two classes: CFA readiness levels, same place.
+    // Two classes share one advice: the table has one row from 2,000 kW/m, the colours show how far above it the fire is.
     classes: [
-      { colour: '#bfe3a1', label: '< 500', note: 'Hand tools can hold it' },
-      { colour: '#f7e36b', label: '500 – 2,000', note: 'Tankers and machinery' },
-      { colour: '#f6a13a', label: '2,000 – 4,000', note: 'Limit of direct attack' },
-      { colour: '#e4572e', label: '4,000 – 10,000', note: 'Indirect attack only' },
+      { colour: '#bfe3a1', label: '< 500', note: 'Attack usually possible' },
+      { colour: '#f7e36b', label: '500 – 2,000', note: 'Too intense for direct attack' },
+      { colour: '#f6a13a', label: '2,000 – 4,000', note: 'Indirect attack recommended' },
+      { colour: '#e4572e', label: '4,000 – 10,000', note: 'Indirect attack recommended' },
       { colour: '#a51d2d', label: '10,000 – 30,000', note: 'Crown fire likely' },
       { colour: '#4d0b2e', label: '> 30,000', note: 'Uncontrollable' },
     ],
@@ -458,6 +460,16 @@ const LEGENDS: Partial<Record<Exclude<OverlayKind, 'none'>, Legend>> = {
 
 export function legendFor(kind: OverlayKind): Legend | null {
   return kind === 'none' ? null : (LEGENDS[kind] ?? null);
+}
+
+/** Where each class of the intensity key starts (kW/m): the same limits as INTENSITY_CLASSES of the renderer (legends.test.ts). */
+const INTENSITY_FROM = [0, 500, 2000, 4000, 10000, 30000];
+
+/** What the map key says about a fireline intensity (kW/m), in the middle of a line: "indirect attack recommended". */
+export function intensityMeaning(kWm: number): string {
+  const key = LEGENDS.intensity;
+  const words = (key?.kind === 'classes' && key.classes[INTENSITY_FROM.findLastIndex((from) => kWm >= from)]?.note) || '';
+  return words.charAt(0).toLowerCase() + words.slice(1);
 }
 
 /** CSS linear-gradient for a ramp legend. */

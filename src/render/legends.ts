@@ -239,16 +239,17 @@ export function legendFor(overlay: OverlayKind, ctx: LegendContext = {}): Legend
         title: 'Fireline intensity',
         units: 'kW/m',
         kind: 'classes',
+        // Ranges only: what each class means for a crew stands once, beside it, in the key of the UI (src/ui/legends.ts).
         entries: [
-          { value: 0, colour: INTENSITY_CLASSES.stops[0]!.colour, label: '< 500 · hand tools' },
-          { value: 500, colour: INTENSITY_CLASSES.stops[1]!.colour, label: '500–2 000 · tankers, machinery' },
-          { value: 2000, colour: INTENSITY_CLASSES.stops[2]!.colour, label: '2 000–4 000 · limit of direct attack' },
-          { value: 4000, colour: INTENSITY_CLASSES.stops[3]!.colour, label: '4 000–10 000 · indirect attack only' },
-          { value: 10000, colour: INTENSITY_CLASSES.stops[4]!.colour, label: '10 000–30 000 · crown fire likely' },
-          { value: 30000, colour: INTENSITY_CLASSES.stops[5]!.colour, label: '> 30 000 · uncontrollable' },
+          { value: 0, colour: INTENSITY_CLASSES.stops[0]!.colour, label: '< 500' },
+          { value: 500, colour: INTENSITY_CLASSES.stops[1]!.colour, label: '500–2 000' },
+          { value: 2000, colour: INTENSITY_CLASSES.stops[2]!.colour, label: '2 000–4 000' },
+          { value: 4000, colour: INTENSITY_CLASSES.stops[3]!.colour, label: '4 000–10 000' },
+          { value: 10000, colour: INTENSITY_CLASSES.stops[4]!.colour, label: '10 000–30 000' },
+          { value: 30000, colour: INTENSITY_CLASSES.stops[5]!.colour, label: '> 30 000' },
         ],
         noData: { colour: '#00000000', label: 'Not burnt' },
-        note: 'Suppression guide classes (approximate). Intensity is at the time the fire arrived.',
+        note: 'Limits of attack: NSW RFS table for forest (2014), as copied in a national report of 2019; approximate. Intensity is at the time the fire arrived.',
       };
     case 'driver':
       return {

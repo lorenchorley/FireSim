@@ -7,9 +7,9 @@ import { describe, expect, it } from 'vitest';
 import type { CardData } from '../sim/validation/cardData';
 import realCard from '../sim/validation/card.json';
 import { pointIgnition, syntheticScenario } from '../sim/testing/scenarios';
-import { cardToText, describeModel, type CardBlock } from './modelInfo';
+import { cardToText, describeModel, VALIDATION_SUMMARY, type CardBlock } from './modelInfo';
 import { DEFAULT_SETTINGS } from './settings';
-import { validityBlocks } from './validityCard';
+import { knownFaults, validityBlocks } from './validityCard';
 
 /** Made-up figures: none of them is a result. */
 const base = {
@@ -24,7 +24,7 @@ const base = {
     { site: 'Katoomba', embers: true, cellsM: [30, 10], hours: 4, areaPct: 10, blocksPct: 82 },
     { site: 'Katoomba', embers: false, cellsM: [30, 10], hours: 4, areaPct: -52, blocksPct: 67 },
   ],
-  tiers: { headline: 'A sentence about the tiers.' },
+  tiers: { compared: 9, leastPct: 3, mostPct: 77 },
   fires: [] as string[],
   studies: [] as string[],
   knownGaps: ['Not validated against recorded fires.', 'Another gap.'],
@@ -130,11 +130,11 @@ describe('validityBlocks', () => {
    * Why:   the app would hide what it does not know.
    * ELI18: The card must say all that we do not know.
    */
-  it('validityBlocks lists every known gap when the register has some', () => {
+  it('knownFaults lists every known gap when the register has some', () => {
     // Arrange
     const data = base;
     // Act
-    const gaps = bullets(validityBlocks(data), 'Not known, or known to be wrong');
+    const gaps = bullets([knownFaults(data)], 'Not known, or known to be wrong');
     // Assert
     expect(gaps).toEqual(data.knownGaps);
   });
@@ -193,7 +193,7 @@ describe('validityBlocks', () => {
     // Act
     const f = facts(validityBlocks(data));
     // Assert
-    expect([f['val-properties']!.note, f['val-golden']!.note, f['val-stress']!.note].join(' | ')).toMatch(/; 1 case came out .* and is kept as a known finding.*\| 1 scenario \(flat.*in the Fast tier\).*\|.*in 1 case the Head fire speed stayed .* \(below\)/);
+    expect([f['val-properties']!.note, f['val-golden']!.note, f['val-stress']!.note].join(' | ')).toMatch(/; 1 case came out .* and is kept as a known finding.*\| 1 scenario \(flat.*in the Fast tier\).*\|.*in 1 case the Head fire speed stayed .* \(above\)/);
   });
 
   /**
@@ -235,7 +235,49 @@ describe('validityBlocks', () => {
     // Act
     const f = facts(validityBlocks(data));
     // Assert
-    expect(f['val-properties']!.note + f['val-stress']!.note).not.toMatch(/finding|below/);
+    expect(f['val-properties']!.note + f['val-stress']!.note).not.toMatch(/finding|above/);
+  });
+
+  /**
+   * What:  the fact on the fixed scenarios in the release that stored their results for the first time.
+   * Why:   "6 of 6 unchanged" would claim a comparison with an earlier release that nobody could make.
+   * ELI18: The results are new in this release. The card must not say that they did not change.
+   */
+  it('validityBlocks says that the fixed scenarios are recorded for the first time when the release is 0.10.0', () => {
+    // Arrange
+    const data = { ...base, release: '0.10.0' };
+    // Act
+    const f = facts(validityBlocks(data))['val-golden']!;
+    // Assert
+    expect(`${f.value}. ${f.note}`).toMatch(/^6 of 6 recorded\. 6 scenarios \(.*\) were recorded for the first time in this release/);
+  });
+
+  /**
+   * What:  the same fact in a later release.
+   * Why:   the words of 0.10.0 would stay on the card for ever.
+   * ELI18: In the next release there is an old result. Then the card can say that nothing changed.
+   */
+  it('validityBlocks says that the fixed scenarios are unchanged when the release is a later one', () => {
+    // Arrange
+    const data = { ...base, release: '0.11.0' };
+    // Act
+    const f = facts(validityBlocks(data))['val-golden']!;
+    // Assert
+    expect(f.value).toBe('6 of 6 unchanged');
+  });
+
+  /**
+   * What:  the paragraph on the Fast, Standard and High settings: two sentences with the figures of the data.
+   * Why:   it was a long paragraph with eleven figures, and a beginner could not read it.
+   * ELI18: The text must be short, with the right numbers.
+   */
+  it('validityBlocks says in two sentences how far the settings differ when it speaks of the tiers', () => {
+    // Arrange
+    const data = base;
+    // Act
+    const said = texts(validityBlocks(data)).find((t) => t.startsWith('The Fast, Standard and High settings'))!;
+    // Assert
+    expect(said).toMatch(/^[^.]*\. In 9 test runs [^.]* by 3 % to 77 %, and nothing shows which setting is closest to a real fire\.$/);
   });
 
   for (const [name, data] of [['a run is recorded', base], ['the release has no run', pending], ['the data are those of this tree', realCard as unknown as CardData]] as const) {
@@ -246,7 +288,7 @@ describe('validityBlocks', () => {
      */
     it(`validityBlocks never calls the simulation validated and prints nothing broken when ${name}`, () => {
       // Arrange
-      const all = strings(validityBlocks(data));
+      const all = strings([knownFaults(data), ...validityBlocks(data)]);
       // Act
       const broken = all.filter((s) => !s.trim() || /undefined|NaN|\bnull\b|\[object|—|(?<!not )\bvalidated\b/i.test(s));
       // Assert
@@ -272,6 +314,39 @@ describe('describeModel: the validation card in "How sure are we?"', () => {
     // Assert
     expect(summary).toBeGreaterThan(0);
     expect(sure.blocks.slice(summary + 1, summary + 1 + expected.length)).toEqual(expected);
+  });
+
+  const RUN = { scenario: sc, settings: DEFAULT_SETTINGS };
+  const FAULTS = 'Not known, or known to be wrong';
+
+  /**
+   * What:  the block of the known faults is the block right after the slope warning, and before every other block.
+   * Why:   it stood five phone screens down, after sentences that reassure, and nobody would have read it.
+   * ELI18: The page must say first what is wrong. The good news comes after it.
+   */
+  it('describeModel puts the known faults right after the slope warning when it builds the section', () => {
+    // Arrange
+    const expected = knownFaults(realCard as unknown as CardData);
+    // Act
+    const { blocks } = describeModel(RUN).sections.find((s) => s.id === 'sure')!;
+    const slope = blocks.findIndex((b) => b.type === 'text' && b.text.startsWith('On slopes steeper than about'));
+    // Assert
+    expect([slope, blocks[slope + 1]]).toEqual([0, expected]);
+  });
+
+  /**
+   * What:  the order in the copied text: the known faults stand before the summary of the scenarios.
+   * Why:   a copied text could put the sentence that reassures first.
+   * ELI18: The copy must have the same order as the page.
+   */
+  it('cardToText gives the known faults before the validation summary when the model card is copied', () => {
+    // Arrange
+    const card = describeModel(RUN);
+    // Act
+    const text = cardToText(card);
+    const [slope, faults, evidence, summary] = ['On slopes steeper than about', `\n${FAULTS}\n`, 'Evidence tags in the model chapters', VALIDATION_SUMMARY].map((s) => text.indexOf(s));
+    // Assert
+    expect([slope! > 0, slope! < faults!, faults! < evidence!, evidence! < summary!]).toEqual([true, true, true, true]);
   });
 
   /**
