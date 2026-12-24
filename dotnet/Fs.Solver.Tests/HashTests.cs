@@ -1,6 +1,7 @@
 // snapshotHash (src/sim/testing/hash.ts, card T4.1) against the hashes that the TypeScript recorded.
 using System.Globalization;
 using System.Text;
+using Fs.Solver.Core;
 using Fs.Solver.Sim;
 using Fs.Solver.Sim.Remote;
 using Fs.Solver.Tests.Probes;

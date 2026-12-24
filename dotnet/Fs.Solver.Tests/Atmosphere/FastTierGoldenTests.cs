@@ -129,7 +129,7 @@ public class FastTierGoldenTests
         head.HeadDirY = gold.Floats("headDirY");
         FireWindContextExt fire = Ctx(4e9, double.NaN, false);
 
-        // Act and Assert: every output is compared as it is produced.
+        // Act (every output is compared as it is produced)
         var a = new DiagnosticWind(terrain, null, fuel, features, QualityTier.Fast, 1600, series, new Rng(5),
             new AtmosphereOptions { CellSize = 200, WindEdits = gold.Read<WindEdit[]>("windEdits"), ScenarioStartMs = hourA.Time, Coupling = 1 });
         a.SetAmbient(hourA, hourB);
@@ -246,6 +246,8 @@ public class FastTierGoldenTests
             new Map { ["u"] = ru, ["v"] = rv, ["w"] = rw },
             new List<object?> { bound.U, bound.V, bound.W },
         }, "airPack");
+
+        // Assert
         Assert.IsTrue(gold.Done, "records left over");
     }
 }

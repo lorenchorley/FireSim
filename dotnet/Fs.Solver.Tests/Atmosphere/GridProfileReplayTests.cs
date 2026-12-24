@@ -30,7 +30,7 @@ public class GridProfileReplayTests
             TerrainHiRes? hiRes = a[1] == null ? null : Codec.Bind<TerrainHiRes>(a[1]);
             FuelMap? fuel = a[2] == null ? null : Codec.Bind<FuelMap>(a[2]);
             var tier = Codec.Bind<QualityTier>(a[3]);
-            AtmosGridOptions? opts = a.Count > 5 && a[5] != null ? Codec.Bind<AtmosGridOptions>(a[5]) : null;
+            AtmosGridOptions? opts = a.Count > 5 && a[5] != null ? Codec.Bind<AtmosphereOptions>(a[5]) : null; // the atmosphere passes all its options
 
             // Act
             AtmosGrid g = AtmosGrid.BuildAtmosGrid(terrain, hiRes, fuel, tier, Number(a[4]), opts);
