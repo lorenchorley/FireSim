@@ -40,8 +40,8 @@ if (args.Length > 0 && args[0] == "speed")
 }
 if (args.Length > 0 && args[0] == "steps")
 {
-    foreach (double rate in new[] { 0, 0.5, 1, 2, 1000 })
-        foreach (double dt in new[] { 0.8, 0.4 })
+    foreach (double rate in new[] { 0, 1 })
+        foreach (double dt in new[] { 0.4, 0.2, 0.1 })
         {
             var (w, t) = AirChecks.OrderOfSteps(dt, 200, new AirOptions { FilterRate = rate });
             Console.WriteLine($"filter rate {rate} 1/s, dt {dt}: order of w {w:F2}, of theta {t:F2}");
