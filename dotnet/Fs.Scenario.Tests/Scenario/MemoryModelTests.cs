@@ -155,7 +155,7 @@ public sealed class MemoryModelTests
         // Assert
         foreach (var ((ext, tier), g) in got)
         {
-            double cell = Fs.Solver.Atmosphere.Grid.AtmosCellSize(ext, tier);
+            double cell = Fs.Solver.Atmosphere.AtmosGrid.AtmosCellSize(ext, tier);
             GridSpec spec = Fs.Solver.Core.Grid.MakeGridSpec(new LatLon { Lat = -33.7, Lon = 150.3 }, ext, cell);
             Assert.AreEqual(cell, g.CellM, 1e-9);
             Assert.AreEqual(((double)spec.Nx, (double)spec.Ny, tier == QualityTier.High ? 24 : 20), (g.Nx, g.Ny, g.Nz));
