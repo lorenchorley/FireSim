@@ -1,7 +1,7 @@
 // src/data/cache.test.ts. The IndexedDB cases are run on the file cache, its .NET replacement.
 using System.Text.Json;
 using Fs.Scenario.Data;
-using Fs.Solver;
+using Fs.Solver.Core;
 
 namespace Fs.Scenario.Tests.DataLoading;
 

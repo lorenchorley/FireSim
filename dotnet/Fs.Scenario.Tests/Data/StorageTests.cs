@@ -1,6 +1,6 @@
 // src/data/storage.test.ts.
 using Fs.Scenario.Data;
-using Fs.Solver;
+using Fs.Solver.Core;
 
 namespace Fs.Scenario.Tests.DataLoading;
 

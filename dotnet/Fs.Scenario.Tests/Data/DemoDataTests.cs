@@ -4,7 +4,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Fs.Scenario.Data;
-using Fs.Solver;
+using Fs.Solver.Core;
 
 namespace Fs.Scenario.Tests.DataLoading;
 
