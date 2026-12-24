@@ -3,11 +3,8 @@
 using System.Collections;
 using System.IO.Compression;
 using System.Reflection;
-using Fs.Solver.Core;
 using Fs.Solver.Fuel;
 using Fs.Solver.Sim.Remote;
-using Fs.Solver.Terrain;
-using Terrain = Fs.Solver.Core.Terrain;
 using Tree = System.Collections.Generic.OrderedDictionary<string, object?>;
 
 namespace Fs.Explain.Tests.Replaying;
