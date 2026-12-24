@@ -1,0 +1,30 @@
+@if (Href is not null)
+{
+    <a class="@Classes" href="@Href" data-testid="@TestId">@Body</a>
+}
+else if (OnClick.HasDelegate)
+{
+    <button type="button" class="@Classes" data-testid="@TestId" disabled="@Disabled" @onclick="OnClick">@Body</button>
+}
+else
+{
+    <div class="@Classes" data-testid="@TestId">@Body</div>
+}
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Sub { get; set; }
+    [Parameter] public string? Sub2 { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public RenderFragment? Trailing { get; set; }
+    [Parameter] public bool Chevron { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public bool Truncate { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    private string Classes => Css("list-row", Sub2 is not null ? "three-line" : Sub is not null ? "two-line" : null, Icon is null ? "no-lead" : null);
+    private string? Cut => Truncate ? "is-truncate" : null;
+
+    private RenderFragment Body => @<text>@if (Icon is not null) {<span class="list-lead"><Icon Name="@Icon" /></span>}<span class="list-body"><span class="@Css("list-title", Cut)">@Title</span>@if (Sub is not null) {<span class="@Css("list-sub", Cut)">@Sub</span>}@if (Sub2 is not null) {<span class="@Css("list-sub", Cut)">@Sub2</span>}</span>@if (Trailing is not null || Chevron) {<span class="list-trail">@Trailing@if (Chevron) {<Icon Name="chevron-right" />}</span>}</text>;
+}
