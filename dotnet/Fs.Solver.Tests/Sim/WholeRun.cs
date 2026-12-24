@@ -6,7 +6,7 @@ using Fs.Solver.Sim;
 using Fs.Solver.Sim.Remote;
 using Fs.Solver.Tests.Probes;
 
-namespace Fs.Solver.Tests.Sim;
+namespace Fs.Solver.Tests.SimRuns;
 
 /// <summary>A run that stops at the first snapshot whose hash is not the recorded one.</summary>
 internal static class WholeRun

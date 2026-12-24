@@ -1,5 +1,5 @@
 // The proof of the port as a whole: recorded runs of the TypeScript in Node 22, run again in C#.
-namespace Fs.Solver.Tests.Sim;
+namespace Fs.Solver.Tests.SimRuns;
 
 [TestClass]
 public sealed class WholeRunTests
