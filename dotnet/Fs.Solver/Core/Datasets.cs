@@ -587,9 +587,9 @@ public static class Datasets
         return $"{JsNumber(FsConv.Round(p))} %";
     }
 
-    private static DateTimeOffset Utc(double ms) => DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Truncate(ms));
+    private static DateTime Utc(double ms) => DateTime.UnixEpoch.AddMilliseconds(Math.Truncate(ms));
 
-    private static string IsoString(double ms) => Utc(ms).UtcDateTime.ToString("yyyy'-'MM'-'dd'T'HH':'mm':'ss'.'fff'Z'", Inv);
+    private static string IsoString(double ms) => Utc(ms).ToString("yyyy'-'MM'-'dd'T'HH':'mm':'ss'.'fff'Z'", Inv);
 
     /// <summary>Epoch ms as an ISO date in UTC; "" for a non-finite time.</summary>
     public static string IsoDate(double? ms) => IsNum(ms) && ms!.Value > 0 ? IsoString(ms.Value)[..10] : "";
@@ -602,7 +602,7 @@ public static class Datasets
         if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var zone)
             && !(timeZone.StartsWith("Australia/", StringComparison.Ordinal) && TimeZoneInfo.TryFindSystemTimeZoneById("AUS Eastern Standard Time", out zone)))
             return IsoDate(ms);
-        return TimeZoneInfo.ConvertTime(Utc(ms.Value), zone).ToString("yyyy'-'MM'-'dd", Inv);
+        return TimeZoneInfo.ConvertTimeFromUtc(Utc(ms.Value), zone).ToString("yyyy'-'MM'-'dd", Inv);
     }
 
     /// <summary>Epoch ms as "yyyy-mm-dd hh:mm UTC"; "" for a non-finite time.</summary>
@@ -778,7 +778,7 @@ public static class Datasets
 
     /// <summary>The bytes of a numeric array (the C# of a typed array and its buffer), or null.</summary>
     private static double? ArrayBytes(object v) =>
-        v is Array a && a.GetType().GetElementType() is { } e && Numbers.Contains(e) ? (double)a.LongLength * System.Runtime.InteropServices.Marshal.SizeOf(e) : null;
+        v is Array a && a.GetType().GetElementType() is { } e && Numbers.Contains(e) ? Buffer.ByteLength(a) : null;
 
     /// <summary>What <c>Object.keys</c>, a Map, a Set or an Array would give: the children of a value with their key.</summary>
     private static List<(object? Value, string Key)> Children(object v)
