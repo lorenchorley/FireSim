@@ -12,7 +12,6 @@
  */
 import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { availableParallelism, cpus } from 'node:os';
 import type { Socket } from 'node:net';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
@@ -21,22 +20,16 @@ import { CLOSE, LINK_PROTOCOL } from '../src/sim/remote/wire';
 import type { Engine, EngineFactory } from './engine';
 import { OPEN_PATH, type OpenTokens } from './openToken';
 import { addressKey, codesMatch, FixedWindowCounter, hostAllowed, limitKey, listedOrigin, LogLimiter, normaliseCode, originAllowed, RateLimiter, type RateLimitOptions } from './security';
+import { cores, type Data, DEFAULT_HIGH_WATER_BYTES, DEFAULT_LOW_WATER_BYTES, sendable, type Session } from './sessions';
 import { serveStatic } from './staticFiles';
 
 export const PROTOCOL = LINK_PROTOCOL;
 export const ENGINE_PATH = '/__firesim/engine';
 export const HOST_PATH = '/__firesim/host';
-/**
- * The flow control's pair of numbers (desktop/README.md, "The throttled link"): the host holds the engine back when more than 8 MiB wait to be sent to a
- * page and lets it go below 4 MiB. 0.8.0 had 16 and 4. On the simulated links of the 0.9.0 measurement the run took as long with either (a slow link is the
- * limit, whatever the hold) and a ping, a Pause or a "Why here?" waited a third to a half less behind the snapshots already queued (what stands ahead
- * is about the high mark plus the frame in flight); the low mark stays at 4 MiB so that a link only a little faster than the engine's frames is not left
- * idle while the next one is made.
- */
-export const DEFAULT_HIGH_WATER_BYTES = 8 * 1024 * 1024;
-export const DEFAULT_LOW_WATER_BYTES = 4 * 1024 * 1024;
 /** Close codes of the link (desktop/README.md; src/sim/remote/wire.ts, which the page shares). */
 export { CLOSE };
+/** The flow control's pair of numbers (sessions.ts). */
+export { DEFAULT_HIGH_WATER_BYTES, DEFAULT_LOW_WATER_BYTES };
 
 export interface HostOptions {
   /** The built app (the folder with index.html). */
@@ -105,42 +98,11 @@ export interface HostHandle {
   close(): Promise<void>;
 }
 
-interface Session {
-  id: string;
-  ws: WebSocket;
-  /** The connection under the WebSocket (its count of bytes is the only sign of life in the middle of a frame), and that count at the last ping. */
-  socket: Socket;
-  bytesRead: number;
-  address: string;
-  engine: Engine;
-  lastSeen: number;
-  held: boolean;
-  /** The link has been behind at least once (logged once, not at every change). */
-  wasHeld: boolean;
-  /** Since when more than `maxBufferedBytes` have been waiting to be sent (null: not now). */
-  overSince: number | null;
-  /** The engine is behind with this client's frames, and no more are read from it. */
-  paused: boolean;
-  readonly pings: FixedWindowCounter;
-  readonly messages: FixedWindowCounter;
-  notes: number;
-  closing: boolean;
-}
-
-type Data = ArrayBuffer | Buffer | Buffer[];
 interface Refusal {
   code: number;
   reason: string;
   log: string;
 }
-
-const cores = (): number => {
-  try {
-    return availableParallelism();
-  } catch {
-    return Math.max(1, cpus().length);
-  }
-};
 
 /** The raw HTTP answer of a handshake that is refused (the socket is not a WebSocket yet, so there is no close code). */
 function refuse(socket: Duplex, status: number, text: string): void {
@@ -159,9 +121,6 @@ function closeSoon(ws: WebSocket, code: number, reason: string): void {
   ws.close(code, reason);
   dropSoon(ws);
 }
-
-/** Only these close codes may be sent; anything else (1005, 1006: "none", "abnormal") is a plain close. */
-const sendable = (code: number): number => (code === 1000 || code === 1001 || code === 1008 || code === 1011 || (code >= 4000 && code <= 4999) ? code : CLOSE.normal);
 
 export async function startHost(o: HostOptions): Promise<HostHandle> {
   const log = o.log ?? ((line: string) => console.log(`${new Date().toISOString()} ${line}`));
