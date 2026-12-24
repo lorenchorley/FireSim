@@ -1,0 +1,21 @@
+<label class="toggle" for="@_id" data-testid="@TestId">
+    @if (Icon is not null) {<Icon Name="@Icon" Class="toggle-icon" />}
+    <span class="toggle-text"><span class="toggle-label">@Label</span>@if (Description is not null) {<span class="toggle-desc">@Description</span>}</span>
+    <input type="checkbox" id="@_id" role="switch" checked="@Value" @onchange="Changed" />
+    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+</label>
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public bool Value { get; set; }
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    private readonly string _id = UniqueId("tg");
+
+    private Task Changed(ChangeEventArgs e)
+    {
+        Value = e.Value is true;
+        return ValueChanged.InvokeAsync(Value);
+    }
+}

@@ -1,0 +1,10 @@
+@implements IOverlayScreen
+@* STUB for lane U2: the frame of the screen only. See SCREENS.md. *@
+<div class="screen modelcard-screen" data-testid="model-card" role="dialog" aria-modal="true" aria-labelledby="model-card-title">
+    <AppBar Title="How this simulation works" TitleId="model-card-title" OnBack="OnClose" BackTestId="close-model-card" />
+    <main class="screen-main"><p data-testid="not-ported">This screen is not ported to .NET yet.</p></main>
+</div>
+@code {
+    [CascadingParameter] public IAppHost Host { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+}

@@ -195,5 +195,16 @@ public sealed class SpreadParams
     public static readonly SpreadParams Default = new();
 
     /// <summary><c>resolveSpreadParams(o)</c>: <see cref="Default"/> itself without an override.</summary>
-    public static SpreadParams ResolveSpreadParams(Action<SpreadParams>? o = null) => throw new NotImplementedException();
+    public static SpreadParams ResolveSpreadParams(Action<SpreadParams>? o = null)
+    {
+        if (o is null) return Default;
+        var p = new SpreadParams();
+        o(p);
+        AttachmentParams a = p.Attachment;
+        if (!(a.GMax >= a.GMaxMin && a.GMax <= a.GMaxMax))
+        {
+            a.GMax = Math.Min(a.GMaxMax, Math.Max(a.GMaxMin, double.IsFinite(a.GMax) ? a.GMax : Default.Attachment.GMax));
+        }
+        return p;
+    }
 }

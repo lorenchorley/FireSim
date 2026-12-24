@@ -65,10 +65,12 @@ public static class Exact
         }
         if (v.GetType().Assembly != typeof(Codec).Assembly) return v;
         WireShape shape = WireShape.Of(v.GetType());
+        // In the order the object is written (a decoded one keeps the TypeScript's), then the members that are not set.
         var fields = new OrderedDictionary<string, object?>();
-        if (shape.TagKey != null) fields[shape.TagKey] = shape.TagValue;
+        foreach (var (name, value, _, ignored) in shape.Fields(v))
+            if (!ignored) fields[name] = value;
         foreach (WireMember m in shape.Members)
-            if (!m.Ignored) fields[m.Name] = m.Get(v);
+            if (!m.Ignored && !fields.ContainsKey(m.Name)) fields[m.Name] = null;
         return fields;
     }
 
@@ -171,6 +173,14 @@ public static class Exact
     /// <summary>The descriptor of a value, as the recorder made it (for the hash of a mixed array).</summary>
     private static object? Leaf(object? v)
     {
+        if (v != null && v is not (string or IList or IDictionary) && v.GetType().IsClass && v.GetType().Assembly == typeof(Codec).Assembly && v is not ClampedBytes)
+        {
+            // A data object: the fields the TypeScript object has, a null it writes included.
+            var fields = new OrderedDictionary<string, object?>();
+            foreach (var (name, value, _, ignored) in WireShape.Of(v.GetType()).Fields(v))
+                if (!ignored) fields[name] = Leaf(value);
+            return fields;
+        }
         object? view = View(v);
         if (view is Array a)
             return new OrderedDictionary<string, object?> { ["$ta"] = KindName(a.GetType().GetElementType()!), ["n"] = (double)a.Length, ["h"] = Hash(a) };

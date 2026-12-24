@@ -1,0 +1,12 @@
+@* list() of primitives.ts: each row is wrapped in an li. *@
+<ul class="@Css("list", NoLead ? "no-lead" : null)" aria-label="@Label">
+    @foreach (var row in Rows)
+    {
+        <li>@row</li>
+    }
+</ul>
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<RenderFragment> Rows { get; set; } = [];
+    [Parameter] public bool NoLead { get; set; }
+    [Parameter] public string? Label { get; set; }
+}
