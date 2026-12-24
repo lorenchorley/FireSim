@@ -2,9 +2,6 @@
 // The solver's copies still throw: the screens use these until it is ported, then this file goes.
 namespace Fs.App.Core;
 
-/// <summary>Prognostic: the 3-D air. Diagnosed: the fast tier's fit of the forecast wind. Surface: the 10 m wind only. None: no view.</summary>
-public enum AirKind { None, Surface, Diagnosed, Prognostic }
-
 public static class AirFacts
 {
     /// <summary>The air counts as noticeably older than the picture beyond this age (s).</summary>
