@@ -4,12 +4,8 @@ namespace Fs.App;
 
 public static class DesktopDetailRun
 {
-    /// <summary>
-    /// The history budget of a device with no finer level: 6 % of its memory, 48 to 160 MiB. This is <c>defaultSnapshotBudget</c>
-    /// of src/ui/session.ts, here until the session port has it.
-    /// </summary>
-    public static double DefaultSnapshotBudget(double? deviceMemoryGb = null) =>
-        Math.Floor(Math.Min(160, Math.Max(48, (deviceMemoryGb ?? DesktopDetail.ASSUMED_MEMORY_GB) * 1024 * 0.06)) * 1048576 + 0.5);
+    /// <summary>The history budget of a device with no finer level (<c>defaultSnapshotBudget</c> of src/ui/session.ts).</summary>
+    public static double DefaultSnapshotBudget(double? deviceMemoryGb = null) => SimSession.DefaultSnapshotBudget(deviceMemoryGb);
 
     /// <summary>The session's history budget for a run; null for the standard detail (the session's own applies).</summary>
     public static double? MaxBytes(ScenarioData scenario, NavigatorLike? nav)
