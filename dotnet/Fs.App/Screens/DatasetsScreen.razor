@@ -904,7 +904,7 @@
 
     // ───────────── how to read this ─────────────
 
-    private static RenderFragment Terms(string title, GlossaryEntry[] entries) => __builder =>
+    private static RenderFragment Terms(string title, DatasetTerm[] entries) => __builder =>
     {
         <h3 class="sub-title">@title</h3>
         <Kv Layout="stack" Dense="true" Rows="@(entries.Select(x => new Kv.Row(x.Term, Value(x.Text))).ToList())" />

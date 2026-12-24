@@ -160,14 +160,20 @@ internal sealed class Replay
         return s;
     }
 
+    static FuelMapExt FuelMapOf(Tree tree)
+    {
+        var fuel = new FuelMapExt { Grid = null!, Type = null!, SurfaceHazard = null!, NearSurfaceHazard = null!, NearSurfaceHeight = null!, ElevatedHazard = null!, ElevatedHeight = null!, BarkHazard = null!, SurfaceLoad = null!, NearSurfaceLoad = null!, ElevatedLoad = null!, BarkLoad = null!, CanopyHeight = null!, CanopyCover = null!, Curing = null!, TimeSinceFire = null!, LastFireKind = null!, Sources = null! };
+        Fill(fuel, tree, true);
+        return fuel;
+    }
+
     Engine Build(Tree op)
     {
         var terrain = (Terrain)Activator.CreateInstance(typeof(Terrain))!;
         Fill(terrain, (Tree)op["terrain"]!, true);
         var derived = (TerrainDerived)Activator.CreateInstance(typeof(TerrainDerived))!;
         Fill(derived, (Tree)op["derived"]!, true);
-        var fuel = new FuelMapExt { Grid = null!, Type = null!, SurfaceHazard = null!, NearSurfaceHazard = null!, NearSurfaceHeight = null!, ElevatedHazard = null!, ElevatedHeight = null!, BarkHazard = null!, SurfaceLoad = null!, NearSurfaceLoad = null!, ElevatedLoad = null!, BarkLoad = null!, CanopyHeight = null!, CanopyCover = null!, Curing = null!, TimeSinceFire = null!, LastFireKind = null!, Sources = null! };
-        Fill(fuel, (Tree)op["fuel"]!, true);
+        FuelMapExt fuel = FuelMapOf((Tree)op["fuel"]!);
         var features = (TerrainFeatures)Activator.CreateInstance(typeof(TerrainFeatures))!;
         Fill(features, (Tree)op["features"]!, true, ProducerOnly);
         features.Crest = Crest();
@@ -267,8 +273,10 @@ internal sealed class Replay
         string fn = (string)op["fn"]!;
         var args = (List<object?>)op["args"]!;
         var expected = (List<object?>)op["out"]!;
+        FuelMapExt? fuel = fn == "fuelLine" ? FuelMapOf((Tree)op["fuel"]!) : null;
         Func<object?, object?> f = fn switch
         {
+            "fuelLine" => a => ExplainCell.LocalFuelSummary(fuel!, FsConv.ToInt32((double)a!)),
             "int" => a => Text.Int((double)a!),
             "short" => a => Text.Short((double)a!),
             "times" => a => Text.Times((double)a!),
