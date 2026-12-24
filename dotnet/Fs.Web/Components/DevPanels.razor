@@ -22,7 +22,7 @@
     <div class="scene-host" data-testid="scene" @ref="_host"></div>
     @if (_context is not null)
     {
-        <MapLegend Context="_context" OnOpenLayers="() => _tool = &quot;layers&quot;" />
+        <MapLegend Context="_context" OnOpenLayers="@(() => _tool = "layers")" />
         <WindDetailChip Context="_context" />
         <div class="panel-host">
             @if (_tool == "layers")
@@ -136,7 +136,7 @@
         if (_gone || _sending) return;
         _sending = true;
         _time = snapshot.Time;
-        await _view!.SetSnapshot(Frames.Encode(snapshot));
+        await _view!.Update(Frames.Encode(snapshot));
         _context!.Run.Set(r => r with { Snapshot = snapshot, ViewTime = snapshot.Time, HeadTime = snapshot.Time });
         _status = $"t {snapshot.Time:F0} s";
         _sending = false;
@@ -160,7 +160,7 @@
         {
             var series = scenario.Weather;
             var last = Edits.OfType<WindDirectionEdit>().Where(e => e.Time <= t).OrderBy(e => e.Time).LastOrDefault();
-            return last?.Dir ?? WeatherSeriesHelpers.WeatherAt(series, scenario.StartTime + t * 1000).WindDirection;
+            return last?.Dir ?? WeatherSeriesHelpers.WeatherAt(series, scenario.StartTime + t * 1000).WindDir10;
         }
 
         public WindDirectionEdit? SetWindDirection(string id, double dir, double time)
