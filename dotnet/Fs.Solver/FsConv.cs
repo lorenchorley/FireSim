@@ -1,11 +1,18 @@
 // JavaScript's number conversions: ToInt32, Math.round, Math.fround, Math.imul and the typed-array stores. No TypeScript file.
 // The only file of this project, with FsMath.cs in Fs.Kernel, that may cast a float to an integer (dotnet/.editorconfig).
+using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
 
 namespace Fs.Solver;
 
 public static class FsConv
 {
     const double Two32 = 4294967296.0;
+
+    /// <summary>A float32 read into a double (exact). Written through a vector so that the x64 code is <c>vcvtps2pd</c>: a plain
+    /// conversion from memory is <c>vcvtss2sd</c>, which also waits for the old value of its register (plan 10.4).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static double D(float value) => Vector128.WidenLower(Vector128.CreateScalarUnsafe(value)).ToScalar();
 
     /// <summary>ECMAScript ToUint32 (<c>x &gt;&gt;&gt; 0</c>): truncate, then wrap modulo 2^32; NaN and infinities give 0.</summary>
     public static uint ToUint32(double x)
