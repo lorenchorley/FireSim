@@ -37,8 +37,11 @@ public sealed class WholeRunTests
     /// </summary>
     [TestMethod]
     [TestCategory("WholeRunLong")]
+    [DataRow("katoomba3-standard-4h", 1)]
     [DataRow("katoomba3-standard-4h", 4)]
+    [DataRow("katoomba6-fast-4h", 1)]
     [DataRow("katoomba6-fast-4h", 4)]
+    [DataRow("warrumbungles6-fast-4h", 1)]
     [DataRow("warrumbungles6-fast-4h", 4)]
     public void FirstDifference_FourHourRun_IsNull(string scenario, int threads)
     {
