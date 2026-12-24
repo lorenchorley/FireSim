@@ -452,3 +452,17 @@ test('U05 a handshake refused for its Host does not count as a wrong code', asyn
   for (let i = 0; i < 6; i++) assert.equal(await status(h, { headers: { Host: 'attacker.example' } }), 421);
   assert.equal((await session(h)).welcome.type, 'welcome');
 });
+
+test('G02 the log holds at most 20 refused connections in a minute', async (t) => {
+  const h = await start(t);
+  for (let i = 0; i < 25; i++) assert.equal(await status(h, { headers: { Origin: 'http://evil.example' } }), 403);
+  await sleep(200);
+  assert.equal(h.logs.filter((l) => l.startsWith('refused ')).length, 20);
+});
+
+test('G03 a refused Host name is logged once', async (t) => {
+  const h = await start(t);
+  for (let i = 0; i < 3; i++) assert.equal(await status(h, { headers: { Host: 'attacker.example' } }), 421);
+  await sleep(200);
+  assert.equal(h.logs.filter((l) => l.startsWith('refused ')).length, 1);
+});
