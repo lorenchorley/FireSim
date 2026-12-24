@@ -92,7 +92,7 @@ public sealed class FrameEncoderTests
         // Assert
         Assert.AreEqual(
             "{\"ignition\":{\"id\":\"i\",\"kind\":\"line\",\"points\":[[1,2]],\"time\":0,\"origin\":\"backburn\"}," +
-            "\"edit\":{\"kind\":\"fuel\",\"shape\":{\"kind\":\"circle\",\"x\":0,\"y\":0,\"radius\":5},\"setType\":1,\"id\":\"e\"}}",
+            "\"edit\":{\"kind\":\"fuel\",\"id\":\"e\",\"shape\":{\"kind\":\"circle\",\"x\":0,\"y\":0,\"radius\":5},\"setType\":1}}",
             header);
     }
 }

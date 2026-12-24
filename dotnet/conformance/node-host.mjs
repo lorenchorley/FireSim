@@ -14,7 +14,7 @@ const { OpenTokens } = await load('openToken');
 const { engine, maxSessionBytes, minSnapshotWallMs, openToken, ...options } = JSON.parse(process.argv[2]);
 const say = (line) => process.stdout.write(`LOG ${line}\n`);
 const openTokens = openToken ? new OpenTokens() : undefined;
-const worker = { ...(worker), ...(minSnapshotWallMs === undefined ? {} : { simulation: { minSnapshotWallMs } }) };
+const worker = { ...(maxSessionBytes === undefined ? {} : { maxSessionBytes }), ...(minSnapshotWallMs === undefined ? {} : { simulation: { minSnapshotWallMs } }) };
 const host = await startHost({
   ...options,
   log: say,
