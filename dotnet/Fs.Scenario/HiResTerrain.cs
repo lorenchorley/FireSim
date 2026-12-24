@@ -1,4 +1,5 @@
 // src/scenario/terrain.ts: the 10 m elevation model of an area with its fallbacks, and the fire-grid terrain made from it.
+using System.Text.Json;
 using Fs.Scenario.Data;
 using Fs.Solver.Terrain;
 using Terrain = Fs.Solver.Core.Terrain;
@@ -25,6 +26,8 @@ public sealed class LidarInfo
     public required DemoRasterMeta Meta { get; set; }
     public required double PngBytes { get; set; }
     public required double JsonBytes { get; set; }
+    /// <summary>"serviceCopyright" of dem5m.json: the data layer's metadata does not carry it.</summary>
+    public string? ServiceCopyright { get; set; }
 }
 
 public sealed class TilesInfo
@@ -240,13 +243,20 @@ public static class HiResTerrain
         req.Signal.ThrowIfCancellationRequested();
         if (lidar != null)
         {
+            string? copyright = null;
+            try
+            {
+                if (await Assets.LoadAssetJson($"demo/{lidar.SiteId}/dem5m.json", req.Signal) is { ValueKind: JsonValueKind.Object } raw
+                    && raw.TryGetProperty("serviceCopyright", out JsonElement c) && c.ValueKind == JsonValueKind.String) copyright = c.GetString();
+            }
+            catch (Exception e) when (e is not (NotImplementedException or OperationCanceledException)) { }
             return new HiResResult
             {
                 Dem = new HiResDem { Grid = grid, Elevation = lidar.Elevation, Source = lidar.Source },
                 Origin = TerrainOrigin.Lidar,
                 Warnings = warnings,
                 SiteId = lidar.SiteId,
-                Info = new TerrainInfo { Lidar = new LidarInfo { Meta = lidar.Meta, PngBytes = lidar.Bytes.Png, JsonBytes = lidar.Bytes.Json }, DurationMs = Clock() - t0, Skipped = skipped },
+                Info = new TerrainInfo { Lidar = new LidarInfo { Meta = lidar.Meta, PngBytes = lidar.Bytes.Png, JsonBytes = lidar.Bytes.Json, ServiceCopyright = copyright }, DurationMs = Clock() - t0, Skipped = skipped },
             };
         }
         skipped.Add(sites.Count > 0 ? "bundled LiDAR does not cover the whole area" : "no bundled LiDAR here");
