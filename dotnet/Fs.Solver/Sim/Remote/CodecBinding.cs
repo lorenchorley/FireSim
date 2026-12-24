@@ -50,6 +50,43 @@ internal sealed class WireShape
         [typeof(WireControl)] = ("type", [("ping", typeof(WireControl.Ping)), ("pong", typeof(WireControl.Pong))]),
     };
 
+    /// <summary>
+    /// The fields of an object as the TypeScript object has them: the discriminator, then the members that are set
+    /// (or null where the TypeScript writes null). A decoded object keeps the order it was read in.
+    /// <c>Ignored</c>: a member that is set and is not carried.
+    /// </summary>
+    public List<(string Name, object? Value, bool Plain, bool Ignored)> Fields(object v)
+    {
+        var fields = new List<(string, object?, bool, bool)>(Members.Length + 1);
+        void Member(WireMember m, bool writeNull)
+        {
+            object? value = m.Get(v);
+            if (m.Ignored)
+            {
+                if (value != null) fields.Add((m.Name, value, m.Plain, true));
+                return;
+            }
+            if (value != null || writeNull) fields.Add((m.Name, value, m.Plain, false));
+        }
+
+        if (WireOrder.Table.TryGetValue(v, out WireOrder? order))
+        {
+            foreach (string key in order.Keys)
+            {
+                if (key == TagKey) fields.Add((key, TagValue, false, false));
+                else Member(ByName[key], ByName[key].WriteNull || order.Nulls.Contains(key));
+            }
+            foreach (WireMember m in Members)
+                if (!order.Keys.Contains(m.Name)) Member(m, false);
+        }
+        else
+        {
+            if (TagKey != null) fields.Add((TagKey, TagValue, false, false));
+            foreach (WireMember m in Members) Member(m, m.WriteNull);
+        }
+        return fields;
+    }
+
     private static WireShape Make(Type type)
     {
         var chain = new List<Type>();

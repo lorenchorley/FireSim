@@ -35,12 +35,8 @@ public static class Exact
         Compare(View(expected), View(actual), "", options ?? new ExactOptions());
 
     /// <summary>FNV-1a 32 of bytes, as 8 hex digits (the <c>h</c> of a descriptor).</summary>
-    public static string Hash(ReadOnlySpan<byte> bytes)
-    {
-        uint h = 0x811c9dc5;
-        foreach (byte b in bytes) h = unchecked((h ^ b) * 16777619);
-        return h.ToString("x8", System.Globalization.CultureInfo.InvariantCulture);
-    }
+    public static string Hash(ReadOnlySpan<byte> bytes) =>
+        Fs.Solver.Hash.Fnv(Fs.Solver.Hash.Seed, bytes).ToString("x8", System.Globalization.CultureInfo.InvariantCulture);
 
     public static string Hash(Array typed)
     {
