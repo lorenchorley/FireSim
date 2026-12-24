@@ -2,7 +2,7 @@
 
 Lane R, contract section 5. **Purpose:** a slow, very accurate calculation of the same fire, to measure how much of the application's answer comes from its shortcuts (big cells, big steps, simple air). It does not say whether the fire formulas are true.
 
-State: steps 1 to 3 (this page, the air core, the fire front). The coupled run, the nests, the embers and the result file are designed here and built in step 4.
+State: the air core, the fire front, and the coupled run with its inner box, three levels, restart and result file ([RESULT.md](RESULT.md)) are built. Section 9 gives what the checks measured, the failures too. Not built: embers (section 5), reading a real scenario of the application, and the bridge to its comparison view.
 
 ## 1. What is shared, what is not
 
@@ -111,7 +111,9 @@ Three levels, everything halved each time: air (outer, inner), first level heigh
 
 For each output: observed order `p = log2((f1-f2)/(f2-f3))` and error `1.25·|f3-f2|/(2^p-1)` (Roache 1994). If the three values do not converge evenly, the run says so and gives the spread of the three as the error instead. A turbulent plume does not converge point by point, so the outputs are burnt area, arrival times, and winds averaged over minutes.
 
-**Cost, estimated before the code exists** (assumptions: 360 bytes a cell, 1.2 µs for one cell and one step on one core, 70 % efficiency on 8 cores and 50 % on 16, air box 3 km wider than the site, inner box 2 km (3 km site) or 3 km (6 km site), steps of 2, 1 and 0.5 s outside and half of that inside; the twin run without fire doubles the memory and time of the outer box only). The step-3 report replaces it with measured speeds.
+**Cost, estimated before the code exists** (assumptions: 360 bytes a cell, 1.2 µs for one cell and one step on one core, 70 % efficiency on 8 cores and 50 % on 16, air box 3 km wider than the site, inner box 2 km (3 km site) or 3 km (6 km site), steps of 2, 1 and 0.5 s outside and half of that inside; the twin run without fire doubles the memory and time of the outer box only).
+
+**These estimates are too low.** As built, the twin has both boxes. Measured on 64³ cells in a shared, busy container (an indication only): 2.7 to 3.5 µs for one cell and step on 1 thread and 1.2 to 2.0 µs on 4 threads, 320 bytes a cell.
 
 | Site | Level | Air cells | Memory | One hour of fire, 8 cores | 16 cores |
 |---|---|---|---|---|---|
@@ -163,3 +165,32 @@ Written before the first run. A mark is not changed to make a run pass; a miss i
 Baldauf and Brdar 2013, QJRMS 139, 1977. Chopp 2001, SIAM J. Sci. Comput. 23, 230. Clinco et al. 2024, arXiv 2404.19559. Conde, Fekete and Shadid 2018, arXiv 1806.08693. Davies 1976, QJRMS 102, 405. Gal-Chen and Somerville 1975, J. Comput. Phys. 17, 209. Hairer, Nørsett and Wanner 1993, Solving ODEs I. Jiang and Peng 2000, SIAM J. Sci. Comput. 21, 2126. Klemp 2011, MWR 139, 2163. Klemp, Dudhia and Hassiotis 2008, MWR 136, 3987. Klemp, Skamarock and Dudhia 2007, MWR 135, 2897. Lilly 1962, Tellus 14, 148. Mandel, Beezley and Kochanski 2011, GMD 4, 591. Mason and Callen 1986, JFM 162, 439. Mason and Thomson 1992, JFM 242, 51. Ooyama 1990, JAS 47, 2580. Osher and Sethian 1988, J. Comput. Phys. 79, 12. Osher and Shu 1991, SIAM J. Numer. Anal. 28, 907. Peng et al. 1999, J. Comput. Phys. 155, 410. Reddy et al. 2021, arXiv 2204.03160 (table of fronts). Restelli and Giraldo 2009, SIAM J. Sci. Comput. 31, 2231. Roache 1994, J. Fluids Eng. 116, 405. Saye 2014, Commun. Appl. Math. Comput. Sci. 9, 107. Schär et al. 2002, MWR 130, 2459. Skamarock et al. 2008, NCAR/TN-475+STR. Smagorinsky 1963, MWR 91, 99. Straka et al. 1993, Int. J. Numer. Meth. Fluids 17, 1. Wicker and Skamarock 2002, MWR 130, 2088. Zängl et al. 2015, QJRMS 141, 563.
 
 Read for this design: Restelli and Giraldo 2009, Reddy et al., Clinco et al., Conde et al. (the numbers quoted above). The others are cited from knowledge of the method, not re-read.
+
+## 9. What the checks measured
+
+Marks are in section 7. No mark was changed after a run. A2b and A7b were added after A2 and A7 missed, each before its own first run.
+
+| # | Result | Measured |
+|---|---|---|
+| A1 | pass | 0 |
+| **A2** | **fail** | 1.28 m/s at 50 m (mark 0.05), ratio 2.17 (mark 3). The truncation error of the pressure force over the slope turns the air when there is no friction |
+| **A2b** | **fail** | 0.76 m/s at 50 m, ratio 2.14. At 900 s: 0.85, 0.112, 0.016 m/s at 100, 50, 25 m |
+| A3 | pass | 1.1e-21 |
+| A4 | pass | 0.43 %, order 1.98 |
+| A5 | pass | order 2.00 (`w`) and 2.02 (temperature) |
+| **A6** | **fail, one of four** | lowest `w` -6.6 % at 5 m (mark 5 %); the others -4.5 %, -3.1 % and inside. The 3.33 m run was not finished |
+| **A7** | **fail** | front at 15 461 m (mark 14 409 to 15 027). The published values mix two starts |
+| A7b | pass | 14 770 m (mark 14 629 to 14 885) |
+| A8 | pass | 5.5 % and 4.0 % |
+| A9 | pass | 2.2e-13, 1.1e-13 |
+| A10 | pass | 0 values differ |
+| **A11** | **fail** | order 1.77 for `w` (mark 1.8), 2.13 for the temperature |
+| F1 to F7 | pass | F1 area 1.8e-4 at 10 m; F2 3.0e-4, F3 6.1e-4, F5 2.2e-5 at 5 m; F4 order 2.9; F6 0.19 %, order 1.06; F7 0 differ |
+| C1 | pass | 0 in both boxes |
+| C2 | pass | 3e-14, 6e-14 |
+| C3 | pass | 0.007 (mark 0.5) |
+| C4 | pass | 1.3e-15 and 4.0e-14; -3.4e-6 over the whole burn. The first run had 360 s and failed by 2.1 %: first a loss to the step, which was corrected, then 2.2 % of the heat that was still to come |
+| C5 | pass | 0 values differ |
+| **C6** | **fail** | no order from 4, 2, 1 s: mean changes of the arrival 0.048 s then 0.058 s. The command `coupling` goes on to 0.5 s: 0.058 s then 0.016 s, order 1.85 |
+
+**First coupled run, small on purpose** (`run grass-flat --minutes 1 --spinup 20`: grass, flat ground, one minute of fire, outer air cells of 200, 100 and 50 m): burnt area 1.673, 1.699, 1.715 ha, order 0.78, error 0.027 ha (1.6 %). The arrival times do **not** come closer from level to level: mean change 1.63 s, then 1.90 s, over only 16 cells of 20 m. So this run shows that the program works, not that its answer is accurate. A longer fire and smaller cells are needed. Calculation: 12 s, 63 s and 817 s in a busy container; the third level was stopped at 62 % and continued from its file.
