@@ -193,4 +193,6 @@ test('H04 HTTP/1.0 with no Host header gets 421, and a Host that is not a host i
   // Kestrel refuses a Host with user information itself (400); Node leaves it to the host's check (421).
   assert.equal(await rawStatus(h, 'GET /__firesim/host HTTP/1.1\r\nHost: user@127.0.0.1\r\nConnection: close\r\n\r\n'), HOST === 'cs' ? 400 : 421);
   assert.equal(await rawStatus(h, 'GET /__firesim/host HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n'), 200);
+  // Two Host headers: Node reads the first one only, Kestrel refuses the request.
+  assert.equal(await rawStatus(h, 'GET /__firesim/host HTTP/1.1\r\nHost: attacker.example\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n'), HOST === 'cs' ? 400 : 421);
 });
