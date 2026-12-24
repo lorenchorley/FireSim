@@ -15,7 +15,7 @@ public static class CoupledChecks
     {
         var clock = Stopwatch.StartNew();
         var c = Cases.GrassFire(true) with { Wind = _ => (0, 0) };
-        var air = new AirBoxes(c, Cases.FirstLevel, new AirGround(c), 50, Environment.ProcessorCount);
+        var air = new AirBoxes(c, Cases.FirstLevel, new AirGround(c), 100, Environment.ProcessorCount);
         while (air.Outer.Time < 600 - 1e-9) air.Step();
         double o = air.Outer.MaxSpeed().W, i = air.Inner.MaxSpeed().W;
         return Done("C1", "rest with open sides and an inner box", clock, new Measure("outer box, max |w| (m/s)", o, "< 1e-8", o < 1e-8), new Measure("inner box", i, "< 1e-8", i < 1e-8));
@@ -82,7 +82,7 @@ public static class CoupledChecks
     {
         var clock = Stopwatch.StartNew();
         var grass = Cases.Grass(8);
-        var c = Cases.GrassFire(false) with { SpinUp = 20, Duration = 360, Fuel = (x, y) => x is > 420 and < 620 && y is > 700 and < 900 ? grass : null };
+        var c = Cases.GrassFire(false) with { SpinUp = 40, Duration = 360, Fuel = (x, y) => x is > 260 and < 460 && y is > 500 and < 700 ? grass : null };
         var run = new CoupledRun(c, Cases.FirstLevel, Cases.FirstLevel);
         run.Finish();
         double time = run.HeatGiven / run.HeatOfReachedCells - 1;
@@ -99,7 +99,7 @@ public static class CoupledChecks
     public static CheckResult C5()
     {
         var clock = Stopwatch.StartNew();
-        var c = Cases.GrassFire(true, 1) with { SpinUp = 20 };
+        var c = Cases.GrassFire(true, 1) with { SpinUp = 40 };
         var whole = new CoupledRun(c, Cases.FirstLevel, Cases.FirstLevel); var a = whole.Finish();
         string file = Path.GetTempFileName();
         try

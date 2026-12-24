@@ -18,21 +18,21 @@ public static class Cases
         return new(p, moisture, 1, 10);
     }
 
-    /// <summary>Grass fire from a circle of 40 m, 1.6 km site, on flat ground or on the flank of a hill of 100 m.</summary>
-    public static Case GrassFire(bool hill, double minutes = 6)
+    /// <summary>Grass fire from a circle of 60 m radius, 1.2 km site, on flat ground or towards a hill of 100 m. The margins hold the strips of the first level.</summary>
+    public static Case GrassFire(bool hill, double minutes = 4)
     {
         const double wind10 = 4, z0 = 0.1, moisture = 8;
         // hill: a bell of 100 m, half width 400 m, east of the ignition
-        double Ground(double x, double y) => hill ? 100 / (1 + ((x - 1100) * (x - 1100) + (y - 800) * (y - 800)) / 160_000) : 0;
+        double Ground(double x, double y) => hill ? 100 / (1 + ((x - 850) * (x - 850) + (y - 600) * (y - 600)) / 160_000) : 0;
         var fuel = Grass(moisture);
         return new()
         {
-            Name = hill ? "grass-hill" : "grass-flat", Width = 1600, Height = 1600, InnerMargin = 800, OuterMargin = 1600, AirTop = 2400,
+            Name = hill ? "grass-hill" : "grass-flat", Width = 1200, Height = 1200, InnerMargin = 1200, OuterMargin = 2400, AirTop = 2400,
             Ground = Ground, Slope = (x, y) => ((Ground(x + 5, y) - Ground(x - 5, y)) / 10, (Ground(x, y + 5) - Ground(x, y - 5)) / 10),
             Sounding = new LayeredSounding([0, 1000, 3000], [303, 303.5, 311]),
             Wind = z => (wind10 * Math.Log((Math.Min(z, 500) + z0) / z0) / Math.Log((10 + z0) / z0), 0),
-            Fuel = (_, _) => fuel, Ignition = (x, y) => Math.Sqrt((x - 500) * (x - 500) + (y - 800) * (y - 800)) - 40,
-            SpinUp = 240, Duration = 60 * minutes, Roughness = z0,
+            Fuel = (_, _) => fuel, Ignition = (x, y) => Math.Sqrt((x - 350) * (x - 350) + (y - 600) * (y - 600)) - 60,
+            SpinUp = 120, Duration = 60 * minutes, Roughness = z0,
         };
     }
 
@@ -43,6 +43,6 @@ public static class Cases
         _ => throw new ArgumentException($"no case named {name}: grass-flat, grass-hill"),
     };
 
-    /// <summary>First level for these small cases: 100 m and 50 m in the air, 10 m for the fire, 2 s.</summary>
-    public static readonly Level FirstLevel = new(1, 100, 24, 40, 10, 2);
+    /// <summary>First level for these small cases: 200 m and 100 m in the air, 20 m for the fire, 4 s. It is coarse so that all three levels run in under an hour.</summary>
+    public static readonly Level FirstLevel = new(1, 200, 16, 60, 20, 4);
 }
