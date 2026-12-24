@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 
-/** A point of the map above the panel and clear of the test page's buttons, as fractions of the view. */
+/** A point of the ground above the panel and below the sky, as fractions of the view. */
 async function tap(page: Page, fx: number, fy: number): Promise<void> {
   const size = page.viewportSize()!;
   await page.mouse.click(size.width * fx, size.height * fy);
@@ -33,12 +33,12 @@ test('Air slice: place a line by taps, swap it, take a preset, keep it, turn it 
   await expect(live).toContainText('Placing cancelled.');
 
   await air.getByTestId('slice-set-a').click();
-  await tap(page, 0.3, 0.25);
+  await tap(page, 0.3, 0.4);
   await expect(air.getByTestId('slice-note')).toContainText('The mark shows where A will go.');
   await air.getByTestId('slice-place').click();
   await expect(live).toContainText('Start (A) placed. Now set the end (B).');
   await air.getByTestId('slice-set-b').click();
-  await tap(page, 0.8, 0.35);
+  await tap(page, 0.75, 0.5);
   await air.getByTestId('slice-place').click();
   await expect(live).toContainText('Line placed.');
   await expect(air.getByTestId('slice-swap')).toBeEnabled();
