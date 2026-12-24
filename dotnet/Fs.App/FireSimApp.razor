@@ -338,6 +338,7 @@
 
         if (cancel.IsCancellationRequested) return;
         model.Progress(new BuildProgress("done", 1, "Starting the simulation…", warnings));
+        if (_pending.Datasets is { Length: > 0 } inventory) model.Inventory(inventory);
         (_building, _scenario) = (null, _pending);
         _focusScreen = true;
         Back.Sync();

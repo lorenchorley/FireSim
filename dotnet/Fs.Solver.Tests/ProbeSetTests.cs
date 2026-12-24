@@ -108,4 +108,127 @@ public sealed class ProbeSetTests
         // Assert
         Assert.IsNotNull(difference);
     }
+
+    private const ulong PositiveNaN = 0x7ff8000000000000, OtherNaN = 0xfff8000000000001;
+
+    /// <summary>One typed array of kind f32 or f64 that holds a NaN of the given sign and then <paramref name="last"/>.</summary>
+    private static Array NaNAnd(string kind, bool negative, double last)
+    {
+        if (kind == "f32") return new[] { BitConverter.UInt32BitsToSingle(negative ? 0xffc00000u : 0x7fc00000u), (float)last };
+        return new[] { BitConverter.UInt64BitsToDouble(negative ? 0xfff8000000000000UL : PositiveNaN), last };
+    }
+
+    /// <summary>The record of an array as the recorder writes it: kind, length and hash of the bytes.</summary>
+    private static OrderedDictionary<string, object?> Descriptor(string tag, string kind, Array recorded) =>
+        new() { [tag] = kind, ["n"] = (double)recorded.Length, ["h"] = Exact.Hash(recorded) };
+
+    /// <summary>
+    /// What:  two NaN numbers with different bits are equal.
+    /// Why:   .NET makes a NaN with the sign bit set; a proof would report a difference that JavaScript cannot see.
+    /// ELI18: Two "not a number" values are the same, also when their bits are not the same.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Probes")]
+    public void Diff_NaNNumbersWithOtherBits_FindsNoDifference()
+    {
+        // Arrange
+        double expected = BitConverter.UInt64BitsToDouble(PositiveNaN), actual = BitConverter.UInt64BitsToDouble(OtherNaN);
+
+        // Act
+        string? difference = Exact.Diff(expected, actual);
+
+        // Assert
+        Assert.IsNull(difference);
+    }
+
+    /// <summary>
+    /// What:  NaN elements of typed arrays with different bits are equal.
+    /// Why:   every grid with a "no data" cell would differ from its TypeScript recording.
+    /// ELI18: In two lists of numbers, "not a number" is the same as "not a number".
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Probes")]
+    [DataRow("f32")]
+    [DataRow("f64")]
+    public void Diff_NaNElementsWithOtherBits_FindsNoDifference(string kind)
+    {
+        // Arrange
+        Array expected = NaNAnd(kind, false, 1), actual = NaNAnd(kind, true, 1);
+
+        // Act
+        string? difference = Exact.Diff(expected, actual);
+
+        // Assert
+        Assert.IsNull(difference);
+    }
+
+    /// <summary>
+    /// What:  an array with NaNs matches a recorded hash whose NaNs had the other sign.
+    /// Why:   call records hold hashes only; the sign of a NaN would fail a correct port.
+    /// ELI18: The saved short form of a list agrees, also when the sign of "not a number" is different.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Probes")]
+    [DataRow("$ta", "f32", false)]
+    [DataRow("$ta", "f32", true)]
+    [DataRow("$ta", "f64", false)]
+    [DataRow("$ta", "f64", true)]
+    [DataRow("$arr", "f64", false)]
+    [DataRow("$arr", "f64", true)]
+    public void Diff_NaNOfOtherSignAgainstAHash_FindsNoDifference(string tag, string kind, bool recordedNegative)
+    {
+        // Arrange
+        var expected = Descriptor(tag, kind, NaNAnd(kind, recordedNegative, 1));
+        Array typed = NaNAnd(kind, !recordedNegative, 1);
+        object actual = tag == "$arr" ? ((double[])typed).Select(v => (object?)v).ToList() : typed;
+
+        // Act
+        string? difference = Exact.Diff(expected, actual);
+
+        // Assert
+        Assert.IsNull(difference);
+    }
+
+    /// <summary>
+    /// What:  -0 in a typed array is not 0.
+    /// Why:   the rule that joins all NaNs must not join the two zeros: their signs change later results.
+    /// ELI18: In two lists of numbers, zero and minus zero are not the same.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Probes")]
+    [DataRow("f32")]
+    [DataRow("f64")]
+    public void Diff_MinusZeroElementForZero_IsADifference(string kind)
+    {
+        // Arrange
+        Array expected = NaNAnd(kind, false, 0.0), actual = NaNAnd(kind, false, -0.0);
+
+        // Act
+        string? difference = Exact.Diff(expected, actual);
+
+        // Assert
+        Assert.AreEqual("(value)[1]: expected 0, actual -0", difference);
+    }
+
+    /// <summary>
+    /// What:  -0 does not match the recorded hash of 0, also in an array with a NaN.
+    /// Why:   the second try with other NaN bits must not hide a wrong sign of zero.
+    /// ELI18: The saved short form of a list with zero does not agree with minus zero.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Probes")]
+    [DataRow("f32")]
+    [DataRow("f64")]
+    public void Diff_MinusZeroAgainstAHashOfZero_IsADifference(string kind)
+    {
+        // Arrange
+        var expected = Descriptor("$ta", kind, NaNAnd(kind, false, 0.0));
+        Array actual = NaNAnd(kind, true, -0.0);
+
+        // Act
+        string? difference = Exact.Diff(expected, actual);
+
+        // Assert
+        Assert.IsNotNull(difference);
+    }
 }
