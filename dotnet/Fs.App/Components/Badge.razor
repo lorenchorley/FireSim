@@ -1,0 +1,9 @@
+<span class="@Css("badge", Tone == "neutral" ? null : $"badge-{Tone}", Dot ? "badge-dot" : null, Caps ? "badge-caps" : null)">@if (Icon is not null) {<Icon Name="@Icon" />}@Text</span>
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    /// <summary>"neutral", "ok", "watch", "danger", "info" or "fire".</summary>
+    [Parameter] public string Tone { get; set; } = "neutral";
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public bool Dot { get; set; }
+    [Parameter] public bool Caps { get; set; }
+}

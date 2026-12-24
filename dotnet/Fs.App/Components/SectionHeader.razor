@@ -1,0 +1,5 @@
+<h3 class="section-header"><span>@Text</span>@Action</h3>
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public RenderFragment? Action { get; set; }
+}

@@ -1,0 +1,232 @@
+diff --git a/src/fire/spread/FireSpreadModel.ts b/src/fire/spread/FireSpreadModel.ts
+index 0127ec8..b951bc1 100644
+--- a/src/fire/spread/FireSpreadModel.ts
++++ b/src/fire/spread/FireSpreadModel.ts
+@@ -52,7 +52,7 @@ import { FAM_NONE, FAM_PINE, FAM_VESTA2, FuelCache } from './fuelCache';
+ import { DistanceTransform, distToPolyline, labelComponents4, polylineLength, signedDistToPolygon } from './geometry';
+ import { LevelSetCore } from './levelSet';
+ import {
+-  alignmentWeight, amplifierGain, attachmentScore, azimuthOf, breachProbability, buildFraction, byramConvectiveNumber, createEllipseSpeedsOut,
++  alignmentWeight, amplifierGain, attachmentScore, azimuthOf, breachProbability, growthRate, headStart, shareOf, byramConvectiveNumber, createEllipseSpeedsOut,
+   createHybridOut, ellipseSpeeds, finishHybrid, gullySteer, hybridHead, junctionBoost, leeAlignment, leeSeparation, lineIgnitionOrigin, logisticS, offsetEllipseSpeed,
+   relaxEngagement, vlsLateralRate, vlsScore, type EllipseSpeedsOut, type HybridOut,
+ } from './math';
+@@ -86,6 +86,7 @@ interface Prep {
+   g: number;
+   build: number;
+   origin: number;
++  grow: number;
+   eruptive: boolean;
+   vlsR: number;
+   fws: number;
+@@ -248,6 +249,12 @@ export class FireSpreadModel {
+   private readonly tPrep: Float64Array;
+   private readonly origin: Float64Array;
+   private readonly originEst: Float64Array;
++  /** Growth number G at growT (s); −1 = none; −(2 + W) = lit with the width W, not evaluated yet. */
++  private readonly grow: Float64Array;
++  private readonly growT: Float64Array;
++  /** The pair before the prepare at growT: neighbours read it, so the result does not depend on the order of the cells. */
++  private readonly growP: Float64Array;
++  private readonly growTP: Float64Array;
+ 
+   // ── arrival records ─────────────────────────────────────────────────────
+   private readonly fBase: Float32Array;
+@@ -333,7 +340,7 @@ export class FireSpreadModel {
+   private static makePrep(): Prep {
+     return {
+       zero: true, fresh: false, uKmh: 0, m: 0, fa: 0, r0: 0, rw: 0, phase: 0, valid: 1, cfb: 0, rs: 1, hyb: createHybridOut(), ell: createEllipseSpeedsOut(),
+-      a: 0, e: 0, g: 1, build: 0.1, origin: 0, eruptive: false, vlsR: 0, fws: 0,
++      a: 0, e: 0, g: 1, build: 0.1, origin: 0, grow: 0, eruptive: false, vlsR: 0, fws: 0,
+     };
+   }
+ 
+@@ -448,6 +455,10 @@ export class FireSpreadModel {
+     this.tPrep = reg.touched('tPrep', new Float64Array(n), 0);
+     this.origin = reg.touched('origin', new Float64Array(n).fill(Infinity), Infinity);
+     this.originEst = reg.touched('originEst', new Float64Array(n).fill(Infinity), Infinity);
++    this.grow = reg.touched('grow', new Float64Array(n).fill(-1), -1);
++    this.growT = reg.touched('growT', new Float64Array(n), 0);
++    this.growP = reg.touched('growP', new Float64Array(n).fill(-1), -1);
++    this.growTP = reg.touched('growTP', new Float64Array(n), 0);
+     // Arrival records.
+     this.fBase = reg.touched('fBase', f32(), 0);
+     this.fWind = reg.touched('fWind', new Float32Array(n).fill(1), 1);
+@@ -651,7 +662,9 @@ export class FireSpreadModel {
+       y0 = Math.min(y0, y);
+       y1 = Math.max(y1, y);
+     }
+-    this.igniteGeometry(sd, x0 - r, x1 + r, y0 - r, y1 + r, ign.time, org, ign.origin === 'spot' ? SpreadDriver.Spotting : -1);
++    let width = 0;
++    if (ign.kind !== 'point') for (const p of pts) for (const q of pts) width = Math.max(width, Math.hypot(p[0] - q[0], p[1] - q[1]));
++    this.igniteGeometry(sd, x0 - r, x1 + r, y0 - r, y1 + r, ign.time, org, ign.origin === 'spot' ? SpreadDriver.Spotting : -1, width);
+   }
+ 
+   /**
+@@ -1409,7 +1422,10 @@ export class FireSpreadModel {
+     // §7.8 build-up.
+     const o = this.originEstimate(k, t);
+     s.origin = o;
+-    s.build = buildFraction(t - o, s.eruptive, P.build);
++    const fam0 = this.fc.family[k]!;
++    const rate = growthRate(fam0, uKmh, this.fc.wrf[k]!, M, this.fc.surfaceLoad[k]! + this.fc.nearSurfaceLoad[k]!, s.eruptive, P.build);
++    s.grow = o === -Infinity ? Infinity : this.growthAt(k, t, fam0, uKmh, rate);
++    s.build = shareOf(s.grow, P.build);
+     // §7.4 ellipse speeds.
+     const cosW = calm ? 0 : wx * hyb.ex + wy * hyb.ey;
+     const uAxis = uKmh * cosW > 0 ? uKmh * cosW : 0;
+@@ -1474,6 +1490,12 @@ export class FireSpreadModel {
+     this.pFws[k] = s.fws;
+     this.pFlags[k] = (ell.capped ? FLAG_CAPPED : 0) | (s.eruptive ? FLAG_ERUPTIVE : 0);
+     this.originEst[k] = s.origin;
++    if (this.growT[k]! < t || this.grow[k]! < 0) {
++      this.growP[k] = this.grow[k]!;
++      this.growTP[k] = this.growT[k]!;
++    }
++    this.grow[k] = s.grow;
++    this.growT[k] = t;
+     this.attach[k] = s.a * s.e;
+     this.buildArr[k] = s.build;
+   }
+@@ -1544,6 +1566,37 @@ export class FireSpreadModel {
+     return this.firstOrigin < Infinity ? this.firstOrigin : -Infinity;
+   }
+ 
++  /** Growth number of the fire at k: the largest of the burnt 8-neighbours, else of the values carried ahead of the front. */
++  private growthAt(k: number, t: number, fam: number, uKmh: number, rate: number): number {
++    const { nx, ny, grow, growT } = this;
++    const tA = this.field.arrivalTime;
++    const at = (q: number): number => {
++      const now = growT[q]! === t && grow[q]! >= 0; // updated at this very time
++      const g = now ? this.growP[q]! : grow[q]!;
++      if (g === -1) return -1;
++      const dt = t - (now ? this.growTP[q]! : growT[q]!);
++      return (g < -1 ? headStart(fam, -2 - g, uKmh, rate, this.P.build) : g) + (dt > 0 ? (rate * dt) / 60 : 0);
++    };
++    let est = at(k);
++    if (tA[k]! <= t && est >= 0) return est;
++    let burnt = -1;
++    const i = k % nx;
++    const j = (k - i) / nx;
++    for (let jj = j > 0 ? j - 1 : 0; jj <= j + 1 && jj < ny; jj++) {
++      for (let ii = i > 0 ? i - 1 : 0; ii <= i + 1 && ii < nx; ii++) {
++        const q = jj * nx + ii;
++        if (q === k) continue;
++        const g = at(q);
++        if (tA[q]! <= t) {
++          if (g > burnt) burnt = g;
++        } else if (g > est) est = g;
++      }
++    }
++    if (burnt >= 0) return burnt;
++    if (est >= 0) return est;
++    return this.firstOrigin < Infinity ? (rate * Math.max(0, t - this.firstOrigin)) / 60 : Infinity;
++  }
++
+   /** Wilson breach draw the first time the front reaches a break cell, and again when a 30 min hold expires (§7.4). */
+   private breachDraw(k: number, t: number): void {
+     const st = this.breachState[k]!;
+@@ -1727,7 +1780,7 @@ export class FireSpreadModel {
+   }
+ 
+   /** Lower φ by a signed-distance function over a window and mark the newly burning cells (pending records). */
+-  private igniteGeometry(sd: (x: number, y: number) => number, x0: number, x1: number, y0: number, y1: number, time: number, org: number, driver: number): void {
++  private igniteGeometry(sd: (x: number, y: number) => number, x0: number, x1: number, y0: number, y1: number, time: number, org: number, driver: number, width = 0): void {
+     const { grid, nx, ny, h, ls } = this;
+     const pad = this.P.levelSet.farCells * h;
+     const i0 = Math.max(0, Math.floor((x0 - pad - grid.x0) / h));
+@@ -1748,9 +1801,17 @@ export class FireSpreadModel {
+             f.arrivalTime[k] = time;
+             f.burnState[k] = BurnState.Burning;
+             this.origin[k] = org;
++            this.grow[k] = -2 - width;
++            this.growT[k] = time;
+             this.pendingIgn.push(k);
+             this.pendingDrv.push(driver);
+-          } else if (Math.abs(p) <= bandMax && org < this.originEst[k]!) this.originEst[k] = org;
++          } else if (Math.abs(p) <= bandMax && org < this.originEst[k]!) {
++            this.originEst[k] = org;
++            if (this.grow[k] === -1) {
++              this.grow[k] = -2 - width;
++              this.growT[k] = time;
++            }
++          }
+         } else if (before > 0) ls.lowerPhi(k, d > 1e-3 * h ? d : 1e-3 * h);
+       }
+     }
+diff --git a/src/fire/spread/math.ts b/src/fire/spread/math.ts
+index 1688e1c..6299478 100644
+--- a/src/fire/spread/math.ts
++++ b/src/fire/spread/math.ts
+@@ -262,6 +262,36 @@ export function buildFraction(ageS: number, eruptive = false, BP: SpreadParams['
+   return b > BP.minBuild ? b : BP.minBuild;
+ }
+ 
++/** Study fire-start: growth rate k (1/min) of the growth number G. fam: 1 forest, 2 grass, 3 heath, 4 pine; u10 in km/h; m in %; load in t/ha. */
++export function growthRate(fam: number, u10Kmh: number, wrf: number, mPct: number, fineTha: number, eruptive = false, BP: SpreadParams['build'] = SPREAD_PARAMS.build): number {
++  let k: number;
++  if (fam === 2) k = BP.grassRate;
++  else if (fam === 3) k = BP.heathRate;
++  else if (fam === 4) k = BP.pineRate;
++  else {
++    const low = mPct > BP.forestDampPct ? BP.forestDamp : fineTha > BP.forestHeavyTha ? BP.forestDryHeavy : BP.forestDryLight;
++    const w = (u10Kmh / 3.6 / (wrf > 1 ? wrf : 1) - BP.forestLowWindMs) / (BP.forestHighWindMs - BP.forestLowWindMs);
++    k = low + (BP.forestWindy - low) * (w < 0 ? 0 : w > 1 ? 1 : w);
++  }
++  return eruptive ? k * BP.eruptiveAlphaFactor : k;
++}
++
++/** Study fire-start: growth number G0 of an ignition whose widest extent is W (m), 0 for a point; k = {@link growthRate}. */
++export function headStart(fam: number, widthM: number, u10Kmh: number, k: number, BP: SpreadParams['build'] = SPREAD_PARAMS.build): number {
++  if (!(widthM > 0)) return 0;
++  const gMax = -Math.log(1 - BP.lineMaxB0);
++  let g: number;
++  if (fam === 2) {
++    const u2 = Math.min(BP.u2MaxMs, u10Kmh / 3.6 / BP.u10PerU2);
++    g = -Math.log(1 - Math.exp(-(BP.grassC0 + BP.grassC1 * u2) / widthM));
++  } else if (fam === 3) g = -Math.log(1 - 1 / (1 + BP.heathA * Math.exp(-BP.heathB * widthM * widthM)));
++  else g = (k * BP.widthAgeMin * widthM) / BP.widthAgeM;
++  return g < gMax ? g : gMax;
++}
++
++/** Study fire-start: share of full speed at the growth number G. */
++export const shareOf = (g: number, BP: SpreadParams['build'] = SPREAD_PARAMS.build): number => Math.max(BP.minBuild, 1 - Math.exp(-g));
++
+ /** Origin of a line ignition of length L: `t_ign + 60·ln(1 − b₀)/α`, b₀ = min(0.9, L/500 m) (spec §7.8). */
+ export function lineIgnitionOrigin(tIgn: number, lengthM: number, BP: SpreadParams['build'] = SPREAD_PARAMS.build): number {
+   const b0 = Math.min(BP.lineMaxB0, Math.max(0, lengthM) / BP.lineRefLengthM);
+diff --git a/src/fire/spread/params.ts b/src/fire/spread/params.ts
+index 46bd096..b136c4c 100644
+--- a/src/fire/spread/params.ts
++++ b/src/fire/spread/params.ts
+@@ -110,6 +110,30 @@ export const SPREAD_PARAMS = {
+     /** Line ignitions start at b₀ = min(lineMaxB0, L/lineRefLengthM) [H]. */
+     lineRefLengthM: 500,
+     lineMaxB0: 0.9,
++    /** Study fire-start: growth rates (1/min) and head starts by fuel; sources in its METHOD.md, section 2. */
++    grassRate: 0.215,
++    heathRate: 0.115,
++    pineRate: 0.115,
++    forestDryLight: 0.052,
++    forestDryHeavy: 0.106,
++    forestDamp: 0.037,
++    forestWindy: 0.18,
++    forestDampPct: 7.5,
++    forestHeavyTha: 12.5,
++    /** Wind in the forest, U10 / WRF (m/s): low value up to the first, high value from the second. */
++    forestLowWindMs: 1.2,
++    forestHighWindMs: 2.6,
++    /** A point fire has the width of a 50 m line after 23 min (forest, pine). */
++    widthAgeMin: 23,
++    widthAgeM: 50,
++    /** Grass: share = exp(−(c0 + c1·U2)/W), U2 = U10/u10PerU2, held at u2Max. */
++    grassC0: 0.859,
++    grassC1: 2.036,
++    u10PerU2: 1.25,
++    u2MaxMs: 7.1,
++    /** Heath: share = 1/(1 + A·exp(−B·W²)). */
++    heathA: 9,
++    heathB: 0.00316,
+   },
+ 
+   /** Vorticity-driven lateral spread (spec §7.9, P1, mountainPhenomena) [doc 02 §4.5 corrected, D22–D25; UNVERIFIED]. */
