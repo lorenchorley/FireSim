@@ -9,3 +9,4 @@ The port keeps the behaviour of the TypeScript, faults included, so that the com
 | `src/ui`, *Head fire* figure | Stays after the fire has stopped | Same as the TypeScript | Contract, section 8 |
 | `src/ui/legends.ts:303`, `src/render/legends.ts:599` | Say that cliffs slow a fire down. In the model a cliff stops it | Same as the TypeScript | Contract, section 8 |
 | `src/ui/screens/sim/sheet.ts:459` | Says that fire may be faster on steeper cliffs. In the model a steeper cliff is a wall | Same as the TypeScript | Contract, section 8 |
+| `src/fuel/history.ts`, `parseFireHistoryWithMeta` | Said never to fail on a malformed fire history, but it does when the coordinates of a multiple polygon are not a list | Treated as empty, no failure | Nothing |
