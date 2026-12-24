@@ -16,7 +16,7 @@ public sealed class DevTune
             var fit = DepthFit.Make(s.DistortedTruth(), seen);
             var perfect = new DepthFit { Distance = s.Depth, Width = Scene.W, Height = Scene.H, Correlation = 1, MedianError = 0 };
             foreach (var (name, f) in ((string, DepthFit)[])[("perfect", perfect), ("bent", fit)])
-            foreach (double[] t in (double[][])[[0.8, 6, 1, 0.12, 0], [2, 6, 1, 0.12, 0], [0.8, 6, 1, 1, 2], [0.8, 6, 1, 1, 1], [0.8, 6, 1, 0.12, 1]])
+            foreach (double[] t in (double[][])[[1.5, 12, 1], [1.5, 6, 1], [1.5, 8, 0.8], [2.5, 12, 1], [2.5, 8, 1], [2.5, 6, 1], [2.5, 8, 0.6], [4, 12, 1]])
             {
                 CliffSurface.Tune = t;
                 var (m, p, k) = s.ShapeError(CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, f, null), cliffs);

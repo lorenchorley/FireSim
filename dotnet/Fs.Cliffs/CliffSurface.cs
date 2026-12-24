@@ -21,7 +21,7 @@ public static class CliffSurface
     /// <summary>No point of a wall moves further than this (m), nor further than 35 % of the height of its face.</summary>
     public const double MaxShiftM = 15;
     public const int MaxCells = 6000;
-    public static double[] Tune = [0.8, 6, 1, 0.12, 1];
+    public static double[] Tune = [1.5, 12, 1];
     const double MaxPixelM = 2.5, MinFaceM = 12, LedgeDepthM = 1.6, LedgeReachM = 5, OverhangDepthM = 2.2, CrackDepthM = 1.2;
 
     /// <summary>The squares to replace: cliffs seen in the photo, with a margin, never at the border of the terrain.</summary>
@@ -103,6 +103,7 @@ public static class CliffSurface
         var points = new List<int>();
         for (int q = 0; q < inside.Length; q++) if (inside[q]) points.Add(q);
 
+        var relief = fit is null ? null : Relief.Make(t, cliffs, c, seen, fit, reading);
         var faces = new Face[points.Count];
         var shift = new float[w * h];
         var weight = new float[w * h];
@@ -126,59 +127,20 @@ public static class CliffSurface
             pixel[p].Depth = (float)d;
             var r = c.Ray(u, v);
             var (gx, gy) = t.Gradient(x, y);
-            Vec3 normal = new Vec3(-gx, -gy, 1).Unit(), outward = new(f.Nx, f.Ny, 0);
-            double facing = -r.Dot(normal) / r.Length, lever = outward.Dot(normal);
+            double facing = -r.Dot(new Vec3(-gx, -gy, 1).Unit()) / r.Length;
             double pixelM = d / c.FocalPx;
             sure[q] = facing > 0.3 && pixelM <= 2 ? Confidence.Seen : Confidence.PartlySeen;
             if (reading is not null) kind[q] = reading.KindAt(u / c.Width, v / c.Height);
             if (kind[q] is SurfaceKind.Plants or SurfaceKind.Water) sure[q] = Confidence.PartlySeen;
-            if (fit is null || f.Height < MinFaceM || lever < 0.35 || facing < 0.05) continue;
-            float far = Distance(fit, u, v);
-            if (!float.IsFinite(far)) continue;
-            double move = (far - d) * r.Dot(normal) / lever;
-            double limit = Limit(f) * 2;
-            if (Math.Abs(move) > limit * 2) continue; // another part of the ground
-            shift[q] = (float)Math.Clamp(move, -limit, limit);
-            weight[q] = (float)(Math.Clamp((facing - 0.05) / 0.3, 0.05, 1) * (kind[q] is SurfaceKind.Water ? 0.02 : kind[q] is SurfaceKind.Plants ? 0.4 : 1));
+            if (relief is null || f.Height < MinFaceM) continue;
+            var (move, trust) = relief.At(u, v);
+            shift[q] = move; weight[q] = trust;
         }
 
-        // What the photo adds, without its error in place and lean: on each fall line, less the straight line through the values near foot and top.
-        double sigma = Math.Max(1.0, Tune[0] / fine);
-        var smooth = Lattice.Blur(shift, weight, w, h, sigma, 0.02f);
-        var broad = Lattice.Blur(shift, weight, w, h, Tune[1] / fine, 0.05f);
+        double sigma = Math.Max(1.0, 0.5 / fine);
+        var move1 = Lattice.Blur(shift, weight, w, h, sigma, 0.02f);
         var had = Lattice.Blur(weight, null, w, h, sigma);
-        var move1 = new float[w * h];
-        double Sample(float[] a, double x, double y)
-        {
-            double fx = Math.Clamp((x - X(0)) / fine, 0, w - 1.001), fy = Math.Clamp((y - Y(0)) / fine, 0, h - 1.001);
-            int i = (int)fx, j = (int)fy, k = j * w + i;
-            double tx = fx - i, ty = fy - j;
-            return (a[k] * (1 - tx) + a[k + 1] * tx) * (1 - ty) + (a[k + w] * (1 - tx) + a[k + w + 1] * tx) * ty;
-        }
-        for (int p = 0; p < points.Count; p++)
-        {
-            if ((p & 0xFFFF) == 0) stop.ThrowIfCancellationRequested();
-            var f = faces[p];
-            if (f.Height < MinFaceM) continue;
-            int q = points[p];
-            double x = X(q % w), y = Y(q / w), run = f.ToFoot + f.ToTop, part = Part(t, f, x, y);
-            double value = 0;
-            if (had[q] > 0.02)
-            {
-                double s1 = 0, st = 0, sv = 0, stt = 0, stv = 0;
-                for (int k = 0; k <= 20; k++)
-                {
-                    double at = f.ToFoot - run * k / 20, xx = x + f.Nx * at, yy = y + f.Ny * at, tt = Part(t, f, xx, yy), ww = tt < 0.2 || tt > 0.8 ? 1 : Tune[3];
-                    double v = Sample(broad, xx, yy);
-                    if (v == 0) continue;
-                    s1 += ww; st += ww * tt; sv += ww * v; stt += ww * tt * tt; stv += ww * tt * v;
-                }
-                double det = s1 * stt - st * st;
-                if (Tune[4] == 0) value = smooth[q]; else if (Tune[4] == 2 && s1 > 0) value = smooth[q] - sv / s1; else if (s1 > 0) value = det > 0.02 * s1 * s1 ? smooth[q] - ((stt * sv - st * stv) + (s1 * stv - st * sv) * part) / det : smooth[q] - sv / s1;
-            }
-            move1[q] = (float)(value * Tune[2]);
-            shift[q] = 0;
-        }
+        Array.Clear(shift);
         // Hidden parts: filled from their neighbours, fading out.
         var known = new float[w * h];
         for (int p = 0; p < points.Count; p++) if (had[points[p]] > 0.02 && faces[p].Height >= MinFaceM) known[points[p]] = Math.Min(1, had[points[p]] * 2);
@@ -216,15 +178,6 @@ public static class CliffSurface
     {
         const double r = 5;
         return (c.OutwardAt(x + r, y).X - c.OutwardAt(x - r, y).X + c.OutwardAt(x, y + r).Y - c.OutwardAt(x, y - r).Y) / (2 * r);
-    }
-
-    static float Distance(DepthFit f, double u, double v)
-    {
-        double fx = Math.Clamp(u - 0.5, 0, f.Width - 1.001), fy = Math.Clamp(v - 0.5, 0, f.Height - 1.001);
-        int i = (int)fx, j = (int)fy, k = j * f.Width + i;
-        float tx = (float)(fx - i), ty = (float)(fy - j);
-        float a = f.Distance[k], b = f.Distance[k + 1], c = f.Distance[k + f.Width], d = f.Distance[k + f.Width + 1];
-        return Math.Max(Math.Max(a, b), Math.Max(c, d)) > 1.1f * Math.Min(Math.Min(a, b), Math.Min(c, d)) ? float.NaN : (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
     }
 
     static void AddReading(List<int> points, Face[] faces, (float U, float V, float Depth)[] pixel, PhotoReading r, Camera c, float[] extra, Confidence[] sure)
