@@ -4,7 +4,7 @@
 }
 else if (OnClick.HasDelegate)
 {
-    <button type="button" class="@Classes" data-testid="@TestId" @onclick="OnClick">@Body</button>
+    <button type="button" class="@Classes" data-testid="@TestId" disabled="@Disabled" @onclick="OnClick">@Body</button>
 }
 else
 {
@@ -21,6 +21,7 @@ else
     [Parameter] public string? Href { get; set; }
     [Parameter] public string? TestId { get; set; }
     [Parameter] public bool Truncate { get; set; }
+    [Parameter] public bool Disabled { get; set; }
 
     private string Classes => Css("list-row", Sub2 is not null ? "three-line" : Sub is not null ? "two-line" : null, Icon is null ? "no-lead" : null);
     private string? Cut => Truncate ? "is-truncate" : null;
