@@ -46,6 +46,7 @@ public sealed record DepthModel(string Id, string Revision, string Licence, stri
         [File("Jens-Duttke/Depth-Anything-3-MONO-ONNX", "17ee0593a09b26b69e0922f1e794fa32b025349e", "da-v3-mono-large_fp16_opset21_optimized.onnx", "model.onnx", 687732291, "33f7e4e609bb13ba7874edcc274a92a6ca5cbea8d1c54abeb1dbb2e7441fb764")], false, 1036, true);
 
     public static readonly DepthModel[] All = [V2Small, V3Small, V3Base, V3MonoLarge];
+    public static readonly DepthModel Default = V2Small;
 
     public long TotalBytes => Files.Sum(f => f.Bytes);
 }
@@ -162,7 +163,7 @@ public sealed class OnnxDepthNetwork : IDepthNetwork, IDisposable
         catch (OnnxRuntimeException) { stop.ThrowIfCancellationRequested(); throw; }
         if (_model.GivesDistance) for (int k = 0; k < y.Length; k++) y[k] = 1 / Math.Max(y[k], 1e-4f);
         foreach (float v in y) if (!float.IsFinite(v)) throw new CliffException("The depth network gave values that are not numbers.");
-        return new(w, h, y, _model.Id, _model.Revision, _model.Files[0].Sha256);
+        return new(w, h, y, _model.Id, _model.Revision, _model.Files[^1].Sha256);
     }
 
     public void Dispose() => _session.Dispose();
