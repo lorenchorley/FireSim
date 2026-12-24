@@ -61,7 +61,7 @@ test('W03 until an init, only an init is taken, and this is said once', async (t
   const p = await session(h);
   p.command({ type: 'run', until: 600 });
   p.command({ type: 'pause' });
-  p.send(header('{"type":"x"}'.replace('x', 'x')));
+  p.send(header('{"type":"x"}'));
   p.send(Buffer.from([1]));
   await nextError(p);
   await h.log(`session ${p.welcome.session}: dropped a "run" message that came before init (until init, only init is taken)`);
