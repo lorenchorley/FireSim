@@ -10,9 +10,14 @@ public sealed class MarkTests
 {
     public TestContext TestContext { get; set; } = null!;
 
-    static string[] Names(string set) => set == "judged" ? Scene.Judged : Scene.Development;
+    /// <summary>FS_CLIFFS_SCENES=development leaves the judged scenes out while something is being tuned.</summary>
+    static string[] Names(string set)
+    {
+        if (Environment.GetEnvironmentVariable("FS_CLIFFS_SCENES") is { } only && only != set) Assert.Inconclusive("Left out by FS_CLIFFS_SCENES.");
+        return set == "judged" ? Scene.Judged : Scene.Development;
+    }
     static double Median(IEnumerable<double> v) { var a = v.Order().ToArray(); return a.Length == 0 ? double.NaN : (a[(a.Length - 1) / 2] + a[a.Length / 2]) / 2; }
-    void Say(string s) { TestContext.WriteLine(s); Console.WriteLine(s); }
+    void Say(string s) { TestContext.WriteLine(s); if (Environment.GetEnvironmentVariable("FS_CLIFFS_LOG") is { } log) File.AppendAllText(log, s + "\n"); }
 
     static double Wrong(Camera a, Camera b) => Math.Acos(Math.Clamp(a.Forward.Dot(b.Forward), -1, 1)) * 180 / Math.PI;
 
