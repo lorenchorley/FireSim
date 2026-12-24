@@ -1,5 +1,6 @@
 // The shared support of the air (profile tables and the mass-consistent wind) against the recorded calls.
 using Fs.Solver.Atmosphere;
+using Fs.Solver.Core;
 using Fs.Solver.Sim.Remote;
 using Fs.Solver.Tests.Probes;
 

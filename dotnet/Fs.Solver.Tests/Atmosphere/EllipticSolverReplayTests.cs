@@ -1,5 +1,6 @@
 // The elliptic solver against the calls recorded from the TypeScript.
 using Fs.Solver.Atmosphere;
+using Fs.Solver.Core;
 using Fs.Solver.Sim.Remote;
 using Fs.Solver.Tests.Probes;
 

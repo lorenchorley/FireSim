@@ -1,5 +1,6 @@
 // The recorded samples the air tests replay.
 using Fs.Solver.Atmosphere;
+using Fs.Solver.Core;
 using Fs.Solver.Sim.Remote;
 using Fs.Solver.Tests.Probes;
 

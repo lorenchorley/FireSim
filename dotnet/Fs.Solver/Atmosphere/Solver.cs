@@ -636,7 +636,7 @@ public sealed class EllipticSolver
         return new SolveResult { Iterations = it, RelResidual = rel, Rate = rate, Method = SolveMethod.Dc };
     }
 
-    SolveResult Pcg(double[] phi, double[] rhs, double nb, double tol, int maxIter, int it0, double first)
+    internal SolveResult Pcg(double[] phi, double[] rhs, double nb, double tol, int maxIter, int it0, double first)
     {
         int n = G.N;
         double[] r = _pr, z = _pz, p = _pp, Ap = _pAp;
