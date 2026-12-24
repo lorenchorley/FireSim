@@ -152,6 +152,6 @@ public sealed class MockEngineTests
         sim.Dispose();
 
         // Assert
-        Assert.IsTrue(double.IsFinite(explanation.ArrivalTime) && explanation.Narrative.Count > 2);
+        Assert.IsTrue(double.IsFinite(explanation.ArrivalTime) && explanation.Narrative.Length > 2);
     }
 }
