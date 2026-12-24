@@ -1,0 +1,298 @@
+@* Test page of lane U6: the Engine row, the desktop labels and "Continue on this device" against a stand-in for the desktop
+   host, until the Setup and simulation screens show them. Test host only.
+   ?typed=1 (a phone application: the address is typed), ?hash=code%3DABCD2345, ?nohost=1, ?unreachable=1, ?delay=ms,
+   ?ratelimited=1, ?nosession=1, ?notallowed=1, ?base=, ?version=3, ?noonclosed=1, ?failafter=ms, ?theme=dark. *@
+@page "/dev/desktop"
+@using System.Collections.Specialized
+@using Fs.App.Components
+@using Fs.App.Contracts
+@using Fs.App.Screens
+@using Fs.Solver.Core
+@using Fs.Solver.Sim
+@using Fs.Solver.Sim.Remote
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@implements IDisposable
+@inject DesktopStarter Starter
+@inject DesktopSlot Slot
+@inject DesktopDetailChoice Detail
+@inject IPreferenceStore Store
+@inject SettingsStore Settings
+@inject IServiceSource Source
+@inject Fs.App.Page Screen
+@inject NavigationManager Navigation
+
+@if (_ready)
+{
+    <main style="padding:12px;max-width:640px;margin:0 auto;height:100dvh;overflow:auto">
+        @if (_run is null)
+        {
+            <section class="card" id="setup-run" data-testid="setup">
+                <EngineRow Build="Build" Controllers="_controllers" />
+                <button type="button" class="btn btn-primary" data-testid="build" @onclick="Build">Build</button>
+                @if (_refused is not null)
+                {
+                    <p data-testid="dev-refused">@_refused</p>
+                }
+            </section>
+        }
+        else
+        {
+            <section data-testid="sim">
+                <DesktopBar Bar="_bar" Scenario="_run.Scenario" />
+                <div class="@(_bar?.Acts == true ? "error-chip error-chip-acts" : "error-chip")" data-testid="error-chip" role="alert" hidden="@(_run.RestartState.Error is null)" style="position:static">
+                    <Icon Name="warning" />
+                    <span class="@(_bar?.Acts == true ? "error-chip-text error-chip-says" : "error-chip-text")" title="@_bar?.ErrorTitle">@(_bar?.ErrorText ?? "Simulation problem")</span>
+                    <DesktopContinueButton Bar="_bar" />
+                    <button type="button" class="btn btn-text btn-sm error-chip-btn" data-testid="error-details">Details</button>
+                </div>
+                <p data-testid="dev-announced">@_announced</p>
+                <p>
+                    <button type="button" data-testid="dev-fail-link" @onclick='() => _link?.End("The desktop connection closed.", false)'>Cut the link</button>
+                    <button type="button" data-testid="dev-close-quiet" @onclick='() => _link?.End("The desktop connection closed.", true)'>Cut quietly</button>
+                    <button type="button" data-testid="dev-engine-error" @onclick='() => _link?.Say("The engine had a problem.")'>Engine error</button>
+                    <button type="button" data-testid="dev-new" @onclick="Leave">New scenario</button>
+                </p>
+            </section>
+        }
+        <pre data-testid="dev-calls">@string.Join('\n', _calls)</pre>
+    </main>
+}
+
+@code {
+    private const string Code = "ABCD2345";
+    private const string Address = "http://192.168.1.20:4300";
+
+    private readonly List<string> _calls = [];
+    private NameValueCollection _query = [];
+    private ISimControllerFactory _controllers = default!;
+    private Services _services = default!;
+    private StubLink? _link;
+    private DevSession? _run;
+    private DesktopSimBar? _bar;
+    private string? _refused;
+    private string _announced = "";
+    private bool _ready;
+
+    private bool Set(string name) => _query[name] is not null;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _query = System.Web.HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query);
+        await Store.Load();
+        var overrides = new System.Text.Json.Nodes.JsonObject();
+        if (_query["theme"] is { } theme) overrides["theme"] = theme;
+        Settings.Init(overrides);
+        var look = SettingsModel.ResolveAppearance(Settings.Get(), _query["theme"] == "dark");
+        await Screen.Invoke("applyAppearance", look.Theme, look.HighContrast, look.ThemeColor);
+        await Screen.Invoke("booted");
+        _services = Source.Resolve(true);
+        _controllers = _services.Controllers;
+
+        var typed = Set("typed");
+        Starter.Shell = new DesktopShell
+        {
+            Origin = typed ? "https://app.invalid" : "http://studio.invalid:4300",
+            Protocol = typed ? "https:" : "http:",
+            Native = typed,
+            Phone = false,
+            DesktopAddr = typed,
+            Hash = _query["hash"] is { } hash ? "#" + hash : "",
+        };
+        Starter.Seam = new RemoteSeam(Probe, Connect, Reach);
+        _ready = true;
+        StateHasChanged();
+    }
+
+    // ── the stand-in for the desktop host (e2e/desktop-stub.init.js) ──
+
+    private void Log(string line)
+    {
+        _calls.Add(line);
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private bool Here(string hostBase) => _query["base"] is not { } only || hostBase.TrimEnd('/') == only.TrimEnd('/');
+
+    private Task<HostProbe?> Probe(DetectRequest request)
+    {
+        Log(FormattableString.Invariant($"detect {request.Base} {request.TimeoutMs}"));
+        var there = !Set("nohost") && !Set("notallowed") && Here(request.Base);
+        return Task.FromResult(there ? new HostProbe("firesim-desktop-host", double.Parse(_query["version"] ?? "2", System.Globalization.CultureInfo.InvariantCulture), true) : null);
+    }
+
+    private Task<bool> Reach(string hostBase)
+    {
+        Log($"reach {hostBase}");
+        return Task.FromResult(Set("notallowed") && Here(hostBase));
+    }
+
+    private async Task<DesktopLink> Connect(ConnectRequest request)
+    {
+        Log($"connect {request.Base} rightCode={request.Code == Code}");
+        if (_query["delay"] is { } delay) await Task.Delay(int.Parse(delay, System.Globalization.CultureInfo.InvariantCulture));
+        if (request.Probe is { } probe && probe.Protocol != 2) throw new VersionMismatch(2, (int)probe.Protocol);
+        if (!Here(request.Base)) throw new IOException("Could not reach the desktop.");
+        if (request.Code != Code || Set("ratelimited")) throw new CodeRefused(Set("ratelimited") ? RemoteAuthReason.RateLimited : RemoteAuthReason.WrongCode);
+        if (Set("nosession")) throw new IOException("The desktop has no free session.");
+        if (Set("unreachable")) throw new IOException("connect failed");
+        var link = _link = new StubLink(Log);
+        return new DesktopLink
+        {
+            Controller = link,
+            Info = new HostInfo("Studio PC", 8, "v22.11.0", 0, 4),
+            RttMs = () => 3.4,
+            Close = () => Log("close"),
+            OnClosed = Set("noonclosed") ? null : link.OnClosed,
+        };
+    }
+
+    // ── a run ──
+
+    private async Task Build()
+    {
+        var host = Slot.Get().Host;
+        _refused = Detail.ChosenDetailRefusal(6);
+        if (_refused is not null) return;
+        if (host is not null && !await host.BeforeBuild()) return;
+
+        var request = DesktopDetailChoice.ApplyDetail(new ScenarioRequest
+        {
+            Name = "Katoomba",
+            Centre = new LatLon { Lat = -33.715, Lon = 150.285 },
+            Extent = 6000,
+            DemoSiteId = "katoomba",
+            Weather = new WeatherMode.Preset("hot-nw-sw-change", 1795921200000),
+            Duration = 14400,
+        }, Detail.ChosenDetail());
+        var scenario = await _services.Builder.BuildScenario(request, _ => { });
+        var controller = new DesktopControllerFactory(_controllers, Slot).CreateController();
+        _run = new DevSession(scenario, controller, () => _ = InvokeAsync(StateHasChanged));
+        _bar = DesktopSimBar.Create(Slot, Detail, _run, _controllers.CreateLocalController, text => _announced = text, Leave);
+        if (_bar is not null) _bar.Changed += Redraw;
+        await controller.Init(scenario);
+        if (_query["failafter"] is { } after) _ = FailAfter(int.Parse(after, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private async Task FailAfter(int ms)
+    {
+        await Task.Delay(ms);
+        await InvokeAsync(() => _link?.End("The desktop connection closed.", false));
+    }
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    private void Leave()
+    {
+        _bar?.Dispose();
+        _bar = null;
+        _run?.Dispose();
+        _run = null;
+        Slot.Get().Host?.Release();
+        Redraw();
+    }
+
+    public void Dispose()
+    {
+        _bar?.Dispose();
+        _run?.Dispose();
+    }
+
+    /// <summary>As much of the simulation session as "Continue on this device" reads: the error the engine said.</summary>
+    private sealed class DevSession : IRestartSession, IDisposable
+    {
+        private readonly ISimController _controller;
+        private readonly Action _stop;
+        private readonly List<Action> _listeners = [];
+        private readonly Action _redraw;
+        private string? _error;
+
+        public DevSession(ScenarioData scenario, ISimController controller, Action redraw)
+        {
+            (Scenario, _controller, _redraw) = (scenario, controller, redraw);
+            _stop = controller.OnError(Say);
+        }
+
+        public ScenarioData Scenario { get; }
+        public RestartState RestartState => new() { Ignitions = Scenario.Ignitions, Coupling = 1, Embers = true, MountainPhenomena = true, TimeStep = 60, Error = _error };
+
+        public void Restart() => Say(null);
+
+        public Action OnErrorChanged(Action cb)
+        {
+            _listeners.Add(cb);
+            return () => _listeners.Remove(cb);
+        }
+
+        private void Say(string? error)
+        {
+            if (_error == error) return;
+            _error = error;
+            foreach (var cb in _listeners.ToArray()) cb();
+            _redraw();
+        }
+
+        public void Dispose()
+        {
+            _stop();
+            _controller.Dispose();
+        }
+    }
+
+    /// <summary>The controller of the stand-in's link: it answers Init and writes down what the run asks of it.</summary>
+    private sealed class StubLink(Action<string> log) : ISimController
+    {
+        private readonly List<Action<string>> _errors = [];
+        private readonly List<Action<string>> _ended = [];
+        private bool _over;
+
+        public Action OnClosed(Action<string> cb)
+        {
+            _ended.Add(cb);
+            return () => _ended.Remove(cb);
+        }
+
+        public void Say(string message)
+        {
+            foreach (var cb in _errors.ToArray()) cb(message);
+        }
+
+        public void End(string reason, bool quiet)
+        {
+            if (_over) return;
+            _over = true;
+            if (!quiet) Say(reason);
+            foreach (var cb in _ended.ToArray()) cb(reason);
+            _ended.Clear();
+        }
+
+        public Task<Insight[]> Init(ScenarioData scenario)
+        {
+            log($"init {scenario.Name}");
+            return Task.FromResult(Array.Empty<Insight>());
+        }
+
+        public void Run(double until) => log("run");
+        public void Pause() => log("pause");
+        public void Ignite(Ignition ignition) => log($"ignite {ignition.Id}");
+        public void Edit(ScenarioEdit edit, double time) => log($"edit {edit.Id}");
+        public void RemoveEdit(string id) { }
+        public void RemoveIgnition(string id) { }
+        public void Rewind(double time) { }
+        public void SetOption(SimOptionKey key, SimOptionValue value) => log($"setOption {key}");
+        public void SetQuality(QualityTier tier) => log("setQuality");
+        public Task<CellExplanation> Explain(double x, double y, double? time = null) => new TaskCompletionSource<CellExplanation>().Task;
+        public Action OnReady(Action<Insight[]> cb) => () => { };
+        public Action OnSnapshot(Action<SimSnapshot> cb) => () => { };
+        public Action OnStatus(Action<SimStatus> cb) => () => { };
+        public Action OnRewound(Action<double> cb) => () => { };
+
+        public Action OnError(Action<string> cb)
+        {
+            _errors.Add(cb);
+            return () => _errors.Remove(cb);
+        }
+
+        public void Dispose() => log("dispose");
+    }
+}

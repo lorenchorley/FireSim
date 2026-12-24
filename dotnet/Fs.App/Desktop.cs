@@ -127,13 +127,17 @@ public sealed class DesktopStarter(DesktopShell shell, Prefs prefs, DesktopSlot 
 {
     private Task? _started;
 
+    /// <summary>The test seams, read at the first <see cref="Start"/> only.</summary>
+    public DesktopShell Shell { get; set; } = shell;
+    public RemoteSeam? Seam { get; set; } = (RemoteSeam?)provided.GetService(typeof(RemoteSeam));
+
     public Task Start(ISimControllerFactory controllers)
     {
         if (_started is not null) return _started;
         // A link speaks from its socket's thread: what it says is brought back to the screens' thread.
         var screens = SynchronizationContext.Current;
         Action<Action>? post = screens is null ? null : a => screens.Post(_ => a(), null);
-        return _started = Desktop.StartDesktop(shell, prefs, slot, controllers, (RemoteSeam?)provided.GetService(typeof(RemoteSeam)), post);
+        return _started = Desktop.StartDesktop(Shell, prefs, slot, controllers, Seam, post);
     }
 }
 
