@@ -45,7 +45,8 @@ public sealed class RecordedCallTests
         // Arrange
         var cls = Codec.Bind<EmberClassParams>(record.Args[0]);
         var r = Random(record.Args[1]);
-        var p = Codec.Bind<EmberParams>(record.Args[3]);
+        var p = EmberParams.Default;
+        Exact.Same(record.Args[3], p, $"{record} params"); // the recorded run used the default parameters
 
         // Act
         var draw = Sampling.SampleClass(cls, r, new EmberDraw { Vt0 = 0, TauF = 0, TauB = 0, Weight = 1 }, p);
