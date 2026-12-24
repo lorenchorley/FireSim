@@ -335,7 +335,8 @@ public sealed class ReplayTests
 
         foreach (CallRecord r in records)
         {
-            var crest = new CrestInfo { D = 0, ZCrest = 0, Relief = 0, KCrest = -1 };
+            // The TypeScript reuses one out object: it keeps the values of an earlier call when there is no crest.
+            var crest = Codec.Bind<CrestInfo>(r.Args[2]);
 
             // Act
             bool found = features.CrestInto((int)Num(r.Args[0]), Num(r.Args[1]), crest);
