@@ -368,7 +368,7 @@ describe('fuzz: pure functions', () => {
       const f = (text as unknown as Record<string, (v: number) => unknown>)[fn]!;
       write({ op: 'pure', fn, args: inputs, out: inputs.map((v) => f(v)) });
     }
-    const zones = ['Australia/Sydney', 'Australia/Melbourne', 'Australia/Brisbane', 'Australia/Adelaide', 'Australia/Perth', 'Australia/Darwin', 'Australia/Hobart', 'Australia/Canberra', 'Australia/Lord_Howe', 'UTC', 'Europe/Paris'];
+    const zones = ['Australia/Sydney', 'Australia/Melbourne', 'Australia/Brisbane', 'Australia/Adelaide', 'Australia/Perth', 'Australia/Darwin', 'Australia/Hobart', 'Australia/Canberra', 'Australia/Lord_Howe', 'UTC', 'Europe/Paris', 'Nowhere/City'];
     const times: number[] = [];
     for (let i = 0; i < 1500; i++) times.push(Date.UTC(int(1996, 2035), int(0, 11), int(1, 31), int(0, 23), int(0, 59), int(0, 59), int(0, 999)));
     for (let h = 0; h < 48; h++) times.push(Date.UTC(2025, 3, 5, h, 0), Date.UTC(2025, 9, 4, h, 30));
@@ -384,5 +384,126 @@ describe('fuzz: pure functions', () => {
         return [toblerKmh(c!), walkingSpeedKmh(c!), walkingSpeedKmh(c!, false, false), r];
       }),
     });
+  });
+});
+
+// What the runs above leave out (found with coverage.ts): fuel classes, fire records, every spread driver, the terrain
+// lines, fronts the engine has to rebuild, a ridge wind nobody reports, an unknown time zone, a very large sweep.
+const RARE = Number(process.env.FS_FUZZ_RARE ?? 60);
+
+function fuels(w: TestWorld): void {
+  const f = w.fuel as typeof w.fuel & { fuelClass?: Uint8Array; canopyHeightEff?: Float32Array; moistureOffset?: Float32Array };
+  const N = w.N;
+  const floats = (make: () => number): Float32Array => Float32Array.from({ length: N }, make);
+  if (chance(0.8)) f.fuelClass = Uint8Array.from({ length: N }, () => (chance(0.3) ? 255 : int(0, 48)));
+  if (chance(0.5)) f.canopyHeightEff = floats(() => (chance(0.3) ? NaN : range(0, 40)));
+  if (chance(0.5)) f.moistureOffset = floats(() => (chance(0.5) ? 0 : range(-3, 3)));
+  if (chance(0.3)) f.type.set(Uint8Array.from({ length: N }, () => int(0, 12)));
+  f.timeSinceFire.set(floats(() => (chance(0.3) ? NaN : range(0, 30))));
+  f.lastFireKind.set(Uint8Array.from({ length: N }, () => int(0, 3)));
+  f.barkHazard.set(floats(() => (chance(0.3) ? 0 : range(0, 4.5))));
+  f.surfaceLoad.set(floats(() => (chance(0.2) ? 0 : range(0, 25))));
+  f.canopyCover.set(floats(() => range(0, 1)));
+  f.elevatedHeight.set(floats(() => (chance(0.3) ? 0 : range(0, 4))));
+}
+
+const factors = () => ({
+  base: range(0.001, 0.08),
+  wind: chance(0.15) ? range(0.9, 1.5) : range(1, 60),
+  moisture: range(0.2, 4),
+  fuel: range(0.1, 3),
+  slope: chance(0.1) ? range(16, 20) : range(0.2, 8),
+  terrain: chance(0.5) ? range(1, 4) : range(0.05, 1),
+  build: chance(0.3) ? undefined : range(0.3, 1.2),
+  fireWindShare: range(0, 0.6),
+  direction: chance(0.1) ? undefined : range(0.001, 1),
+});
+
+const parts = () => ({ anomaly: range(-4, 4), rainMemory: chance(0.5) ? 0 : range(0, 6), hoursSinceRainEff: range(0, 90), dew: chance(0.5) ? 0 : range(0, 4), offset: chance(0.6) ? 0 : range(-4, 4) });
+
+/** Every per-cell state the texts branch on, on the whole grid. */
+function states(w: TestWorld): void {
+  const s = w.view;
+  const a = s.aux;
+  for (let k = 0; k < w.N; k++) {
+    s.fire.driver[k] = int(0, 11);
+    if (chance(0.05)) s.fire.spreadDir[k] = NaN;
+    a.direction[k] = range(0, 1);
+    a.attach[k] = chance(0.15) ? range(0, 1) : 0;
+    a.vlsActive[k] = chance(0.15) ? 1 : 0;
+    a.junction[k] = chance(0.2) ? range(1, 2) : 1;
+    a.build[k] = range(0.2, 1.1);
+    s.moistureAnomaly[k] = range(-4, 4);
+    if (chance(0.3)) s.airRH[k] = range(85, 100);
+    if (chance(0.3)) w.features.gullyAxis[k] = chance(0.3) ? NaN : range(0, 360);
+    if (chance(0.1)) w.features.gullyBase[k] = chance(0.5) ? -1 : int(0, w.N - 1);
+  }
+  s.sunElevation = range(-30, 60);
+}
+
+/** The front as a solver may hand it over: missing, without normals, or with one normal for each front cell. */
+function front(w: TestWorld): void {
+  const a = w.view.aux;
+  const how = int(0, 3);
+  if (how === 1) a.front = new Int32Array(0);
+  if (how === 2) {
+    a.frontNormalX = Float32Array.from(a.front, () => (chance(0.3) ? 0 : range(-1, 1)));
+    a.frontNormalY = Float32Array.from(a.front, () => (chance(0.3) ? 0 : range(-1, 1)));
+  }
+  if (how === 3) {
+    a.frontNormalX = new Float32Array(0);
+    a.frontNormalY = new Float32Array(0);
+  }
+}
+
+describe('fuzz: rare paths', () => {
+  it('runs the engine with what the other worlds leave out', () => {
+    for (let n = 0; n < RARE; n++) {
+      const w = world();
+      fuels(w);
+      if (chance(0.3)) w.view.series.timezone = pick(['Nowhere/City', '', 'Australia/Perth']);
+      if (chance(0.4)) w.view.atmosDiag.uRidgeMedian = NaN;
+      const eng = new InsightEngine(w.terrain, w.derived, w.fuel, w.features, {
+        ...(chance(0.8) ? { startTime: w.startMs } : {}),
+        ...(chance(0.5) ? { moistureBreakdown: () => (chance(0.8) ? parts() : null) } : {}),
+      });
+      const g = w.grid;
+      const half = (g.nx * g.cellSize) / 2;
+      let time = chance(0.7) ? 60 : range(0, 12) * 3600;
+      w.setTime(time);
+      ignite(w);
+      ignite(w);
+      for (let c = 0; c < 3; c++) {
+        w.setTime(time);
+        evolve(w, time);
+        states(w);
+        if (chance(0.6)) front(w);
+        eng.update(w.view);
+        for (let q = 0; q < 20; q++) {
+          w.factors = factors() as never;
+          w.evaluation = { intensity: range(0, 60000), flameHeight: range(0, 25), phase: int(0, 3), driver: int(0, 11), validated: chance(0.5), rH: range(0, 2), headDir: chance(0.1) ? NaN : range(0, 360) };
+          const cells = w.view.aux.front;
+          const k = cells.length && chance(0.7) ? pick(Array.from(cells)) : -1;
+          eng.explainAt(k >= 0 ? w.x(k) : range(-half, half), k >= 0 ? w.y(k) : range(-half, half), w.view);
+        }
+        time += 60;
+      }
+      eng.forecastInsights(w.view.series, w.startMs, range(1, 30) * 3600, w.terrain.grid.origin.lon);
+    }
+  });
+
+  it('sweeps a dead-man zone larger than its first queue', () => {
+    for (const r of [2000, 3000]) {
+      const w = new TestWorld({ extentM: 9030, temperature: 42, rh: 6, droughtFactor: 10, kbdi: 180, moisture: 4, windSpeed: 40 / 3.6, windDir: 315 });
+      w.igniteDisc(0, 0, r);
+      const time = w.startMs + 30 * 60e3;
+      w.view.windOverrideFromMs = time;
+      w.view.windUserChanges = [{ id: 'big', time, fromDir: 315, toDir: 225, preSpeed: 40 / 3.6, postSpeed: 90 / 3.6 }];
+      const eng = new InsightEngine(w.terrain, w.derived, w.fuel, w.features, { startTime: w.startMs });
+      for (let c = 0; c < 2; c++) {
+        w.setTime(60 + 60 * c);
+        eng.update(w.view);
+      }
+    }
   });
 });
