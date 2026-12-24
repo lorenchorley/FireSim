@@ -7,7 +7,7 @@ export default {
   root: resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'),
   test: {
     include: ['src/explain/{engine,rules,explainCell,forecast,safety,text,util,perf}.test.ts', 'dotnet/ts-export/explain/*.test.ts'],
-    setupFiles: ['dotnet/ts-export/explain/setup.ts'],
+    setupFiles: ['dotnet/ts-export/explain/coverage.ts', 'dotnet/ts-export/explain/setup.ts'],
     environment: 'node',
     fileParallelism: false,
     testTimeout: 600000,
