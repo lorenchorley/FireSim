@@ -251,7 +251,7 @@ public sealed class SliceToolActionsTests
         // Arrange
         var rig = new Rig();
         rig.Resolve(0, 0, 0, 1000);
-        rig.Status = new() { Count = count };
+        rig.Status = new() { State = "off", Count = count };
 
         // Act
         var view = rig.Actions.Controls();

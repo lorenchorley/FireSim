@@ -53,3 +53,31 @@ test('the layers, wind and air panels open over the map and close again', async 
   await expect(air).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('the same panels open on a desktop size in the dark theme', async ({ page }) => {
+  test.setTimeout(400_000);
+  const errors = watch(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/dev/panels?quality=low');
+  await expect(page.getByTestId('dev-status')).toHaveText(/Ready|t \d+ s/, { timeout: 120_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  await page.getByTestId('dev-layers').click();
+  const layers = page.getByTestId('layers-panel');
+  await expect(layers.getByTestId('maptype-terrain')).toBeVisible();
+  await layers.getByTestId('overlay-slope').click();
+  await expect(layers.getByTestId('legend')).toBeVisible();
+  await shot(page, 'desktop-layers');
+  await layers.getByRole('button', { name: 'Close' }).click();
+
+  await page.getByTestId('dev-wind').click();
+  await expect(page.getByTestId('wind-panel').getByTestId('apply-wind')).toBeVisible();
+  await shot(page, 'desktop-wind');
+  await page.getByRole('button', { name: 'Close tool' }).click();
+
+  await page.getByTestId('tools-menu').click();
+  await expect(page.getByTestId('air-panel').getByTestId('slice-controls')).toBeVisible();
+  await shot(page, 'desktop-air');
+  expect(errors).toEqual([]);
+});
