@@ -145,7 +145,7 @@ export class AirParticles {
     this.age[i] = 0;
     this.still[i] = 0;
     this.now[i * 2] = 0;
-    this.now[i * 2 + 1] = 0;
+    this.now[i * 2 + 1] = -1; // no trail point written yet: the rows still hold the way of the particle before it
   }
 
   private seed(i: number): void {
@@ -284,10 +284,12 @@ export class AirParticles {
       if (this.still[i] || !this.inBand(this.z[i]!, k[3]!, k[4]!)) this.life[i] = Math.min(this.life[i]!, age + 0.5);
       if (age > this.life[i]!) {
         this.seed(i);
+        this.now[i * 2 + 1] = 0;
         this.air!.at(this.x[i]!, this.y[i]!, this.z[i]!, t, k);
       } else {
         this.now[i * 2] = Math.min(1, this.age[i]! / 0.6) * Math.min(1, (this.life[i]! - this.age[i]!) / 0.5);
-        if (record) this.now[i * 2 + 1] = Math.min(TRAIL_POINTS - 1, this.now[i * 2 + 1]! + 1);
+        const own = this.now[i * 2 + 1]!;
+        if (record || own < 0) this.now[i * 2 + 1] = Math.min(TRAIL_POINTS - 1, own + 1);
       }
       this.write(i, k[2]!);
     }

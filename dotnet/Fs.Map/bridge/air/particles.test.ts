@@ -132,6 +132,23 @@ describe('AirParticles', () => {
     expect(thick).toBeCloseTo(0.9, 1);
   });
 
+  /** What:  the trail points of a particle right after another choice of air, when the first step is long enough for a new trail point.
+   *  Why:   on a slow computer each particle would drag a line from its old place to its new one, a wind that does not exist.
+   *  ELI18: A new particle has no way behind it yet. */
+  it('AirParticles give a new particle no trail when the first step after a new choice is long', () => {
+    // Arrange
+    const p = particlesIn(null, { wind: () => [5, 0, 0] });
+    p.setBand('all', 100);
+    for (let f = 0; f < 20; f++) p.step(0.1, 0);
+    p.setBand('ground', 100);
+
+    // Act
+    p.step(0.1, 0);
+
+    // Assert
+    expect(Math.max(...Array.from({ length: 100 }, (_, i) => p.now[i * 2 + 1]!))).toBe(0);
+  });
+
   /** What:  the lowest particle of the band above the ridges.
    *  Why:   the band would mix valley air with the free wind above.
    *  ELI18: Above the ridges means higher than the highest ground. */

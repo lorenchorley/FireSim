@@ -24,6 +24,8 @@ interface DotNet {
 
 /** The most particles that can be asked for. */
 export const MAX_PARTICLES = 24_000;
+/** From this size of the map on (CSS pixels) the whole number of particles is drawn. */
+const FULL_MAP_PX = 500_000;
 /** How often the clock is told to .NET while playing (ms). */
 const CLOCK_MS = 250;
 /** The map alone, for the difference of two runs: nothing that belongs to one run only. */
@@ -122,7 +124,9 @@ export function attachAir(view: SceneViewApi, is3d: boolean, dotnet: DotNet | nu
     if (particles && inside.hf) {
       const hf = inside.hf;
       particles.setGround((x, y) => hf.heightAt(x, y), hf.maxElevation);
-      particles.setBand(HEIGHT_BANDS.includes(band) ? band : 'all', count);
+      // Fewer on a small map, so that the ground stays visible between them.
+      const { clientWidth, clientHeight } = inside.renderer.domElement;
+      particles.setBand(HEIGHT_BANDS.includes(band) ? band : 'all', count * Math.min(1, (clientWidth * clientHeight) / FULL_MAP_PX));
       fresh = true;
     }
     if (layer) layer.mesh.visible = on;
