@@ -132,14 +132,7 @@ public static partial class DatasetsModel
     private static DateTime? Zoned(double? ms, string tz)
     {
         if (!IsNum(ms) || ms <= 0) return null;
-        try
-        {
-            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UnixEpoch.AddMilliseconds(Math.Truncate(ms!.Value)), Format.Zone(tz));
-        }
-        catch (Exception e) when (e is TimeZoneNotFoundException or ArgumentException)
-        {
-            return null;
-        }
+        return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UnixEpoch.AddMilliseconds(Math.Truncate(ms!.Value)), Format.Zone(tz));
     }
 
     /// <summary>Epoch ms as "30 Sep 2026" in a time zone; "" when not a time.</summary>
