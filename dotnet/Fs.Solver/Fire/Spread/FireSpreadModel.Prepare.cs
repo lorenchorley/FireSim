@@ -51,14 +51,14 @@ public sealed partial class FireSpreadModel
         {
             int k = _steep[a];
             bool has = _cK[a] >= 0;
-            double lee = SpreadMath.LeeAlignment(aspect[k], windTo);
-            double uR = env.URidge[k];
-            double d = _cD[a];
-            double rel = _cRel[a];
-            double sRidge = has && d <= VP.RidgeMaxDistM && (double)_cZ[a] - z[k] <= rel * VP.RidgeUpperFraction ? 1 : 0;
-            _vls[k] = (float)SpreadMath.VlsScore(s30[k], lee, uR, sRidge, M[k], VP);
+            double lee = SpreadMath.LeeAlignment(FsConv.D(aspect[k]), windTo);
+            double uR = FsConv.D(env.URidge[k]);
+            double d = FsConv.D(_cD[a]);
+            double rel = FsConv.D(_cRel[a]);
+            double sRidge = has && d <= VP.RidgeMaxDistM && FsConv.D(_cZ[a]) - FsConv.D(z[k]) <= rel * VP.RidgeUpperFraction ? 1 : 0;
+            _vls[k] = (float)SpreadMath.VlsScore(FsConv.D(s30[k]), lee, uR, sRidge, FsConv.D(M[k]), VP);
             bool sepOk = has && d <= Math.Min(SP.ReliefFactor * rel, SP.MaxDistM);
-            _sep[k] = (float)SpreadMath.LeeSeparation(s30[k], lee, uR, sepOk, SP);
+            _sep[k] = (float)SpreadMath.LeeSeparation(FsConv.D(s30[k]), lee, uR, sepOk, SP);
         }
         RelabelZones();
         _masksOn = true;
@@ -289,14 +289,14 @@ public sealed partial class FireSpreadModel
                 double jj = FsConv.Round(j + s * uy + l * py);
                 if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
                 int m = FsConv.ToInt32(jj * nx + ii);
-                if (!(tA[m] <= t)) continue;
-                if ((bs[m] == (byte)BurnState.Burning || tA[m] >= recent) && I[m] > max) max = I[m];
+                if (!(FsConv.D(tA[m]) <= t)) continue;
+                if ((bs[m] == (byte)BurnState.Burning || FsConv.D(tA[m]) >= recent) && FsConv.D(I[m]) > max) max = FsConv.D(I[m]);
             }
         }
         return max;
     }
 
-    private double VlsRateAt(int k, int z, double t) => SpreadMath.VlsLateralRate(_vls[k], t - _zTAct[z], _zTp[z], _p.Vls);
+    private double VlsRateAt(int k, int z, double t) => SpreadMath.VlsLateralRate(FsConv.D(_vls[k]), t - _zTAct[z], _zTp[z], _p.Vls);
 
     // ── Cell preparation ──
 
@@ -325,8 +325,8 @@ public sealed partial class FireSpreadModel
         s.Fresh = false;
         if (_canBurn[k] != 1 || Holding(k, t)) return false;
         SpreadParams P = _p;
-        double u = env.WindU[k];
-        double v = env.WindV[k];
+        double u = FsConv.D(env.WindU[k]);
+        double v = FsConv.D(env.WindV[k]);
         double U = Math.Sqrt(u * u + v * v);
         double uKmh = 3.6 * U;
         bool calm = !(U > P.Hybrid.CalmEps);
@@ -335,18 +335,18 @@ public sealed partial class FireSpreadModel
         double M = _mCacheSet ? _mCache[k] : env.Moisture[k];
         double FA = _mCacheSet ? _faCache[k] : env.Availability[k];
         // Kernel (reused while |ΔU10| <= 2 % and M, FA unchanged).
-        double kU = _kU[k];
-        if (Math.Abs(uKmh - kU) <= P.RwReuseRelTol * kU + 1e-9 && M == _kM[k] && FA == _kFA[k])
+        double kU = FsConv.D(_kU[k]);
+        if (Math.Abs(uKmh - kU) <= P.RwReuseRelTol * kU + 1e-9 && M == FsConv.D(_kM[k]) && FA == FsConv.D(_kFA[k]))
         {
             s.UKmh = kU;
             s.M = M;
             s.Fa = FA;
-            s.R0 = _kR0[k];
-            s.Rw = _kRw[k];
+            s.R0 = FsConv.D(_kR0[k]);
+            s.Rw = FsConv.D(_kRw[k]);
             s.Phase = _kPhase[k];
             s.Valid = _kValid[k];
-            s.Cfb = _kCfb[k];
-            s.Rs = _kRs[k];
+            s.Cfb = FsConv.D(_kCfb[k]);
+            s.Rs = FsConv.D(_kRs[k]);
         }
         else
         {
@@ -364,20 +364,20 @@ public sealed partial class FireSpreadModel
             s.Cfb = K.Cfb;
             s.Rs = K.Rw > 0 ? K.RSurf / K.Rw : 1;
         }
-        double iu = env.FireIndU[k];
-        double iv = env.FireIndV[k];
+        double iu = FsConv.D(env.FireIndU[k]);
+        double iv = FsConv.D(env.FireIndV[k]);
         s.Fws = Math.Sqrt(iu * iu + iv * iv) / (U > 0.1 ? U : 0.1);
         if (!(s.Rw > 0)) return false;
-        double gx = _gX[k];
-        double gy = _gY[k];
+        double gx = FsConv.D(_gX[k]);
+        double gy = FsConv.D(_gY[k]);
         // Hybrid head.
         HybridOut hyb = SpreadMath.HybridHead(s.R0, s.Rw, gx, gy, wx, wy, s.Hyb, P.Hybrid);
         bool mountain = MountainOn(env);
-        double T = _features.Trench[k];
+        double T = FsConv.D(_features.Trench[k]);
         // Gully steering.
         if (mountain && T >= P.Gully.MinTrench)
         {
-            double ax = _features.GullyAxis[k];
+            double ax = FsConv.D(_features.GullyAxis[k]);
             if (!double.IsNaN(ax))
             {
                 double alpha = FsMath.Atan(gx * FsMath.Sin(ax * Deg) + gy * FsMath.Cos(ax * Deg)) * Rad;
@@ -390,12 +390,12 @@ public sealed partial class FireSpreadModel
         if (mountain)
         {
             A = SpreadMath.AttachmentScore(hyb.ThetaE, !double.IsNaN(T) ? T : 0, SpreadMath.AlignmentWeight(hyb.D, uKmh, P.Attachment), P.Attachment);
-            double ind = (iu * _upX[k] + iv * _upY[k]) / P.Attachment.SResWindMs;
+            double ind = (iu * FsConv.D(_upX[k]) + iv * FsConv.D(_upY[k])) / P.Attachment.SResWindMs;
             sRes = ind < 0 ? 0 : ind > 1 ? 1 : ind;
         }
         // A cell entering the prepared set takes the maximum E of its 8-neighbours.
         bool first = _ls.PrepStamp[k] == 0;
-        double e0 = _pE[k];
+        double e0 = FsConv.D(_pE[k]);
         if (first) e0 = MaxNbr(k, _pE);
         double E = first ? SpreadMath.RelaxEngagement(e0, A, 0) : SpreadMath.RelaxEngagement(e0, A, t - _tPrep[k], P.Attachment.TauE);
         s.A = A;
@@ -492,7 +492,7 @@ public sealed partial class FireSpreadModel
             {
                 int ii = i + di;
                 if ((di == 0 && dj == 0) || ii < 0 || ii >= nx) continue;
-                double v = arr[jj * nx + ii];
+                double v = FsConv.D(arr[jj * nx + ii]);
                 if (v > m) m = v;
             }
         }
@@ -516,7 +516,7 @@ public sealed partial class FireSpreadModel
                 int ii = i + di;
                 if ((di == 0 && dj == 0) || ii < 0 || ii >= nx) continue;
                 int q = jj * nx + ii;
-                if (tA[q] <= t && arr[q] > m) m = arr[q];
+                if (FsConv.D(tA[q]) <= t && FsConv.D(arr[q]) > m) m = FsConv.D(arr[q]);
             }
         }
         return m;
@@ -527,7 +527,7 @@ public sealed partial class FireSpreadModel
     {
         int nx = _nx, ny = _ny;
         float[] tA = _field.ArrivalTime;
-        if (tA[k] <= t && _origin[k] < double.PositiveInfinity) return _origin[k];
+        if (FsConv.D(tA[k]) <= t && _origin[k] < double.PositiveInfinity) return _origin[k];
         int i = k % nx;
         int j = (k - i) / nx;
         double o = double.PositiveInfinity;
@@ -541,7 +541,7 @@ public sealed partial class FireSpreadModel
                 int ii = i + di;
                 if ((di == 0 && dj == 0) || ii < 0 || ii >= nx) continue;
                 int q = jj * nx + ii;
-                if (tA[q] <= t)
+                if (FsConv.D(tA[q]) <= t)
                 {
                     if (_origin[q] < o) o = _origin[q];
                 }
@@ -561,7 +561,7 @@ public sealed partial class FireSpreadModel
         if (st == 1 || (st == 2 && t < _breachUntil[k])) return;
         double I = MaxBurntNbr(k, _field.Intensity, t);
         if (!(I > 0) && !HasBurntNbr(k, t)) return;
-        double p = SpreadMath.BreachProbability(I, _breakW[k], _treesNear[k] == 1, _p.Breach);
+        double p = SpreadMath.BreachProbability(I, FsConv.D(_breakW[k]), _treesNear[k] == 1, _p.Breach);
         bool breached = _rng.Next() < p;
         _breachState[k] = (byte)(breached ? 1 : 2);
         if (!breached) _breachUntil[k] = t + _p.Breach.HoldS;
@@ -583,7 +583,7 @@ public sealed partial class FireSpreadModel
             {
                 int ii = i + di;
                 if ((di == 0 && dj == 0) || ii < 0 || ii >= nx) continue;
-                if (tA[jj * nx + ii] <= t) return true;
+                if (FsConv.D(tA[jj * nx + ii]) <= t) return true;
             }
         }
         return false;
