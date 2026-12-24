@@ -1,0 +1,8 @@
+@using System.Globalization
+<svg viewBox="0 0 24 24" width="@Size" height="@Size" class="wind-arrow" aria-hidden="true">
+    <path d="M12 3v15M6.5 13l5.5 7 5.5-7" transform="rotate(@Fs.App.Core.Units.WrapDeg(DirFrom).ToString(CultureInfo.InvariantCulture) 12 12)" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+@code {
+    [Parameter, EditorRequired] public double DirFrom { get; set; }
+    [Parameter] public int Size { get; set; } = 22;
+}

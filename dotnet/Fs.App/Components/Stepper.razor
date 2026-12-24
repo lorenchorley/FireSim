@@ -1,0 +1,24 @@
+@using System.Globalization
+<div class="stepper" role="group" aria-label="@Label">
+    <button type="button" class="stepper-btn" aria-label="Decrease @Label" disabled="@(Value <= Min)" @onclick="() => Commit(Value - Step)"><Icon Name="minus" /></button>
+    <input class="stepper-input" type="number" inputmode="decimal" value="@Value.ToString(CultureInfo.InvariantCulture)" aria-label="@Label" data-testid="@TestId" @onchange="Typed" />
+    <button type="button" class="stepper-btn" aria-label="Increase @Label" disabled="@(Value >= Max)" @onclick="() => Commit(Value + Step)"><Icon Name="plus" /></button>
+</div>
+@code {
+    [Parameter, EditorRequired] public double Value { get; set; }
+    [Parameter] public EventCallback<double> ValueChanged { get; set; }
+    [Parameter] public double Min { get; set; } = double.NegativeInfinity;
+    [Parameter] public double Max { get; set; } = double.PositiveInfinity;
+    [Parameter] public double Step { get; set; } = 1;
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? TestId { get; set; }
+
+    private Task Typed(ChangeEventArgs e) =>
+        Commit(double.TryParse(e.Value as string, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : Value);
+
+    private Task Commit(double v)
+    {
+        Value = Math.Min(Max, Math.Max(Min, v));
+        return ValueChanged.InvokeAsync(Value);
+    }
+}

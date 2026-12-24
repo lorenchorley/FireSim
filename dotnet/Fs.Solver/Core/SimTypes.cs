@@ -259,9 +259,9 @@ public sealed class EmberStats
 {
     public required int Active { get; set; }
     public required int LeftDomain { get; set; }
-    public required int Landings10min { get; set; }
+    public required double Landings10min { get; set; }
     public required int Ignitions10min { get; set; }
-    public required int ShortRange10min { get; set; }
+    public required double ShortRange10min { get; set; }
     public required double MaxIgnitableDistance10min { get; set; }
     public required float[] BeyondEdgeHistogram { get; set; }
     public required double IgnitionCapableShare { get; set; }
@@ -517,10 +517,10 @@ public sealed class PerfStep
 
 public sealed class PerfLimitedBy
 {
-    public required int CflH { get; set; }
-    public required int CflV { get; set; }
-    public required int Cap { get; set; }
-    public required int User { get; set; }
+    public required double CflH { get; set; }
+    public required double CflV { get; set; }
+    public required double Cap { get; set; }
+    public required double User { get; set; }
 }
 
 public sealed class PerfStepQuality

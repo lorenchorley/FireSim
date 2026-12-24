@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The 3-D map: src/render (Three.js) stays JavaScript, built here behind bridge/bridge.ts, with a typed C# wrapper. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Fs.Map</RootNamespace>
+    <FsRepo>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../'))</FsRepo>
+    <FsNode Condition="'$(FsNode)' == ''">$(NODE22)</FsNode>
+    <FsNode Condition="'$(FsNode)' == ''">node</FsNode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
+  </ItemGroup>
+
+  <!-- The bundle is built with the repository's own packages (npm install at the root) into the git-ignored wwwroot/dist. -->
+  <ItemGroup>
+    <_BridgeInput Include="$(MSBuildThisFileDirectory)bridge\**\*.ts;$(MSBuildThisFileDirectory)build-map.mjs;$(FsRepo)src\**\*.ts" Exclude="$(FsRepo)src\**\*.test.ts" />
+  </ItemGroup>
+
+  <Target Name="BuildMapBundle" Inputs="@(_BridgeInput)" Outputs="$(MSBuildThisFileDirectory)wwwroot\dist\bridge.js">
+    <Exec Command="&quot;$(FsNode)&quot; &quot;$(MSBuildThisFileDirectory)build-map.mjs&quot;" />
+  </Target>
+
+  <!-- The demo aerial photos are read by src/ui/imagery from the asset base, so they ship with the map. -->
+  <Target Name="IncludeMapAssets" DependsOnTargets="BuildMapBundle" BeforeTargets="AssignTargetPaths;BeforeBuild">
+    <ItemGroup>
+      <_Imagery Include="$(FsRepo)public\demo\**\imagery.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_Imagery)" DestinationFiles="@(_Imagery->'$(MSBuildThisFileDirectory)wwwroot\dist\demo\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <Content Remove="wwwroot\dist\**" />
+      <Content Include="wwwroot\dist\**" />
+    </ItemGroup>
+  </Target>
+
+</Project>
