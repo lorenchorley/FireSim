@@ -147,7 +147,7 @@ public static class CliffSurface
 
         // Ledges, overhangs and cracks that the reading names: the place is seen, the depth is an assumption.
         var extra = new float[w * h];
-        if (reading is not null) AddReading(points, faces, pixel, reading, c, extra, sure);
+        if (reading is not null) AddReading(points, faces, pixel, reading, c, fine, q => { var (gx, gy) = t.Gradient(X(q % w), Y(q / w)); return Math.Sqrt(gx * gx + gy * gy); }, extra, sure);
 
         var distance = RimDistance(cut, g, i0, j0, w, h, n);
         for (int p = 0; p < points.Count; p++)
@@ -161,7 +161,7 @@ public static class CliffSurface
             double limit = Limit(f), bend = Bend(cliffs, x, y);
             if (value * bend < 0) limit = Math.Min(limit, 0.6 / Math.Abs(bend)); // the wall curves inwards here: points must not cross
             shift[q] = (float)(limit * Math.Tanh(value / limit));
-            if (Math.Abs(shift[q]) < 0.02 && sure[q] != Confidence.Invented) sure[q] = Confidence.Terrain;
+            if (Math.Abs(shift[q]) < 0.02) sure[q] = Confidence.Terrain;
         }
         return Weave(t, cells, cut, i0, j0, w, h, n, fine, inside, shift, sure, kind, distance, q => cliffs.OutwardAt(X(q % w), Y(q / w)));
     }
@@ -182,35 +182,40 @@ public static class CliffSurface
     /// <summary>Full depth from a confidence of 0.5: the depth is an assumption anyway.</summary>
     static double Weight(ReadLine l) => Math.Min(1, l.Confidence * 2);
 
-    static void AddReading(List<int> points, Face[] faces, (float U, float V, float Depth)[] pixel, PhotoReading r, Camera c, float[] extra, Confidence[] sure)
+    /// <param name="fine">Size of a fine square (m): a step is never drawn sharper than the mesh can hold on a steep wall.</param>
+    static void AddReading(List<int> points, Face[] faces, (float U, float V, float Depth)[] pixel, PhotoReading r, Camera c, double fine, Func<int, double> slope, float[] extra, Confidence[] sure)
     {
-        void Along(IReadOnlyList<ReadLine> lines, double depth, bool under)
+        void Along(ReadLine line, bool upright, double reach, Func<double, double, double> shape)
         {
-            foreach (var line in lines)
-                for (int p = 0; p < points.Count; p++)
-                {
-                    if (float.IsNaN(pixel[p].Depth) || faces[p].Height < MinFaceM) continue;
-                    if (line.RowAt(pixel[p].U / c.Width) is not { } row) continue;
-                    double up = (row * c.Height - pixel[p].V) * pixel[p].Depth / c.FocalPx; // metres above the line
-                    if (Math.Abs(up) > 3 * LedgeReachM) continue;
-                    double s = 0.5 * depth * Weight(line) * Math.Exp(-Math.Abs(up) / LedgeReachM) * Math.Tanh(up / 0.7);
-                    extra[points[p]] += (float)(under ? s : -s);
-                    if (Math.Abs(s) > 0.15 && sure[points[p]] == Confidence.Seen) sure[points[p]] = Confidence.PartlySeen;
-                }
-        }
-        Along(r.Ledges, LedgeDepthM, false);   // the wall below a ledge stands further out
-        Along(r.Overhangs, OverhangDepthM, true); // the wall above stands further out
-        foreach (var line in r.Cracks)
+            var ends = line.Points.Select(p => upright ? p.V * c.Height : p.U * c.Width).ToArray();
+            double from = ends.Min(), to = ends.Max();
+            var near = new List<(int P, double Off, double Along)>();
             for (int p = 0; p < points.Count; p++)
             {
                 if (float.IsNaN(pixel[p].Depth) || faces[p].Height < MinFaceM) continue;
-                if (line.ColumnAt(pixel[p].V / c.Height) is not { } column) continue;
-                double off = (column * c.Width - pixel[p].U) * pixel[p].Depth / c.FocalPx;
-                double s = CrackDepthM * Weight(line) * Math.Exp(-off * off);
-                if (s < 0.05) continue;
-                extra[points[p]] -= (float)s;
-                if (sure[points[p]] == Confidence.Seen) sure[points[p]] = Confidence.PartlySeen;
+                double m = pixel[p].Depth / c.FocalPx, at = upright ? pixel[p].V : pixel[p].U;
+                if ((upright ? line.ColumnAt(at / c.Height) * c.Width : line.RowAt(at / c.Width) * c.Height) is not { } place) continue;
+                double off = (place - (upright ? pixel[p].U : pixel[p].V)) * m; // metres left of a crack, or above a ledge
+                if (Math.Abs(off) <= 3 * reach) near.Add((p, off, Smooth(Math.Min(at - from, to - at) * m / 8)));
             }
+            if (near.Count == 0) return;
+            // The line lies on one wall: ground much nearer or further in the same direction is another one.
+            var depths = near.Where(q => Math.Abs(q.Off) < reach).Select(q => pixel[q.P].Depth).Order().ToArray();
+            if (depths.Length == 0) return;
+            double wall = depths[depths.Length / 2], weight = Weight(line);
+            foreach (var (p, off, along) in near)
+            {
+                if (Math.Abs(pixel[p].Depth / wall - 1) > 0.15) continue;
+                int q = points[p];
+                double s = weight * along * shape(off, Math.Max(0.7, 1.5 * fine * slope(q)));
+                extra[q] += (float)s;
+                if (Math.Abs(s) > 0.1 && sure[q] == Confidence.Seen) sure[q] = Confidence.PartlySeen;
+            }
+        }
+        static double Step(double up, double width) => 0.5 * Math.Exp(-Math.Abs(up) / LedgeReachM) * Math.Tanh(up / width);
+        foreach (var l in r.Ledges) Along(l, false, LedgeReachM, (up, width) => -LedgeDepthM * Step(up, width));   // the wall below a ledge stands further out
+        foreach (var l in r.Overhangs) Along(l, false, LedgeReachM, (up, width) => OverhangDepthM * Step(up, width)); // the wall above stands further out
+        foreach (var l in r.Cracks) Along(l, true, 1.5, (off, _) => -CrackDepthM * Math.Exp(-off * off));
     }
 
     /// <summary>Distance to the rim in fine steps, up to one square.</summary>
