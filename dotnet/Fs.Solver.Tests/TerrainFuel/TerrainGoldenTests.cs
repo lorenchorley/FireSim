@@ -272,6 +272,14 @@ public sealed class TerrainGoldenTests
         }
     }
 
+    static MultiHillshadeOptions LightOptions(Node o) => new()
+    {
+        Azimuths = o.GetValueOrDefault("azimuths") is { } a ? Doubles(a) : null,
+        Elevation = o.GetValueOrDefault("elevation") is { } e ? D(e) : null,
+        ZFactor = o.GetValueOrDefault("zFactor") is { } z ? D(z) : null,
+        Weighting = o.GetValueOrDefault("weighting") is "equal" ? HillshadeWeighting.Equal : null,
+    };
+
     /// <summary>
     /// What:  the single-light and the multi-light hillshade.
     /// Why:   the map shading comes from these two functions.
@@ -296,7 +304,7 @@ public sealed class TerrainGoldenTests
             }
             foreach (Node m in Maps(c["multi"]))
             {
-                var options = m["opts"] == null ? null : Bind<MultiHillshadeOptions>(m["opts"]);
+                var options = m["opts"] is Node o ? LightOptions(o) : null;
 
                 // Act
                 float[] shade = Hillshades.MultiHillshade(terrain, options);
