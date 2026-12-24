@@ -59,7 +59,7 @@ public abstract class ToWorker : WireMessage
     public sealed class Edit : ToWorker
     {
         public override string Type => "edit";
-        public required ScenarioEdit ScenarioEdit { get; set; }
+        [WireName("edit")] public required ScenarioEdit ScenarioEdit { get; set; }
         /// <summary>Simulation time from which the edit applies (s). Wire name <c>time</c>; <c>ScenarioEdit</c> is <c>edit</c>.</summary>
         public required double Time { get; set; }
     }
@@ -124,7 +124,7 @@ public abstract class FromWorker : WireMessage
     public sealed class Snapshot : FromWorker
     {
         public override string Type => "snapshot";
-        public required SimSnapshot SimSnapshot { get; set; }
+        [WireName("snapshot")] public required SimSnapshot SimSnapshot { get; set; }
     }
 
     public sealed class Explain : FromWorker
