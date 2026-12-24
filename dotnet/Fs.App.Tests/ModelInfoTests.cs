@@ -468,6 +468,15 @@ public sealed class ModelInfoTests
 
     private static string Spec() => Repo.Read(Path.Combine("docs", "research", "00-synthesis.md")).Replace("\r\n", "\n");
 
+    /// <summary>The README of the repository, not the one of dotnet/ that sits nearer to the binaries.</summary>
+    private static string RootReadme()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "package.json")) && File.Exists(Path.Combine(dir.FullName, "README.md")))
+                return File.ReadAllText(Path.Combine(dir.FullName, "README.md"));
+        throw new FileNotFoundException("README.md");
+    }
+
     private static string Between(string text, string from, string to) => text[text.IndexOf(from, StringComparison.Ordinal)..text.IndexOf(to, StringComparison.Ordinal)];
 
     /// <summary>
@@ -524,7 +533,7 @@ public sealed class ModelInfoTests
     public void VALIDATION_SUMMARY_Readme_StillSaysIt(string words)
     {
         // Arrange
-        var readme = Regex.Replace(Regex.Replace(Repo.Read("README.md").Replace("\r\n", "\n"), "\n>\\s?", " "), "\\s+", " ");
+        var readme = Regex.Replace(Regex.Replace(RootReadme().Replace("\r\n", "\n"), "\n>\\s?", " "), "\\s+", " ");
 
         // Act
         var found = Regex.IsMatch(readme, words);
