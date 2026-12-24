@@ -15,6 +15,9 @@ public sealed class DepthFit
 
     public const double MinCorrelation = 0.5, MaxMedianError = 0.25;
 
+    /// <summary>Ground nearer than this (m) takes no part in the fit: trees and the edge of the lookout are not in the 10 m terrain, and they are a large part of the picture there.</summary>
+    public const double NearM = 150;
+
     /// <param name="terrain">The terrain seen from the camera, at the size of the nearness map.</param>
     /// <param name="use">Pixels that may be used, or null for all.</param>
     public static DepthFit Make(Nearness near, DepthBuffer terrain, bool[]? use = null)
@@ -28,7 +31,7 @@ public sealed class DepthFit
                 int k = y * w + x;
                 if (terrain.Id[k] < 0 || use?[k] == false) continue;
                 float z = terrain.Depth[k];
-                if (z > 8000 || Jump(terrain.Depth, k, 2, z) || Jump(terrain.Depth, k, 2 * w, z)) continue;
+                if (z < NearM || z > 8000 || Jump(terrain.Depth, k, 2, z) || Jump(terrain.Depth, k, 2 * w, z)) continue;
                 at.Add(k);
             }
         if (at.Count < 500) throw new CliffException("Too little of the photo shows known ground.");

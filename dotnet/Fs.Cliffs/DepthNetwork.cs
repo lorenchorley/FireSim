@@ -127,7 +127,7 @@ public sealed class OnnxDepthNetwork : IDepthNetwork, IDisposable
     public OnnxDepthNetwork(DepthModel model, string path, int threads = 4)
     {
         _model = model;
-        using var o = new SessionOptions { IntraOpNumThreads = Math.Clamp(threads, 1, 6), InterOpNumThreads = 1, LogSeverityLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR };
+        using var o = new SessionOptions { IntraOpNumThreads = Math.Clamp(threads, 1, Math.Min(6, Environment.ProcessorCount)), InterOpNumThreads = 1, LogSeverityLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR };
         _session = new InferenceSession(path, o);
         _input = _session.InputNames[0];
         var meta = _session.InputMetadata[_input];

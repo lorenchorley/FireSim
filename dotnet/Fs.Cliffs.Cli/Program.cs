@@ -84,7 +84,7 @@ try
                 var find = new CliffFinder(t);
                 var tiles = new List<Picture>();
                 Picture Show(Func<int, double> f) { var p = new Picture(photo.Width, photo.Height); for (int k = 0; k < b.Id.Length; k++) { double v = f(k); if (!double.IsFinite(v)) continue; double r = Math.Clamp(v, -1, 1); (p.Rgb[k * 3], p.Rgb[k * 3 + 1], p.Rgb[k * 3 + 2]) = r < 0 ? ((byte)(255 * (1 + r)), (byte)(255 * (1 + r)), (byte)255) : ((byte)255, (byte)(255 * (1 - r)), (byte)(255 * (1 - r))); } return p; }
-                foreach (var m in DepthModel.All)
+                foreach (var m in (DepthModel[])[DepthModel.V2Small, DepthModel.V3Base])
                 {
                     using var net = new OnnxDepthNetwork(m, new ModelStore(Need("--models")).Find(m)!);
                     var near = net.Estimate(photo).ResizedTo(photo.Width, photo.Height);

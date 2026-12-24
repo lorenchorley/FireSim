@@ -108,6 +108,7 @@ public static class PoseSolver
                     if (v < sky.Row[(int)u] + 4 * _unit) continue;
                     double d = terrain.Cast(c.Position, c.Ray(u, v), NearM);
                     if (double.IsInfinity(d)) { blocked++; continue; }
+                    if (d < DepthFit.NearM) continue;
                     x.Add(near.Values[(int)(v * near.Height / height) * near.Width + (int)(u * near.Width / width)]); y.Add(d);
                 }
             int n = x.Count;
@@ -199,7 +200,7 @@ public static class PoseSolver
             if (chosen.Count == 8) break;
             if (chosen.TrueForAll(c => Math.Abs(c[0] - s.P[0]) > 1.5 || Math.Abs(c[3] - s.P[3]) > 0.1)) chosen.Add(s.P);
         }
-        const int Threads = 4;
+        int threads = Math.Min(4, Environment.ProcessorCount);
         var ends = Run(chosen.ConvertAll(p => (p, false)));
         if (near is not null)
         {
@@ -226,7 +227,7 @@ public static class PoseSolver
         List<(double Cost, double[] P, double YawError)> Run(List<(double[] P, bool Hold)> from)
         {
             var o = new (double, double[], double)[from.Count];
-            Parallel.For(0, from.Count, new ParallelOptions { MaxDegreeOfParallelism = Threads, CancellationToken = stop }, i =>
+            Parallel.For(0, from.Count, new ParallelOptions { MaxDegreeOfParallelism = threads, CancellationToken = stop }, i =>
             {
                 var own = New();
                 var (c, p, y) = Descend(own, from[i].P, from[i].Hold, stop);
