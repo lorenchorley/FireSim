@@ -31,7 +31,7 @@ One line for each decision. The reasons and the alternatives are in section 3 of
 | D31 | Checks of the simulation's validity: a later goal | Owner | Replaced by D41: this is 0.10.0 |
 | D32 | A desktop version: a later goal | Owner | Replaced by D33 |
 | D33 | The desktop is for all roles, and it goes first | Owner | Built in 0.8.0 and 0.9.0. It has no installer yet |
-| D34 | One solver, in TypeScript. No .NET port | Owner | In force; confirmed by D41 |
+| D34 | One solver, in TypeScript. No .NET port | Owner | Replaced by D49 |
 | D35 | *Desktop detail*: finer cells, labelled "not validated" | Owner | Built in 0.9.0 |
 | D36 | The Android app connects to a desktop, by typed address and code | Owner | Built in 0.9.0; phone check 12 |
 | D37 | The script budget is 1,060 kB. Ask before raising it again | Owner | In force |
@@ -46,11 +46,17 @@ One line for each decision. The reasons and the alternatives are in section 3 of
 | D46 | Research what is known about fire on the escarpments. The cliff rule changes only as far as the evidence goes | Owner | In progress |
 | D47 | The host clean-up goes ahead without the memory attacks, because the tool that should run them refused. It changes no behaviour and tests guard it. The attacks stay an open gap, and come before the changes of behaviour in 0.11.0 when they can be run | Agent, asked by the owner to decide | In progress |
 | D48 | The original brief is not in the repository. The plans are checked against what is present | Owner | In force |
+| D49 | Port everything to .NET now: solver, data, screens, desktop host and program, then the phone. No more work on the web application, which is frozen as the reference. Replaces D34 and the .NET part of D41 | Owner | In progress |
+| D50 | The 3-D map stays in JavaScript (Three.js), called from the Razor screens. It runs on the graphics card inside the web view, where .NET has no equivalent. This is what the .NET plan says | Agent | In force |
+| D51 | The port must give the same bits as the TypeScript in Node 22, not only close results | Agent | In force |
+| D52 | A separate, very accurate simulation on the desktop checks the application's simulation | Owner | In progress |
+| D53 | Cliffs from photos are built into the desktop application, with fixed algorithms and the owner's own Claude account. They change the drawing, not the fire, until evidence allows more. Replaces the "parked" of D41 | Owner; the drawing-only limit: agent | In progress |
+| D54 | 0.10.0 and 0.11.0 are not released as a web application. What they hold and what is still missing moves to the .NET application | Follows from D49 | In force |
 
-The next free number is D49. Write a new decision here, with the date and the owner's words when there are any.
+The next free number is D55. Write a new decision here, with the date and the owner's words when there are any.
 
 **Taken on 2026-12-23:** D41 ("Accept all"), D42 ("Add all four"), D43 ("I want you do all the currently planned work").
 
-**Taken on 2026-12-24:** D44 and D45 ("I want accuracy"), D46 ("do research"), D47 ("that sounds like a 'you problem'"), D48 ("just use what is present").
+**Taken on 2026-12-24:** D44 and D45 ("I want accuracy"), D46 ("do research"), D47 ("that sounds like a 'you problem'"), D48 ("just use what is present"), D49 ("make sure to start the implementation as a dotnet implementation as is detailed in the plan, no point do any further work in angular. Just port everything straight away"), D52 ("simulate something excessively accurately on the desktop so that we can verify the app simulation"), D53 ("build into the desktop app, the terrain/cliff geometry improvement from photo").
 
 Smaller choices made while building are in the "Decisions taken for you" parts of the old plan (17.5 to 24.5). Each one works today, and the phone checks test those that matter.

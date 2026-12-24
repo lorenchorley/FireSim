@@ -5,6 +5,7 @@
 | Page | Holds |
 |---|---|
 | This page | What is left |
+| [`dotnet/CONTRACT.md`](dotnet/CONTRACT.md) | **The port to .NET, in progress** |
 | [`0.10.0/CONTRACT-0.10.0.md`](0.10.0/CONTRACT-0.10.0.md) | The release being prepared |
 | [`0.11.0/CONTRACT-0.11.0.md`](0.11.0/CONTRACT-0.11.0.md) | The release after it: how reconnecting and sharing work |
 | [`PHONE-CHECKLIST.md`](PHONE-CHECKLIST.md) | What the owner checks on a phone |
@@ -12,7 +13,11 @@
 | [`../RELEASES.md`](../RELEASES.md) | What was released |
 | [`air-slice-wind-detail-honest-speed.md`](air-slice-wind-detail-honest-speed.md) | The archive: how versions 0.3.0 to 0.9.0 were planned and built. Do not plan from it |
 
-## Where things stand (2026-12-23)
+## Now: the port to .NET (2026-12-24)
+
+**The plan being carried out is [`dotnet/CONTRACT.md`](dotnet/CONTRACT.md).** The web application is frozen (D49). Version 0.9.0 stays the last release until the .NET application replaces it. The sections below on 0.10.0 and 0.11.0 are the list of what the .NET application must also contain. They are no longer releases of the web application (D54).
+
+## Where things stood on 2026-12-23
 
 - **Released:** 0.9.0 (versionCode 13). Its test record is in section 24.x of the archive.
 - **Nothing has ever been checked on a phone.**

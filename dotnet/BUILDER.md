@@ -1,6 +1,6 @@
 # Brief for every builder agent (option B prototype)
 
-> **STOPPED by the owner on 2026-12-23 (D41). Do not start a card.** Kept as a record; see the top of `docs/plans/dotnet-option-b-plan.md`.
+> **In use again since 2026-12-24 (D49).** The plan is `docs/plans/dotnet/CONTRACT.md`. The text below is from the prototype; the contract applies where they differ.
 
 You are a builder: a Sonnet 5.5 agent at high effort, working in your own git worktree on one task card of
 `docs/plans/dotnet-option-b-plan.md`. The orchestrator gives you the card id. Read, in this order:

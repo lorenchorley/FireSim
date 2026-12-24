@@ -1,6 +1,8 @@
 # Option B: executable prototype plan (revision 4, 2026-11-12)
 
-**STOPPED by the owner on 2026-12-23. Do not start a card.** The projected gain over the best TypeScript was 4 to 9 % (bars: 1.2 and 1.5 times), and one C# codebase was not judged worth about 24,000 lines plus tests. The reports are kept; decision D34 (one TypeScript solver) stands. Everything below is the record.
+**TAKEN UP AGAIN on 2026-12-24 (D49). The port now follows [`dotnet/CONTRACT.md`](dotnet/CONTRACT.md); this page is its background. The code moved from `prototypes/dotnet-b/` to `dotnet/`.**
+
+**The stop of 2026-12-23, kept as the record:** The projected gain over the best TypeScript was 4 to 9 % (bars: 1.2 and 1.5 times), and one C# codebase was not judged worth about 24,000 lines plus tests. The reports are kept; decision D34 (one TypeScript solver) stands. Everything below is the record.
 
 **This document replaces `dotnet-option-b-prototype.md` as the plan to run.** That file stays as the record of revisions 1 to 3 and of the red team (`docs/plans/redteam/`). This one is self-contained: a builder agent reads this file, its own task card and the files the card names.
 

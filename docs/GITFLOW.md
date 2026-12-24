@@ -46,13 +46,17 @@ The same statement is in `CLAUDE.md` at the root, which Claude Code agent sessio
 
 **What agents never do:** force-push, rewrite history, delete a branch, or commit directly on `main` or `develop`. `main` changes only by a release or a hotfix merge.
 
+**The gate for `dotnet/`** (since 2026-12-24): a merge into `develop` that changes `dotnet/` needs a build with no error, the tests of the projects it touches passed, and for solver code the comparison with the recorded samples ([contract](plans/dotnet/CONTRACT.md), section 9). The TypeScript in `src/`, `desktop/` and `e2e/` is frozen.
+
 ### Held branches
 
 The one exception to rules 1 and 2. A branch listed here is **left alone by the sweep** until its condition is met, because its work belongs to a later release than the one `develop` is preparing. Its own agent merges `develop` into it often. Remove the row when it is merged.
 
 | Branch | Held until | Why |
 |---|---|---|
-| `feature/0.11.0-desktop-link` (not created yet) | `release/0.10.0` has been cut from `develop` | Reconnect and shared runs change the link's protocol; 0.10.0 ships without them (D41) |
+| `release/0.10.0` | Not to be merged. Kept as the record of a web release that was replaced by the .NET application (D54) | It only bumps the version of an application that is frozen |
+| `feature/0.10.0-card-fixes` | The .NET key, word list and cards are written | Unfinished TypeScript, stopped on 2026-12-24. It is the source for the C# version (D45) |
+| `feature/0.11.0-host-cleanup` | The .NET host replaces the Node host | Unfinished TypeScript, stopped on 2026-12-24 |
 
 ## State on 2026-11-12
 
