@@ -249,8 +249,10 @@ function reach(rec: Recording, m: Any): void {
 const envCall = (rec: Recording, _m: Any, a: Any[]): Any => ({ env: envOf(rec, a[0]) });
 
 wrap('setTime', (_r, _m, a) => ({ t: num(a[0]) }));
-wrap('ignite', (_r, _m, a) => ({ ign: plain(a[0]) }));
-wrap('igniteAt', (_r, _m, a) => ({ x: num(a[0]), y: num(a[1]), time: num(a[2]), driver: a[3] }), (rec, _m, ret, e) => {
+// An ignition updates the front with the environment of the last step, which the app has changed in place since.
+const lastEnv = (rec: Recording, m: Any): Any => (m.env ? envOf(rec, m.env) : null);
+wrap('ignite', (rec, m, a) => ({ ign: plain(a[0]), env: lastEnv(rec, m) }));
+wrap('igniteAt', (rec, m, a) => ({ x: num(a[0]), y: num(a[1]), time: num(a[2]), driver: a[3] ?? null, env: lastEnv(rec, m) }), (rec, _m, ret, e) => {
   e.ret = ret;
   rec.count(ret ? 'spotIgnitions' : 'spotRefused');
 });
