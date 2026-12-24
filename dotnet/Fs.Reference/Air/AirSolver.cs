@@ -149,7 +149,7 @@ public sealed partial class AirSolver
     public double MassFluxU(int i, int j, int k) => mu[G.At(i, j, k)];
 
     /// <summary>Total mass divided by the cell area: departure and resting part, each summed row by row and then in order, so that the number does not depend on threads.</summary>
-    public (double Departure, double Rest) Mass() => (Sum(md), Sum(db));
+    public (double Departure, double Resting) Mass() => (Sum(md), Sum(db));
 
     double Sum(double[] a)
     {
