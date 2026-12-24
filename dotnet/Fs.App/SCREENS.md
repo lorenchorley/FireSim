@@ -67,33 +67,33 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 | `settings.ts` | `Settings.cs` | done |
 | `format.ts` | `Format.cs` | done |
 | `labels.ts` | `Labels.cs` | done |
-| `content.ts` | `Content.cs` | part: the safety notice only |
+| `content.ts` | `Content.cs` | part: safety notice, presets, replays, attributions, references; help and glossary to do |
 | `brushGeometry.ts` | `BrushGeometry.cs` | done, without its tests (a point is `(X, Y)`) |
-| `weatherCalc.ts` | `WeatherCalc.cs` | part: dew point, FFDI, ratings, wind changes |
-| `weatherSeries.ts` | `WeatherSeries.cs` | part: `manualSeries` is missing |
+| `weatherCalc.ts` | `WeatherCalc.cs` | part: all but dead fuel moisture and plume regime |
+| `weatherSeries.ts` | `WeatherSeries.cs` | done |
 | `mockSim.ts`, `mockFire.ts`, `mockScenario.ts`, `mocks.ts` | `Mock/` | done on synthetic ground (no bundled elevation, no data-set list) |
 | `modules.ts` | `Contracts/Services.cs`, `Mock/MockServices.cs` | part: no real engine or builder yet |
 | `mockScene.ts` | map bundle | JS |
 | `imagery.ts` | map bundle | JS |
 | `screens/notice.ts` | `Screens/NoticeDialog.razor` | done |
-| `screens/building.ts` | `Screens/BuildingScreen.razor`, `BuildingModel.cs` | done, except the measured inventory rows after the build (`datasets()`; needs the data-set records) |
+| `screens/building.ts` | `Screens/BuildingScreen.razor`, `BuildingModel.cs` | done |
 
 ### U2, setup, settings, data sets, model card, help, statistics, start-up
 
 | `src/ui` | Target | State |
 |---|---|---|
-| `screens/setup.ts` | `Screens/SetupScreen.razor` | stub |
-| `setupModel.ts` | `SetupModel.cs` | to do |
-| `location.ts`, `nsw.ts`, `mapsLink.ts`, `mapsShortLink.ts` | same names in PascalCase | to do (`ILocationProvider` is there) |
-| `screens/settings.ts` | `Screens/SettingsScreen.razor` | stub |
-| `buildInfo.ts` | `BuildInfo.cs` | to do |
+| `screens/setup.ts` | `Screens/SetupScreen.razor` | done, on seams that nothing registers yet: the data plan, saved areas and storage (`ISetupData`), the desktop rows (`ISetupDesktop`), short links (`IShortLinkTransport`, phone and desktop shells) |
+| `setupModel.ts` | `SetupModel.cs` | done; the cases that need the builder or the data planner are not tested |
+| `location.ts`, `nsw.ts`, `mapsLink.ts`, `mapsShortLink.ts` | same names in PascalCase | done |
+| `screens/settings.ts` | `Screens/SettingsScreen.razor` | done |
+| `buildInfo.ts` | `BuildInfo.cs` | done |
 | `screens/datasets.ts`, `screens/datasetsModel.ts` | `Screens/DatasetsScreen.razor`, `DatasetsModel.cs` | stub |
 | `screens/datasetViz.ts` | map bundle (`heatPreview`) | JS |
 | `mockDatasets.ts` | `Mock/MockDatasets.cs` | to do |
 | `screens/modelCard.ts`, `modelInfo.ts`, `validityCard.ts` | `Screens/ModelCardScreen.razor`, `ModelInfo.cs`, `ValidityCard.cs` | stub |
 | `screens/debugStats.ts`, `debugStats.ts` | `Screens/DebugStatsScreen.razor`, `DebugStats.cs` | stub |
 | `deviceInfo.ts`, `eventLog.ts`, `speedTest.ts`, `speedTest.worker.ts`, `speedTestKernels.ts`, `speedTestModel.ts` | C# (the kernels measure .NET, not JavaScript) | to do |
-| `bootDiagnostics.ts` | start-up of the shells | to do |
+| `bootDiagnostics.ts` | start-up of the shells | done in `wwwroot/js/boot.js`; shells load it |
 | `contrast.ts`, `styleguide.ts`, `styleguide.html` | none (development tools of the TypeScript) | none |
 
 ### U3, simulation, session, pace, desktop link

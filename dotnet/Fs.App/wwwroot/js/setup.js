@@ -5,6 +5,10 @@
  * The box of "paste a Google Maps link or coordinates". A one-line box shows line breaks as spaces, so the pasted text is
  * passed along: "name / address / link" needs them.
  */
+// What crosses to C#: the parser reads 4000 characters, and a Blazor Server message holds 32 kB, so more would cut the
+// connection. A half of a surrogate pair at the end is dropped.
+const head = (s) => (s === null || s.length <= 5000 ? s : s.slice(0, 5000).replace(/[\uD800-\uDBFF]$/, ''));
+
 export function pasteBox(input, dotnet) {
   let pasted = null;
   const call = (name, ...args) => void dotnet.invokeMethodAsync(name, ...args).catch(() => {});
@@ -13,14 +17,14 @@ export function pasteBox(input, dotnet) {
   });
   input.addEventListener('input', (e) => {
     const fromPaste = e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop';
-    call('OnBoxInput', input.value, fromPaste, pasted);
+    call('OnBoxInput', head(input.value), fromPaste, head(pasted));
     pasted = null;
   });
   input.addEventListener('change', () => call('OnBoxChange'));
   input.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.isComposing) return; // Enter that confirms an IME word is not "done"
     e.preventDefault();
-    call('OnBoxEnter', input.value);
+    call('OnBoxEnter', head(input.value));
     input.blur();
   });
 }
