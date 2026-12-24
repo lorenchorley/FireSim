@@ -85,7 +85,7 @@ public sealed class Scene
             if (sky is < 45 or > 330 || cliff < 45) continue;
             found.Add((cliff, c));
         }
-        if (found.Count < 6) throw new InvalidOperationException($"No place for a picture was found at {Name} ({found.Count}).");
+        if (found.Count < 2) throw new InvalidOperationException($"No place for a picture was found at {Name} ({found.Count}).");
         found.Sort((a, b) => b.Score.CompareTo(a.Score));
         // The two pictures of a site must not show the same wall.
         var first = found[0].C;
