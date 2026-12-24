@@ -102,14 +102,7 @@ public sealed class SimEngineCoreTests
     public async Task Handle_RunWithAFire_SendsACardAboutTheFire()
     {
         // Arrange
-        Assets.SetNodePublicDir(PublicFolder());
-        var scenario = await Fs.Scenario.Build.BuildScenario(new Fs.Scenario.ScenarioRequest
-        {
-            Centre = new LatLon { Lat = -33.715, Lon = 150.285 }, Extent = 3000, DemoSiteId = "katoomba", Duration = 3600, Online = false,
-            Weather = new Fs.Scenario.WeatherMode.Preset { PresetId = "hot-nw-sw-change", Start = 1_766_199_600_000 },
-            Options = new Fs.Scenario.SimOptionsPatch { Tier = TierRequest.Fast },
-        });
-        scenario.Context = null; // the page keeps the places to itself
+        var scenario = await Katoomba(TierRequest.Fast);
         var port = new Port();
         using var core = SimEngineCore.Create(new SimulationOptions { MinSnapshotWallMs = 0 })(port);
         var fire = new Ignition { Id = "a", Kind = IgnitionKind.Point, Points = [(-500, 300)], Time = 0, Radius = 60, Origin = IgnitionOrigin.Observed };
@@ -121,6 +114,42 @@ public sealed class SimEngineCoreTests
         var said = port.Frames.Select(f => Codec.DecodeMessage(f)).ToList();
         var forecast = said.OfType<FromWorker.Ready>().Single().ForecastInsights.Select(i => i.Id);
         Assert.IsNotEmpty(said.OfType<FromWorker.Snapshot>().Last().SimSnapshot.Insights.Select(i => i.Id).Except(forecast), string.Join("; ", port.Errors));
+    }
+
+    /// <summary>
+    /// What:  the part of the simulation that waits its turn when the session ends.
+    /// Why:   a page that left would keep a thread busy until the air has settled, which takes long on the full detail.
+    /// ELI18: The page is gone. The simulation stops at once and sends nothing more.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("HostEngine")]
+    public async Task Schedule_SessionHasEnded_StopsAndSendsNothing()
+    {
+        // Arrange
+        var scenario = await Katoomba(TierRequest.Standard);
+        var port = new Port();
+        using var core = SimEngineCore.Create()(port);
+        core.Handle("init", Codec.EncodeMessage(new ToWorker.Init { Scenario = scenario }));
+        var sent = port.Frames.Count;
+        // Act
+        port.Stop.Cancel();
+        while (port.Next.TryDequeue(out var next)) next();
+        // Assert
+        Assert.AreEqual((sent, 0, false), (port.Frames.Count, port.Errors.Count, core.IsReady));
+    }
+
+    /// <summary>3 km of the bundled ground of Katoomba on a hot day.</summary>
+    private static async Task<ScenarioData> Katoomba(TierRequest tier)
+    {
+        Assets.SetNodePublicDir(PublicFolder());
+        var scenario = await Fs.Scenario.Build.BuildScenario(new Fs.Scenario.ScenarioRequest
+        {
+            Centre = new LatLon { Lat = -33.715, Lon = 150.285 }, Extent = 3000, DemoSiteId = "katoomba", Duration = 3600, Online = false,
+            Weather = new Fs.Scenario.WeatherMode.Preset { PresetId = "hot-nw-sw-change", Start = 1_766_199_600_000 },
+            Options = new Fs.Scenario.SimOptionsPatch { Tier = tier },
+        });
+        scenario.Context = null; // the page keeps the places to itself
+        return scenario;
     }
 
     private static string PublicFolder()
