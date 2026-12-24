@@ -1,5 +1,6 @@
 // src/embers/testing.ts: synthetic terrain, uniform fuel, planar fire fronts and the analytic wind, turbulence and
 // landing callbacks of the ember tests. Same numbers as the TypeScript (FsMath), so that the same seed gives the same run.
+using Fs.Kernel;
 using Fs.Solver.Core;
 using Fs.Solver.Embers;
 using Fs.Solver.Terrain;
