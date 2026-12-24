@@ -61,6 +61,21 @@ save('numbers.txt.gz', values.map((v) => {
   return `${view.getBigUint64(0).toString(16).padStart(16, '0')} ${String(v)}`;
 }).join('\n') + '\n');
 
+// The number conversions of FsConv: the same doubles, and halves and limits.
+const edges = [0.5, -0.5, 1.5, -1.5, 2.5, -2.5, 0.49999999999999994, -0.49999999999999994, 254.5, 255.5, 253.5, -1, 127.5, 128, -128.5, -129, 255, 256, 32767, 32768, -32769, 65535, 65536, 2147483647, 2147483648, -2147483649, 4294967295, 4294967296, 4294967297.9, -4294967297, 2 ** 52 + 1, 2 ** 53 + 2, 1e300, -1e300, 3.4028235677973366e38];
+const bits = (v) => {
+  view.setFloat64(0, v);
+  return view.getBigUint64(0).toString(16).padStart(16, '0');
+};
+const [u8, i8, u16, i16, c8] = [new Uint8Array(1), new Int8Array(1), new Uint16Array(1), new Int16Array(1), new Uint8ClampedArray(1)];
+const inputs = [...edges, ...values.filter((_, i) => i % 4 === 0), 0, -0, NaN, Infinity, -Infinity];
+for (let i = 0; i < 600; i++) inputs.push((u32() - 2 ** 31) / 8, (u32() % 1200) / 2 - 300);
+save('conv.txt.gz', inputs.map((v, i) => {
+  u8[0] = v; i8[0] = v; u16[0] = v; i16[0] = v; c8[0] = v;
+  const w = inputs[(i + 7) % inputs.length];
+  return `${bits(v)} ${v >>> 0} ${v | 0} ${bits(Math.round(v))} ${bits(Math.fround(v))} ${u8[0]} ${i8[0]} ${u16[0]} ${i16[0]} ${c8[0]} ${bits(w)} ${Math.imul(v, w)}`;
+}).join('\n') + '\n');
+
 // Messages of a small real run (600 m, fast tier): init, ready, snapshot, explain, and the other message types.
 const scenario = syntheticScenario({ extent: 600, duration: 900, ignitions: [pointIgnition('a', -100, 0, 0, 60)] });
 save('init.bin.gz', encodeMessage({ type: 'init', scenario: withoutContext(scenario) }));
@@ -69,6 +84,8 @@ const ready = sim.forecastInsights;
 sim.advance(120);
 const snapshot = sim.snapshot();
 save('snap.bin.gz', encodeMessage({ type: 'snapshot', snapshot }));
+const { snapshotHash } = await load('/src/sim/testing/hash.ts');
+writeFileSync(join(out, 'snap.hash.txt'), `${snapshotHash(snapshot)}\n`);
 const messages = [
   { type: 'ready', forecastInsights: ready },
   { type: 'explain', reqId: 7, explanation: sim.explain(-100, 0) },
