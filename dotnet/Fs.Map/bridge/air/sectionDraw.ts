@@ -136,9 +136,11 @@ export function drawSection(canvas: HTMLCanvasElement, f: SectionFrame, look: Se
 
   // The mean ground.
   c.beginPath();
-  c.moveTo(X(d0), Y(bottom));
-  for (let i = 0; i < nx; i++) if (Number.isFinite(f.ground[i]!)) c.lineTo(X(f.distance[i]!), Y(f.ground[i]!));
-  c.lineTo(X(d1), Y(bottom));
+  // Only where the model has ground: nothing is drawn beyond it.
+  const known = [...f.distance.keys()].filter((i) => Number.isFinite(f.ground[i]!));
+  c.moveTo(X(f.distance[known[0]!]!), Y(bottom));
+  for (const i of known) c.lineTo(X(f.distance[i]!), Y(f.ground[i]!));
+  c.lineTo(X(f.distance[known.at(-1)!]!), Y(bottom));
   c.closePath();
   c.fillStyle = look.ground;
   c.fill();
