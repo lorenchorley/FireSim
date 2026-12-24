@@ -109,7 +109,7 @@ internal static class Synthetic
     }
 
     /// <summary>The samples of an 8-bit RGB or RGBA PNG without interlace.</summary>
-    static (byte[] Pixels, int Channels, int Count) Png(byte[] file)
+    internal static (byte[] Pixels, int Channels, int Count) Png(byte[] file)
     {
         int width = 0, height = 0, channels = 0, at = 8;
         using var data = new MemoryStream();
