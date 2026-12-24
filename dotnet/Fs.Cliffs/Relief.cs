@@ -6,7 +6,9 @@ namespace Fs.Cliffs;
 public sealed class Relief
 {
     /// <summary>Detail finer than the first is noise; broader than the second belongs to the terrain (standard deviations of the smoothing, m on the wall).</summary>
-    public const double FinestM = 1.5, BroadestM = 12;
+    public const double FinestM = 4, BroadestM = 12;
+    /// <summary>Part of the measured detail that is used: the rest is mostly noise. Set on the development scenes (DESIGN.md, section 7).</summary>
+    public const double Gain = 0.8;
 
     readonly int _w, _h;
     readonly float[] _out, _trust;
@@ -59,8 +61,8 @@ public sealed class Relief
         for (int k = 0; k < o.Length; k++)
         {
             if (weight[k] == 0) continue;
-            double px = c.FocalPx / seen.Depth[k], fine = CliffSurface.Tune[0] * px, broad = CliffSurface.Tune[1] * px;
-            o[k] = (float)(CliffSurface.Tune[2] * (At(smooth, k, fine) - At(smooth, k, broad)) + CliffSurface.Tune[3] * (At(smooth, k, broad) - At(smooth, k, CliffSurface.Tune[4] * px)));
+            double px = c.FocalPx / seen.Depth[k], fine = FinestM * px, broad = BroadestM * px;
+            o[k] = (float)(Gain * (At(smooth, k, fine) - At(smooth, k, broad)));
             trust[k] = weight[k] * (float)Math.Clamp(At(had, k, broad) * 3, 0, 1);
         }
         return new(w, h, o, trust);

@@ -157,7 +157,7 @@ public sealed class MarkTests
             var (made, plain, pixels) = s.ShapeError(mesh, cliffs);
             var (madeT, plainT, _) = s.ShapeError(CliffSurface.Build(s.Terrain, cliffs, CliffSurface.ChooseCells(s.Terrain, cliffs, s.Camera, seen), s.Camera, seen, trueFit, null), cliffs);
             shape.Add(used ? made / plain : 1);
-            Say($"M4 {n}: distance {scale[^1]:P2}, correlation {trueFit.Correlation:0.000}, fit {trueFit.MedianError:P1}. M6: camera {Wrong(pose.Camera, s.Camera):0.00} degrees and {(pose.Camera.Position - s.Camera.Position).Length:0} m off, relief used {used}, made {made:0.00} m, plain {plain:0.00} m, {made / plain:P0} on {pixels} m2; with the true camera {madeT / plainT:P0}");
+            Say($"M4 {network.ModelId} {n}: distance {scale[^1]:P2}, correlation {trueFit.Correlation:0.000}, fit {trueFit.MedianError:P1}. M6: camera {Wrong(pose.Camera, s.Camera):0.00} degrees and {(pose.Camera.Position - s.Camera.Position).Length:0} m off, relief used {used}, made {made:0.00} m, plain {plain:0.00} m, {made / plain:P0} on {pixels} m2; with the true camera {madeT / plainT:P0}");
         }
 
         // Assert

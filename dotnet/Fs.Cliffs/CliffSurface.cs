@@ -21,7 +21,6 @@ public static class CliffSurface
     /// <summary>No point of a wall moves further than this (m), nor further than 35 % of the height of its face.</summary>
     public const double MaxShiftM = 15;
     public const int MaxCells = 6000;
-    public static double[] Tune = [4, 12, 1, 0, 30];
     const double MaxPixelM = 2.5, MinFaceM = 12, LedgeDepthM = 1.6, LedgeReachM = 5, OverhangDepthM = 2.2, CrackDepthM = 1.2;
 
     /// <summary>The squares to replace: cliffs seen in the photo, with a margin, never at the border of the terrain.</summary>

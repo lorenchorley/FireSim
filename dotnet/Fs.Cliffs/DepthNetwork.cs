@@ -136,6 +136,8 @@ public sealed class OnnxDepthNetwork : IDepthNetwork, IDisposable
         _output = _session.OutputNames.FirstOrDefault(n => n.Contains("depth", StringComparison.OrdinalIgnoreCase)) ?? _session.OutputNames[0];
     }
 
+    public string ModelId => _model.Id;
+
     public string Describe() => $"in: {string.Join(", ", _session.InputMetadata.Select(m => $"{m.Key} {m.Value.ElementDataType} [{string.Join(",", m.Value.Dimensions)}]"))}; out: {string.Join(", ", _session.OutputMetadata.Select(m => $"{m.Key} {m.Value.ElementDataType} [{string.Join(",", m.Value.Dimensions)}]"))}";
 
     public Nearness Estimate(Picture photo, CancellationToken stop = default)
