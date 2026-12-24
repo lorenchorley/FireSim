@@ -1,0 +1,16 @@
+[
+  { "name": "katoomba-preset", "centre": [-33.715, 150.285], "extent": 3000, "demoSiteId": "katoomba", "weather": { "kind": "preset", "presetId": "hot-nw-sw-change", "start": [2025, 12, 20, 12] }, "duration": 3600, "tier": "fast" },
+  { "name": "warrumbungles-replay", "centre": [-31.28, 149.02], "extent": 6000, "demoSiteId": "warrumbungles", "weather": { "kind": "replay", "replayId": "warrumbungles-2013-01-12" }, "duration": 10800, "tier": "standard" },
+  { "name": "grose-replay-high", "centre": [-33.62, 150.33], "extent": 9000, "demoSiteId": "grose", "weather": { "kind": "replay", "replayId": "grose-2019-12-19" }, "duration": 7200, "tier": "high" },
+  { "name": "nowhere-synthetic", "centre": [-35.0, 149.0], "extent": 3000, "weather": { "kind": "preset", "presetId": "hot-nw-sw-change", "start": [2025, 12, 20, 11] }, "duration": 3600 },
+  { "name": "katoomba-edge-beltkit", "centre": [-33.715, 150.33], "extent": 6000, "weather": { "kind": "preset", "presetId": "hot-nw-sw-change", "start": [2025, 1, 5, 14] }, "duration": 3600,
+    "beltKit": [ { "dryBulb": 31.5, "wetBulb": 18.2, "windKmh": 14, "windDir": 305, "time": 1736047800000 } ] },
+  { "name": "tomah-manual", "centre": [-33.53, 150.425], "extent": 3000, "duration": 3600,
+    "weather": { "kind": "manual", "cloudCover": 0.2, "kbdi": 90, "series": { "kind": "manual", "source": "typed", "location": { "lat": -33.53, "lon": 150.425 }, "timezone": "Australia/Sydney", "droughtFactor": 8,
+      "hours": [
+        { "time": 1736038800000, "temperature": 29, "relativeHumidity": 22, "windSpeed10": 6.5, "windDir10": 310 },
+        { "time": 1736042400000, "temperature": 31, "relativeHumidity": 19, "windSpeed10": 8, "windDir10": 300 },
+        { "time": 1736046000000, "temperature": 32.5, "relativeHumidity": 16, "windSpeed10": 9.5, "windDir10": 295 },
+        { "time": 1736049600000, "temperature": 27, "relativeHumidity": 35, "windSpeed10": 7, "windDir10": 200 }
+      ] } } }
+]
