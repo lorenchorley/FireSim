@@ -113,7 +113,7 @@
         <CardSection Title="Area and detail" Icon="target" Id="setup-area">
             <ChipChoice TValue="int" Label="Area (a square)" Options="ExtentOptions" Value="_s.ExtentKm" ValueChanged="SetExtent" TestId="extent" />
             <ChipChoice TValue="Detail" Label="Detail" Options="SetupModel.DetailChoices(_s.ExtentKm, Tier, _desktop?.ChosenDetail)" Value="_s.Detail" ValueChanged="SetDetail" TestId="detail" />
-            <p class="hint" data-testid="detail-hint">@SetupModel.DetailHint(_s.ExtentKm, _s.Detail, Tier)</p>
+            <p class="hint" data-testid="detail-hint">@SetupModel.DetailNote(SetupModel.DetailCell(_s.ExtentKm, _s.Detail, Tier, _desktop?.ChosenDetail))</p>
             <ul class="list card-list">
                 <li><ListRow Title="How this simulation works" Sub="What is 2-D and what is 3-D, grids and time steps" Icon="help-circle" Chevron="true" TestId="setup-model-card" OnClick="Host.OpenModelCard" /></li>
                 <li><ListRow Title="Simulation debug statistics" Sub="Speed, memory and what this phone can do" Icon="speed" Chevron="true" TestId="setup-debug-stats" OnClick="Host.OpenDebugStats" /></li>
@@ -171,7 +171,7 @@
                 <li><ListRow Title="Save this area for offline use" Sub="Terrain, map layers and weather of the chosen square" Icon="download" TestId="save-pack" Disabled="_saving" OnClick="SavePack" /></li>
             </ul>
             <p class="hint pack-status" aria-live="polite" data-testid="pack-status">@_packStatus</p>
-            <h3 class="section-header setup-sub" hidden="@(_storage is { Packs.Count: 0 })">Saved areas</h3>
+            <h3 class="section-header setup-sub" hidden="@(_storage is not { Packs.Count: > 0 })">Saved areas</h3>
             <ul class="list card-list" aria-label="Saved areas" data-testid="saved-areas">
                 @foreach (var pack in _storage?.Packs ?? [])
                 {

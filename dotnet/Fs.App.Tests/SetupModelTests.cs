@@ -116,6 +116,27 @@ public sealed class SetupModelTests
     }
 
     /// <summary>
+    /// What:  the line under the detail chips names the cell size, the grid, the cell count, the wind and why 20 m was refused.
+    /// Why:   the person would not know what grid the model gets.
+    /// ELI18: The line under the buttons describes the grid.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    [DataRow(6, Detail.Normal, PerformanceMode.Battery, "30 m cells, 200 × 200 = 40,000 cells, simple 2-D surface wind. Finer cells show gullies and cliffs better but run slower.")]
+    [DataRow(9, Detail.Detailed, PerformanceMode.Quality, "30 m cells, 300 × 300 = 90,000 cells, 3-D wind. 20 m needs an area of 6 km or less. Finer cells show gullies and cliffs better but run slower.")]
+    public void DetailNote_Choice_DescribesTheGrid(int km, Detail detail, PerformanceMode performance, string expected)
+    {
+        // Arrange
+        var cell = SetupModel.DetailCell(km, detail, Tier(performance));
+
+        // Act
+        var note = SetupModel.DetailNote(cell);
+
+        // Assert
+        Assert.AreEqual(expected, note);
+    }
+
+    /// <summary>
     /// What:  the duration chips are the usual ones plus a saved whole hour that is not one of them.
     /// Why:   a saved duration would have no chip and look unchosen.
     /// ELI18: A saved time stays as a button.

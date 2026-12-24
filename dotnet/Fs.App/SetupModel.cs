@@ -395,6 +395,13 @@ public static partial class SetupModel
         return new(built.CellM, n, n * n, built.Coarsened, t == TierRequest.Fast, t is null or TierRequest.Auto);
     }
 
+    /// <summary>The line under the detail chips of Setup (screens/setup.ts renderArea).</summary>
+    public static string DetailNote(DetailCellInfo c)
+    {
+        var why = c.Coarsened ? " 20 m needs an area of 6 km or less." : "";
+        return string.Create(CultureInfo.InvariantCulture, $"{c.CellM} m cells, {c.N} × {c.N} = {c.Cells:#,##0} cells, {WindHint(c)}.{why} Finer cells show gullies and cliffs better but run slower.");
+    }
+
     public static string WindHint(DetailCellInfo c)
     {
         if (c.TwoD) return "simple 2-D surface wind";
