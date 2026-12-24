@@ -134,6 +134,9 @@ internal sealed class Replay
             answers[((string)q["fn"]!, (double)q["a"]!, q.TryGetValue("b", out object? b) && b != null ? (double)b : 0)] = q["out"];
     }
 
+    /// <summary>What the terrain feature producer adds to its features; the engine does not read it.</summary>
+    static readonly string[] ProducerOnly = ["receiver", "ascent", "grid", "z", "hav", "sector", "cD", "cZ", "cRel", "cK", "complete"];
+
     Func<int, double, CrestInfo?> Crest() => (k, az) => Ask("crest", k, az) is { } t ? Codec.Bind<CrestInfo>(t) : null;
 
     void Held(Engine e, Tree held)
@@ -141,7 +144,7 @@ internal sealed class Replay
         Fill(e.Terrain, (Tree)held["terrain"]!, true);
         Fill(e.Derived, (Tree)held["derived"]!, true);
         Fill(e.Fuel, (Tree)held["fuel"]!, true);
-        Fill(e.Features, (Tree)held["features"]!, true);
+        Fill(e.Features, (Tree)held["features"]!, true, ProducerOnly);
     }
 
     SimStateView View(Engine e, Tree tree)
@@ -166,7 +169,7 @@ internal sealed class Replay
         var fuel = new FuelMapExt { Grid = null!, Type = null!, SurfaceHazard = null!, NearSurfaceHazard = null!, NearSurfaceHeight = null!, ElevatedHazard = null!, ElevatedHeight = null!, BarkHazard = null!, SurfaceLoad = null!, NearSurfaceLoad = null!, ElevatedLoad = null!, BarkLoad = null!, CanopyHeight = null!, CanopyCover = null!, Curing = null!, TimeSinceFire = null!, LastFireKind = null!, Sources = null! };
         Fill(fuel, (Tree)op["fuel"]!, true);
         var features = (TerrainFeatures)Activator.CreateInstance(typeof(TerrainFeatures))!;
-        Fill(features, (Tree)op["features"]!, true);
+        Fill(features, (Tree)op["features"]!, true, ProducerOnly);
         features.Crest = Crest();
 
         var options = new InsightEngineOptions();
