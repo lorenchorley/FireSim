@@ -161,7 +161,7 @@ public static class AirChecks
         return air;
     }
 
-    public static CheckResult Bubble(double dx = 5, double dt = 0.05)
+    public static CheckResult Bubble(double dx = 5, double dt = 0.1)
     {
         var clock = Stopwatch.StartNew();
         var r = Range(WarmBubble(dx, dt));
