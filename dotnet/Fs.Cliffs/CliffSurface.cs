@@ -101,8 +101,14 @@ public static class CliffSurface
         uint nx = (uint)t.Grid.Nx;
         uint[] wide = [.. cells.Where(k => changed.Contains(k) || changed.Contains(k - 1) || changed.Contains(k + 1) || changed.Contains(k - nx) || changed.Contains(k + nx)
             || changed.Contains(k - nx - 1) || changed.Contains(k - nx + 1) || changed.Contains(k + nx - 1) || changed.Contains(k + nx + 1))];
-        return Build(t, cliffs, wide, wide.Length <= 700 ? 32 : wide.Length <= 2800 ? 16 : 8, c, seen, relief, reading, stop) with { Square = null };
+        return Build(t, cliffs, wide, Fineness(wide.Length), c, seen, relief, reading, stop) with { Square = null };
     }
+
+    static int Fineness(int cells) => cells <= 700 ? 32 : cells <= 2800 ? 16 : 8;
+
+    /// <summary>The same points as a surface with these squares, each at its place on the terrain. For checks.</summary>
+    public static CliffMesh Unmoved(SiteTerrain t, CliffFinder cliffs, uint[] cells, Camera c, DepthBuffer seen) =>
+        Build(t, cliffs, cells, Fineness(cells.Length), c, seen, null, null, CancellationToken.None) with { Square = null };
 
     static CliffMesh Build(SiteTerrain t, CliffFinder cliffs, uint[] cells, int n, Camera c, DepthBuffer seen, Relief? relief, PhotoReading? reading, CancellationToken stop)
     {

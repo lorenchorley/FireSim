@@ -195,11 +195,11 @@ public sealed class MarkTests
 
     static PhotoReading Lines() => new("test", [], [new([(0.05, 0.45), (0.95, 0.45)], 1)], [new([(0.05, 0.6), (0.95, 0.6)], 1)], [new([(0.4, 0.1), (0.4, 0.95)], 1)], "sandstone", 1);
 
-    static readonly Lazy<(Scene S, CliffFinder Cliffs, CliffMesh Plain, CliffMesh Moved, CliffMesh Read)> Built = new(() =>
+    static readonly Lazy<(Scene S, CliffFinder Cliffs, DepthBuffer Seen, CliffMesh Moved, CliffMesh Read)> Built = new(() =>
     {
         var s = Scene.Get("grose/0");
         var (cliffs, cells, seen, fit) = Fit(s, s.Camera, s.DistortedTruth());
-        return (s, cliffs, CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, null, null), CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, fit, null),
+        return (s, cliffs, seen, CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, fit, null),
             CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, null, Lines()));
     });
 
@@ -253,8 +253,9 @@ public sealed class MarkTests
     public void Build_WithPhoto_HeightTopAndFootUnchanged(string from)
     {
         // Arrange
-        var (s, cliffs, plain, relief, read) = Built.Value;
+        var (s, cliffs, seen, relief, read) = Built.Value;
         var moved = from == "relief" ? relief : read;
+        var plain = CliffSurface.Unmoved(s.Terrain, cliffs, moved.Cells, s.Camera, seen);
         int height = 0, end = 0, shifted = 0;
 
         // Act
