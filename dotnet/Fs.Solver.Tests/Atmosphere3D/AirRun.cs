@@ -102,11 +102,9 @@ internal sealed class AirRun
         return k;
     }
 
-    /// <summary>Main step <paramref name="k"/>: stamps, clock, heating at the start, the fire heat of the step before, the air step.</summary>
-    public void MainStep(int k, string window = "w0", int i = -1)
+    /// <summary>The stamps and the clock at <paramref name="t"/> seconds from the start.</summary>
+    public void Clock(double t)
     {
-        JsonElement s = Steps[k];
-        double t = s.GetProperty("t").GetDouble();
         double tMs = scenario.StartTime + t * 1000;
         while (stampIdx < hours.Length - 2 && tMs >= hours[stampIdx + 1].Time)
         {
@@ -114,6 +112,14 @@ internal sealed class AirRun
             Atm.SetAmbient(hours[stampIdx], hours[stampIdx + 1]);
         }
         Atm.SetTime(tMs);
+    }
+
+    /// <summary>Main step <paramref name="k"/>: stamps, clock, heating at the start, the fire heat of the step before, the air step.</summary>
+    public void MainStep(int k, string window = "w0", int i = -1)
+    {
+        JsonElement s = Steps[k];
+        double t = s.GetProperty("t").GetDouble();
+        Clock(t);
         if (k == 0) Heat("w0");
         if (i < 0) i = k;
         var args = Recorded.List(Frame($"A16_Atmosphere.addFireHeat-{window}-{i}.bin"), "before", "args");

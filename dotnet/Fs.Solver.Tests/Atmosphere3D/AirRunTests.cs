@@ -167,7 +167,11 @@ public sealed class AirRunTests
         // Arrange
         AirRun run = Run();
         if (window == "w0") run.SpinUp();
-        else if (window == "w900") run.Resume();
+        else if (window == "w900")
+        {
+            run.Resume();
+            run.Clock(run.Calls.GetProperty("A16/Atmosphere.fireWindTier").GetProperty(window)[0].GetProperty("t").GetDouble());
+        }
         var frame = run.Frame($"A16_Atmosphere.fireWindTier-{window}-0.bin");
         var args = Recorded.List(frame, "before", "args");
         var after = Recorded.List(frame, "after", "args");
