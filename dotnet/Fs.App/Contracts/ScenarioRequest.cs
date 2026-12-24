@@ -24,7 +24,11 @@ public sealed record ScenarioRequest
     public SimOptions? Options { get; init; }
     public bool Online { get; init; }
     public double? Now { get; init; }
+    /// <summary>Belt-kit readings taken on the fire ground, converted by the builder.</summary>
+    public IReadOnlyList<BeltKitInput>? BeltKit { get; init; }
 }
+
+public sealed record BeltKitInput(double DryBulb, double WetBulb, double WindKmh, double WindDir, double Time);
 
 /// <summary>Step is one of: terrain, canopy, vegetation, fireHistory, weather, drought, fuel, places, done.</summary>
 public sealed record BuildProgress(string Step, double Fraction, string Message, IReadOnlyList<string> Warnings, IReadOnlyList<BuildDatasetProgress>? Datasets = null);
