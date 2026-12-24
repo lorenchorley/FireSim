@@ -32,7 +32,7 @@ public sealed class HashTests
     }
 
     /// <summary>
-    /// What:  every recorded snapshot (FS_SNAPS) has the hash of its hashes.json.
+    /// What:  every recorded snapshot (FIX/snaps) has the hash of its hashes.json.
     /// Why:   the large snapshots have fields that the small one does not have.
     /// ELI18: C# calculates the same number as JavaScript for each saved snapshot.
     /// </summary>
@@ -42,7 +42,7 @@ public sealed class HashTests
     {
         // Arrange
         var files = Samples.Recorded("snap-*.bin");
-        if (files.Count == 0) Assert.Inconclusive("No snapshot recordings: set FS_SNAPS (ts-export with --keep all).");
+        if (files.Count == 0) Assert.Inconclusive("No snapshot recordings: set FIX (its snaps/ is made by ts-export with --keep all).");
 
         // Act
         var differences = new List<string>();

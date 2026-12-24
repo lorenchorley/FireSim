@@ -5,7 +5,7 @@ names the first difference.
 
 | file | what |
 |---|---|
-| `Samples.cs` | where things are: `FIX` (full recordings, `/work/fixtures`), `FS_SNAPS` (extra snapshot frames), the committed goldens |
+| `Samples.cs` | where things are: `FIX` (full recordings, `/work/fixtures`; snapshot frames in its `snaps/`, or in `FS_SNAPS` if set), the committed goldens |
 | `ProbeSet.cs` | call records, raw frames, tapes, blobs, ember logs of one scenario |
 | `Exact.cs` | `Exact.Same(recorded, actual, what)` and `Exact.Diff` |
 | `make-frames.mjs`, `goldens/` | small frames made by the app's codec (codec tests) |
