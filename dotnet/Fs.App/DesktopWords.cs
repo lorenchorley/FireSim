@@ -95,8 +95,8 @@ public static partial class DesktopWords
     public static string CoresWords(int n) => Inv($"{n} {(n == 1 ? "core" : "cores")}");
 
     /// <summary>The second chip: "Desktop" until the desktop has welcomed the app, then its name and cores.</summary>
-    public static string DesktopChoiceLabel(string? name, int cores, bool typed = false) =>
-        name is null ? (typed ? ENGINE_ANOTHER_COMPUTER : ENGINE_DESKTOP) : $"Desktop ({CleanName(name, CHIP_NAME_MAX)}, {CoresWords(cores)})";
+    public static string DesktopChoiceLabel(HostName? h, bool typed = false) =>
+        h is null ? (typed ? ENGINE_ANOTHER_COMPUTER : ENGINE_DESKTOP) : $"Desktop ({CleanName(h.Name, CHIP_NAME_MAX)}, {CoresWords(h.Cores)})";
 
     /// <summary>The engine row of the debug statistics for a run on the desktop.</summary>
     public static string EngineWhereText(string name, int cores, string node, double? rttMs, bool closed, bool restarted = false)
