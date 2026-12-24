@@ -46,7 +46,7 @@ public sealed class RemoteSimControllerTests
             ReadyState = 3;
             OnClose?.Invoke(code, reason);
         }
-        public WireMessage[] Messages() => Sent.OfType<byte[]>().Select(Codec.DecodeMessage).ToArray();
+        public WireMessage[] Messages() => Sent.OfType<byte[]>().Select(b => Codec.DecodeMessage(b)).ToArray();
     }
 
     /// <summary>Timers that run when the test says so.</summary>
