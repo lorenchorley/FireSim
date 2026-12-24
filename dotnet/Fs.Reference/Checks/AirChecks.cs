@@ -88,9 +88,12 @@ public static class AirChecks
     public static CheckResult Mass(int steps = 1000)
     {
         var clock = Stopwatch.StartNew();
-        var start = SmallCase(1, 0).Mass(); var end = SmallCase(1, steps).Mass();
+        var a = SmallCase(1, 0); var b = SmallCase(1, steps);
+        var start = a.Mass(); var end = b.Mass();
         double change = Math.Abs(end.Departure - start.Departure) / start.Resting;
-        return Done("A3", $"mass over {steps} steps, bubble and wind over a hill", clock, new Measure("relative change", change, "< 1e-12", change < 1e-12));
+        double most = a.Snapshot()[3].Zip(b.Snapshot()[3]).Max(p => Math.Abs(p.First - p.Second));
+        return Done("A3", $"mass over {steps} steps, bubble and wind over a hill", clock, new Measure("relative change", change, "< 1e-12", change < 1e-12),
+            new Measure("largest change in one cell (kg/m³)", most, "reported", true), new Measure("departure at the start", start.Departure, "reported", true), new Measure("departure at the end", end.Departure, "reported", true));
     }
 
     /// <summary>Largest error of a uniform wind through a bent grid (A4), as a part of the wind.</summary>

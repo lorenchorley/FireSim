@@ -3,7 +3,7 @@ using Fs.Reference.Checks;
 
 namespace Fs.Reference.Tests;
 
-/// <summary>Short forms of the air checks of DESIGN.md section 7. The long ones (A2, A5 to A8, A11) are run from the command line.</summary>
+/// <summary>Short forms of the air checks of DESIGN.md section 7. The long ones (A2, A6 to A8, A11) are run from the command line.</summary>
 [TestClass]
 public class AirTests
 {
@@ -96,6 +96,25 @@ public class AirTests
 
         // Assert
         Assert.IsTrue(result.Pass, result.ToString());
+    }
+
+    /// <summary>
+    /// What:  the error of w against the exact sound and gravity waves in a channel falls with an order of at least 1.8 from 1000 m to 500 m cells.
+    /// Why:   the error estimate of the three levels assumes this order; a filter that is too strong takes it away and nothing else shows it.
+    /// ELI18: We know the exact answer for small waves in air. When the cells and the steps are half as large, the error must become about four times smaller.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Air")]
+    public void Step_ChannelWavesHalfTheCells_ErrorFallsWithSecondOrder()
+    {
+        // Arrange
+        double coarse = AirChecks.ChannelError(1000, 500, 8).W;
+
+        // Act
+        double fine = AirChecks.ChannelError(500, 250, 4).W;
+
+        // Assert
+        Assert.IsGreaterThanOrEqualTo(1.8, Math.Log2(coarse / fine));
     }
 
     /// <summary>

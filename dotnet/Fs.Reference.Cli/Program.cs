@@ -7,7 +7,7 @@ using Fs.Reference.Fire;
 //   check [name ...]     the checks of DESIGN.md section 7 (all when no name is given; A6-10m and A6-3m are A6 with other cells); exit code 1 when one fails
 //   filters              stability and errors for several strengths of the filters of DESIGN.md 2.4
 //   front                what sets the error of the front, on the circle
-//   rest                 what sets the false wind of A2
+//   rest [turbulence]    what sets the false wind of A2
 //   steps                order of the steps with and without the filters of DESIGN.md 2.4
 //   speed [cells] [threads ...]   time of one cell and one step of the air, for the cost table
 var checks = new (string Id, Func<CheckResult> Run)[]
@@ -63,6 +63,12 @@ if (args.Length > 0 && args[0] == "rest")
 {
     // where the false wind of A2 comes from: a sharp inversion, a smooth one, no inversion; against time and cell size
     var gate = new object();
+    if (args.Length > 1 && args[1] == "turbulence")
+    {
+        // A2 as a real run would have it: with the turbulence closure on
+        Console.WriteLine($"sharp, 50 m, 1 h, closure of 100 m on: max |w| {AirChecks.RestWithInversion(50, 3600, new AirOptions { FilterLength = 100 }):G4}");
+        return 0;
+    }
     var cases = from p in new (string, Sounding)[] { ("sharp", AirChecks.SharpInversion), ("smooth", AirChecks.SmoothInversion), ("none", new LayeredSounding([0, 4000], [300, 315])) } from dx in new[] { 25.0, 50.0, 100.0 } select (p, dx);
     Parallel.ForEach(cases, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, c =>
     {
