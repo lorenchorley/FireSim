@@ -18,8 +18,13 @@ if (args.Length > 0 && args[0] == "check")
     var unknown = names.Where(n => !checks.Any(c => c.Id.Equals(n, StringComparison.OrdinalIgnoreCase))).ToList();
     if (unknown.Count > 0) { Console.Error.WriteLine("no such check: " + string.Join(", ", unknown)); return 2; }
     bool ok = true;
-    foreach (var (id, run) in checks)
-        if (names.Count == 0 || names.Contains(id)) { var r = run(); ok &= r.Pass; Console.WriteLine(r); }
+    // the two-dimensional checks use one thread each: several run at once inside this process, never more than the processors it was given
+    var gate = new object();
+    Parallel.ForEach(checks.Where(c => names.Count == 0 || names.Contains(c.Id)), new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, c =>
+    {
+        var r = c.Run();
+        lock (gate) { ok &= r.Pass; Console.WriteLine(r); }
+    });
     return ok ? 0 : 1;
 }
 if (args.Length > 0 && args[0] == "speed")

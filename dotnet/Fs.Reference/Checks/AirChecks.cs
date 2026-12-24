@@ -68,7 +68,7 @@ public static class AirChecks
     public static CheckResult Mass(int steps = 1000)
     {
         var clock = Stopwatch.StartNew();
-        var start = SmallCase(6, 0).Mass(); var end = SmallCase(6, steps).Mass();
+        var start = SmallCase(1, 0).Mass(); var end = SmallCase(1, steps).Mass();
         double change = Math.Abs(end.Departure - start.Departure) / start.Resting;
         return Done("A3", $"mass over {steps} steps, bubble and wind over a hill", clock, new Measure("relative change", change, "< 1e-12", change < 1e-12));
     }
