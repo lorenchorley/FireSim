@@ -193,11 +193,14 @@ public sealed class MarkTests
         Assert.IsLessThan(1.5, made / plain);
     }
 
-    static readonly Lazy<(Scene S, CliffFinder Cliffs, CliffMesh Plain, CliffMesh Moved)> Built = new(() =>
+    static PhotoReading Lines() => new("test", [], [new([(0.05, 0.45), (0.95, 0.45)], 1)], [new([(0.05, 0.6), (0.95, 0.6)], 1)], [new([(0.4, 0.1), (0.4, 0.95)], 1)], "sandstone", 1);
+
+    static readonly Lazy<(Scene S, CliffFinder Cliffs, CliffMesh Plain, CliffMesh Moved, CliffMesh Read)> Built = new(() =>
     {
         var s = Scene.Get("grose/0");
         var (cliffs, cells, seen, fit) = Fit(s, s.Camera, s.DistortedTruth());
-        return (s, cliffs, CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, null, null), CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, fit, null));
+        return (s, cliffs, CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, null, null), CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, fit, null),
+            CliffSurface.Build(s.Terrain, cliffs, cells, s.Camera, seen, null, Lines()));
     });
 
     /// <summary>
@@ -206,10 +209,12 @@ public sealed class MarkTests
     /// ELI18: The new wall must fill the hole in the ground exactly. No gap and no overlap may be left.
     /// </summary>
     [TestMethod, TestCategory("Cliffs")]
-    public void Build_SurfaceInItsHole_EveryEdgeHasTwoTriangles()
+    [DataRow("relief"), DataRow("reading")]
+    public void Build_SurfaceInItsHole_EveryEdgeHasTwoTriangles(string from)
     {
         // Arrange
-        var (s, _, _, mesh) = Built.Value;
+        var (s, _, _, relief, read) = Built.Value;
+        var mesh = from == "relief" ? relief : read;
         var g = s.Terrain.Grid;
         var cut = mesh.Cells.Select(c => (int)c).ToHashSet();
         var edges = new Dictionary<((int, int, int), (int, int, int)), int>();
@@ -234,7 +239,7 @@ public sealed class MarkTests
         int border = 2 * (i1 - i0 + 1) + 2 * (j1 - j0 + 1);
 
         // Assert
-        Say($"M7: {mesh.TriangleCount} triangles; edges with 1, 2, more: {edges.Count(e => e.Value == 1)} (border {border}), {edges.Count(e => e.Value == 2)}, {edges.Count(e => e.Value > 2)}");
+        Say($"M7 {from}: {mesh.TriangleCount} triangles; edges with 1, 2, more: {edges.Count(e => e.Value == 1)} (border {border}), {edges.Count(e => e.Value == 2)}, {edges.Count(e => e.Value > 2)}");
         Assert.AreEqual((border, 0), (edges.Count(e => e.Value == 1), edges.Count(e => e.Value > 2)));
     }
 
@@ -244,10 +249,12 @@ public sealed class MarkTests
     /// ELI18: A photo may shape the middle of a wall. It must not move the top or the foot.
     /// </summary>
     [TestMethod, TestCategory("Cliffs")]
-    public void Build_WithRelief_HeightTopAndFootUnchanged()
+    [DataRow("relief"), DataRow("reading")]
+    public void Build_WithPhoto_HeightTopAndFootUnchanged(string from)
     {
         // Arrange
-        var (s, cliffs, plain, moved) = Built.Value;
+        var (s, cliffs, plain, relief, read) = Built.Value;
+        var moved = from == "relief" ? relief : read;
         int height = 0, end = 0, shifted = 0;
 
         // Act
@@ -262,7 +269,7 @@ public sealed class MarkTests
         }
 
         // Assert
-        Say($"M8: {plain.VertexCount} points, {shifted} moved; height changed {height}, moved at top or foot {end}");
+        Say($"M8 {from}: {plain.VertexCount} points, {shifted} moved; height changed {height}, moved at top or foot {end}");
         Assert.AreEqual((plain.VertexCount, 0, 0, true), (moved.VertexCount, height, end, shifted > 1000));
     }
 
@@ -292,6 +299,34 @@ public sealed class MarkTests
         // Assert
         Say($"chain: {r.File.Mesh.TriangleCount} triangles, relief used {r.Fit is not null}, camera {Wrong(r.Pose.Camera, s.Camera):0.00} degrees off; {string.Join(" ", r.Notes)}");
         Assert.AreEqual((before, before), (Hash(given), Hash(terrain.Heights)));
+    }
+}
+
+[TestClass]
+public sealed class ReliefTests
+{
+    public TestContext TestContext { get; set; } = null!;
+
+    /// <summary>
+    /// What:  the depth network's relief is used only on request, and then no part of it is called "seen".
+    /// Why:   without it walls that tests found less true than the plain terrain would be shown as if the photo proved them.
+    /// ELI18: The network guesses the shape badly. The program uses this guess only if the user asks, and says that it is a guess.
+    /// </summary>
+    [TestMethod, TestCategory("Cliffs")]
+    [DataRow(false), DataRow(true)]
+    public async Task MakeAsync_NetworkRelief_OnlyOnRequestAndNeverSeen(bool asked)
+    {
+        // Arrange
+        var s = Scene.Get("grose/0");
+        var frame = new LocalFrame(s.Terrain.Grid.Origin);
+        var p = s.Camera.Position; var ahead = p + s.Camera.Forward * 600;
+        var request = new CliffRequest(s.Terrain, s.Photo.ToPng(), frame.ToGeo(p.X, p.Y), frame.ToGeo(ahead.X, ahead.Y), s.Marks(), s.Camera.HorizontalFieldDeg) { AcceptUnsureCamera = true, NetworkRelief = asked };
+
+        // Act
+        var r = await new CliffMaker(new FakeNetwork(s.DistortedTruth())).MakeAsync(request, new(2026, 12, 24), stop: TestContext.CancellationToken);
+
+        // Assert
+        Assert.AreEqual((asked, asked, false), (r.Fit is not null, r.File.Mesh.Sure.Any(v => v != Confidence.Terrain), r.File.Mesh.Sure.Any(v => v == Confidence.Seen)));
     }
 }
 

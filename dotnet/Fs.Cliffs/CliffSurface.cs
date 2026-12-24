@@ -11,6 +11,8 @@ public enum SurfaceKind : byte { Unknown = 0, Rock = 1, Plants = 2, Water = 3 }
 /// <param name="Triangles">Three vertices each, counter-clockwise from outside.</param>
 public sealed record CliffMesh(uint[] Cells, float[] Positions, Confidence[] Sure, SurfaceKind[] Kind, byte[] RimWeight, uint[] Triangles)
 {
+    /// <summary>While building: for each triangle, the place of its square in <see cref="Cells"/>.</summary>
+    internal int[]? Square { get; init; }
     public int VertexCount => Positions.Length / 3;
     public int TriangleCount => Triangles.Length / 3;
     public Vec3 At(uint v) => new(Positions[v * 3], Positions[v * 3 + 1], Positions[v * 3 + 2]);
@@ -77,17 +79,38 @@ public static class CliffSurface
         }
     }
 
+    /// <summary>
+    /// The surface for the squares that really change. A first rough pass finds them; the others stay part of the terrain, so that the triangles are spent
+    /// where there is something to show. When nothing changes, the rough pass is the answer.
+    /// </summary>
     /// <param name="fit">Distances from the photo, or null: then the surface has the terrain's shape and only the ledges of the reading.</param>
     /// <param name="seen">The terrain from the same camera, at the same size as <paramref name="fit"/>.</param>
     public static CliffMesh Build(SiteTerrain t, CliffFinder cliffs, uint[] cells, Camera c, DepthBuffer seen, DepthFit? fit, PhotoReading? reading, CancellationToken stop = default)
     {
         if (cells.Length == 0) throw new CliffException("The photo shows no cliff of the terrain.");
+        var relief = fit is null ? null : Relief.Make(t, cliffs, c, seen, fit, reading);
+        var rough = Build(t, cliffs, cells, 8, c, seen, relief, reading, stop);
+        var changed = new HashSet<uint>();
+        for (int k = 0; k < rough.TriangleCount; k++)
+        {
+            if (rough.Sure[rough.Triangles[k * 3]] == Confidence.Terrain && rough.Sure[rough.Triangles[k * 3 + 1]] == Confidence.Terrain && rough.Sure[rough.Triangles[k * 3 + 2]] == Confidence.Terrain) continue;
+            changed.Add(cells[rough.Square![k]]);
+        }
+        if (changed.Count == 0) return rough with { Square = null };
+        // One more square all round, among those that were chosen, so that the change ends inside.
+        uint nx = (uint)t.Grid.Nx;
+        uint[] wide = [.. cells.Where(k => changed.Contains(k) || changed.Contains(k - 1) || changed.Contains(k + 1) || changed.Contains(k - nx) || changed.Contains(k + nx)
+            || changed.Contains(k - nx - 1) || changed.Contains(k - nx + 1) || changed.Contains(k + nx - 1) || changed.Contains(k + nx + 1))];
+        return Build(t, cliffs, wide, wide.Length <= 700 ? 32 : wide.Length <= 2800 ? 16 : 8, c, seen, relief, reading, stop) with { Square = null };
+    }
+
+    static CliffMesh Build(SiteTerrain t, CliffFinder cliffs, uint[] cells, int n, Camera c, DepthBuffer seen, Relief? relief, PhotoReading? reading, CancellationToken stop)
+    {
         var g = t.Grid;
-        int n = cells.Length <= 2500 ? 16 : 8;
         int i0 = int.MaxValue, j0 = int.MaxValue, i1 = 0, j1 = 0;
         var cut = new HashSet<int>();
         foreach (uint k in cells) { int i = (int)k % g.Nx, j = (int)k / g.Nx; i0 = Math.Min(i0, i); i1 = Math.Max(i1, i); j0 = Math.Min(j0, j); j1 = Math.Max(j1, j); cut.Add((int)k); }
-        while ((long)((i1 - i0 + 1) * n + 1) * ((j1 - j0 + 1) * n + 1) > 24_000_000 && n > 4) n /= 2;
+        while ((long)((i1 - i0 + 1) * n + 1) * ((j1 - j0 + 1) * n + 1) > 12_000_000 && n > 4) n /= 2;
         int w = (i1 - i0 + 1) * n + 1, h = (j1 - j0 + 1) * n + 1;
         double fine = g.CellSize / n;
         double X(int a) => g.X(i0) + a * fine;
@@ -102,7 +125,6 @@ public static class CliffSurface
         var points = new List<int>();
         for (int q = 0; q < inside.Length; q++) if (inside[q]) points.Add(q);
 
-        var relief = fit is null ? null : Relief.Make(t, cliffs, c, seen, fit, reading);
         var faces = new Face[points.Count];
         var shift = new float[w * h];
         var weight = new float[w * h];
@@ -209,7 +231,7 @@ public static class CliffSurface
                 int q = points[p];
                 double s = weight * along * shape(off, Math.Max(0.7, 1.5 * fine * slope(q)));
                 extra[q] += (float)s;
-                if (Math.Abs(s) > 0.1 && sure[q] == Confidence.Seen) sure[q] = Confidence.PartlySeen;
+                if (Math.Abs(s) > 0.005 && sure[q] == Confidence.Seen) sure[q] = Confidence.PartlySeen;
             }
         }
         static double Step(double up, double width) => 0.5 * Math.Exp(-Math.Abs(up) / LedgeReachM) * Math.Tanh(up / width);
@@ -248,7 +270,7 @@ public static class CliffSurface
         var g = t.Grid;
         var number = new int[w * h];
         Array.Fill(number, -1);
-        var pos = new List<float>(); var so = new List<Confidence>(); var ko = new List<SurfaceKind>(); var ro = new List<byte>(); var tri = new List<uint>();
+        var pos = new List<float>(); var so = new List<Confidence>(); var ko = new List<SurfaceKind>(); var ro = new List<byte>(); var tri = new List<uint>(); var from = new List<int>();
         bool Cut(int i, int j) => cut.Contains(j * g.Nx + i);
 
         // A fine point on an edge of the rim is replaced by the nearer corner of that edge: the neighbour of the rim is one straight edge of the terrain.
@@ -272,11 +294,12 @@ public static class CliffSurface
             so.Add(onRim ? Confidence.Terrain : sure[q]); ko.Add(kind[q]); ro.Add((byte)Math.Round(255 * (1 - Smooth(rim[q] / (double)n))));
             return (uint)number[q];
         }
+        int at = 0;
         void Add(int a, int b, int c)
         {
             if (a == b || b == c || a == c) return;
             uint x = Vertex(a), y = Vertex(b), z = Vertex(c);
-            tri.Add(x); tri.Add(y); tri.Add(z);
+            tri.Add(x); tri.Add(y); tri.Add(z); from.Add(at);
         }
         foreach (uint k in cells)
         {
@@ -287,7 +310,8 @@ public static class CliffSurface
                     int p = Snap(a, b), q = Snap(a + 1, b), r = Snap(a + 1, b + 1), s = Snap(a, b + 1);
                     Add(p, q, r); Add(p, r, s);
                 }
+            at++;
         }
-        return new(cells, [.. pos], [.. so], [.. ko], [.. ro], [.. tri]);
+        return new(cells, [.. pos], [.. so], [.. ko], [.. ro], [.. tri]) { Square = [.. from] };
     }
 }

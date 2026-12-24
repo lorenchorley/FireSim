@@ -16,7 +16,7 @@ and lean, and the photo gives only what the 10 m terrain cannot hold: ledges, re
 | 3 | Camera | Start from EXIF or from the user's two points. Then a damped least-squares fit of direction, lens and (little) position: skyline of the photo against the horizon computed from the terrain, points marked by the user, and near and far as the depth network sees them | direction and lens, with the error left over in pixels | a camera when the fit fails: then it stops and says so |
 | 4 | Depth | A small network on this computer (ONNX Runtime, CPU) gives "near or far" for each pixel | relative relief | metres |
 | 5 | Scale | Fit `1/distance = a * network + b` against the distances of the terrain seen from the camera, robust, with local `a` and `b` | relief in metres, as a guess | the lean of a wall |
-| 6 | Relief | Difference between photo and terrain, turned into a **horizontal** shift of the wall; only detail between about 4 m and 12 m in size is kept, because the terrain already knows the broader shape better; zero at top and foot | shape between top and foot | any change of top, foot or height |
+| 6 | Relief (off unless asked for: section 7) | Difference between photo and terrain, turned into a **horizontal** shift of the wall; only detail between about 4 m and 12 m in size is kept, because the terrain already knows the broader shape better; zero at top and foot | shape between top and foot | any change of top, foot or height |
 | 7 | Reading (optional) | A language model names rock, plants, water, ledges, overhangs, cracks in the picture | where in the picture they are | how deep they are: depth is then marked *partly seen* |
 | 8 | Surface | The steep 10 m squares are cut out and replaced by a fine mesh with the same rim | to join without gaps | - |
 | 9 | File | One file for each site, checked on load | - | - |
@@ -92,8 +92,46 @@ distances, through an unknown scale and offset, a smooth bend of 5 % and noise) 
 | M9 | Bad files: every field spoilt in turn | all refused, no crash |
 | M10 | Bad answers of the language model, and text in a photo that gives orders | refused or without effect; no call without consent |
 
-The study's photo has no known place, so it is a check by eye only.
+The study's photo has no recorded place, so it is a check by eye only. (Later the same day the fit found a place for it: section 7.)
 
 ## 7. Results
 
-Written after the runs. See the end of this page.
+Written on 2026-12-24, after the runs. Repeat them: `FS_CLIFFS_NETWORKS=<folder> dotnet test --project Fs.Cliffs.Tests -c Release`.
+
+### Development scenes (Grose and Kanangra, two pictures each; used for tuning)
+
+| # | Result | Mark | |
+|---|---|---|---|
+| M1 | 0.21 degrees median, 0.29 worst | 0.3 / 1.0 | met |
+| M2 | 0.47 degrees median, 0.67 worst | 1.0 | met |
+| M3 | 0.81 % | 2 % | met |
+| M4 | V2 Small 3.4 %, V3 Base 4.1 %, V3 Small 6.0 % | 5 % | met by the first two |
+| M5 | 86 % of the plain terrain's error | 60 % | **missed** |
+| M6 | V2 Small 198 %, V3 Base 211 %, V3 Small 261 % | under 100 % | **missed** |
+
+JUDGED
+
+### What this means
+
+- **Place, direction and distance work.** That is the terrain's merit: the photo only has to be laid over it.
+- **M5: the terrain is hard to beat.** Even with the true distances, only bent by 5 % and with 0.3 % of noise, a wall 700 m away comes out 14 % better than the
+  plain terrain, not 40 %. With exact distances and no smoothing the same steps reached 34 to 91 % on the four scenes, so the geometry is right and the errors in the distances are the limit.
+- **M6: the depth networks do not know the ledges.** On the drawn scenes their detail goes with the true shape hardly at all (correlation 0.01 to 0.18), and they
+  exaggerate it: walls are moved by 2.5 to 3.4 m where the truth moves them by 1.4 to 1.8 m. The surface is then twice as wrong as the plain terrain. The drawn scenes are not photos,
+  and their colour bands do not follow the ledges, so a real photo may go better. There is no measured cliff to show that it does.
+
+So the network's relief is **off unless the user asks for it** (`CliffRequest.NetworkRelief`), and is then never called "seen". The network still helps to find the camera.
+What adds shape by default is the reading: the *places* of ledges, overhangs and cracks come from the photo, their *depth* is an assumption (3, 3 and 2 m).
+
+READING
+
+### The network
+
+Default: **Depth Anything V2 Small** (Apache-2.0, 99 MB): the best of the three small ones on M4 and M6, and the smallest. Memory of the whole program at 1036 pixels: 692 MB; V3 Small 560 MB;
+V3 Base 1135 MB. V3 Mono Large, the study's choice, needed 3.8 to 4.0 GB, which is too much for this use, and was not measured on the scenes.
+
+### The study's photo
+
+The place was not recorded. The skyline fits the Grose site from a lookout at about 33.6286 S, 150.3116 E (Govetts Leap, looking at Bridal Veil Falls): direction
+146 degrees, lens 66 degrees wide, 2.9 pixels of error along 1200 columns, and the falls' notch and the headland stand where the photo has them. **Found by the fit, not confirmed by the photographer.**
+The network's relief was refused there: its median error against the terrain is 27 %, the limit is 25 %. The limit was not changed.
