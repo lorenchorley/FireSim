@@ -7,15 +7,18 @@ namespace Fs.Reference.Air;
 public sealed record AirOptions
 {
     /// <summary>
-    /// The two filters below are first order in the small step when they are constant, as in WRF. Here each is the smaller of its constant and this rate (1/s)
-    /// times the small step, so that they vanish with the step and the core stays second order.
+    /// Off-centring of the implicit vertical solve is the smaller of <see cref="OffCentring"/> (constant in KSD07 and WRF, which is first order in time) and this
+    /// rate (1/s) times the small step, so that it vanishes with the step and the core stays second order.
     /// </summary>
     public double FilterRate { get; init; } = 0.01;
 
-    /// <summary>Largest off-centring of the implicit vertical solve (KSD07; WRF).</summary>
+    /// <summary>Largest off-centring of the implicit vertical solve.</summary>
     public double OffCentring { get; init; } = 0.1;
 
-    /// <summary>Largest forward weighting of the pressure in the horizontal small step, which damps sound (KSD07; WRF).</summary>
+    /// <summary>
+    /// Forward weighting of the pressure in the horizontal small step, which damps sound (KSD07; WRF). Here it works on the change of pressure less its mean over the
+    /// neighbours: full strength for waves of two cells, almost nothing for long ones (the idea of the fourth order divergence damping of Zängl et al. 2015).
+    /// </summary>
     public double DivergenceDamping { get; init; } = 0.1;
 
     /// <summary>Largest sound Courant number of a small step, sqrt(2) included in 3-D.</summary>
@@ -64,7 +67,7 @@ public sealed partial class AirSolver
     readonly double[] ru, rv, rw, rd, rt;
     readonly double[]? fu, fv, fw, ft;
     // small-step departures and the tridiagonal factors
-    readonly double[] u2, v2, w2, d2, t2, p2, q2, ta, ti, tg;
+    readonly double[] u2, v2, w2, d2, t2, p2, q2, e2, ta, ti, tg;
 
     /// <summary>Heating J·rho·q/(cp·pi) in the units of the heat equation, set by the caller; null = none.</summary>
     public double[]? HeatSource;
@@ -86,7 +89,7 @@ public sealed partial class AirSolver
         db = New(); tb = New(); pb = New();
         pp = New(); cc = New(); th = New(); u = New(); v = New(); w = New(); om = New();
         ru = New(); rv = New(); rw = New(); rd = New(); rt = New();
-        u2 = New(); v2 = New(); w2 = New(); d2 = New(); t2 = New(); p2 = New(); q2 = New(); ta = New(); ti = New(); tg = New();
+        u2 = New(); v2 = New(); w2 = New(); d2 = New(); t2 = New(); p2 = New(); q2 = New(); e2 = New(); ta = New(); ti = New(); tg = New();
         if (Options.ConstantViscosity > 0 || Options.FilterLength > 0) { fu = New(); fv = New(); fw = New(); ft = New(); }
         Array.Fill(db, 1); Array.Fill(tb, 300); Array.Fill(pb, P0);
         for (int j = -Hl; j < grid.Ny + Hl; j++)

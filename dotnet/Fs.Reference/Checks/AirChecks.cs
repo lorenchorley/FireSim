@@ -190,13 +190,13 @@ public static class AirChecks
     }
 
     /// <summary>A7: the cold bubble of Straka et al. 1993: 15 K colder in temperature, or in potential temperature as several later papers do. Returns the place on the ground where theta' = -1 K (m from the centre), and the coldest theta'.</summary>
-    public static (double Front, double Coldest) ColdBubble(double dx, double dt, bool inTheta = false)
+    public static (double Front, double Coldest) ColdBubble(double dx, double dt, bool inTheta = false, AirOptions? options = null)
     {
         const double length = 51_200, top = 6400;
         int n = (int)(length / dx);
         var grid = new AirGrid(n, 1, dx, dx, AirGrid.EvenLevels((int)(top / dx), top), AirGrid.LinearDecay(top), (i, j) => 0);
         var neutral = LayeredSounding.Neutral(300);
-        var air = new AirSolver(grid, neutral, new AirOptions { ConstantViscosity = 75 });
+        var air = new AirSolver(grid, neutral, (options ?? new AirOptions()) with { ConstantViscosity = 75 });
         air.Set((x, y, z) =>
         {
             double r = Math.Sqrt(Sq((x - length / 2) / 4000) + Sq((z - 3000) / 2000));
@@ -228,7 +228,7 @@ public static class AirChecks
     }
 
     /// <summary>A8: relative root-mean-square error of w between 5 half widths before and 10 after the hill, up to 8 km.</summary>
-    public static double HillError(double dx, double dz, double dt, double seconds = 3000)
+    public static double HillError(double dx, double dz, double dt, double seconds = 3000, AirOptions? options = null)
     {
         const double length = 100_000, top = 25_000, a = 1000, h = 1, wind = 20, t0 = 250;
         int n = (int)(length / dx); double hill = 0.4 * length;
@@ -238,7 +238,7 @@ public static class AirChecks
             for (int m = -3; m <= 3; m++) s += Bell(x + m * length, h, a);
             return s;
         });
-        var air = new AirSolver(grid, new IsothermalSounding(t0), new AirOptions { DampingFrom = 12_500, DampingRate = 0.05 });
+        var air = new AirSolver(grid, new IsothermalSounding(t0), (options ?? new AirOptions()) with { DampingFrom = 12_500, DampingRate = 0.05 });
         air.Set(null, (x, y, z) => (wind, 0));
         int steps = (int)Math.Round(seconds / dt);
         for (int s = 0; s < steps; s++) air.Step(dt);
@@ -319,7 +319,8 @@ public static class AirChecks
     public static CheckResult StepOrder()
     {
         var clock = Stopwatch.StartNew();
-        var (w, t) = OrderOfSteps(0.8, 200, null);
-        return Done("A11", "order of the steps alone", clock, new Measure("w", w, ">= 1.8", w >= 1.8), new Measure("theta", t, ">= 1.8", t >= 1.8));
+        var (w, t) = OrderOfSteps(0.8, 200, null); var (w4, t4) = OrderOfSteps(0.4, 200, null);
+        return Done("A11", "order of the steps alone", clock, new Measure("w", w, ">= 1.8", w >= 1.8), new Measure("theta", t, ">= 1.8", t >= 1.8),
+            new Measure("w from half the step", w4, "reported", true), new Measure("theta from half the step", t4, "reported", true));
     }
 }

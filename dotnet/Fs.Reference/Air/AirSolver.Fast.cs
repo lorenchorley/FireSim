@@ -57,7 +57,7 @@ public sealed partial class AirSolver
         var g = G; int nx = g.Nx, ny = g.Ny, nz = g.Nz, rs = g.RowStride, ss = g.SlabStride, W = V.Count;
         double ix = 1 / g.Dx, iy = 1 / g.Dy, off = OffCentring(tau);
         V dt = new(tau), a = new(0.5 * tau * (1 + off)), b = new(0.5 * tau * (1 - off));
-        V grav = new(Physics.G), half = new(0.5), one = V.One, vix = new(ix), viy = new(iy), dd = new(Math.Min(Options.DivergenceDamping, Options.FilterRate * tau));
+        V grav = new(Physics.G), half = new(0.5), one = V.One, vix = new(ix), viy = new(iy), dd = new(0.25 * Options.DivergenceDamping);
 
         // departures of the start of the step from the last stage
         Rows((j0, j1) =>
@@ -70,9 +70,29 @@ public sealed partial class AirSolver
                 for (int k = 0; k < nz; k++)
                 {
                     int o = g.At(0, j, k);
-                    for (int i = 0; i < nx; i += W, o += W) { V p = L(cc, o) * L(t2, o); p.CopyTo(p2, o); p.CopyTo(q2, o); }
+                    for (int i = 0; i < nx; i += W, o += W) { V p = L(cc, o) * L(t2, o); p.CopyTo(p2, o); p.CopyTo(q2, o); V.Zero.CopyTo(e2, o); }
                 }
         });
+
+        // the pressure that pushes: the new one plus a part of its last change, short waves only
+        void Weight()
+        {
+            Halo(e2);
+            Rows((j0, j1) =>
+            {
+                for (int j = j0; j < j1; j++)
+                    for (int k = 0; k < nz; k++)
+                    {
+                        int o = g.At(0, j, k);
+                        for (int i = 0; i < nx; i += W, o += W)
+                        {
+                            V e = L(e2, o), two = e + e, r = two - L(e2, o - 1) - L(e2, o + 1);
+                            if (!twoD) r += two - L(e2, o - ss) - L(e2, o + ss);
+                            (L(p2, o) + dd * r).CopyTo(q2, o);
+                        }
+                    }
+            });
+        }
 
         void Push(double time)
         {
@@ -102,6 +122,7 @@ public sealed partial class AirSolver
 
         for (int step = 0; step < n; step++)
         {
+            if (step > 0) Weight();
             Push(step == 0 ? 0.5 * tau : tau);
             Halo(u2); Halo(v2);
             Rows((j0, j1) =>
@@ -181,7 +202,7 @@ public sealed partial class AirSolver
                             t.CopyTo(t2, o); (L(ds, q) - idz * (hi - lo)).CopyTo(d2, o);
                             if (k > 0) ((one + L(g.H, m) * dbw) * (g.Flat ? lo : lo + L(sl, q))).CopyTo(w2, o);
                             V p = L(cc, o) * t;
-                            (p + dd * (p - L(p2, o))).CopyTo(q2, o); p.CopyTo(p2, o);
+                            (p - L(p2, o)).CopyTo(e2, o); p.CopyTo(p2, o);
                         }
                     }
                     (ys, yn) = (yn, ys);
@@ -189,6 +210,7 @@ public sealed partial class AirSolver
                 scratch.Add(s);
             });
         }
+        Weight();
         Push(0.5 * tau);
 
         Rows((j0, j1) =>
