@@ -108,27 +108,41 @@ public sealed partial class AirSolver
         Halo(w);
     }
 
-    /// <summary>Slope of the pressure up the column at face k of a u or v point: mean of the two columns; at the ground a straight line through the two faces above.</summary>
-    V Up(double[] p, int o, int side, int k)
+    /// <summary>
+    /// J·dp/dx at true height for one slab of u points (side = 1) or v points (side = slab), into <paramref name="to"/>. The slope part needs the change of
+    /// pressure up the column at the faces: the mean of the two columns, and at the ground a straight line through the two faces above.
+    /// </summary>
+    void Force(double[] p, int j, int side, int mapSide, double[] slope, double inv, double[] to, double[] lower, double[] upper)
     {
-        int rs = G.RowStride;
-        V half = new(0.5);
-        if (k > 0) return half * (L(p, o) + L(p, o - side) - L(p, o - rs) - L(p, o - side - rs)) / new V(G.DZW[k]);
-        V g1 = half * (L(p, o + rs) + L(p, o - side + rs) - L(p, o) - L(p, o - side)) / new V(G.DZW[1]);
-        V g2 = half * (L(p, o + 2 * rs) + L(p, o - side + 2 * rs) - L(p, o + rs) - L(p, o - side + rs)) / new V(G.DZW[2]);
-        return g1 + (g1 - g2) * new V((G.ZF[1] - G.ZF[0]) / (G.ZF[2] - G.ZF[1]));
-    }
-
-    /// <summary>J·dp/dx at true height, at the u point (side = 1) or v point (side = slab). m = map index.</summary>
-    V Force(double[] p, int o, int m, int k, int side, int mapSide, double[] slope, double inv)
-    {
-        var g = G; int rs = g.RowStride;
-        V d = (L(p, o) - L(p, o - side)) * new V(inv);
-        if (g.Flat) return d;
-        V half = new(0.5), jac = V.One + half * (L(g.H, m) + L(g.H, m - mapSide)) * new V(g.DB[k]);
-        V up = new V(g.B[k]) * Up(p, o, side, k);
-        if (k + 1 < g.Nz) up += new V(g.B[k + 1]) * Up(p, o + rs, side, k + 1);
-        return jac * d - half * L(slope, m) * up;
+        var g = G; int rs = g.RowStride, nx = g.Nx, nz = g.Nz;
+        V vi = new(inv), half = new(0.5), one = V.One;
+        if (g.Flat)
+        {
+            for (int k = 0; k < nz; k++)
+                for (int i = 0, o = g.At(0, j, k), q = k * rs + Hl; i < nx; i += V.Count) ((L(p, o + i) - L(p, o + i - side)) * vi).CopyTo(to, q + i);
+            return;
+        }
+        int first = g.At(0, j, 0), m0 = g.Map(0, j);
+        V f = new(0.25 * g.B[0] / g.DZW[1]), s = new(0.25 * g.B[0] / g.DZW[2]), far = new((g.ZF[1] - g.ZF[0]) / (g.ZF[2] - g.ZF[1]));
+        for (int i = 0, o = first; i < nx; i += V.Count, o += V.Count)
+        {
+            V p1 = L(p, o + rs) + L(p, o + rs - side), g1 = (p1 - L(p, o) - L(p, o - side)) * f, g2 = (L(p, o + 2 * rs) + L(p, o + 2 * rs - side) - p1) * s;
+            (g1 + (g1 - g2) * far).CopyTo(lower, i);
+        }
+        for (int k = 0; k < nz; k++)
+        {
+            int o = g.At(0, j, k), q = k * rs + Hl, m = m0;
+            bool top = k + 1 == nz;
+            V up = top ? V.Zero : half * half * new V(g.B[k + 1] / g.DZW[k + 1]), db1 = half * new V(g.DB[k]);
+            for (int i = 0; i < nx; i += V.Count, o += V.Count, q += V.Count, m += V.Count)
+            {
+                V a = L(p, o), b = L(p, o - side);
+                V next = top ? V.Zero : (L(p, o + rs) + L(p, o + rs - side) - a - b) * up;
+                next.CopyTo(upper, i);
+                ((one + (L(g.H, m) + L(g.H, m - mapSide)) * db1) * (a - b) * vi - L(slope, m) * (L(lower, i) + next)).CopyTo(to, q);
+            }
+            (lower, upper) = (upper, lower);
+        }
     }
 
     void Slow()
@@ -145,6 +159,7 @@ public sealed partial class AirSolver
             var nu = new double[ss]; var nv = new double[ss]; var nw = new double[ss]; var nt = new double[ss];
             var x1 = new double[rs]; var x2 = new double[rs]; var x3 = new double[rs]; var x4 = new double[rs];
             var zu = new double[ss + rs]; var zv = new double[ss + rs]; var zw = new double[ss + rs]; var zt = new double[ss + rs];
+            var px = new double[ss + rs]; var py = new double[ss + rs]; var r1 = new double[rs]; var r2 = new double[rs];
 
             void South(int j, double[] fu, double[] fv, double[] fw, double[] ft)
             {
@@ -169,6 +184,9 @@ public sealed partial class AirSolver
             for (int j = j0; j < j1; j++)
             {
                 if (!twoD) South(j + 1, nu, nv, nw, nt);
+
+                Force(pp, j, 1, 1, g.Hx, ix, px, r1, r2);
+                if (!twoD) Force(pp, j, ss, g.MapStride, g.Hy, iy, py, r1, r2);
 
                 // fluxes up through the lower face k (u, v, theta) and through the centre k (w)
                 for (int k = 1; k < nz; k++)
@@ -206,7 +224,7 @@ public sealed partial class AirSolver
 
                 for (int k = 0; k < nz; k++)
                 {
-                    int o0 = g.At(0, j, k), q0 = k * rs + Hl, m0 = g.Map(0, j);
+                    int o0 = g.At(0, j, k), q0 = k * rs + Hl;
                     V idz = new(1 / g.DZ[k]), idw = new(1 / g.DZW[k]), up = new(g.WUp[k]), dn = new(g.WDn[k]);
                     // fluxes along x: theta and w at the west face of cell i, u at the centre of cell i - 1, v at the corner
                     for (int i = 0; i < nx + 1; i += W)
@@ -219,18 +237,18 @@ public sealed partial class AirSolver
                     }
                     for (int i = 0; i < nx; i += W)
                     {
-                        int o = o0 + i, q = q0 + i, x = Hl + i, m = m0 + i;
+                        int o = o0 + i, q = q0 + i, x = Hl + i;
                         V a = -vix * (L(mu, o + 1) - L(mu, o)) - idz * (L(om, o + rs) - L(om, o));
                         V b = -vix * (L(x4, x + 1) - L(x4, x)) - idz * (L(zt, q + rs) - L(zt, q));
                         // the u flux at slot i is the one at centre i - 1: the control volume of u(i) lies between slots i and i + 1
-                        V c = -vix * (L(x1, x + 1) - L(x1, x)) - idz * (L(zu, q + rs) - L(zu, q)) - Force(pp, o, m, k, 1, 1, g.Hx, ix);
+                        V c = -vix * (L(x1, x + 1) - L(x1, x)) - idz * (L(zu, q + rs) - L(zu, q)) - L(px, q);
                         V d = -vix * (L(x2, x + 1) - L(x2, x)) - idz * (L(zv, q + rs) - L(zv, q));
                         if (!twoD)
                         {
                             a -= viy * (L(mv, o + ss) - L(mv, o));
                             b -= viy * (L(nt, q) - L(st, q));
                             c -= viy * (L(nu, q) - L(su, q));
-                            d -= viy * (L(nv, q) - L(sv, q)) + Force(pp, o, m, k, ss, g.MapStride, g.Hy, iy);
+                            d -= viy * (L(nv, q) - L(sv, q)) + L(py, q);
                         }
                         if (HeatSource != null) b += L(HeatSource, o);
                         if (this.fu != null) { b += L(this.ft!, o); c += L(this.fu, o); d += L(this.fv!, o); }

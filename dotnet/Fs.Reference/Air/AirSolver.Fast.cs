@@ -80,17 +80,23 @@ public sealed partial class AirSolver
             Halo(q2);
             Rows((j0, j1) =>
             {
+                var s = Rent();
+                double[] fx = s[0], fy = s[1];
                 for (int j = j0; j < j1; j++)
+                {
+                    Force(q2, j, 1, 1, g.Hx, ix, fx, s[2], s[3]);
+                    if (!twoD) Force(q2, j, ss, g.MapStride, g.Hy, iy, fy, s[2], s[3]); else Array.Clear(fy);
                     for (int k = 0; k < nz; k++)
                     {
-                        int o = g.At(0, j, k), m = g.Map(0, j);
-                        for (int i = 0; i < nx; i += W, o += W, m += W)
+                        int o = g.At(0, j, k), q = k * rs + Hl;
+                        for (int i = 0; i < nx; i += W, o += W, q += W)
                         {
-                            (L(u2, o) + d * (L(ru, o) - Force(q2, o, m, k, 1, 1, g.Hx, ix))).CopyTo(u2, o);
-                            if (twoD) (L(v2, o) + d * L(rv, o)).CopyTo(v2, o);
-                            else (L(v2, o) + d * (L(rv, o) - Force(q2, o, m, k, ss, g.MapStride, g.Hy, iy))).CopyTo(v2, o);
+                            (L(u2, o) + d * (L(ru, o) - L(fx, q))).CopyTo(u2, o);
+                            (L(v2, o) + d * (L(rv, o) - L(fy, q))).CopyTo(v2, o);
                         }
                     }
+                }
+                scratch.Add(s);
             });
         }
 
@@ -101,17 +107,25 @@ public sealed partial class AirSolver
             Rows((j0, j1) =>
             {
                 // one slab each: mass and heat without the new flux up, slope flux, flux up (old, then new)
-                var ds = new double[ss + rs]; var ts = new double[ss + rs]; var sl = new double[ss + rs]; var fl = new double[ss + rs];
+                var s = Rent();
+                double[] ds = s[0], ts = s[1], sl = s[2], fl = s[3], xs = s[4], ys = s[5], yn = s[6];
+                if (!g.Flat && !twoD) SlopeFlux(v2, j0, g.Hy, g.MapStride, nx, ys);
                 for (int j = j0; j < j1; j++)
                 {
+                    if (!g.Flat) { SlopeFlux(u2, j, g.Hx, 1, nx + 1, xs); if (!twoD) SlopeFlux(v2, j + 1, g.Hy, g.MapStride, nx, yn); }
                     for (int k = 1; k < nz; k++)
                     {
                         int o = g.At(0, j, k), q = k * rs + Hl, m = g.Map(0, j);
-                        V dbw = new(g.DBW[k]);
+                        V dbw = new(g.DBW[k]), up = new(0.5 * g.B[k] * g.WUp[k]), dn = new(0.5 * g.B[k] * g.WDn[k]);
                         for (int i = 0; i < nx; i += W, o += W, q += W, m += W)
                         {
                             V f = L(w2, o) / (one + L(g.H, m) * dbw);
-                            if (!g.Flat) { V s = MetricRow(u2, v2, o, m, k); s.CopyTo(sl, q); f -= s; }
+                            if (!g.Flat)
+                            {
+                                V s1 = up * (L(xs, q) + L(xs, q + 1)) + dn * (L(xs, q - rs) + L(xs, q + 1 - rs));
+                                if (!twoD) s1 += up * (L(ys, q) + L(yn, q)) + dn * (L(ys, q - rs) + L(yn, q - rs));
+                                s1.CopyTo(sl, q); f -= s1;
+                            }
                             f.CopyTo(fl, q);
                         }
                     }
@@ -170,7 +184,9 @@ public sealed partial class AirSolver
                             (p + dd * (p - L(p2, o))).CopyTo(q2, o); p.CopyTo(p2, o);
                         }
                     }
+                    (ys, yn) = (yn, ys);
                 }
+                scratch.Add(s);
             });
         }
         Push(0.5 * tau);
@@ -179,6 +195,30 @@ public sealed partial class AirSolver
         {
             for (int o = g.At(-Hl, j0, 0); o < g.At(-Hl, j1, 0); o++) { mu[o] += u2[o]; mv[o] += v2[o]; mw[o] += w2[o]; md[o] += d2[o]; mt[o] += t2[o]; }
         });
+    }
+
+    readonly System.Collections.Concurrent.ConcurrentBag<double[][]> scratch = [];
+
+    /// <summary>Work slabs of one thread; what they hold is not cleared.</summary>
+    double[][] Rent()
+    {
+        if (scratch.TryTake(out var s)) return s;
+        s = new double[7][];
+        for (int n = 0; n < s.Length; n++) s[n] = new double[G.SlabStride + G.RowStride];
+        return s;
+    }
+
+    /// <summary>Slope times momentum over J, for one slab of u points or v points: the part of the flux through a level that comes from its tilt.</summary>
+    void SlopeFlux(double[] m2, int j, double[] slope, int mapSide, int count, double[] to)
+    {
+        var g = G; V one = V.One;
+        for (int k = 0; k < g.Nz; k++)
+        {
+            int o = g.At(0, j, k), q = k * g.RowStride + Hl, m = g.Map(0, j);
+            V db1 = new(0.5 * g.DB[k]);
+            for (int i = 0; i < count; i += V.Count, o += V.Count, q += V.Count, m += V.Count)
+                (L(slope, m) * L(m2, o) / (one + (L(g.H, m) + L(g.H, m - mapSide)) * db1)).CopyTo(to, q);
+        }
     }
 
     double OffCentring(double tau) => Math.Min(Options.OffCentring, Options.FilterRate * tau);
