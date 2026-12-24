@@ -38,7 +38,8 @@ public sealed class FuelBuildContext
     public required double DroughtFactor { get; set; }
     public required double Kbdi { get; set; }
     public required int Month { get; set; }
-    public Action<FuelParams>? Params { get; set; }
+    /// <summary>Not carried by the codec (a delegate).</summary>
+    [WireIgnore] public Action<FuelParams>? Params { get; set; }
 }
 
 public sealed class CellWriteEnv
