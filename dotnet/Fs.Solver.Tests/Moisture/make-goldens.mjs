@@ -209,7 +209,7 @@ const OBJECT = { fireBehaviour: F.fireBehaviour, vestaMk2: F.vestaMk2, grassland
 const optsOf = () => ({
   ...(rnd() < 0.5 ? { mk2Mixing: pick(['coded', 'normalised']) } : {}),
   ...(rnd() < 0.5 ? { heathModel: pick(['refit2024', 'v1']) } : {}),
-  ...(rnd() < 0.5 ? { eatenOutLowWind: pick(['continuous', 'published']) } : {}),
+  ...(rnd() < 0.5 ? { eatenOutLowWind: pick(['spark', 'fbitg']) } : {}),
   ...(rnd() < 0.5 ? { fbiTables: pick(['fbitg', 'pyroxl2024']) } : {}),
 });
 for (let n = 0; n < 160; n++) {

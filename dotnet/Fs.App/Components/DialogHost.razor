@@ -1,0 +1,42 @@
+@implements IDisposable
+@inject Dialogs Dialogs
+@inject Page Page
+
+@foreach (var dialog in Dialogs.Open)
+{
+    var current = dialog;
+    <div class="modal-scrim" data-testid="@current.Options.TestId" @key="current" @onclick="() => Dialogs.Finish(current, false)">
+        <div class="modal confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="@current.TitleId" @onclick:stopPropagation="true">
+            <h2 class="dialog-title" id="@current.TitleId">@current.Options.Title</h2>
+            <div class="dialog-body">@if (current.Options.Content is { } content) {@content} else {@current.Options.Body}</div>
+            <div class="dialog-actions">
+                <Button Label="@current.Options.CancelLabel" Variant="ghost" TestId="confirm-cancel" OnClick="() => Dialogs.Finish(current, false)" />
+                <Button Label="@current.Options.ConfirmLabel" Variant="@(current.Options.Danger ? "danger" : "primary")" TestId="confirm-ok" OnClick="() => Dialogs.Finish(current, true)" />
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private int _shown;
+
+    protected override void OnInitialized() => Dialogs.Changed += Changed;
+
+    private void Changed() => _ = InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var count = Dialogs.Open.Count;
+        if (count == _shown) return;
+        var opened = count > _shown;
+        _shown = count;
+        if (opened)
+        {
+            await Page.Invoke("saveFocus");
+            await Page.Invoke("focusFirst", ".modal.confirm-dialog", "[data-testid=confirm-cancel]");
+        }
+        else await Page.Invoke("restoreFocus");
+    }
+
+    public void Dispose() => Dialogs.Changed -= Changed;
+}

@@ -137,6 +137,50 @@ public sealed class FrameTests
         public void OnArrival(int k, double tA, double r, double nx, double ny) { }
     }
 
+    /// <summary>What:  the tendencies, the normal speeds and the CFL maximum of a recorded state.
+    /// Why:   every sub-step of the front starts with these numbers.
+    /// ELI18: For each square near the fire, both programs compute the same speed.</summary>
+    [TestMethod]
+    [TestCategory("LevelSet")]
+    public void Evaluate_RecordedFrames_SameTendencies()
+    {
+        // Arrange
+        List<string> files = Files("LevelSetCore.evaluate");
+        RequireFrames(files);
+        var diffs = new List<string>();
+
+        // Act
+        foreach (string file in files)
+        {
+            var f = new Frame(file);
+            LevelSetCore ls = Load(f);
+            ls.Hooks = new RecordedSpeeds(f, ls);
+            JsonElement before = f.Root.GetProperty("before").GetProperty("args"), after = f.Root.GetProperty("after").GetProperty("args");
+            double[] src = f.Array<double>(before[0]);
+            double[]? @out = before[1].ValueKind == JsonValueKind.Null ? null : f.Array<double>(before[1]);
+            bool stage1 = before[2].GetBoolean();
+            double max = ls.Core.Evaluate(src, @out, stage1, ls.Exec);
+            var found = new List<string>();
+            if (!Replay.SameBits(max, Replay.Number(f.Root.GetProperty("after").GetProperty("ret")))) found.Add($"maxC: C# {max:R}");
+            JsonElement state = f.Root.GetProperty("after").GetProperty("state");
+            int count = ls.BandCount;
+            if (@out is not null && !SameBytes(f.Array<double>(after[1]).AsSpan(0, count).ToArray(), @out.AsSpan(0, count).ToArray())) found.Add("out differs");
+            if (stage1 && @out is not null)
+            {
+                Same(f, state, "r1", ls.Core.R1, found);
+                Same(f, state, "n1x", ls.Core.N1x, found);
+                Same(f, state, "n1y", ls.Core.N1y, found);
+            }
+            Same(f, state, "sC", ls.SC, found);
+            Same(f, state, "prepStamp", ls.PrepStamp, found);
+            if (found.Count > 0) diffs.Add($"{Path.GetFileName(file)}: {string.Join("; ", found.Take(4))}");
+        }
+
+        // Assert
+        TestContext.WriteLine($"evaluate: {files.Count} frames, {diffs.Count} different");
+        Assert.IsEmpty(diffs, string.Join("\n", diffs));
+    }
+
     /// <summary>What:  one sub-step on a recorded state gives the recorded state and time step.
     /// Why:   the front of the C# solver would differ from the reference from the first step.
     /// ELI18: We give both programs the same map. One step later, the maps must be equal.</summary>

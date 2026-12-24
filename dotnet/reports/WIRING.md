@@ -1,0 +1,23 @@
+# What is left to connect
+
+Each lane works alone, so some parts end at an interface with nothing behind it yet. This list is for the lane that connects them. Remove a line when it is done.
+
+| From | To connect |
+|---|---|
+| Host | `SimHost` behind `IEngineCore` (`NotPortedEngineCore` throws today). Building a scenario must watch `IEngineCorePort.Stopping`. The two "could not encode/send" sentences of `engineWorker.ts` go there. Keep one copy of the memory estimate constants (`SessionEstimate.cs`, `Fs.Scenario`) |
+| Host | Port `linkMeasure.ts` and `measureSession.ts` (they need the simulation) |
+| Screens | The real engine and builder as another `IServiceSource`; `Codec.EncodeValue` in place of the stopgap `FrameEncoder` |
+| Screens | Delete the stand-ins `Core/Units.cs`, `Rng.cs`, `Grids.cs`, `WeatherSeries.cs`, `MockWindDirection`; move `ScenarioRequest` and `BuildProgress` to `Fs.Scenario` |
+| Setup | Register `ISetupData` (data plan, storage rows) and `ISetupDesktop` (desktop rows). Until then Setup says "The data plan is not available right now." |
+| Setup | Replace the copies: demo sites, presets, replays, provider addresses, fire-cell rule, `formatBytes`, `isoDate`, haversine |
+| Setup | Scripted `IShortLinkTransport` in `Fs.Web`, then switch on the 9 short-link browser tests; the shells register `NativeShortLinkTransport` |
+| Setup | Browser tests still marked `fixme`: picture quality (4), data plan and saved areas, pasted place in a run |
+| Simulation screen | `MapOptions.Quality = SettingsModel.ResolveRenderQuality(...)`; marker of the user's position |
+| Solver tests | The two Katoomba terrain cases, the Gospers replay and the determinism cases need the demo data loader; so do `katoomba.test.ts` and `replay.test.ts` of the moisture |
+| All | A trimmed or AOT build (MAUI, WebAssembly) must keep the data types of `Fs.Solver`: the codec uses reflection |
+| All | `InvariantGlobalization` is on: `String.Normalize` returns its input unchanged. Use `CompatForms.Plain` |
+| Speed | Nothing of the solver has been timed since the prototype. `Model.cs` calls `FsConv.ToInt32` in its hot loop |
+| Embers | `SetEnvironment` must get the simulation's own `uRidge` and `sep` arrays, not copies, else embers drift after about 60 s. The statistics call changes recorded state: call it at the same moments as the TypeScript |
+| Air | Not compared one by one: the JSON call records of A12 to A14, `airView`, `fireWind`, `vcycle`, `relax`, `build`. They rest on whole runs (lane P8). `diagnostics()` returns the model's own `heatFlux` array, as in the TypeScript |
+| Data | No bit comparison for demo fuel maps, remote canopy and downloads. Never run on Windows or Android. A reference cycle in the cache is written as null |
+| Data | Some time-outs of the tests of `NswContextTests` are looser than in TypeScript, and an upper bound was dropped. The product's own limits are the same |

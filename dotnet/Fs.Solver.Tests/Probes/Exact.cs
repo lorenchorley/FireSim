@@ -29,7 +29,7 @@ public static class Exact
 
     /// <summary>
     /// Null when equal, else "path: expected …, actual …" for the first difference. Numbers and array elements are
-    /// compared bit for bit (two NaNs in a number are equal; in a typed array their bits must be equal too).
+    /// compared bit for bit, except that any NaN equals any NaN (JavaScript cannot tell them apart). -0 is not 0.
     /// </summary>
     public static string? Diff(object? expected, object? actual, ExactOptions? options = null) =>
         Compare(View(expected), View(actual), "", options ?? new ExactOptions());
@@ -139,10 +139,9 @@ public static class Exact
         string actualKind = a is ClampedBytes ? "u8c" : data?.GetType().GetElementType() is { } t ? KindName(t) : "";
         if (data == null || actualKind != kind) return $"{at}: expected a {kind} array, actual {Show(a)}";
         if (data.Length != (double)e["n"]!) return $"{at}: expected {e["n"]} elements, actual {data.Length}";
-        string hash = Hash(data);
-        if (hash == (string)e["h"]!) return null;
-        if (o.Blobs is { Full: true } && e.TryGetValue("blob", out object? blob) && Elements(o.Blobs.Blob(blob), data, at) is { } first) return first;
-        return $"{at}: hash of the {data.Length} {kind} elements is {hash}, expected {e["h"]}";
+        if (HashMatches(data, (string)e["h"]!)) return null;
+        if (o.Blobs is { Full: true } && e.TryGetValue("blob", out object? blob)) return Elements(o.Blobs.Blob(blob), data, at);
+        return $"{at}: hash of the {data.Length} {kind} elements is {Hash(data)}, expected {e["h"]}";
     }
 
     private static string? ArrayDescriptor(OrderedDictionary<string, object?> e, string kind, object? a, string at)
@@ -150,7 +149,6 @@ public static class Exact
         IList? list = a as IList;
         if (list == null) return $"{at}: expected an array, actual {Show(a)}";
         if (list.Count != (double)e["n"]!) return $"{at}: expected {e["n"]} elements, actual {list.Count}";
-        string hash;
         if (kind == "f64")
         {
             var values = new double[list.Count];
@@ -159,15 +157,39 @@ public static class Exact
                 if (View(list[i]) is not double d) return $"{at}[{i}]: expected a number, actual {Show(list[i])}";
                 values[i] = d;
             }
-            hash = Hash(values);
+            return HashMatches(values, (string)e["h"]!) ? null : $"{at}: hash of the {list.Count} elements is {Hash(values)}, expected {e["h"]}";
+        }
+        var json = new StringBuilder();
+        Write(json, list.Cast<object?>().Select(Leaf).ToList());
+        string hash = Hash(Encoding.UTF8.GetBytes(json.ToString()));
+        return hash == (string)e["h"]! ? null : $"{at}: hash of the {list.Count} elements is {hash}, expected {e["h"]}";
+    }
+
+    /// <summary>
+    /// The recorder hashed the TypeScript's own NaN bits, and a hash does not tell their sign: an array with NaNs
+    /// also matches with all of them positive or all of them negative.
+    /// </summary>
+    private static bool HashMatches(Array data, string expected) =>
+        Hash(data) == expected || (data is float[] or double[] && (Hash(WithNaN(data, false)) == expected || Hash(WithNaN(data, true)) == expected));
+
+    /// <summary>A copy of a float or double array with every NaN set to the quiet NaN of one sign.</summary>
+    private static Array WithNaN(Array data, bool negative)
+    {
+        var copy = (Array)data.Clone();
+        if (copy is float[] f)
+        {
+            float nan = BitConverter.UInt32BitsToSingle(negative ? 0xffc00000u : 0x7fc00000u);
+            for (int i = 0; i < f.Length; i++)
+                if (float.IsNaN(f[i])) f[i] = nan;
         }
         else
         {
-            var json = new StringBuilder();
-            Write(json, list.Cast<object?>().Select(Leaf).ToList());
-            hash = Hash(Encoding.UTF8.GetBytes(json.ToString()));
+            var d = (double[])copy;
+            double nan = BitConverter.UInt64BitsToDouble(negative ? 0xfff8000000000000UL : 0x7ff8000000000000UL);
+            for (int i = 0; i < d.Length; i++)
+                if (double.IsNaN(d[i])) d[i] = nan;
         }
-        return hash == (string)e["h"]! ? null : $"{at}: hash of the {list.Count} elements is {hash}, expected {e["h"]}";
+        return copy;
     }
 
     /// <summary>The descriptor of a value, as the recorder made it (for the hash of a mixed array).</summary>
@@ -247,7 +269,7 @@ public static class Exact
         _ => element.Name,
     };
 
-    /// <summary>Two arrays of one type: the first element whose bits differ.</summary>
+    /// <summary>Two arrays of one type: the first element whose bits differ, two NaNs aside.</summary>
     private static string? Elements(Array e, Array a, string at)
     {
         if (e.Length != a.Length) return $"{at}: expected {e.Length} elements, actual {a.Length}";
@@ -257,11 +279,16 @@ public static class Exact
             for (int k = i * size; k < (i + 1) * size; k++)
             {
                 if (Buffer.GetByte(e, k) == Buffer.GetByte(a, k)) continue;
+                if (BothNaN(e, a, i)) break;
                 return $"{at}[{i}]: expected {Show(e.GetValue(i))}, actual {Show(a.GetValue(i))}";
             }
         }
         return null;
     }
+
+    private static bool BothNaN(Array e, Array a, int i) =>
+        (e is float[] f && a is float[] g && float.IsNaN(f[i]) && float.IsNaN(g[i])) ||
+        (e is double[] d && a is double[] h && double.IsNaN(d[i]) && double.IsNaN(h[i]));
 
     private static string Show(object? v) => v switch
     {

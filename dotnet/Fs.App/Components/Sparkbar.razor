@@ -1,0 +1,11 @@
+<span class="sparkbar" style="@(Colour is null ? null : $"--spark-color:{Colour}")" role="img" aria-label="@Label">
+    @foreach (var v in SparkHeights(Values))
+    {
+        <i style="--h:@Math.Floor(v * 100 + 0.5)%"></i>
+    }
+</span>
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<double> Values { get; set; } = [];
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Colour { get; set; }
+}

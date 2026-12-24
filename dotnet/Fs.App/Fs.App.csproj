@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The screens of FireSim (src/ui), used unchanged by the Windows program, the Android application and the test web host. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Fs.App</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fs.Map\Fs.Map.csproj" />
+    <ProjectReference Include="..\Fs.Solver\Fs.Solver.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fs.App.Tests" />
+  </ItemGroup>
+
+  <!-- The About block shows the version of package.json (BuildInfo.cs). -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\package.json" LogicalName="FireSim.package.json" />
+  </ItemGroup>
+
+  <!-- The style sheets of src/styles come in unchanged by copy (git-ignored). Never edit the copies. -->
+  <Target Name="CopyWebStyles" BeforeTargets="AssignTargetPaths;BeforeBuild">
+    <ItemGroup>
+      <_WebStyle Include="$(MSBuildThisFileDirectory)..\..\src\styles\*.css" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_WebStyle)" DestinationFolder="$(MSBuildThisFileDirectory)wwwroot\styles" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <Content Remove="wwwroot\styles\*.css" />
+      <Content Include="wwwroot\styles\*.css" />
+    </ItemGroup>
+  </Target>
+
+</Project>
