@@ -15,9 +15,13 @@ public sealed class WholeRunTests
     [DataRow("katoomba3-fast-noembers", 4)]
     [DataRow("katoomba3-fast", 1)]
     [DataRow("katoomba3-fast", 4)]
+    [DataRow("katoomba3-fast", 2)]
+    [DataRow("katoomba3-fast", 8)]
     [DataRow("katoomba3-standard-noembers", 1)]
     [DataRow("katoomba3-standard", 1)]
     [DataRow("katoomba3-standard", 4)]
+    [DataRow("katoomba3-standard", 2)]
+    [DataRow("katoomba3-standard", 8)]
     public void FirstDifference_RecordedRun_IsNull(string scenario, int threads)
     {
         // Arrange
