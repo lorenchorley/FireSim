@@ -2,12 +2,15 @@
 // go back, change the wind, run again, ask for an explanation. Every message is decoded by the TypeScript codec and
 // compared value by value. Left out: status messages, and what a clock measured (snapshot.engine, stats.msPerSimMinute).
 //
-//   node conformance/real-session.mjs [fast|standard|high] [EXTENT_M] [RUN_S] [THREADS]      (build conformance/Launcher in Release first)
+//   $NODE22 conformance/real-session.mjs [fast|standard|high] [EXTENT_M] [RUN_S] [THREADS]      (build conformance/Launcher in Release first)
+//
+// Node 22 only: it is the reference of the port (docs/plans/dotnet/CONTRACT.md). Node 24 gives other last bits by itself.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build, OUT, ROOT } from './build.mjs';
 
+if (!process.version.startsWith('v22.')) throw new Error(`Run this with Node 22, not ${process.version}: its maths is the reference.`);
 process.chdir(ROOT); // the demo data of the scenario builder is in public/
 await build();
 const { codec, session, start, waitFor } = await import('./support.mjs');

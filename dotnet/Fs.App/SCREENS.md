@@ -44,8 +44,8 @@ It is rebuilt when `bridge/`, `build-map.mjs` or `src/**/*.ts` change.
 
 The data and the engine interface are those of `Fs.Solver` (`Fs.Solver.Core`, `ISimController` of `Fs.Solver.Sim`);
 `Contracts/` adds what the solver has no part in (`IScenarioBuilder`, `ScenarioRequest`, `IServiceSource`, the device).
-`Core/Units.cs`, `Core/Rng.cs` and `Core/Grids.cs` stand in for solver code that is still a skeleton. Today `MockServiceSource` answers with and without `?mock=1`; wiring the real solver and builder
-means registering another `IServiceSource`.
+`Core/Units.cs` and `Core/Grids.cs` are the screens' own copies. `LocalServiceSource` (`LocalEngine.cs`) gives the real builder and
+solver, and the demo ones with `?mock=1`. A shell that has others registers its own `IServiceSource`.
 
 ## Every file of `src/ui`
 
@@ -72,7 +72,7 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 | `weatherCalc.ts` | `WeatherCalc.cs` | part: all but dead fuel moisture and plume regime |
 | `weatherSeries.ts` | `WeatherSeries.cs` | done |
 | `mockSim.ts`, `mockFire.ts`, `mockScenario.ts`, `mocks.ts` | `Mock/` | done on synthetic ground (no bundled elevation, no data-set list) |
-| `modules.ts` | `Contracts/Services.cs`, `Mock/MockServices.cs` | part: no real engine or builder yet |
+| `modules.ts` | `Contracts/Services.cs`, `LocalEngine.cs`, `Mock/MockServices.cs` | done |
 | `mockScene.ts` | map bundle | JS |
 | `imagery.ts` | map bundle | JS |
 | `screens/notice.ts` | `Screens/NoticeDialog.razor` | done |
