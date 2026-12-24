@@ -2,7 +2,7 @@
 
 Written 2026-12-24. This is the plan that is being carried out. It rests on [`../dotnet-option-b-plan.md`](../dotnet-option-b-plan.md) (option B: C# solver, Razor screens, the 3-D map drawn by Three.js) and on its measurements in [`../../../dotnet/reports/`](../../../dotnet/reports/). Where the two differ, this page applies.
 
-**What the owner asked for on 2026-12-24.** Port everything to .NET now, and do no more work on the web application. Make the desktop application more realistic and more detailed. Make a simulation on the desktop that is accurate enough to check the application's own simulation. Build the cliffs made from photos into the desktop application, with fixed algorithms and a language model through the owner's own Claude account. Work in parallel, with subagents.
+**What the owner asked for on 2026-12-24.** Port everything to .NET now, and do no more work on the web application. Make the desktop application more realistic and more detailed. Make a simulation on the desktop that is accurate enough to check the application's own simulation. Build the cliffs made from photos into the desktop application, with fixed algorithms and a language model through the owner's own Claude account. Work in parallel, with subagents. Added the same day: at the end, 20 graphical improvements to pick from (section 11).
 
 ## 1. What "everything" means
 
@@ -15,7 +15,7 @@ Written 2026-12-24. This is the plan that is being carried out. It rests on [`..
 | Desktop host: `desktop/` | ASP.NET Core | `dotnet/Fs.Host` |
 | Desktop application: a page in a browser | A Windows program with its own window | `dotnet/Fs.Desktop` |
 | Android shell: Capacitor | .NET MAUI, the same Razor screens | `dotnet/Fs.Shell` |
-| 3-D map: `src/render` (WebGL, Three.js, shaders) | **Stays as it is**, built once as a fixed script that the Razor screens call | `dotnet/Fs.Map` |
+| 3-D map: `src/render` (WebGL, Three.js, shaders) | **Stays as it is** during the port (section 11 adds to it afterwards), built once as a fixed script that the Razor screens call | `dotnet/Fs.Map` |
 
 The map stays in JavaScript because it runs on the graphics card through WebGL, inside the web view. .NET has no equivalent there. This is what option B says too.
 
@@ -63,6 +63,7 @@ The C# maths library gives the same bits as Node 22 in 23.4 million calls ([`1-f
 | **C** | Cliffs from photos (section 7) | - |
 | **W** | The Windows program: its window, the engine inside it, packaging | U1, P8 |
 | **A** | The Android application in MAUI | W |
+| **G** | Last goal: 20 graphical improvements to pick from (section 11) | W, V |
 
 ## 5. The reference simulation
 
@@ -111,6 +112,21 @@ Rules: the program asks before a photo leaves the computer, each time a new phot
 
 In this order, each behind a parameter so that the comparison with the TypeScript can still be run: the slow start of fires (D44), the word list and the key after the NSW RFS table of 2014 (D45), the rule for fire on cliffs as far as the evidence goes (D46), the *Head fire* figure that stays after the fire has stopped.
 
+**The slow start of fires: the study is done, the rule is not accepted yet.** Specification: [`SPEC-FOR-CSHARP.md`](../../../studies/simulation-validity/fire-start/SPEC-FOR-CSHARP.md). Against the CSIRO grass fires, the 120 fires lit as lines go from a typical error of 67 % to 24 % and meet the marks set beforehand. The 24 fires lit at a point go from 44 % to 41 % and still miss them. Two of the study's own rejection rules were triggered, so the C# version becomes the default only when all of this is shown:
+
+1. The six tests that failed without a proven cause pass with longer time windows, or their cause is found. If one still fails, the rule is not used.
+2. The cells on the flanks that burn up to 6 % too early are explained.
+3. P-rotation passes and the checkpoint stays within its size limit.
+4. The C# runs of the same fires give the figures of the study.
+5. In damp or light forest in calm air, a point fire starts more slowly than today (31 % to 41 % of full speed after 10 minutes, before 68 %). For training this is the unsafe side. The application must not present it as certain.
+
+**Fire on cliffs: the study is done, one small change is accepted for C#.** Specification: [`SPEC-FOR-CSHARP.md`](../../../studies/cliff-effect/SPEC-FOR-CSHARP.md), evidence: [`EVIDENCE.md`](../../../studies/cliff-effect/EVIDENCE.md). A wall cell opens when trees are known to cover 70 % or more of it, its slope is at most 60 degrees and less than 30 % of it is steeper than 60. Broken cliffs and bare rock stay walls. Conditions:
+
+1. The counts of section 6 of the specification are reproduced (433, 1,112 and 359 cells opened at Katoomba, Kanangra and Grose).
+2. The claim says what is not known: that fire climbs these slopes, and how fast. Outlines of past fires suggest that it is slower there.
+3. The limits (0.7, 60 degrees, 0.3) are varied once, to know how much the result depends on them.
+4. The wording changes of the study go in: legend of landforms, coarse terrain warning, and a line in the help that says that a cliff stops the simulated fire but not always a real one.
+
 ## 9. The gate
 
 A merge into `develop` that changes `dotnet/` needs, in the container: a build with no error, all tests of the projects it touches passed, and for solver code the comparison with the recorded samples. The old gate stays for the frozen TypeScript, which nobody changes.
@@ -118,3 +134,7 @@ A merge into `develop` that changes `dotnet/` needs, in the container: a build w
 ## 10. What was measured before and still counts
 
 The old plan stopped because C# was only 4 to 9 % faster than the best TypeScript. The port does not promise speed on one core. What it gives is one language, real threads on the desktop, and a program instead of a page. The speed is measured again when the whole solver runs.
+
+## 11. The last goal: 20 graphical improvements
+
+When the desktop application runs a whole fire on the map, 20 graphical improvements are built, from cartoon to as real as possible, and shown in a gallery where the owner picks. They cover every part of the picture, above all the fire, the smoke and the embers. The list, the rules and the lanes are in [`GRAPHICS.md`](GRAPHICS.md).

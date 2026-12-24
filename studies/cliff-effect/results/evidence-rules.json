@@ -1,0 +1,101 @@
+{
+ "katoomba": {
+  "walls": {
+   "A": 1811,
+   "C": 298,
+   "D": 1378,
+   "E": 845
+  },
+  "opened": {
+   "D": {
+    "cells": 433,
+    "stillBare": 2
+   },
+   "E": {
+    "cells": 966,
+    "stillBare": 13
+   }
+  },
+  "wallsNotInA": 0,
+  "waysUpM": [
+   {
+    "A": null,
+    "C": 615,
+    "D": 5253,
+    "E": 675
+   },
+   {
+    "A": null,
+    "C": 525,
+    "D": 542,
+    "E": 525
+   }
+  ]
+ },
+ "kanangra": {
+  "walls": {
+   "A": 2951,
+   "C": 455,
+   "D": 1839,
+   "E": 1387
+  },
+  "opened": {
+   "D": {
+    "cells": 1112,
+    "stillBare": 1
+   },
+   "E": {
+    "cells": 1564,
+    "stillBare": 1
+   }
+  },
+  "wallsNotInA": 0,
+  "waysUpM": [
+   {
+    "A": 2051,
+    "C": 422,
+    "D": 1963,
+    "E": 892
+   },
+   {
+    "A": 445,
+    "C": 420,
+    "D": 445,
+    "E": 445
+   }
+  ]
+ },
+ "grose": {
+  "walls": {
+   "A": 1791,
+   "C": 291,
+   "D": 1432,
+   "E": 776
+  },
+  "opened": {
+   "D": {
+    "cells": 359,
+    "stillBare": 4
+   },
+   "E": {
+    "cells": 1015,
+    "stillBare": 34
+   }
+  },
+  "wallsNotInA": 0,
+  "waysUpM": [
+   {
+    "A": null,
+    "C": 424,
+    "D": null,
+    "E": 459
+   },
+   {
+    "A": null,
+    "C": 465,
+    "D": null,
+    "E": 465
+   }
+  ]
+ }
+}

@@ -1,0 +1,43 @@
+@using System.Globalization
+<div class="field">
+    <label class="field-label" for="@_id">@Label</label>
+    <div class="input-wrap">
+        <input type="number" id="@_id" inputmode="decimal" min="@(Min is { } a ? N(a) : "")" max="@(Max is { } b ? N(b) : "")"
+               step="@(Step is { } s ? N(s) : "any")" data-testid="@TestId" @bind:get="_text" @bind:set="Input" @bind:event="oninput" />
+        @if (Unit is not null) {<span class="input-unit" aria-hidden="true">@Unit</span>}
+    </div>
+</div>
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    /// <summary>NaN = empty.</summary>
+    [Parameter, EditorRequired] public double Value { get; set; }
+    [Parameter] public EventCallback<double> ValueChanged { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public double? Min { get; set; }
+    [Parameter] public double? Max { get; set; }
+    [Parameter] public double? Step { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    private readonly string _id = UniqueId("nf");
+
+    // What the box shows. It is written only when the value changes from outside: while the person types, "20.0" on the way
+    // to "20.05" must stay as typed.
+    private string _text = "";
+    private double? _seen;
+
+    private static string N(double v) => v.ToString(CultureInfo.InvariantCulture);
+
+    protected override void OnParametersSet()
+    {
+        if (_seen is { } seen && seen.Equals(Value)) return;
+        _seen = Value;
+        _text = double.IsFinite(Value) ? N(Value) : "";
+    }
+
+    private Task Input(string? typed)
+    {
+        _text = typed ?? "";
+        Value = double.TryParse(_text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : double.NaN;
+        _seen = Value;
+        return ValueChanged.InvokeAsync(Value);
+    }
+}

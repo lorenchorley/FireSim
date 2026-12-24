@@ -1,0 +1,183 @@
+@* The Settings screen (src/ui/screens/settings.ts): display, simulation, data and transparency, safety, data and
+   licences, research references and about. The worked-out texts are in SettingsScreenModel. *@
+@implements IOverlayScreen
+@implements IAsyncDisposable
+@inject SettingsStore Settings
+@inject IClipboard Clipboard
+@inject IJSRuntime Js
+
+<div class="screen settings-screen" data-testid="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <AppBar Title="Settings" TitleId="settings-title" OnBack="OnClose" BackTestId="close-settings" />
+    <main class="screen-main settings-main">
+        @{ var s = Settings.Get(); }
+        <CardSection Title="Display" Icon="sun" Id="settings-display">
+            <Segmented TValue="ThemeSetting" Label="Theme" Options="Themes" Value="s.Theme" ValueChanged="@(v => Set(x => x with { Theme = v }))" TestId="theme" />
+            <p class="hint">Light for daytime, Night (dark, dimmed map) for smoke and darkness. Auto follows the phone.</p>
+            <div class="list card-list">
+                <Toggle Label="High contrast (bright sun)" Description="Bold outlines, darker text and solid colours for direct sunlight, in either theme. Shows at once."
+                        Value="s.HighContrast" ValueChanged="@(v => Set(x => x with { HighContrast = v }))" Icon="contrast" TestId="high-contrast" />
+            </div>
+            <Segmented TValue="SpeedUnit" Label="Wind speed units" Options="Units" Value="s.Units" ValueChanged="@(v => Set(x => x with { Units = v }))" TestId="units" />
+            <Segmented TValue="Handedness" Label="Tools menu for" Options="Hands" Value="s.Handedness" ValueChanged="@(v => Set(x => x with { Handedness = v }))" TestId="handedness" />
+        </CardSection>
+
+        <CardSection Title="Simulation" Icon="speed" Id="settings-simulation">
+            <Segmented TValue="PerformanceMode" Label="Performance" Options="Performances" Value="s.Performance" ValueChanged="@(v => Set(x => x with { Performance = v }))" TestId="performance" />
+            <p class="hint">@SettingsScreenModel.PerformanceHint()</p>
+            <Segmented TValue="PictureQuality" Label="Picture quality" Options="Qualities" Columns="2" Value="s.PictureQuality" ValueChanged="@(v => Set(x => x with { PictureQuality = v }))" TestId="picture-quality" />
+            <p class="hint">@SettingsScreenModel.PICTURE_QUALITY_HINT</p>
+            @{ var note = _phone is null ? null : SettingsScreenModel.PictureQualityNote(s.PictureQuality, s.Performance, _phone); }
+            <p class="hint" data-testid="picture-quality-note" aria-live="polite" hidden="@(note is null)">@note</p>
+            <Segmented TValue="double" Label="Picture interval (time step)" Options="TimeSteps" Columns="3" Value="s.TimeStep" ValueChanged="@(v => Set(x => x with { TimeStep = v }))" TestId="time-step" />
+            <p class="hint">How much fire time each new picture covers, and how finely the timeline steps. Shorter shows more and computes more. With the 3-D atmosphere, 10 s and 30 s also make the calculation steps shorter, so the fire comes out a little different from the 1 minute run. Also in the time menu (tap the clock). Applies from the current time on.</p>
+            <Segmented TValue="double" Label="Solver step limit (advanced)" Options="SolverSteps" Columns="2" Value="s.SolverStep" ValueChanged="@(v => Set(x => x with { SolverStep = v }))" TestId="solver-step" />
+            <p class="hint">The longest step the fire and wind solvers may take inside one picture. Automatic is safe and fastest; a smaller limit is finer, slower and changes the result a little. A running model is recomputed from the time you are viewing.</p>
+            <h3 class="section-header settings-sub">Danger cards</h3>
+            <p class="hint">Nothing pops up over the map and nothing stops the simulation by itself: cards wait in the Insights tab. These two reactions are optional.</p>
+            <div class="list card-list">
+                <Toggle Label="Pause when a Danger card appears" Description="Off by default. When on, playback stops each time a new Danger card is revealed."
+                        Value="s.PauseOnDanger" ValueChanged="@(v => Set(x => x with { PauseOnDanger = v }))" TestId="pause-on-danger" />
+                <Toggle Label="Vibrate on new Danger cards" Description="Off by default. A short buzz, without pausing."
+                        Value="s.Haptics" ValueChanged="@(v => Set(x => x with { Haptics = v }))" TestId="haptics" />
+            </div>
+        </CardSection>
+
+        <CardSection Title="Data and transparency" Icon="info" Id="settings-transparency">
+            <ul class="list card-list">
+                <li><ListRow Title="Data sets and storage" Sub="Every data set: size, origin, age, licence; what is on this phone" Icon="database" Chevron="true" TestId="settings-datasets" OnClick="() => Host.OpenDatasets()" /></li>
+                <li><ListRow Title="How this simulation works" Sub="What is 2-D and what is 3-D, grids, time steps and limits" Icon="help-circle" Chevron="true" TestId="settings-model-card" OnClick="Host.OpenModelCard" /></li>
+                <li><ListRow Title="Simulation debug statistics" Sub="Speed, memory, what this phone can do; copy as text" Icon="speed" Chevron="true" TestId="settings-debug-stats" OnClick="Host.OpenDebugStats" /></li>
+            </ul>
+        </CardSection>
+
+        <CardSection Title="Safety" Icon="warning" Id="settings-safety">
+            <p class="card-text">FireSim is a training aid, not an operational prediction tool. Follow your Incident Controller, your Crew Leader and NSW RFS procedures.</p>
+            <ul class="list card-list">
+                <li><ListRow Title="Read the safety notice again" Icon="warning" Chevron="true" TestId="settings-notice" OnClick="() => Host.ShowNotice(true)" /></li>
+            </ul>
+        </CardSection>
+
+        <CardSection Title="Data and licences" Icon="book" Id="settings-data">
+            <p class="hint">Links are copied when you tap them, so you can open them later in your browser; the app never opens a web page by itself.</p>
+            <ul class="list card-list no-lead attrib-list">
+                @foreach (var a in Content.ATTRIBUTIONS)
+                {
+                    var links = SettingsScreenModel.AttributionLinks(a);
+                    <li @key="a">
+                        <ListRow Title="@a.Name" Sub="@a.Use" Sub2="@LicenceLine(a)" />
+                        @if (links.Count > 0)
+                        {
+                            <div class="attrib-links">
+                                @foreach (var link in links)
+                                {
+                                    var word = link.Label.ToLowerInvariant();
+                                    <button type="button" class="chip attrib-link" aria-label="Copy the @word link of @a.Name" @onclick='() => Copy($"{a.Name} {word}", link.Url)'>
+                                        <Icon Name="copy" /><span>@link.Label link</span>
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        </CardSection>
+
+        <CardSection Title="Research behind the model" Icon="book" Id="settings-refs">
+            <p class="hint">The physics, thresholds and card wording come from the project’s fact-checked literature reviews (docs/research in the source code).</p>
+            <details class="ref-details">
+                <summary>The @Content.REFERENCES.Count reviews</summary>
+                <ul class="list card-list no-lead ref-list">
+                    @foreach (var r in Content.REFERENCES)
+                    {
+                        <li @key="r"><ListRow Title="@r.Title" Sub="@r.File" /></li>
+                    }
+                </ul>
+            </details>
+        </CardSection>
+
+        <CardSection Title="About" Icon="info" Id="settings-about">
+            <p class="card-text">A coupled atmosphere, fire and ember simulation for learning how bushfires behave in the mountains of NSW.</p>
+            <Kv Rows="AboutRows()" Dense="true" Label="About this build" />
+            <p class="fine-print"><Icon Name="lock" />Works offline with the bundled demo sites. No account, no tracking.</p>
+        </CardSection>
+    </main>
+    @if (_snack is not null)
+    {
+        <Snackbar @key="_snackId" Text="@_snack" DurationMs="5000" OnDismiss="() => _snack = null" />
+    }
+</div>
+
+@code {
+    [CascadingParameter] public IAppHost Host { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private PhoneGuess? _phone;
+    private IJSObjectReference? _js;
+    private string? _snack;
+    private int _snackId;
+
+    private static readonly IReadOnlyList<Option<ThemeSetting>> Themes =
+        [new(ThemeSetting.System, "Auto"), new(ThemeSetting.Light, "Light", Icon: "sun"), new(ThemeSetting.Dark, "Night", Icon: "moon")];
+    private static readonly IReadOnlyList<Option<SpeedUnit>> Units = [new(SpeedUnit.Kmh, "km/h"), new(SpeedUnit.Ms, "m/s")];
+    private static readonly IReadOnlyList<Option<Handedness>> Hands = [new(Handedness.Right, "Right hand"), new(Handedness.Left, "Left hand")];
+    private static readonly IReadOnlyList<Option<PerformanceMode>> Performances =
+        [new(PerformanceMode.Battery, "Saver"), new(PerformanceMode.Auto, "Balanced"), new(PerformanceMode.Quality, "Detail")];
+    private static readonly IReadOnlyList<Option<PictureQuality>> Qualities =
+        [new(PictureQuality.Auto, "Auto"), new(PictureQuality.Low, "Low"), new(PictureQuality.Medium, "Medium"), new(PictureQuality.High, "High")];
+    private static readonly IReadOnlyList<Option<double>> TimeSteps =
+        [.. SettingsModel.TIME_STEPS.Select(sec => new Option<double>(sec, Format.FormatStepLabel(sec)))];
+    private static readonly IReadOnlyList<Option<double>> SolverSteps =
+        [.. SettingsModel.SOLVER_STEPS.Select(sec => new Option<double>(sec, sec == 0 ? "Automatic" : Format.FormatStepLabel(sec)))];
+
+    private sealed record Facts(double? Cores, double? MemoryGb);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _js = await Js.InvokeAsync<IJSObjectReference>("import", SetupScreen.Script);
+        var facts = await _js.InvokeAsync<Facts>("deviceFacts");
+        _phone = SettingsScreenModel.GuessPhone(new DeviceFacts(facts.Cores, facts.MemoryGb));
+        StateHasChanged();
+    }
+
+    private void Set(Func<Settings, Settings> patch) => Settings.Set(patch);
+
+    private static string LicenceLine(Attribution a) => a.Status switch
+    {
+        "not-used" => $"{a.Licence} · not used yet",
+        "fallback" => $"{a.Licence} · only when the first choice is missing",
+        _ => a.Licence,
+    };
+
+    private async Task Copy(string what, string url)
+    {
+        var ok = await Clipboard.CopyText(url);
+        _snack = ok ? $"{what} link copied: {url}" : $"Could not copy. The link is {url}";
+        _snackId++;
+    }
+
+    private IReadOnlyList<Kv.Row> AboutRows()
+    {
+        var build = BuildInfo.BuildId();
+        return
+        [
+            new("Version", BuildInfo.APP_VERSION),
+            new("Build", build == "development" ? "Development server" : $"{build} ({BuildInfo.BUILD_MODE})"),
+            new("Simulation engine", Host.Services.SimSource == "real" ? "Full model" : "Demo engine (mock)"),
+            new("3-D view", Host.Params.MapKind == "3d" ? "Three.js (WebGL)" : "2-D map (mock or no WebGL)"),
+            new("Scenario data", Host.Services.ScenarioSource == "real" ? "Full builder" : "Demo builder (mock fuel and weather)"),
+        ];
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_js is null) return;
+        try
+        {
+            await _js.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}
