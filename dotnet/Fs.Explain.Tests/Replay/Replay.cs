@@ -135,7 +135,7 @@ internal sealed class Replay
     }
 
     /// <summary>What the terrain feature producer adds to its features; the engine does not read it.</summary>
-    static readonly string[] ProducerOnly = ["receiver", "ascent"];
+    static readonly string[] ProducerOnly = ["receiver", "ascent", "grid", "z", "hav", "sector", "cD", "cZ", "cRel", "cK", "complete"];
 
     Func<int, double, CrestInfo?> Crest() => (k, az) => Ask("crest", k, az) is { } t ? Codec.Bind<CrestInfo>(t) : null;
 
