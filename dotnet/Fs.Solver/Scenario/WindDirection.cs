@@ -42,7 +42,39 @@ public static class WindDirection
 
     public static double WindRerunFrom(WindDirectionEdit e) => Math.Min(e.MadeAt ?? e.Time, e.Time);
 
-    public static WindDirectionEdit[] WindDirectionEdits(IEnumerable<ScenarioEdit> list) => list.OfType<WindDirectionEdit>().OrderBy(e => e.Time).ToArray();
+    public static WindDirectionEdit[] WindDirectionEdits(IEnumerable<ScenarioEdit> list)
+    {
+        WindDirectionEdit[] a = list.OfType<WindDirectionEdit>().ToArray();
+        SortByTime(a);
+        return a;
+    }
+
+    /// <summary>
+    /// The sort of V8 below 64 elements with the comparator a.time - b.time: a first run, then binary insertion. A NaN
+    /// time compares as equal to every time there, so the order of a list with one is not that of a C# sort.
+    /// </summary>
+    static void SortByTime(WindDirectionEdit[] a)
+    {
+        if (a.Length < 2) return;
+        static bool Before(WindDirectionEdit x, WindDirectionEdit y) => x.Time - y.Time < 0;
+        bool down = Before(a[1], a[0]);
+        int run = 2;
+        while (run < a.Length && Before(a[run], a[run - 1]) == down) run++;
+        if (down) Array.Reverse(a, 0, run);
+        for (int start = run; start < a.Length; start++)
+        {
+            WindDirectionEdit pivot = a[start];
+            int left = 0, right = start;
+            while (left < right)
+            {
+                int mid = left + ((right - left) >> 1);
+                if (Before(pivot, a[mid])) right = mid;
+                else left = mid + 1;
+            }
+            Array.Copy(a, left, a, left + 1, start - left);
+            a[left] = pivot;
+        }
+    }
 
     public static double? WindOverrideFrom(IReadOnlyList<WindDirectionEdit> edits)
     {

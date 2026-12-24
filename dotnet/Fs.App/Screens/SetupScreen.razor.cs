@@ -165,7 +165,7 @@ public partial class SetupScreen : IAsyncDisposable
 
     private void PickSite(string id)
     {
-        Update(s => s with { Where = WhereMode.Demo, DemoSiteId = id });
+        Update(s => SetupModel.WithSite(s, id));
         SchedulePlan();
     }
 
@@ -445,7 +445,7 @@ public partial class SetupScreen : IAsyncDisposable
 
     private void SetWeather(WeatherChoice choice)
     {
-        Update(s => s with { Weather = choice });
+        Update(s => SetupModel.WithWeather(s, choice));
         SchedulePlan();
     }
 
@@ -453,7 +453,7 @@ public partial class SetupScreen : IAsyncDisposable
 
     private void PickReplay(ReplayOption replay)
     {
-        Update(s => s with { ReplayId = replay.Id, DemoSiteId = s.Where == WhereMode.Demo ? replay.SiteId : s.DemoSiteId });
+        Update(s => SetupModel.WithReplay(s, replay));
         SchedulePlan();
     }
 

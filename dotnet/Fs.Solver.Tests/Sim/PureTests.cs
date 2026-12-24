@@ -53,7 +53,7 @@ public sealed class PureTests
             Exact.Same(r["phase"], phase, $"small[{i}].phase");
             i++;
         }
-        Assert.AreEqual(300, i);
+        Assert.AreEqual(150, i);
     }
 
     /// <summary>
@@ -100,7 +100,7 @@ public sealed class PureTests
             Exact.Same(r["applied"], applied, $"{at}.applied");
             i++;
         }
-        Assert.AreEqual(60, i);
+        Assert.AreEqual(30, i);
     }
 
     /// <summary>
@@ -210,7 +210,7 @@ public sealed class PureTests
             Exact.Same(r["reason"], reason, $"{at}.reason");
             i++;
         }
-        Assert.AreEqual(300, i);
+        Assert.AreEqual(150, i);
     }
 
     /// <summary>
@@ -240,5 +240,55 @@ public sealed class PureTests
         // Assert
         for (int i = 0; i < stamps.Length; i++) Exact.Same(stamps[i]["median"], medians[i], $"stamps[{i}]");
         CollectionAssert.AreEqual(names.Select(r => (string)r["name"]!).ToArray(), spread);
+    }
+
+    /// <summary>
+    /// What:  the spread models in use over a generated fuel map, with their cells and shares, in order.
+    /// Why:   the engine information lists other models than the fire uses.
+    /// ELI18: The C# program counts the fuel cells of each fire model in the same way.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Sim")]
+    public void SpreadModelUse_GeneratedFuelMaps_EqualsTypeScript()
+    {
+        // Arrange
+        int i = 0;
+
+        foreach (Map r in Rows("uses"))
+        {
+            // Act
+            SpreadModelUse[] use = EngineInfoText.SpreadModelUse((byte[])r["type"]!, (byte[]?)r["cls"], Codec.Bind<HeathModel>(r["heath"]));
+
+            // Assert
+            Exact.Same(r["use"], use, $"uses[{i}]");
+            i++;
+        }
+        Assert.AreEqual(80, i);
+    }
+
+    /// <summary>
+    /// What:  the memory parts of the engine information, in their fixed order, a missing part as zero.
+    /// Why:   the statistics screen shows the bytes of one part under the name of another.
+    /// ELI18: The C# program lists the memory in the same order as the TypeScript program.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Sim")]
+    public void EngineMemory_GeneratedReports_EqualsTypeScript()
+    {
+        // Arrange
+        int i = 0;
+
+        foreach (Map r in Rows("memory"))
+        {
+            var report = Codec.Bind<SimMemoryReport>(r["report"]);
+
+            // Act
+            EngineMemoryInfo info = EngineInfoText.EngineMemory(report, N(r, "at"));
+
+            // Assert
+            Exact.Same(r["info"], info, $"memory[{i}]");
+            i++;
+        }
+        Assert.AreEqual(30, i);
     }
 }

@@ -111,3 +111,16 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 | `screens/sim/slicePanel.ts`, `sliceTool.ts`, `sliceToolActions.ts`, `sliceToolLoad.ts`, `sliceToolModel.ts`, `sliceTypes.ts`, `slicePanelFixtures.ts` | components and models; the drawing stays in the bundle | to do |
 | `screens/sim/sliceDraw.ts`, `slicePanelModel.ts`, `weatherChart.ts` | map bundle | JS (exported; no screen calls them yet) |
 | `desktop.ts`, `desktopAddress.ts`, `desktopDetail.ts`, `desktopDetailChoice.ts`, `desktopDetailRun.ts`, `desktopHost.ts`, `desktopKeep.ts`, `desktopRestart.ts`, `desktopSlot.ts`, `desktopTypes.ts`, `desktopWords.ts`, `screens/desktopBar.ts`, `screens/desktopDetailRow.ts`, `screens/engineRow.ts` | `Desktop*.cs` (the wiring of `desktop.ts` in `Desktop.cs`, the Setup seam in `DesktopSetup.cs`), `RunController.cs`, `Screens/EngineRow.razor`, `Screens/DesktopDetailRow.razor`, `Screens/DesktopBar.razor`, `Screens/DesktopContinueButton.razor`, `Screens/DesktopSimLink.razor`; test page `/dev/desktop` | done; `DesktopSimLink` and the session budget wait for the simulation screen to use them. Not carried: the warm-up and the site keeper's worker script (nothing is served to a program) |
+
+### V, new ways to see the air, comparison of two runs, playback (no TypeScript behind them)
+
+| Part | Files | State |
+|---|---|---|
+| Moving air: particles in the calculated wind | `Screens/Sim/AirParticlesPanel.razor`; map bundle `bridge/air/` (`airField.ts`, `particles.ts`, `particleLayer.ts`) | done, 3-D map only |
+| Section averaged along the fire front | `Screens/Sim/FrontSectionPanel.razor`, `Analysis/FrontSection.cs`, `Analysis/AirSampler.cs`; map bundle `bridge/air/sectionDraw.ts` | done |
+| Comparison of two runs | `Screens/Sim/CompareRunsPanel.razor`, `Analysis/RunComparison.cs`; map bundle `bridge/air/differenceField.ts` | done, map part 3-D only |
+| Playback of a stored run | `Screens/Sim/RunPlaybackBar.razor`, `Analysis/PlaybackPlan.cs`, `Analysis/StoredRun.cs`; map bundle `bridge/air/runPlayer.ts` | done; between two pictures the 2-D map jumps |
+| Words of all four | `Analysis/AirWords.cs`, `Analysis/AirColours.cs` | done |
+
+What is calculated and what is only drawing is written at the top of each file, and in the panels in words for the user.
+Test pages: `/dev/air?run=NAME` and `/dev/compare?a=NAME&b=NAME` in Fs.Web; `--runs=FOLDER` gives them recorded runs.

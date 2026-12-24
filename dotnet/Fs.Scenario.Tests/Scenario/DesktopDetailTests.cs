@@ -114,7 +114,7 @@ public sealed class DesktopDetailTests
         // Assert
         ArgumentOutOfRangeException e = Assert.ThrowsExactly<ArgumentOutOfRangeException>(act);
         StringAssert.Contains(e.Message, "9 km or less");
-        Assert.AreEqual(9000, ScenarioParams.DesktopDetailMaxExtentM);
+        Assert.AreEqual(9000.0, ScenarioParams.DesktopDetailMaxExtentM);
     }
 
     /// What:  the record of the level in the options.

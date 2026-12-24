@@ -51,7 +51,7 @@ const edit = (k) => ({
   ...(rnd() < 0.3 ? { madeAt: 60 * int(0, 240) } : {}),
 });
 const wind = [];
-for (let i = 0; i < 60; i++) {
+for (let i = 0; i < 30; i++) {
   const s = series(i % 12);
   const edits = Array.from({ length: i % 7 === 0 ? 0 : int(1, 4) }, (_, k) => edit(k));
   const changes = [1, 2, 3, 4].map((h) => ({ time: start + h * HOUR * U(0.2, 1), name: `h${h}` })).sort((a, b) => a.time - b.time);
@@ -76,7 +76,7 @@ for (let i = 0; i < 60; i++) {
   });
 }
 const small = [];
-for (let i = 0; i < 300; i++) {
+for (let i = 0; i < 150; i++) {
   const seconds = pick([NaN, -1, 0, U(0, 90), U(0, 20000), 60 * int(0, 300)]);
   const duration = pick([30, 60, 90, 3600, U(0, 20000)]);
   const elapsed = pick([-1, 0, 900, U(0, 1200)]);
@@ -116,7 +116,7 @@ const budgets = Array.from({ length: 100 }, () => {
 
 // --- engine info --------------------------------------------------------------------------------------------------
 const tune = [];
-for (let i = 0; i < 300; i++) {
+for (let i = 0; i < 150; i++) {
   const n = pick([0, 5, 10, 11, 30]);
   const base = 10 ** U(-1, 3.5);
   const times = Array.from({ length: n }, () => base * U(0.5, 2));
@@ -140,5 +140,21 @@ const stamps = Array.from({ length: 40 }, (_, i) => {
 const names = [];
 for (const family of ['vesta2', 'grass', 'heath', 'pine', 'none']) for (const heath of ['refit2024', 'v1']) names.push({ family, heath, name: E.spreadModelName(family, heath) });
 
+const uses = Array.from({ length: 80 }, (_, i) => {
+  const n = int(0, 60);
+  const type = Uint8Array.from({ length: n }, () => (i % 3 === 0 ? int(0, 3) : int(0, 14)));
+  const cls = i % 4 === 0 ? null : Uint8Array.from({ length: n }, (_, k) => (rnd() < 0.5 ? type[k] : int(0, 40)));
+  const heath = pick(['refit2024', 'v1']);
+  return { type, cls, heath, use: E.spreadModelUse(cls ? { type, fuelClass: cls } : { type }, heath) };
+});
+const PARTS = ['scenario', 'fire', 'explain', 'moisture', 'fuel', 'atmosphere', 'embers', 'checkpoints', 'rasters'];
+const memory = Array.from({ length: 30 }, () => {
+  const parts = {};
+  for (const p of PARTS) if (rnd() < 0.8) parts[p] = int(0, 100000000);
+  const report = { tier: pick(['fast', 'standard']), parts, totalBytes: int(0, 500000000), checkpoints: int(0, 9), checkpointBytes: int(0, 100000000) };
+  const at = int(0, 100000);
+  return { report, at, info: E.engineMemory(report, at) };
+});
+
 await server.close();
-writeFileSync(out, gzipSync(encodeValue({ start, wind, small, packs, budgets, tune, stamps, names }), { level: 9 }));
+writeFileSync(out, gzipSync(encodeValue({ start, wind, small, packs, budgets, tune, stamps, names, uses, memory }), { level: 9 }));

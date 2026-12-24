@@ -14,6 +14,8 @@ import { drawWeatherChart, chartHeight, litterEstimate, type ChartInput } from '
 import { iconGlyphUrl, Icon } from '../../../src/render/iconAtlas';
 import { driverColour } from '../../../src/ui/legends';
 import { heatPreview, heatPreviewData } from '../../../src/ui/screens/datasetViz';
+import { attachAir, type AirViewHandle } from './air/airView';
+import { drawSection, type SectionFrame, type SectionLook } from './air/sectionDraw';
 import { showTargets } from '../../../src/ui/screens/datasetsModel';
 import { availabilityContext } from '../../../src/render/layerCatalog';
 import * as sliceDraw from '../../../src/ui/screens/sim/sliceDraw';
@@ -64,6 +66,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   let scenario: Any = null;
   let snapshot: Any = null;
   let disposed = false;
+  let air: AirViewHandle | null = null;
   const expose = (): void => {
     if (!opts.debug) return;
     const w = window as unknown as { __firesim?: Record<string, unknown> };
@@ -141,12 +144,12 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     setInteractionEnabled: (on: boolean) => view.setInteractionEnabled(on),
     canopyLegend: () => plain(view.canopyLegend?.()),
     setPlainGround: (on: boolean) => view.setPlainGround?.(on),
-    plainGround: () => view.plainGround?.() ?? null,
-    hasImagery: () => view.hasImagery?.() ?? false,
+    plainGround: () => view.plainGround ?? null,
+    hasImagery: () => view.hasImagery ?? false,
     setNightLook: (look: 'realistic' | 'brighter' | 'daylight') => view.setNightLook?.(look),
-    nightLook: () => view.nightLook?.() ?? null,
+    nightLook: () => view.nightLook ?? null,
     renderQuality: () => view.renderQuality ?? null,
-    qualityInfo: () => plain(view.qualityInfo?.()),
+    qualityInfo: () => plain(view.qualityInfo),
     frameStats: () => plain(view.frameStats?.()),
     terrainStats: () => plain(view.terrainStats?.()),
     windGlyphStats: () => plain(view.windGlyphStats?.()),
@@ -176,9 +179,17 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       return true;
     },
 
+    /** The air views, the difference of two runs and the playback of a stored run (air/airView.ts), made on first use. */
+    airView(events: DotNet | null): AirViewHandle {
+      air ??= attachAir(view, kind === '3d', events);
+      if (opts.debug) (window as unknown as { __firesimAir?: AirViewHandle }).__firesimAir = air;
+      return air;
+    },
+
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      air?.dispose();
       offSlice?.();
       resizer.disconnect();
       container.removeEventListener('pointerdown', onDown);
@@ -207,4 +218,19 @@ export function litterEstimates(hours: Parameters<typeof litterEstimate>[0][], t
 export function iconGlyph(name: string): string {
   const icons: Record<string, Icon> = { user: Icon.User, ignition: Icon.Ignition, spot: Icon.Spot, info: Icon.Info, watch: Icon.Watch, danger: Icon.Danger };
   return iconGlyphUrl(icons[name] ?? Icon.Info);
+}
+
+/** The section averaged along the fire front, drawn on a canvas. frame: a SectionFrame (air/sectionDraw.ts). */
+export function frontSection(canvas: HTMLCanvasElement, frame: Uint8Array): void {
+  const css = getComputedStyle(canvas);
+  const v = (name: string, or: string): string => css.getPropertyValue(name).trim() || or;
+  const look: SectionLook = {
+    text: css.color,
+    ground: v('--section-ground', '#6d5f50'),
+    groundEdge: v('--section-ground-edge', '#3a3128'),
+    arrow: '#1b1f24',
+    halo: 'rgba(255,255,255,0.75)',
+    font: `12px ${css.fontFamily}`,
+  };
+  drawSection(canvas, decodeValue(frame) as unknown as SectionFrame, look);
 }

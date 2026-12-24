@@ -169,12 +169,25 @@ public static class MemoryModel
         return new AtmosphereGridSize(cellM, n, n, ts.Levels, n * n);
     }
 
+    // The number[] lists of the TypeScript are arrays here and must not be counted: the rain history and the records' distributions.
+    private static List<object> PlainLists(ScenarioData s)
+    {
+        List<object> skip = [];
+        if (s.Weather.RainLast20 != null) skip.Add(s.Weather.RainLast20);
+        if (s.Datasets != null) skip.Add(s.Datasets);
+        return skip;
+    }
+
     /// <summary>Typed-array bytes of a scenario.</summary>
-    public static double ScenarioArrayBytes(ScenarioData s) => Datasets.TypedArrayFootprint(s).Bytes;
+    public static double ScenarioArrayBytes(ScenarioData s) => Datasets.TypedArrayFootprint(s, new TypedArrayFootprintOptions { Skip = PlainLists(s) }).Bytes;
 
     /// <summary>Typed-array bytes of the worker's copy: the scenario without its places.</summary>
-    public static double WorkerScenarioArrayBytes(ScenarioData s) =>
-        Datasets.TypedArrayFootprint(s, s.Context != null ? new TypedArrayFootprintOptions { Skip = [s.Context] } : new TypedArrayFootprintOptions()).Bytes;
+    public static double WorkerScenarioArrayBytes(ScenarioData s)
+    {
+        List<object> skip = PlainLists(s);
+        if (s.Context != null) skip.Add(s.Context);
+        return Datasets.TypedArrayFootprint(s, new TypedArrayFootprintOptions { Skip = skip }).Bytes;
+    }
 
     /// <summary>Checkpoints of a run of this length.</summary>
     public static double CheckpointCount(double durationS) => 1 + Math.Min(SimParams.CheckpointRing, Math.Max(0, Math.Floor(durationS / SimParams.CheckpointIntervalS)));

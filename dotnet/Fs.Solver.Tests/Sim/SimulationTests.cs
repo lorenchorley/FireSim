@@ -636,4 +636,31 @@ public sealed class SimulationTests
         foreach (var (t, h) in reference.Hashes) Assert.AreEqual(h, wild.Hashes[t], $"t={t}");
         Assert.IsNotNull(wild.Info!.Perf!.Quality.LimitedBy);
     }
+
+    /// <summary>
+    /// What:  after a run, the memory report measures each large part and every picture carries the figures.
+    /// Why:   a failure of the measurement is caught, so the statistics screen would lose its memory figures silently.
+    /// ELI18: The program can say how much memory each part uses.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Sim")]
+    public void MemoryReport_AfterARun_MeasuresThePartsAndReachesThePicture()
+    {
+        // Arrange
+        var c = new Collected();
+        Simulation sim = Sim(Slope(), c);
+        sim.Advance(600);
+
+        // Act
+        SimMemoryReport report = sim.MemoryReport();
+        EngineMemoryInfo? shown = sim.Snapshot().Engine!.Memory;
+
+        // Assert
+        Assert.HasCount(9, report.Parts);
+        foreach (SimMemoryPart part in new[] { SimMemoryPart.Scenario, SimMemoryPart.Fuel, SimMemoryPart.Fire, SimMemoryPart.Moisture, SimMemoryPart.Atmosphere, SimMemoryPart.Embers })
+            Assert.IsGreaterThan(0, report.Parts[part], $"{part}");
+        Assert.AreEqual(report.Parts.Values.Sum(), report.TotalBytes);
+        Assert.IsNotNull(shown);
+        Assert.IsGreaterThan(0, shown.TotalBytes);
+    }
 }
