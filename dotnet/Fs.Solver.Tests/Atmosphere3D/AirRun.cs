@@ -154,7 +154,7 @@ internal sealed class AirRun
     public object? Call(string method, params object?[] args) =>
         typeof(Atmosphere.Atmosphere).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Atm, args);
 
-    private static string Hash(ReadOnlySpan<byte> bytes)
+    internal static string Hash(ReadOnlySpan<byte> bytes)
     {
         uint h = 0x811c9dc5;
         foreach (byte b in bytes) h = (h ^ b) * 0x01000193;

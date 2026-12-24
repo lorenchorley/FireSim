@@ -1,4 +1,5 @@
 // The 3-D air replayed over a recorded standard-tier run and compared, array by array, with what TypeScript had.
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Fs.Solver.Atmosphere;
 using Fs.Solver.Core;
@@ -152,7 +153,7 @@ public sealed class AirRunTests
     }
 
     /// <summary>
-    /// What:  the wind the 3-D air gives to the fire: its bits for the recorded arguments, at the start and at the first step.
+    /// What:  the wind the 3-D air gives to the fire: its bits for the recorded arguments, at the start, at the first step and late in the run.
     /// Why:   the fire spreads with this wind; a wrong value moves the fire front.
     /// ELI18: The fire asks the air for the wind. The answer must be the same as before.
     /// </summary>
@@ -160,14 +161,13 @@ public sealed class AirRunTests
     [TestCategory("Atmosphere")]
     [DataRow("init")]
     [DataRow("w0")]
+    [DataRow("w900")]
     public void FireWindTier_RecordedCall_SameBits(string window)
     {
         // Arrange
         AirRun run = Run();
-        if (window == "w0")
-        {
-            run.SpinUp();
-        }
+        if (window == "w0") run.SpinUp();
+        else if (window == "w900") run.Resume();
         var frame = run.Frame($"A16_Atmosphere.fireWindTier-{window}-0.bin");
         var args = Recorded.List(frame, "before", "args");
         var after = Recorded.List(frame, "after", "args");
@@ -182,5 +182,98 @@ public sealed class AirRunTests
         string[] names = ["outU", "outV", "outBgU", "outBgV", "outIndU", "outIndV"];
         var bad = Enumerable.Range(0, 6).Select(i => Recorded.Diff(after[i], outputs[i]) is { } d ? $"{names[i]}: {d}" : null).Where(s => s is not null).ToArray();
         Assert.AreEqual("", string.Join("; ", bad));
+    }
+
+    /// <summary>Runs the recorded steps of a window and calls <paramref name="before"/> and <paramref name="after"/> around each.</summary>
+    private static void Replay(AirRun run, string window, Action<int> before, Action<int> after)
+    {
+        if (window == "w0") run.SpinUp();
+        else run.Resume();
+        JsonElement heats = run.Calls.GetProperty("A16/Atmosphere.addFireHeat").GetProperty(window);
+        int k0 = 0;
+        while (run.Steps[k0].GetProperty("t").GetDouble() < heats[0].GetProperty("t").GetDouble()) k0++;
+        for (int i = 0; i < heats.GetArrayLength(); i++)
+        {
+            before(k0 + i);
+            run.MainStep(k0 + i, window, i);
+            after(k0 + i);
+        }
+    }
+
+    /// <summary>
+    /// What:  the wind sampled at the recorded points, at the recorded moments, has the recorded bits.
+    /// Why:   the embers fly with this wind; a wrong value moves every spot fire.
+    /// ELI18: We ask the wind at the same places as before. The answers must be the same.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Atmosphere")]
+    [DataRow("w0")]
+    [DataRow("w900")]
+    public void Sample_RecordedPoints_SameBits(string window)
+    {
+        // Arrange
+        AirRun run = Run();
+        JsonElement records = run.Calls.GetProperty("A16/Atmosphere.sample").GetProperty(window);
+        var at = new float[3];
+        var bad = new List<string>();
+        int compared = 0;
+
+        // Act
+        Replay(run, window, _ => { }, k =>
+        {
+            double t = run.Steps[k].GetProperty("t").GetDouble();
+            foreach (JsonElement r in records.EnumerateArray())
+            {
+                if (r.GetProperty("t").GetDouble() != t) continue;
+                JsonElement a = r.GetProperty("a");
+                run.Atm.Sample(a[0].GetDouble(), a[1].GetDouble(), a[2].GetDouble(), at);
+                compared++;
+                if (AirRun.Hash(MemoryMarshal.AsBytes<float>(at)) != r.GetProperty("z").GetProperty("3").GetProperty("h").GetString())
+                    bad.Add($"call {r.GetProperty("i")}: {at[0]}, {at[1]}, {at[2]}");
+            }
+        });
+
+        // Assert
+        TestContext.WriteLine($"{compared} of {records.GetArrayLength()} recorded points compared");
+        Assert.AreEqual("", string.Join("; ", bad));
+        Assert.IsGreaterThan(0, compared);
+    }
+
+    /// <summary>
+    /// What:  before each recorded step, the step length the air allows is the recorded number.
+    /// Why:   another step length gives another run, step after step.
+    /// ELI18: The air says how long the next step can be. It must say the same as before.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Atmosphere")]
+    [DataRow("w0")]
+    [DataRow("w900")]
+    public void MaxStableDt_RecordedSteps_SameValues(string window)
+    {
+        // Arrange
+        AirRun run = Run();
+        JsonElement records = run.Calls.GetProperty("A16/Atmosphere.maxStableDt").GetProperty(window);
+        var expected = new List<double>();
+        var actual = new List<double>();
+
+        // Act
+        Replay(run, window, k =>
+        {
+            foreach (JsonElement r in records.EnumerateArray())
+                if (r.GetProperty("t").GetDouble() == run.Steps[k].GetProperty("t").GetDouble())
+                {
+                    expected.Add(r.GetProperty("r").GetDouble());
+                    actual.Add(run.Atm.MaxStableDt());
+                }
+        }, _ => { });
+
+        // Assert: the first step after a resume has no wind maxima of a step before it.
+        if (window == "w900")
+        {
+            expected.RemoveAt(0);
+            actual.RemoveAt(0);
+        }
+        TestContext.WriteLine($"{actual.Count} step lengths compared");
+        CollectionAssert.AreEqual(expected, actual);
     }
 }
