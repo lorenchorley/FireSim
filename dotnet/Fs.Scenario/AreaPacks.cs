@@ -47,7 +47,7 @@ public static partial class AreaPacks
         return id.Length > 0 ? id : $"pack-{Js.Str(Build.Now())}";
     }
 
-    static async Task<T?> OrNull<T>(Func<Task<T>> task) where T : class
+    static async Task<T?> OrNull<T>(Func<Task<T?>> task) where T : class
     {
         try { return await task(); }
         catch (Exception e) when (e is not NotImplementedException) { return null; }
@@ -88,7 +88,7 @@ public static partial class AreaPacks
             {
                 foreach (TerrariumTile t in TerrainTiles.ElevationTilesFor(new ElevationRequest { Centre = req.Centre, Extent = req.Extent, CellSize = ScenarioParams.HiResCellM, Zoom = r.Zoom }))
                 {
-                    CacheRecord<byte[]>? rec = await OrNull(() => kv.Get<CacheRecord<byte[]>>(t.Key)!);
+                    CacheRecord<byte[]>? rec = await OrNull(() => kv.Get<CacheRecord<byte[]>>(t.Key));
                     if (rec?.V != null) items[t.Key] = rec.V;
                 }
             }
@@ -103,7 +103,7 @@ public static partial class AreaPacks
         // Canopy on a 20 m grid.
         Report(0.35, "Canopy…");
         GridSpec g20 = Grid.MakeGridSpec(req.Centre, req.Extent, ScenarioParams.PackCanopyCellM);
-        CanopyResult? canopy = await OrNull(() => Canopy.LoadCanopy(g20, new CanopyOptions { DemoSiteId = ctx.DemoSiteId, AllowRemote = req.Extent <= ScenarioParams.RemoteCanopyMaxExtentM, Cache = kv, Signal = signal })!);
+        CanopyResult? canopy = await OrNull(() => Canopy.LoadCanopy(g20, new CanopyOptions { DemoSiteId = ctx.DemoSiteId, AllowRemote = req.Extent <= ScenarioParams.RemoteCanopyMaxExtentM, Cache = kv, Signal = signal }));
         signal.ThrowIfCancellationRequested();
         if (canopy != null) items["canopy"] = new PackCanopy { Grid = g20, Height = canopy.Height, MeanHeight = canopy.MeanHeight, Cover = canopy.Cover, Valid = canopy.Valid, Source = canopy.Source };
         else warnings.Add("Canopy not stored (not available for this area).");
@@ -112,7 +112,7 @@ public static partial class AreaPacks
         // when the query fails: a refreshed pack never loses a layer.
         async Task StoreLayer(string item, Func<Task<VectorLayer>> load, Func<Task<JsonElement>> query, string missing)
         {
-            VectorLayer? layer = await OrNull(load);
+            VectorLayer? layer = await OrNull<VectorLayer>(async () => await load());
             signal.ThrowIfCancellationRequested();
             if (layer?.Geojson is { } own && layer.Origin != LayerOrigin.Pack)
             {
