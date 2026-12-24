@@ -177,8 +177,7 @@
             Errors = _page.Errors,
             // A custom place's name may sit in an error or an event text: it is hidden wherever it appears.
             Hide = custom ? [sc!.Name] : [],
-            // The version and build id are BuildInfo's (lane U6, src/ui/buildInfo.ts); not on this branch yet.
-            Build = new BuildFacts("Not available", "Not available", "production"),
+            Build = new BuildFacts(BuildInfo.APP_VERSION, BuildInfo.BuildId(), BuildInfo.BUILD_MODE),
             Clock = new ClockFacts(TimeProvider.System.GetUtcNow().ToUnixTimeMilliseconds(), _page.NowMs, Events.RunStartMs, _page.TzOffsetMin),
             SiteNames = _sites,
         };

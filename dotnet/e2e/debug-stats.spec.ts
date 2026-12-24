@@ -3,6 +3,9 @@
  * the groups, the phone facts read by wwwroot/js/device.js, Copy as text, Escape and Back. Not carried over: the tests of a
  * run (they need the simulation screen) and the rows of the menu, Setup and Settings (their screens are other lanes).
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
 const shots = process.env.FS_SHOTS;
@@ -52,6 +55,8 @@ test('statistics before any run: groups, phone facts, Copy as text, Escape, Back
   expect(early).toContain('GPU vendor and renderer');
   expect(early).toContain('Battery:');
   await expect(page.getByRole('heading', { name: 'Simulation debug statistics', level: 1 })).toBeVisible();
+  const { version } = JSON.parse(readFileSync(resolve(fileURLToPath(import.meta.url), '../../../package.json'), 'utf8')) as { version: string };
+  await expect(page.getByTestId('debug-stats-header')).toContainText(`app ${version} (build `);
   await expect(page.getByTestId('debug-stats-header')).toContainText('no run yet');
   // .NET has only the demo engine so far: the screen says so, as the TypeScript does with ?mock=1.
   await expect(page.getByTestId('debug-stats-headline')).toContainText('The demo engine is running: nothing is simulated');

@@ -12,6 +12,11 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Setup | Replace the copies: demo sites, presets, replays, provider addresses, fire-cell rule, `formatBytes`, `isoDate`, haversine |
 | Setup | Scripted `IShortLinkTransport` in `Fs.Web`, then switch on the 9 short-link browser tests; the shells register `NativeShortLinkTransport` |
 | Setup | Browser tests still marked `fixme`: picture quality (4), data plan and saved areas, pasted place in a run |
+| Simulation screen (statistics, model card) | Set `RunReports.Current` to an `IRunReport` (members in `RunReport.cs`) while a run is on screen; `DatasetTargets` calls the map's `datasetTargets`, `HeatPreview` its `heatPreview`, `CurrentWorkingMemory` gives the memory card |
+| Data sets | A shell registers `IPhoneStorage` (storage report) with the `ISetupData` of Setup: one implementation should serve both |
+| Mock | Port `mockDatasets.ts` (`Mock/MockDatasets.cs`) once the data-set statistics and the memory model are in C#; then the demo engine has an inventory and `/dev/u4` needs no recorded one |
+| Shell | `FireSimApp.Open` awaits between "is it open?" and "add it": two quick taps add two overlays (`dotnet/e2e/model-card.spec.ts`, `fixme`). TypeScript opens one |
+| Desktop | `ModelInfo` holds a copy of `modelCardWords` of `desktopDetail.ts`; `DebugStats` takes the desktop's words as text |
 | Simulation screen | `MapOptions.Quality = SettingsModel.ResolveRenderQuality(...)`; marker of the user's position |
 | Solver tests | The two Katoomba terrain cases, the Gospers replay and the determinism cases need the demo data loader; so do `katoomba.test.ts` and `replay.test.ts` of the moisture |
 | All | A trimmed or AOT build (MAUI, WebAssembly) must keep the data types of `Fs.Solver`: the codec uses reflection |
