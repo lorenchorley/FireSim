@@ -1,4 +1,5 @@
 // src/sim/testing/scenarios.ts, the synthetic scenario: analytic terrain, uniform fuel, constant weather.
+using Fs.Kernel;
 using Fs.Solver.Core;
 using Fs.Solver.Terrain;
 

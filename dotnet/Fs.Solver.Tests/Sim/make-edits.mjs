@@ -23,7 +23,7 @@ const ops = [
   run(600),
   { type: 'ignite', ignition: { id: 'extra', kind: 'point', points: [[x + 600, y + 400]], time: 600, radius: 45, origin: 'observed' } },
   run(1200),
-  edit({ kind: 'fuel', id: 'road', shape: { kind: 'circle', x: x + 250, y, radius: 180 }, setType: 'NonFuel' }, 900),
+  edit({ kind: 'fuel', id: 'road', shape: { kind: 'circle', x: x + 250, y, radius: 180 }, setType: 0 }, 900),
   run(1500),
   edit({ kind: 'wind', id: 'gust', x: x + 300, y: y + 100, radius: 600, speed: 11, dir: 210, time: 1500 }, 1500),
   edit({ kind: 'fuel', id: 'litter', shape: { kind: 'polygon', points: [[x - 200, y - 600], [x + 700, y - 500], [x + 300, y - 150]] }, surfaceHazardDelta: 1.5, barkHazardDelta: 1 }, 1500),
