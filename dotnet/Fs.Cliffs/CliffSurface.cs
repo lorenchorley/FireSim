@@ -21,6 +21,7 @@ public static class CliffSurface
     /// <summary>No point of a wall moves further than this (m), nor further than 35 % of the height of its face.</summary>
     public const double MaxShiftM = 15;
     public const int MaxCells = 6000;
+    public static double[] Tune = [0.8, 6, 1, 0.12];
     const double MaxPixelM = 2.5, MinFaceM = 12, LedgeDepthM = 1.6, LedgeReachM = 5, OverhangDepthM = 2.2, CrackDepthM = 1.2;
 
     /// <summary>The squares to replace: cliffs seen in the photo, with a margin, never at the border of the terrain.</summary>
@@ -142,9 +143,9 @@ public static class CliffSurface
         }
 
         // What the photo adds, without its error in place and lean: on each fall line, less the straight line through the values near foot and top.
-        double sigma = Math.Max(1.0, 0.8 / fine);
+        double sigma = Math.Max(1.0, Tune[0] / fine);
         var smooth = Lattice.Blur(shift, weight, w, h, sigma, 0.02f);
-        var broad = Lattice.Blur(shift, weight, w, h, 6 / fine, 0.05f);
+        var broad = Lattice.Blur(shift, weight, w, h, Tune[1] / fine, 0.05f);
         var had = Lattice.Blur(weight, null, w, h, sigma);
         var move1 = new float[w * h];
         double Sample(float[] a, double x, double y)
@@ -167,7 +168,7 @@ public static class CliffSurface
                 double s1 = 0, st = 0, sv = 0, stt = 0, stv = 0;
                 for (int k = 0; k <= 20; k++)
                 {
-                    double at = f.ToFoot - run * k / 20, xx = x + f.Nx * at, yy = y + f.Ny * at, tt = Part(t, f, xx, yy), ww = tt < 0.2 || tt > 0.8 ? 1 : 0.12;
+                    double at = f.ToFoot - run * k / 20, xx = x + f.Nx * at, yy = y + f.Ny * at, tt = Part(t, f, xx, yy), ww = tt < 0.2 || tt > 0.8 ? 1 : Tune[3];
                     double v = Sample(broad, xx, yy);
                     if (v == 0) continue;
                     s1 += ww; st += ww * tt; sv += ww * v; stt += ww * tt * tt; stv += ww * tt * v;
@@ -175,7 +176,7 @@ public static class CliffSurface
                 double det = s1 * stt - st * st;
                 if (s1 > 0) value = det > 0.02 * s1 * s1 ? smooth[q] - ((stt * sv - st * stv) + (s1 * stv - st * sv) * part) / det : smooth[q] - sv / s1;
             }
-            move1[q] = (float)value;
+            move1[q] = (float)(value * Tune[2]);
             shift[q] = 0;
         }
         // Hidden parts: filled from their neighbours, fading out.

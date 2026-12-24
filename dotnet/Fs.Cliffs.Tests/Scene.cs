@@ -11,9 +11,10 @@ public sealed class Scene
     public static readonly string[] Development = ["grose/0", "grose/1", "kanangra/0", "kanangra/1"];
     public static readonly string[] Judged = ["katoomba/0", "katoomba/1", "tomah/0", "tomah/1", "budawangs/0", "budawangs/1"];
 
-    static readonly ConcurrentDictionary<string, Lazy<Scene>> Made = new();
+    static readonly Lock Gate = new();
+    static Scene? _last; // one scene is about 100 MB: only the last one is kept
     static readonly ConcurrentDictionary<string, Lazy<SiteTerrain>> Sites = new();
-    public static Scene Get(string name) => Made.GetOrAdd(name, n => new(() => new Scene(n))).Value;
+    public static Scene Get(string name) { lock (Gate) { if (_last?.Name != name) { _last = null; _last = new Scene(name); } return _last; } }
     public static SiteTerrain Site(string id) => Sites.GetOrAdd(id, n => new(() => SiteTerrain.Load(Path.Combine(Root(), "public", "demo", n)))).Value;
 
     public static string Root()
@@ -31,7 +32,7 @@ public sealed class Scene
     /// <summary>Square of the terrain in each pixel (of the plain square that the shape was added to); -1 for sky.</summary>
     public int[] Square { get; }
     /// <summary>The squares whose shape was changed, as fine triangles.</summary>
-    public List<(Vec3 A, Vec3 B, Vec3 C, int Square)> Truth { get; } = [];
+    public Shape Truth { get; } = new();
     public HashSet<int> Changed { get; } = [];
     readonly int _seed;
     readonly double[] _bandTop, _bandOut, _bandShade;
@@ -114,7 +115,7 @@ public sealed class Scene
             for (int i = 3; i < g.Nx - 4; i++)
             {
                 double x = g.X(i), y = g.Y(j), dx = x - c.Position.X, dy = y - c.Position.Y;
-                if (dx * dx + dy * dy > 2500 * 2500 || dx * dx + dy * dy < 80 * 80) continue;
+                if (dx * dx + dy * dy > 2000 * 2000 || dx * dx + dy * dy < 80 * 80 || Math.Abs(Camera.AngleDiff(Math.Atan2(dx, dy) * 180 / Math.PI, c.YawDeg)) > c.HorizontalFieldDeg / 2 + 6) continue;
                 bool steep = false;
                 for (int b = 0; b <= 2 && !steep; b++) for (int a = 0; a <= 2; a++) if (Steep(x + a * 5, y + b * 5, 7) > 42) { steep = true; break; }
                 if (steep) Changed.Add(j * g.Nx + i);
@@ -156,7 +157,7 @@ public sealed class Scene
         var b = new DepthBuffer(W, H);
         b.AddTerrain(c, Terrain, PoseSolver.NearM, Changed.Contains);
         int first = g.Nx * g.Ny;
-        for (int t = 0; t < Truth.Count; t++) b.Add(c, c.Sighted(Truth[t].A), c.Sighted(Truth[t].B), c.Sighted(Truth[t].C), first + t);
+        for (int t = 0; t < Truth.Count; t++) { var (p0, p1, p2, _) = Truth[t]; b.Add(c, c.Sighted(p0), c.Sighted(p1), c.Sighted(p2), first + t); }
         double sun = c.YawDeg * Math.PI / 180 + Math.PI + 0.9;
         Vec3 light = new Vec3(Math.Sin(sun) * 0.7, Math.Cos(sun) * 0.7, 0.72).Unit();
         var p = new Picture(W, H);
@@ -294,7 +295,7 @@ public sealed class Scene
                 if (!Changed.Contains(k)) Both(truth);
             }
             for (int t = 0; t < dir.Length; t++) made.AddFlat(origin, right, down, forward, 1, mesh.At(mesh.Triangles[t * 3]), mesh.At(mesh.Triangles[t * 3 + 1]), mesh.At(mesh.Triangles[t * 3 + 2]), t);
-            foreach (var (p0, p1, p2, _) in Truth) truth.AddFlat(origin, right, down, forward, 1, p0, p1, p2, 0);
+            for (int t = 0; t < Truth.Count; t++) { var (p0, p1, p2, _) = Truth[t]; truth.AddFlat(origin, right, down, forward, 1, p0, p1, p2, 0); }
             for (int k = 0; k < w * h; k++)
             {
                 if (made.Id[k] < 0 || made.Id[k] >= dir.Length || dir[made.Id[k]] != s || plain.Id[k] < 0 || truth.Id[k] < 0) continue;
@@ -305,4 +306,17 @@ public sealed class Scene
         }
         return (Math.Sqrt(sm / Math.Max(1, n)), Math.Sqrt(sp / Math.Max(1, n)), n);
     }
+}
+
+/// <summary>Triangles with their square, as 32-bit numbers.</summary>
+public sealed class Shape
+{
+    readonly List<float> _p = []; readonly List<int> _square = [];
+    public int Count => _square.Count;
+    public void Add((Vec3 A, Vec3 B, Vec3 C, int Square) t)
+    {
+        foreach (var v in (ReadOnlySpan<Vec3>)[t.A, t.B, t.C]) { _p.Add((float)v.X); _p.Add((float)v.Y); _p.Add((float)v.Z); }
+        _square.Add(t.Square);
+    }
+    public (Vec3 A, Vec3 B, Vec3 C, int Square) this[int t] { get { Vec3 V(int k) => new(_p[k], _p[k + 1], _p[k + 2]); return (V(t * 9), V(t * 9 + 3), V(t * 9 + 6), _square[t]); } }
 }
