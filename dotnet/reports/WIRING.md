@@ -36,4 +36,5 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Explanations | Every engine that the app makes sets `SimulationOptions.ExplainFactory = InsightEngine.Create`, else no card appears |
 | Time zones | Times on cards and days of data were compared on Linux only. On Windows and Android, check that the zone "Australia/Sydney" is found: without it the cards are one hour off in summer (`Text.cs` of `Fs.Explain`, `Time.cs` and `Datasets.LocalDay`) |
 | Solver tests | The replay of the explanations needs `FS_EXPLAIN_REC` (how to record: `dotnet/ts-export/explain`) |
+| Desktop link | Each shell registers its `DesktopShell`. Port `desktop-real` and `host-browser` (e2e) once the host runs the real engine. The owner's phone check of the link comes before any change of its behaviour |
 
