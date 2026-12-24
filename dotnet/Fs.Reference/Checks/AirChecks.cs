@@ -28,13 +28,13 @@ public static class AirChecks
     }
 
     /// <summary>Largest |w| ever in A2 for a cell size.</summary>
-    public static double RestWithInversion(double dx, double seconds = 3600)
+    public static double RestWithInversion(double dx, double seconds = 3600, AirOptions? options = null)
     {
         int n = (int)(10_000 / dx);
         var grid = new AirGrid(n, 1, dx, dx, AirGrid.EvenLevels((int)(4000 / dx), 4000), AirGrid.CubicDecay(3000), (i, j) => Bell((i + 0.5) * dx - 5000, 300, 500));
-        var air = new AirSolver(grid, new LayeredSounding([0, 4000], [300, 312]));
+        var air = new AirSolver(grid, new LayeredSounding([0, 4000], [300, 312]), options);
         air.SetResting(new LayeredSounding([0, 300, 500, 4000], [300, 300.9, 304.5, 315]));
-        double dt = dx / 50, most = 0;
+        double dt = dx / 25, most = 0;
         while (air.Time < seconds - 1e-9) { air.Step(dt); most = Math.Max(most, air.MaxSpeed().W); }
         return most;
     }
@@ -48,12 +48,12 @@ public static class AirChecks
     }
 
     /// <summary>A small three-dimensional case with everything on: hill, bubble, wind, turbulence.</summary>
-    public static AirSolver SmallCase(int threads, int steps, double dt = 1)
+    public static AirSolver SmallCase(int threads, int steps, double dt = 1, AirOptions? options = null)
     {
         const int n = 32; const double dx = 100;
         var grid = new AirGrid(n, n, dx, dx, AirGrid.StretchedLevels(30, 3000, 40), AirGrid.CubicDecay(2500),
             (i, j) => { double x = ((i + n) % n + 0.5 - n / 2) * dx, y = ((j + n) % n + 0.5 - n / 2) * dx; return 200 * Math.Exp(-(x * x + 2 * y * y) / 250_000); });
-        var air = new AirSolver(grid, new LayeredSounding([0, 3000], [300, 309]), new AirOptions { FilterLength = 100, MaxThreads = threads });
+        var air = new AirSolver(grid, new LayeredSounding([0, 3000], [300, 309]), (options ?? new AirOptions()) with { FilterLength = 100, MaxThreads = threads });
         air.Set((x, y, z) =>
         {
             double r = Math.Sqrt(Sq((x - 1300) / 400) + Sq((y - 1700) / 400) + Sq((z - 700) / 300));
@@ -98,14 +98,14 @@ public static class AirChecks
     }
 
     /// <summary>Relative root-mean-square errors of w and theta' for A5.</summary>
-    public static (double W, double Theta) ChannelError(double dx, double dz, double dt, double seconds = 1800)
+    public static (double W, double Theta) ChannelError(double dx, double dz, double dt, double seconds = 1800, AirOptions? options = null)
     {
         const double length = 300_000, height = 10_000, t0 = 250, wind = 20, d = 5000, dT = 0.01;
         double xc = length / 2;
         int n = (int)(length / dx), nz = (int)(height / dz);
         var grid = new AirGrid(n, 1, dx, dx, AirGrid.EvenLevels(nz, height), AirGrid.LinearDecay(height), (i, j) => 0);
         var sounding = new IsothermalSounding(t0);
-        var air = new AirSolver(grid, sounding);
+        var air = new AirSolver(grid, sounding, options);
         double delta = G / (Rd * t0);
         air.Set((x, y, z) =>
         {
@@ -169,8 +169,8 @@ public static class AirChecks
         return Done("A6", $"warm bubble, {dx} m cells, 600 s", clock, M("u max", r.UMax, 2.161), M("w min", r.WMin, -1.967), M("w max", r.WMax, 2.758), M("theta' max", r.ThetaMax, 0.5259));
     }
 
-    /// <summary>A7: the cold bubble of Straka et al. 1993. Returns the place on the ground where theta' = -1 K (m from the centre), and the coldest theta'.</summary>
-    public static (double Front, double Coldest) ColdBubble(double dx, double dt)
+    /// <summary>A7: the cold bubble of Straka et al. 1993: 15 K colder in temperature, or in potential temperature as several later papers do. Returns the place on the ground where theta' = -1 K (m from the centre), and the coldest theta'.</summary>
+    public static (double Front, double Coldest) ColdBubble(double dx, double dt, bool inTheta = false)
     {
         const double length = 51_200, top = 6400;
         int n = (int)(length / dx);
@@ -180,7 +180,7 @@ public static class AirChecks
         air.Set((x, y, z) =>
         {
             double r = Math.Sqrt(Sq((x - length / 2) / 4000) + Sq((z - 3000) / 2000));
-            return (300 + (r < 1 ? -7.5 * (1 + Math.Cos(Math.PI * r)) / neutral.Exner(z) : 0), neutral.Pressure(z));
+            return (300 + (r < 1 ? -7.5 * (1 + Math.Cos(Math.PI * r)) / (inTheta ? 1 : neutral.Exner(z)) : 0), neutral.Pressure(z));
         }, null);
         int steps = (int)Math.Round(900 / dt);
         for (int s = 0; s < steps; s++) air.Step(dt);
@@ -197,6 +197,14 @@ public static class AirChecks
         var clock = Stopwatch.StartNew();
         var (front, cold) = ColdBubble(dx, dt);
         return Done("A7", $"cold bubble, {dx} m cells, 900 s", clock, new Measure("front (m)", front, "14409 to 15027", front >= 14409 && front <= 15027), new Measure("theta' min (K)", cold, "reported", true));
+    }
+
+    /// <summary>A7b: the same with the 15 K in potential temperature, which moves less far. Published at 50 m with this start: 14629 to 14885 m.</summary>
+    public static CheckResult DensityTheta(double dx = 50, double dt = 0.5)
+    {
+        var clock = Stopwatch.StartNew();
+        var (front, cold) = ColdBubble(dx, dt, true);
+        return Done("A7b", $"cold bubble, 15 K in potential temperature, {dx} m cells, 900 s", clock, new Measure("front (m)", front, "14629 to 14885", front >= 14629 && front <= 14885), new Measure("theta' min (K)", cold, "reported", true));
     }
 
     /// <summary>A8: relative root-mean-square error of w between 5 half widths before and 10 after the hill, up to 8 km.</summary>

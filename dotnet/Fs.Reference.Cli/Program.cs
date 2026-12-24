@@ -4,12 +4,14 @@ using Fs.Reference.Checks;
 
 // Command line of the reference simulation.
 //   check [name ...]     the checks of DESIGN.md section 7 (all when no name is given); exit code 1 when one fails
+//   filters rate ...     errors and stability for several strengths of the filters of DESIGN.md 2.4
 //   steps                order of the steps with and without the filters of DESIGN.md 2.4
 //   speed [cells] [threads ...]   time of one cell and one step of the air, for the cost table
 var checks = new (string Id, Func<CheckResult> Run)[]
 {
     ("A1", () => AirChecks.RestSteep()), ("A2", AirChecks.RestInversion), ("A3", () => AirChecks.Mass()), ("A4", AirChecks.Uniform), ("A5", AirChecks.Channel),
-    ("A6", () => AirChecks.Bubble()), ("A7", () => AirChecks.Density()), ("A8", () => AirChecks.Hill(true)), ("A9", AirChecks.Turned), ("A10", AirChecks.Threads), ("A11", AirChecks.StepOrder),
+    ("A6", () => AirChecks.Bubble()), ("A7", () => AirChecks.Density()), ("A7b", () => AirChecks.DensityTheta()), ("A8", () => AirChecks.Hill(true)), ("A9", AirChecks.Turned), ("A10", AirChecks.Threads), ("A11", AirChecks.StepOrder),
+    ("F1", FireChecks.F1), ("F2", FireChecks.F2), ("F3", FireChecks.F3), ("F4", FireChecks.F4), ("F5", FireChecks.F5), ("F6", FireChecks.F6), ("F7", FireChecks.F7),
 };
 
 if (args.Length > 0 && args[0] == "check")
@@ -43,6 +45,23 @@ if (args.Length > 0 && args[0] == "speed")
     }
     return 0;
 }
+if (args.Length > 0 && args[0] == "filters")
+{
+    // how strong the two filters may be: errors of A5 and order of A11 for several strengths, and whether long runs over hills stay quiet
+    var gate = new object();
+    var jobs = new List<Func<string>>();
+    foreach (double rate in args.Skip(1).Select(a => double.Parse(a, System.Globalization.CultureInfo.InvariantCulture)))
+    {
+        var o = new AirOptions { FilterRate = rate, MaxThreads = 1 };
+        jobs.Add(() => { var c = AirChecks.ChannelError(500, 250, 4, 1800, o); return $"rate {rate}: A5 at 500 m, w {c.W:G4}, theta {c.Theta:G4}"; });
+        jobs.Add(() => { var c = AirChecks.ChannelError(1000, 500, 8, 1800, o); return $"rate {rate}: A5 at 1000 m, w {c.W:G4}, theta {c.Theta:G4}"; });
+        jobs.Add(() => { var c = AirChecks.OrderOfSteps(0.8, 200, o); return $"rate {rate}: A11 order, w {c.W:F2}, theta {c.Theta:F2}"; });
+        jobs.Add(() => $"rate {rate}: A2 at 50 m, 1 h: max |w| {AirChecks.RestWithInversion(50, 3600, o):G4}");
+        jobs.Add(() => { var r = AirChecks.Range(AirChecks.SmallCase(1, 600, 1, o)); return $"rate {rate}: hill, bubble and wind, 600 s: w {r.WMin:F3} to {r.WMax:F3}, theta' {r.ThetaMin:F3} to {r.ThetaMax:F3}"; });
+    }
+    Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, j => { string line = j(); lock (gate) Console.WriteLine(line); });
+    return 0;
+}
 if (args.Length > 0 && args[0] == "steps")
 {
     foreach (double rate in new[] { 0, 1 })
@@ -53,5 +72,5 @@ if (args.Length > 0 && args[0] == "steps")
         }
     return 0;
 }
-Console.Error.WriteLine("use: check [A1 ...] | steps | speed [cells] [threads ...]");
+Console.Error.WriteLine("use: check [A1 ...] | steps | filters rate ... | speed [cells] [threads ...]");
 return 2;
