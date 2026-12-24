@@ -1,0 +1,12 @@
+<div class="@Css("meter", Tone is null ? null : $"meter-{Tone}")" style="--v:@Pct(Fraction)" role="meter" aria-valuemin="0" aria-valuemax="100"
+     aria-valuenow="@Math.Floor(Math.Clamp(Fraction, 0, 1) * 100 + 0.5)" aria-valuetext="@ValueText" aria-label="@Label">
+    <div class="meter-head"><span>@Label</span><span class="meter-value">@ValueText</span></div>
+    <div class="meter-track"><div class="meter-fill"></div></div>
+</div>
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string ValueText { get; set; } = "";
+    [Parameter, EditorRequired] public double Fraction { get; set; }
+    /// <summary>"ok", "watch" or "danger".</summary>
+    [Parameter] public string? Tone { get; set; }
+}

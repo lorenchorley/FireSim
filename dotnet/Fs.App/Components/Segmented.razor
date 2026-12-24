@@ -1,0 +1,37 @@
+@typeparam TValue
+<fieldset class="@Css("segmented", Options.Any(o => o.Sub is not null) ? "segmented-tall" : null)" data-testid="@TestId">
+    <legend class="@(HideLabel ? "sr-only" : "field-label")">@Label</legend>
+    <div class="@Css("segmented-options", Columns > 0 ? "segmented-grid" : null)" style="@(Columns > 0 ? $"grid-template-columns: repeat({Columns}, minmax(0, 1fr))" : null)">
+        @foreach (var option in Options)
+        {
+            var word = Word(option.Value);
+            <label class="segmented-option" data-value="@word">
+                <input type="radio" name="@_name" value="@word" checked="@(EqualityComparer<TValue>.Default.Equals(option.Value, Value))" @onchange="() => Choose(option.Value)" />
+                <span class="segmented-face">
+                    <Icon Name="check" Class="segmented-check" Size="18" />
+                    @if (option.Icon is not null) {<Icon Name="@option.Icon" />}
+                    <span class="segmented-text"><span class="segmented-main">@option.Label</span>@if (option.Sub is not null) {<span class="segmented-sub">@option.Sub</span>}</span>
+                </span>
+            </label>
+        }
+    </div>
+</fieldset>
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<Option<TValue>> Options { get; set; } = [];
+    [Parameter, EditorRequired] public TValue Value { get; set; } = default!;
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+    [Parameter] public int Columns { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public bool HideLabel { get; set; }
+    private readonly string _name = UniqueId("seg");
+
+    /// <summary>The value as the TypeScript writes it in the DOM (an enum becomes its camelCase name).</summary>
+    private static string Word(TValue v) => v is Enum e ? System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(e.ToString()) : Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+
+    private Task Choose(TValue v)
+    {
+        Value = v;
+        return ValueChanged.InvokeAsync(v);
+    }
+}

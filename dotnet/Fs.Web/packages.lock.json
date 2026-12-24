@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net11.0": {
+      "Microsoft.AspNetCore.App.Internal.Assets": {
+        "type": "Direct",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "zg+7eHdQl5MJqpSFvLN/SyfuxiMo7nM3QZY9KnOU8J1uZQ6aPToYYr58Qrmhp4pVHfxvpms5dP4dkSwsIZvO9g=="
+      },
+      "fs.app": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Map": "[1.0.0, )",
+          "Fs.Solver": "[1.0.0, )"
+        }
+      },
+      "fs.kernel": {
+        "type": "Project"
+      },
+      "fs.map": {
+        "type": "Project"
+      },
+      "fs.solver": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Kernel": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}
