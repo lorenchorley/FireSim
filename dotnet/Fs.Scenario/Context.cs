@@ -1,5 +1,5 @@
 // src/scenario/context.ts: roads, fire trails, homes, zones and place names of an area, offline first.
-using System.Diagnostics;
+using Trace = System.Diagnostics.Trace;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Fs.Scenario.Data;
