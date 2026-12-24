@@ -40,11 +40,11 @@ if (args.Length > 0 && args[0] == "speed")
 }
 if (args.Length > 0 && args[0] == "steps")
 {
-    foreach (var (off, div) in new[] { (0.1, 0.1), (0.0, 0.1), (0.1, 0.0), (0.0, 0.0) })
+    foreach (double rate in new[] { 0, 0.5, 1, 2, 1000 })
         foreach (double dt in new[] { 0.8, 0.4 })
         {
-            var (w, t) = AirChecks.OrderOfSteps(dt, 200, new AirOptions { OffCentring = off, DivergenceDamping = div });
-            Console.WriteLine($"off-centring {off}, pressure weighting {div}, dt {dt}: order of w {w:F2}, of theta {t:F2}");
+            var (w, t) = AirChecks.OrderOfSteps(dt, 200, new AirOptions { FilterRate = rate });
+            Console.WriteLine($"filter rate {rate} 1/s, dt {dt}: order of w {w:F2}, of theta {t:F2}");
         }
     return 0;
 }

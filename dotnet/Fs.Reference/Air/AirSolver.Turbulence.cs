@@ -17,7 +17,7 @@ public sealed partial class AirSolver
     {
         var g = G; int nx = g.Nx, nz = g.Nz, rs = g.RowStride, ss = g.SlabStride, W = V.Count, ms = twoD ? 0 : g.MapStride;
         // the small-step fields are free at this point
-        double[] s11 = u2, s22 = v2, s33 = w2, s12 = d2, s13 = t2, s23 = o2, q1 = p2, q2y = q2, q3 = tg, rk = ta;
+        double[] s11 = u2, s22 = v2, s33 = w2, s12 = d2, s13 = t2, s23 = ti, q1 = p2, q2y = q2, q3 = tg, rk = ta;
         V half = new(0.5), two = new(2), quarter = new(0.25), one = V.One, vix = new(1 / g.Dx), viy = new(1 / g.Dy);
 
         // slope up the column at a centre, of the mean of two neighbours

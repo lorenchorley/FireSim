@@ -102,7 +102,7 @@ public sealed partial class AirSolver
                 for (int i = 0; i < nx; i++)
                 {
                     int o = g.At(i, j, 0), m = g.Map(i, j);
-                    w[o] = 0.5 * (g.Hx[m] * u[o] + g.Hx[m + 1] * u[o + 1] + (twoD ? 0 : g.Hy[m] * v[o] + g.Hy[m + g.MapStride] * v[o + ss]));
+                    w[o] = g.B[0] * 0.5 * (g.Hx[m] * u[o] + g.Hx[m + 1] * u[o + 1] + (twoD ? 0 : g.Hy[m] * v[o] + g.Hy[m + g.MapStride] * v[o + ss]));
                 }
         });
         Halo(w);
