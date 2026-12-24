@@ -4,6 +4,7 @@
 using System.Collections;
 using System.Runtime.CompilerServices;
 using System.Text;
+using Fs.Solver.Sim;
 using Fs.Solver.Sim.Remote;
 
 namespace Fs.Solver;
@@ -68,6 +69,7 @@ public static class Hash
                 var bytes = new byte[Buffer.ByteLength(a)];
                 Buffer.BlockCopy(a, 0, bytes, 0, bytes.Length);
                 return Fnv(h, bytes);
+            case IDictionary: break; // an ordered dictionary is also a list: its keys are what counts
             case IList list:
                 for (int i = 0; i < list.Count; i++) h = Value(h, list[i], false, skip, $"{path}[{i}]");
                 return h;
