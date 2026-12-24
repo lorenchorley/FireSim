@@ -125,6 +125,21 @@ if (args.Length > 0 && args[0] == "rest")
     });
     return 0;
 }
+if (args.Length > 0 && args[0] == "coupling")
+{
+    // where the error of the coupling step in C6 comes from: the same run with each wind rule
+    foreach (var rule in new[] { WindRule.WithoutFire, WindRule.All, WindRule.AsApplication })
+    {
+        var site = Cases.GrassFire(false, 4) with { SpinUp = 120, Rule = rule };
+        var runs = new[] { 4.0, 2, 1, 0.5 }.Select(step => { var l = Cases.FirstLevel with { Step = step }; return new CoupledRun(site, l, l).Finish(); }).ToArray();
+        foreach (var three in new[] { runs[..3], runs[1..] })
+        {
+            var a = Series.Combine(site, three).Arrival;
+            Console.WriteLine($"{rule}, from {three[0].Level.Step} s: mean change of the arrival {a.MeanChangeCoarseToMiddle:G4} s, {a.MeanChangeMiddleToFine:G4} s, order {a.Order:F2}, {a.Cells} cells");
+        }
+    }
+    return 0;
+}
 if (args.Length > 0 && args[0] == "filters")
 {
     // how strong the two filters must be to stay stable, and what they cost in accuracy

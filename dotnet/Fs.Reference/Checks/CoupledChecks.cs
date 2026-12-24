@@ -92,7 +92,7 @@ public static class CoupledChecks
         run.Air.Heat(power, 50);
         double o = Math.Abs(AirBoxes.HeatEntering(run.Air.Outer) / sum - 1), i = Math.Abs(AirBoxes.HeatEntering(run.Air.Inner) / sum - 1);
         return Done("C4", "heat of the fire", clock, new Measure("outer box", o, "< 1e-12", o < 1e-12), new Measure("inner box", i, "< 1e-12", i < 1e-12), new Measure("over the whole burn", time, "within 1 %", Math.Abs(time) < 0.01),
-            new Measure("heat (GJ)", run.HeatGiven / 1e9, "reported", true));
+            new Measure("part still to come at the end", run.HeatToCome / run.HeatOfReachedCells, "reported", true), new Measure("heat (GJ)", run.HeatGiven / 1e9, "reported", true));
     }
 
     /// <summary>C5: stopped twice, during the spin-up and during the fire.</summary>

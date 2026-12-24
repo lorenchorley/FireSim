@@ -14,7 +14,7 @@ public sealed record LevelResult(Level Level, int Nx, int Ny, double Cell, doubl
 /// </summary>
 public sealed class CoupledRun
 {
-    const string Magic = "FsReference restart 1";
+    const string Magic = "FsReference restart 2";
 
     readonly Case c;
     readonly Level level;
@@ -27,7 +27,12 @@ public sealed class CoupledRun
     public double HeatGiven { get; private set; }
     public double HeatOfReachedCells => energy.Sum() * front.Cell * front.Cell;
 
-    readonly double[] energy, power, u, v, ub, vb, sumU, sumV;
+    /// <summary>Part of that which the cells still hold (J).</summary>
+    public double HeatToCome { get { double s = 0; for (int n = 0; n < energy.Length; n++) s += energy[n] * (1 - given[n]); return s * front.Cell * front.Cell; } }
+
+    /// <summary>For each fire cell: heat it gives in all (J/m²), and the part of it that the air has received.</summary>
+    readonly double[] energy, given;
+    readonly double[] power, u, v, ub, vb, sumU, sumV;
     readonly List<AreaAt> history = [];
     readonly double toTen;
     readonly int resultCell, threads;
@@ -49,7 +54,7 @@ public sealed class CoupledRun
         without = new AirBoxes(c, level, ground, coarsest.InnerCell, threads);
         int nx = (int)Math.Round(c.Width / level.FireCell), ny = (int)Math.Round(c.Height / level.FireCell);
         front = new FrontSolver(nx, ny, level.FireCell, 0, 0, new FrontOptions { MaxThreads = threads });
-        fuel = new Fuel?[nx * ny]; slope = new (double, double)[nx * ny]; energy = new double[nx * ny];
+        fuel = new Fuel?[nx * ny]; slope = new (double, double)[nx * ny]; energy = new double[nx * ny]; given = new double[nx * ny];
         for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) { fuel[j * nx + i] = c.Fuel(front.X(i), front.Y(j)); slope[j * nx + i] = c.Slope(front.X(i), front.Y(j)); }
         var g = with.Inner.G; int n = g.Nx * g.Ny;
         power = new double[n]; u = new double[n]; v = new double[n]; ub = new double[n]; vb = new double[n]; sumU = new double[n]; sumV = new double[n];
@@ -76,32 +81,36 @@ public sealed class CoupledRun
             with.CopyFrom(without);
             front.Ignite(c.Ignition);
             Winds();
-            front.AdvanceTo(level.Step / 2, new Speeds(this), stop);
+            front.AdvanceTo(level.Step / 2, new Speeds(this));
             spun = true;
         }
         int steps = (int)Math.Round(c.Duration / level.Step);
-        for (int s = (int)Math.Round(Time / level.Step); s < steps; s++) { Step(s, steps, stop); Look(c.SpinUp + Time); }
+        for (int s = (int)Math.Round(Time / level.Step); s < steps; s++) { Step(s, steps); Look(c.SpinUp + Time); }
         seconds = before + clock.Elapsed.TotalSeconds;
         return Result();
     }
 
-    void Step(int s, int steps, CancellationToken stop)
+    // a stop is looked at between steps only: a step that is cut in the middle cannot be continued with the same bits
+    void Step(int s, int steps)
     {
-        double total = HeatOfFire(front.Time);
+        double total = HeatOfFire((s + 1) * level.Step);
         HeatGiven += total * level.Step;
         with.Heat(power, c.HeatDepth);
         with.Step(); without.Step();
         Time = (s + 1) * level.Step;
         Winds();
         for (int n = 0; n < u.Length; n++) { sumU[n] += u[n] * level.Step; sumV[n] += v[n] * level.Step; }
-        front.AdvanceTo(s + 1 == steps ? Time : Time + level.Step / 2, new Speeds(this), stop);
+        front.AdvanceTo(s + 1 == steps ? Time : Time + level.Step / 2, new Speeds(this));
         double perMinute = 60 / level.Step;
         if ((s + 1) % Math.Max(1, (int)Math.Round(perMinute)) == 0 || s + 1 == steps)
             history.Add(new(front.Time, front.Area() / 10_000, total / 1e6, with.Inner.MaxSpeed().W));
     }
 
-    /// <summary>Power for each inner column at a time (W/m²). Returns the sum (W) that goes into the air.</summary>
-    double HeatOfFire(double time)
+    /// <summary>
+    /// Mean power over the step that ends at a time, for each inner column (W/m²). Returns the sum (W). Every cell gives exactly what it releases until then, less what it gave
+    /// before. A cell that is reached in the second half of the step is not known yet; its first heat follows with the next step.
+    /// </summary>
+    double HeatOfFire(double end)
     {
         var g = with.Inner.G; double cell = level.InnerCell, share = front.Cell * front.Cell / (cell * cell), total = 0;
         Array.Clear(power);
@@ -112,11 +121,11 @@ public sealed class CoupledRun
             for (int i = 0; i < front.Nx; i++)
             {
                 double at = front.Arrival(i, j); int n = j * front.Nx + i;
-                if (!(at <= time) || fuel[n] is not { } f) continue;
+                if (!(at <= end) || fuel[n] is not { } f) continue;
                 if (energy[n] == 0) energy[n] = c.WarmShare * FireModel.HeatOf(f, field.Head(i, j));
-                double tau = FireModel.HeatTime(f), age = time - at;
-                if (age > 40 * tau) continue;
-                double q = energy[n] / tau * Math.Exp(-age / tau) * share;
+                double released = 1 - Math.Exp(-(end - at) / FireModel.HeatTime(f));
+                double q = energy[n] * (released - given[n]) / level.Step * share;
+                given[n] = released;
                 power[jj * g.Nx + (int)((front.X(i) + c.InnerMargin) / cell)] += q; total += q * cell * cell;
             }
         }
@@ -197,7 +206,7 @@ public sealed class CoupledRun
         {
             to.Write(Magic); to.Write(Key); to.Write(Time); to.Write(seconds); to.Write(spun); to.Write(HeatGiven);
             without.Save(to); with.Save(to); front.Save(to);
-            Binary.Write(to, energy); Binary.Write(to, sumU); Binary.Write(to, sumV);
+            Binary.Write(to, energy); Binary.Write(to, given); Binary.Write(to, sumU); Binary.Write(to, sumV);
             to.Write(history.Count);
             foreach (var h in history) { to.Write(h.Time); to.Write(h.Hectares); to.Write(h.HeatMegawatt); to.Write(h.StrongestUpdraught); }
         }
@@ -211,7 +220,7 @@ public sealed class CoupledRun
         if (from.ReadString() != Key) throw new InvalidDataException("the restart file belongs to another case or level");
         Time = from.ReadDouble(); seconds = from.ReadDouble(); spun = from.ReadBoolean(); HeatGiven = from.ReadDouble();
         without.Load(from); with.Load(from); front.Load(from);
-        Binary.Read(from, energy); Binary.Read(from, sumU); Binary.Read(from, sumV);
+        Binary.Read(from, energy); Binary.Read(from, given); Binary.Read(from, sumU); Binary.Read(from, sumV);
         history.Clear();
         for (int n = from.ReadInt32(); n > 0; n--) history.Add(new(from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble()));
         if (spun) Winds();
