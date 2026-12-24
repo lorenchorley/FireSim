@@ -3,6 +3,7 @@
 using System.Diagnostics;
 using Fs.App.Mock;
 using Fs.Explain;
+using Fs.Solver;
 using Build = Fs.Scenario;
 
 namespace Fs.App;
