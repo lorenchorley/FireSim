@@ -112,6 +112,14 @@ Rules: the program asks before a photo leaves the computer, each time a new phot
 
 In this order, each behind a parameter so that the comparison with the TypeScript can still be run: the slow start of fires (D44), the word list and the key after the NSW RFS table of 2014 (D45), the rule for fire on cliffs as far as the evidence goes (D46), the *Head fire* figure that stays after the fire has stopped.
 
+**The slow start of fires: the study is done, the rule is not accepted yet.** Specification: [`SPEC-FOR-CSHARP.md`](../../../studies/simulation-validity/fire-start/SPEC-FOR-CSHARP.md). Against the CSIRO grass fires, the 120 fires lit as lines go from a typical error of 67 % to 24 % and meet the marks set beforehand. The 24 fires lit at a point go from 44 % to 41 % and still miss them. Two of the study's own rejection rules were triggered, so the C# version becomes the default only when all of this is shown:
+
+1. The six tests that failed without a proven cause pass with longer time windows, or their cause is found. If one still fails, the rule is not used.
+2. The cells on the flanks that burn up to 6 % too early are explained.
+3. P-rotation passes and the checkpoint stays within its size limit.
+4. The C# runs of the same fires give the figures of the study.
+5. In damp or light forest in calm air, a point fire starts more slowly than today (31 % to 41 % of full speed after 10 minutes, before 68 %). For training this is the unsafe side. The application must not present it as certain.
+
 ## 9. The gate
 
 A merge into `develop` that changes `dotnet/` needs, in the container: a build with no error, all tests of the projects it touches passed, and for solver code the comparison with the recorded samples. The old gate stays for the frozen TypeScript, which nobody changes.
