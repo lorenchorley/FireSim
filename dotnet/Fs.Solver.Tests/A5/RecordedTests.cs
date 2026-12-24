@@ -19,8 +19,8 @@ public sealed class RecordedTests
         ["vlsLateralRate"] = "SpreadMath", ["buildFraction"] = "SpreadMath",
     };
 
-    /// <summary>The probes that a recording holds calls of (pineCore and breachProbability are never called).</summary>
-    public static IEnumerable<object[]> ProbeNames => Probes.Keys.Where(n => n is not ("pineCore" or "junctionBoost" or "vlsLateralRate")).Select(n => new object[] { n });
+    /// <summary>The probes that a recording holds calls of: pineCore and breachProbability are never called (the golden covers them).</summary>
+    public static IEnumerable<object[]> ProbeNames => Probes.Keys.Where(n => n is not "pineCore").Select(n => new object[] { n });
 
     /// <summary>What:  each recorded call of one model function gives the recorded result and output, bit for bit.
     /// Why:   a changed operation order or constant moves the fire of the C# solver away from the reference.
