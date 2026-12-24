@@ -34,6 +34,8 @@ public sealed record UiState
 {
     public ToolId Tool { get; init; } = ToolId.Why;
     public bool PanelOpen { get; init; }
+    /// <summary>The open panel is "Air and runs" (lane V's views), not a tool's.</summary>
+    public bool Views { get; init; }
     public SheetDetent Sheet { get; init; } = SheetDetent.Closed;
     public SheetTab Tab { get; init; } = SheetTab.Insights;
     public MenuId? Menu { get; init; }
