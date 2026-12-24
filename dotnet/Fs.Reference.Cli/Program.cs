@@ -128,6 +128,31 @@ if (args.Length > 0 && args[0] == "why")
     });
     return 0;
 }
+if (args.Length > 0 && args[0] == "disturb")
+{
+    // the resting state is exact here (the subtracted air is the air itself): does a disturbance of 0.01 K or 1 K grow? 50 m cells, hill of A2
+    var gate = new object();
+    double Hill(double x, double height) => height * 250_000 / (x * x + 250_000);
+    var strong = new LayeredSounding([0, 4000], [300, 372]);
+    var all = from s in new (string Name, Sounding Air)[] { ("smooth", AirChecks.SmoothInversion), ("sharp", AirChecks.SharpInversion), ("18 K/km", strong) }
+              from h in new[] { 300.0, 0 } from a in new[] { 0.01, 1 } select (s, h, a);
+    Parallel.ForEach(all, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, c =>
+    {
+        var grid = new AirGrid(200, 1, 50, 50, AirGrid.EvenLevels(80, 4000), AirGrid.CubicDecay(3000), (i, _) => Hill((i + 0.5) * 50 - 5000, c.h));
+        var air = new AirSolver(grid, c.s.Air, new AirOptions { MaxThreads = 1 });
+        air.Set((x, y, z) => { double r = Math.Sqrt(Math.Pow((x - 5300) / 300, 2) + Math.Pow((z - 300) / 150, 2)); return (c.s.Air.Theta(z) + (r < 1 ? c.a * Math.Pow(Math.Cos(Math.PI * r / 2), 2) : 0), c.s.Air.Pressure(z)); }, null);
+        var line = new System.Text.StringBuilder($"{c.s.Name}, hill {c.h} m, {c.a} K: max |w| / K at");
+        for (int n = 1; n <= 1800; n++)
+        {
+            air.Step(2); if (n % 150 != 0) continue;
+            double e = 0;
+            for (int k = 0; k < grid.Nz; k++) for (int i = 0; i < grid.Nx; i++) e += air.W(i, 0, k) * air.W(i, 0, k) + air.U(i, 0, k) * air.U(i, 0, k);
+            line.Append($"  {2 * n}: {air.MaxSpeed().W / c.a:G3} (rms {Math.Sqrt(e) / c.a:G3})");
+        }
+        lock (gate) Console.WriteLine(line);
+    });
+    return 0;
+}
 if (args.Length > 0 && args[0] == "rest")
 {
     // where the false wind of A2 comes from: a sharp inversion, a smooth one, no inversion; against time and cell size
