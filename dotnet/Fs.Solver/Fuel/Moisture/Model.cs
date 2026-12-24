@@ -1035,7 +1035,7 @@ public sealed class MoistureModel
     static string LocalSolarDate(double ms, double lon) => IsoDate(ms + (lon / 15) * HourMs);
 
     // Date.parse of `${date}T00:00:00Z`; NaN for a text that is not a date. A day up to 31 runs into the next month.
-    static double ParseDateMs(string date)
+    internal static double ParseDateMs(string date)
     {
         if (date.Length != 10 || date[4] != '-' || date[7] != '-') return double.NaN;
         if (!int.TryParse(date.AsSpan(0, 4), NumberStyles.None, CultureInfo.InvariantCulture, out int y) || y < 1) return double.NaN;
