@@ -57,6 +57,17 @@ public sealed record HistoryBudget(double Bytes, double? MemoryGb);
 
 public sealed record JsHeap(double UsedBytes, double? TotalBytes, double? LimitBytes);
 
+/// <summary>What app.js pageRecord() says of the page.</summary>
+public sealed record PageRecord
+{
+    public string[] Errors { get; init; } = [];
+    public double[][]? LongTasks { get; init; }
+    public double NowMs { get; init; }
+    public JsHeap? Heap { get; init; }
+    public bool Hidden { get; init; }
+    public double TzOffsetMin { get; init; }
+}
+
 public sealed record BuildFacts(string Version, string Id, string Mode);
 
 public sealed record ClockFacts(double NowMs, double BootMs, double? RunStartMs, double TzOffsetMin);

@@ -575,11 +575,11 @@ public static partial class DatasetsModel
         string Side(DatasetGridInfo? g, bool withCounts)
         {
             if (g is null) return "";
-            if (g.ResolutionM is > 0 and var res && double.IsFinite(res.Value)) return FormatMetres(res);
+            if (g.ResolutionM is > 0 and var res && double.IsFinite(res)) return FormatMetres(res);
             if (!withCounts) return "";
-            if (g.Features is > 0 and var f) return Plural(f.Value, "shape");
-            if (g.Points is > 0 and var p) return Plural(p.Value, "point");
-            if (g.Records is > 0 and var n) return Plural(n.Value, r.Kind == DatasetKind.Timeseries ? "time step" : "record");
+            if (g.Features is > 0 and var f) return Plural(f, "shape");
+            if (g.Points is > 0 and var p) return Plural(p, "point");
+            if (g.Records is > 0 and var n) return Plural(n, r.Kind == DatasetKind.Timeseries ? "time step" : "record");
             return "";
         }
 
@@ -641,7 +641,7 @@ public static partial class DatasetsModel
         }
 
         var (size, sizeLabel) = SizeWords(r);
-        var memory = r.Plan is null && r.Sizes.MemoryBytes is > 0 and var mem && double.IsFinite(mem.Value) ? D.FormatBytes(mem) : "";
+        var memory = r.Plan is null && r.Sizes.MemoryBytes is > 0 and var mem && double.IsFinite(mem) ? D.FormatBytes(mem) : "";
         var bytes = RowBytes(r);
         var spark = r.Plan is null ? SparkValues(r.Distribution) : null;
         var sparkTitle = Clean(r.Distribution?.Title);
@@ -729,7 +729,7 @@ public static partial class DatasetsModel
         Add(o, "Credit line", r.Attribution);
         Add(o, "From", r.OriginDetail);
         Add(o, "Read in this build", string.Join('\n', r.Endpoints.Select(e =>
-            $"{(e.Host == "bundled" ? "bundled file" : e.Host)} {e.Path}{(e.Requests is > 0 and var n ? $" ({Plural(n.Value, "request")})" : "")}{(!string.IsNullOrEmpty(e.Note) ? $", {e.Note}" : "")}")));
+            $"{(e.Host == "bundled" ? "bundled file" : e.Host)} {e.Path}{(e.Requests is > 0 and var n ? $" ({Plural(n, "request")})" : "")}{(!string.IsNullOrEmpty(e.Note) ? $", {e.Note}" : "")}")));
         Add(o, "Original service", string.Join('\n', r.SourceServices.Select(e => $"{e.Host}{e.Path}{(!string.IsNullOrEmpty(e.Note) ? $" ({e.Note})" : "")}")));
         Add(o, "Format", r.Format);
         return [.. o];
@@ -868,7 +868,7 @@ public static partial class DatasetsModel
         if (IsNum(z.MemoryBytes)) Add(facts, "In memory while the app runs", D.FormatBytes(z.MemoryBytes), z.MemoryBytes > 0 ? "Its grids, counted on the screen side and in the simulation worker, which keeps its own copy." : "");
         if (IsNum(z.StoredOnDeviceBytes)) Add(facts, "Saved on this phone by the build", D.FormatBytes(z.StoredOnDeviceBytes), z.StoredOnDeviceBytes > 0 ? "Kept so this place can be run again with no signal." : "");
         var counts = new List<string>();
-        if (z.Tiles is > 0 and var tiles) counts.Add(Plural(tiles.Value, "tile"));
+        if (z.Tiles is > 0 and var tiles) counts.Add(Plural(tiles, "tile"));
         if (IsNum(z.Features)) counts.Add(Plural(z.Features!.Value, "shape"));
         if (IsNum(z.Records)) counts.Add(Plural(z.Records!.Value, "record"));
         if (counts.Count > 0) Add(facts, "Counted", string.Join(", ", counts));

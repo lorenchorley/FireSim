@@ -117,16 +117,6 @@
     private SpeedTestResult? _last;
     private CancellationTokenSource? _test;
 
-    private sealed record PageRecord
-    {
-        public string[] Errors { get; init; } = [];
-        public double[][]? LongTasks { get; init; }
-        public double NowMs { get; init; }
-        public JsHeap? Heap { get; init; }
-        public bool Hidden { get; init; }
-        public double TzOffsetMin { get; init; }
-    }
-
     private RunReports? Reports => Provider.GetService(typeof(RunReports)) as RunReports;
 
     private static string Subtitle(DebugStatsHeader h) => $"{h.App} · {h.Run}{(h.Seed is not null ? $" · {h.Seed}" : "")}";
