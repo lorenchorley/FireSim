@@ -1,9 +1,7 @@
 /**
- * "How this simulation works" of .NET (e2e/model-card.spec.ts) from
- * the test page /dev/u4: the preview planned from a Setup choice, the card before a run, its groups, "How sure are we?"
- *, Copy as text, Escape and Back. Not carried over: the live card of a run (it needs the
- * simulation screen), the golden scenarios in a Web Worker (the .NET engine does not run in the page), and the lazy
- * chunk tests (.NET loads no chunk on demand).
+ * "How this simulation works" of .NET (e2e/model-card.spec.ts) from the test page /dev/u4: the preview planned from a Setup
+ * choice, its groups, Copy as text, Escape and Back. The figures of "How sure are we?" are in validity-engines.spec.ts. Not
+ * carried over: the live card of a run (it needs the simulation screen) and the lazy chunk tests (.NET loads no chunk on demand).
  */
 import { expect, test, type Page } from '@playwright/test';
 
