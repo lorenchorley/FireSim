@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Runtime.CompilerServices;
 using System.Text;
+using Fs.Solver.Sim;
 using Fs.Solver.Sim.Remote;
 
 namespace Fs.Solver.Tests.Probes;
