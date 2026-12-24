@@ -9,6 +9,8 @@ using Fs.Solver.Fire.Spread;
 
 namespace Fs.Solver.Tests.A5;
 
+using Kernel = Fs.Solver.Fire.Models.Kernel;
+
 public static class Replay
 {
     static readonly Dictionary<string, Type> Classes = new(StringComparer.Ordinal)

@@ -4,6 +4,8 @@ using Fs.Solver.Fire.Models;
 
 namespace Fs.Solver.Tests.A5;
 
+using Kernel = Fs.Solver.Fire.Models.Kernel;
+
 [TestClass]
 public sealed class ShapeTests
 {

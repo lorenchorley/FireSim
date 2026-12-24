@@ -10,6 +10,8 @@ using LevelSetCore = Fs.Solver.Fire.Spread.LevelSetCore;
 
 namespace Fs.Solver.Tests.A5;
 
+using Kernel = Fs.Solver.Fire.Models.Kernel;
+
 // The kernel switches and the fuel catalogue are shared by the whole process.
 [TestClass]
 [DoNotParallelize]
