@@ -114,7 +114,7 @@ for (const c of terrainCases) {
   const g = mkGrid(c.nx, c.ny, c.h);
   const z = elevationOf(g, c.kind);
   const inputZ = Float32Array.from(z);
-  const opts = c.name === 'fine' ? { thresholds: { cliffSlopeDeg: 30, ridgeTpi: 0.5 }, tpiRadiusM: 150 } : c.name === 'gorge' ? { smoothSigmaCells: 0 } : undefined;
+  const opts = c.name === 'fine' ? { thresholds: { cliffSlopeDeg: 30, tpiMin: 0.5 } } : undefined;
   let t;
   try {
     t = A.buildTerrain(g, z, 'golden ' + c.name, opts);
@@ -329,10 +329,11 @@ const accumulation = times(400, () => {
   const paramSet = int(0, paramSets.length - 1);
   const P = F.resolveFuelParams(paramSets[paramSet]);
   const severity = int(0, 2);
+  const olson = [U(0, 20), U(0, 20), U(0, 1), U(-3, 30)];
   const state = F.accumulate(F.resolveClass(classId), h, t0, P, severity, F.makeFuelState());
   return {
     classId, tb, kind, t0, paramSet, severity, state: desc(state), eligible: F.postFireEligible(F.resolveClass(classId)),
-    weight: F.postFireWeight(severity, P), olson: desc(F.olson(U(0, 20), U(0, 20), U(0, 1), U(-3, 30))),
+    weight: F.postFireWeight(severity, P), olsonIn: olson, olson: desc(F.olson(...olson)),
   };
 });
 
@@ -607,7 +608,7 @@ const editList = [
 const working = F.cloneFuelMap(edited);
 const editCases = editList.map((e, i) => {
   const shape = i % 3 === 2 ? brushes[6] : { kind: 'circle', x: U(-400, 400), y: U(-300, 300), radius: U(30, 350) };
-  const edit = { kind: 'fuel', shape, ...e };
+  const edit = { kind: 'fuel', id: 'e' + i, shape, ...e };
   const changed = F.applyFuelEdit(working, edit, edited, history.compact, T0);
   return { edit: full(edit), changed, map: mapArrays(working) };
 });
@@ -616,7 +617,7 @@ const bare = F.cloneFuelMap(mock);
 for (const k of ['surfaceHazard', 'nearSurfaceHazard', 'elevatedHazard', 'barkHazard']) bare[k].fill(NaN);
 const bareBase = F.cloneFuelMap(bare);
 const emptyCompact = F.emptyHistory(mock.grid).compact;
-const bareEdit = { kind: 'fuel', shape: { kind: 'circle', x: 0, y: 0, radius: 100 }, surfaceHazardDelta: 1, barkHazardDelta: 0.5, moistureDelta: 1 };
+const bareEdit = { kind: 'fuel', id: 'bare', shape: { kind: 'circle', x: 0, y: 0, radius: 100 }, surfaceHazardDelta: 1, barkHazardDelta: 0.5, moistureDelta: 1 };
 const bareChanged = F.applyFuelEdit(bare, bareEdit, bareBase, emptyCompact, T0);
 
 save('raster.json.gz', {

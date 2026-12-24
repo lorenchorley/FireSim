@@ -45,7 +45,10 @@ internal static class Golden
     {
         Fs.Solver.Terrain.BuildTerrainOptions? options = null;
         if (c.GetValueOrDefault("opts") is Node o && o.GetValueOrDefault("thresholds") is Node t)
-            options = new Fs.Solver.Terrain.BuildTerrainOptions { Thresholds = x => x.CliffSlopeDeg = D(t["cliffSlopeDeg"]) };
+            options = new Fs.Solver.Terrain.BuildTerrainOptions
+            {
+                Thresholds = x => { x.CliffSlopeDeg = D(t["cliffSlopeDeg"]); x.TpiMin = D(t["tpiMin"]); },
+            };
         return Fs.Solver.Terrain.Analysis.BuildTerrain(Grid(c["grid"]), Floats(c["elevation"]), "golden " + S(c["name"]), options);
     }
 }
