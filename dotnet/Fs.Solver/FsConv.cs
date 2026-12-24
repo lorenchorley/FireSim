@@ -1,0 +1,57 @@
+// JavaScript's number conversions: ToInt32, Math.round, Math.fround, Math.imul and the typed-array stores. No TypeScript file.
+// The only file of this project, with FsMath.cs in Fs.Kernel, that may cast a float to an integer (dotnet/.editorconfig).
+namespace Fs.Solver;
+
+public static class FsConv
+{
+    const double Two32 = 4294967296.0;
+
+    /// <summary>ECMAScript ToUint32 (<c>x &gt;&gt;&gt; 0</c>): truncate, then wrap modulo 2^32; NaN and infinities give 0.</summary>
+    public static uint ToUint32(double x)
+    {
+        if (!double.IsFinite(x)) return 0;
+        double m = Math.Truncate(x) % Two32;
+        if (m < 0) m += Two32;
+        return (uint)m;
+    }
+
+    /// <summary>ECMAScript ToInt32 (<c>x | 0</c>).</summary>
+    public static int ToInt32(double x) => unchecked((int)ToUint32(x));
+
+    /// <summary>JavaScript <c>Math.round</c>: halves go up; the sign of zero is kept.</summary>
+    public static double Round(double x)
+    {
+        double r = Math.Floor(x);
+        if (x - r >= 0.5) r += 1;
+        return r == 0 && double.IsNegative(x) ? -0.0 : r;
+    }
+
+    /// <summary>JavaScript <c>Math.fround</c>.</summary>
+    public static double Fround(double x) => (float)x;
+
+    /// <summary>JavaScript <c>Math.imul</c>.</summary>
+    public static int Imul(int a, int b) => unchecked(a * b);
+
+    /// <summary>A store into a Uint8Array.</summary>
+    public static byte ToUint8(double x) => unchecked((byte)ToUint32(x));
+
+    /// <summary>A store into an Int8Array.</summary>
+    public static sbyte ToInt8(double x) => unchecked((sbyte)ToUint32(x));
+
+    /// <summary>A store into a Uint16Array.</summary>
+    public static ushort ToUint16(double x) => unchecked((ushort)ToUint32(x));
+
+    /// <summary>A store into an Int16Array.</summary>
+    public static short ToInt16(double x) => unchecked((short)ToUint32(x));
+
+    /// <summary>A store into a Uint8ClampedArray: clamp to 0..255, halves to even, NaN gives 0.</summary>
+    public static byte ToUint8Clamp(double x)
+    {
+        if (!(x > 0)) return 0;
+        if (x >= 255) return 255;
+        double r = Math.Floor(x);
+        double d = x - r;
+        if (d > 0.5 || (d == 0.5 && r % 2 != 0)) r += 1;
+        return (byte)r;
+    }
+}

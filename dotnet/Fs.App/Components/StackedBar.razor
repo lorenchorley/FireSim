@@ -1,0 +1,13 @@
+<span class="@Css("bar", "bar-stack", Large ? "bar-lg" : null)" role="img" aria-label="@Label">
+    @foreach (var s in Segments)
+    {
+        <span class="@Css("bar-seg", s.Colour == "neutral" ? null : $"bar-{s.Colour}")" style="--v:@Math.Max(0, s.Weight).ToString(System.Globalization.CultureInfo.InvariantCulture)" title="@s.Label"></span>
+    }
+</span>
+@code {
+    public sealed record Segment(double Weight, string Colour, string Label);
+
+    [Parameter, EditorRequired] public IReadOnlyList<Segment> Segments { get; set; } = [];
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public bool Large { get; set; }
+}
