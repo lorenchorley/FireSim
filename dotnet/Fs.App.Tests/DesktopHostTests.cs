@@ -1138,3 +1138,34 @@ public sealed class DesktopHostKeptSiteTests
         Assert.IsTrue(go);
     }
 }
+
+[TestClass]
+public sealed class DesktopCodeStorageTests
+{
+    private static string AppFile(string name, [System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
+        File.ReadAllText(Path.Combine(Path.GetDirectoryName(here)!, "..", "Fs.App", name));
+
+    /// <summary>
+    /// What:  the files that hold the code do not write to any storage or log.
+    /// Why:   the code of the desktop would stay on the device after the app is closed.
+    /// ELI18: The app does not save the code.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Desktop")]
+    [DataRow("Desktop.cs")]
+    [DataRow("DesktopHost.cs")]
+    [DataRow("DesktopSetup.cs")]
+    [DataRow("DesktopSlot.cs")]
+    [DataRow("DesktopTypes.cs")]
+    [DataRow("DesktopWords.cs")]
+    [DataRow("Screens/EngineRow.razor")]
+    public void TheCode_DesktopFile_TouchesNoStorage(string file)
+    {
+        // Arrange
+        var source = AppFile(file);
+        // Act
+        var found = System.Text.RegularExpressions.Regex.Match(source, @"localStorage|sessionStorage|indexedDB|document\.cookie|SetPref|GetPref|IPreferenceStore|File\.(Write|Append)|Console\.|ILogger|Debug\.Write|Trace\.");
+        // Assert
+        Assert.AreEqual("", found.Value);
+    }
+}

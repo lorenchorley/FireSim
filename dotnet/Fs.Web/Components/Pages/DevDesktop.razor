@@ -1,7 +1,8 @@
 @* Test page of lane U6: the Engine row, the desktop labels and "Continue on this device" against a stand-in for the desktop
    host, until the Setup and simulation screens show them. Test host only.
    ?typed=1 (a phone application: the address is typed), ?hash=code%3DABCD2345, ?nohost=1, ?unreachable=1, ?delay=ms,
-   ?ratelimited=1, ?nosession=1, ?notallowed=1, ?base=, ?version=3, ?noonclosed=1, ?failafter=ms, ?theme=dark. *@
+   ?ratelimited=1, ?nosession=1, ?notallowed=1, ?base=, ?version=3, ?noonclosed=1, ?failafter=ms, ?theme=dark.
+   ?app=1&mock=1: the whole application with the same stand-in, so the real Setup screen shows the rows. *@
 @page "/dev/desktop"
 @using System.Collections.Specialized
 @using Fs.App.Components
@@ -21,7 +22,12 @@
 @inject Fs.App.Page Screen
 @inject NavigationManager Navigation
 
-@if (_ready)
+@if (_ready && Set("app"))
+{
+    <FireSimApp />
+    <pre data-testid="dev-calls" hidden>@string.Join('\n', _calls)</pre>
+}
+else if (_ready)
 {
     <main style="padding:12px;max-width:640px;margin:0 auto;height:100dvh;overflow:auto">
         @if (_run is null)
@@ -79,13 +85,17 @@
     {
         if (!firstRender) return;
         _query = System.Web.HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query);
-        await Store.Load();
-        var overrides = new System.Text.Json.Nodes.JsonObject();
-        if (_query["theme"] is { } theme) overrides["theme"] = theme;
-        Settings.Init(overrides);
-        var look = SettingsModel.ResolveAppearance(Settings.Get(), _query["theme"] == "dark");
-        await Screen.Invoke("applyAppearance", look.Theme, look.HighContrast, look.ThemeColor);
-        await Screen.Invoke("booted");
+        if (!Set("app"))
+        {
+            await Store.Load();
+            var overrides = new System.Text.Json.Nodes.JsonObject();
+            if (_query["theme"] is { } theme) overrides["theme"] = theme;
+            Settings.Init(overrides);
+            var look = SettingsModel.ResolveAppearance(Settings.Get(), _query["theme"] == "dark");
+            await Screen.Invoke("applyAppearance", look.Theme, look.HighContrast, look.ThemeColor);
+            await Screen.Invoke("booted");
+        }
+
         _services = Source.Resolve(true);
         _controllers = _services.Controllers;
 
