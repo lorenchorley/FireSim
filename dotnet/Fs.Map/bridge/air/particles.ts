@@ -154,7 +154,7 @@ export class AirParticles {
     let band = this.band;
     if (band === 'all') {
       const p = r.next();
-      band = p < 0.4 ? 'ground' : p < 0.7 && this.smoke.cells.length > 0 ? 'smoke' : 'ridges';
+      band = p < 0.5 ? 'ground' : p < 0.75 && this.smoke.cells.length > 0 ? 'smoke' : 'ridges';
     }
     if (band === 'smoke' && this.smoke.cells.length > 0) {
       const n = this.smoke.cells.length / 2;
@@ -172,10 +172,11 @@ export class AirParticles {
     const y = a.yMin + r.next() * (a.yMax - a.yMin);
     const ground = a.groundAt(x, y);
     if (band === 'ground') return this.put(i, x, y, ground + CLEAR_M + r.next() * (GROUND_TOP_M - CLEAR_M));
-    // Above the ridges; for "all" the whole height from the ground up, so that no layer is left empty.
+    // Above the ridges; for "all" the whole height from the ground up, thinner towards the top.
     const low = this.band === 'all' ? ground + GROUND_TOP_M : Math.max(ground + CLEAR_M, this.ridge);
     const high = Math.min(a.top, this.ridge + RIDGES_DEPTH_M);
-    this.put(i, x, y, low + r.next() * Math.max(0, high - low));
+    const up = r.next();
+    this.put(i, x, y, low + (this.band === 'all' ? up * up : up) * Math.max(0, high - low));
   }
 
   private inBand(z: number, smoke: number, agl: number): boolean {

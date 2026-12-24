@@ -166,7 +166,10 @@ export function drawSection(canvas: HTMLCanvasElement, f: SectionFrame, look: Se
 
   c.textAlign = 'center';
   const dx = nice(d1 - d0, W / 90);
-  for (let d = Math.ceil(d0 / dx) * dx; d <= d1; d += dx) c.fillText(d === 0 ? '0' : `${Math.abs(d)} m`, X(d), H - PAD.bottom + 16);
+  for (let d = Math.ceil(d0 / dx) * dx; d <= d1; d += dx) {
+    const word = d === 0 ? '0' : `${Math.abs(d)} m`;
+    c.fillText(word, Math.min(X(d), W - 2 - c.measureText(word).width / 2), H - PAD.bottom + 16); // the last word stays on the canvas
+  }
   c.fillText('Distance from the front', (PAD.left + W - PAD.right) / 2, H - 6);
   c.textAlign = 'right';
   const dz = nice(top - bottom, H / 60);

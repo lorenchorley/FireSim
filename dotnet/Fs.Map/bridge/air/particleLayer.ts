@@ -17,6 +17,7 @@ uniform int uLines;
 uniform float uVex;
 uniform vec2 uViewport;
 uniform float uWidthPx;
+uniform float uFocus;
 uniform float uFullSinking;
 uniform float uFullRising;
 attribute vec2 aNow; // strength, trail points of its own
@@ -55,7 +56,8 @@ void main() {
   vAcross = position.y * vHalf;
   c.xy += vec2(-d.y, d.x) * vAcross / (uViewport * 0.5) * c.w;
   gl_Position = c;
-  vAlpha = aNow.x * (1.0 - tail) * mix(0.5, 1.0, strong);
+  // Air close to the camera is left out: it would hide the ground and the fire that the person looks at.
+  vAlpha = aNow.x * (1.0 - tail) * mix(0.5, 1.0, strong) * smoothstep(0.35, 0.8, c.w / uFocus);
   vDist = c.w;
 }
 `;
@@ -123,6 +125,7 @@ export class ParticleLayer {
         uHead: { value: 0 },
         uLines: { value: this.lines },
         uWidthPx: { value: 2 },
+        uFocus: { value: 1 },
         uFullSinking: { value: STREAK_FULL_MS.sinking },
         uFullRising: { value: STREAK_FULL_MS.rising },
         uSinking: colour(STREAK.sinking),
@@ -142,8 +145,8 @@ export class ParticleLayer {
     this.mesh.renderOrder = 5;
   }
 
-  /** Send what the last step wrote. `all` after a new start (every trail point changed). */
-  commit(pixelRatio: number, all = false): void {
+  /** Send what the last step wrote. `focus`: metres from the camera to the place it looks at. `all` after a new start (every trail point changed). */
+  commit(pixelRatio: number, focus: number, all = false): void {
     const p = this.particles;
     const cap = p.capacity;
     const rows = all || this.lastHead < 0 ? Array.from({ length: TRAIL_POINTS }, (_, r) => r) : this.lastHead === p.head ? [p.head] : [this.lastHead, p.head];
@@ -162,6 +165,7 @@ export class ParticleLayer {
     this.geometry.instanceCount = p.count;
     this.material.uniforms.uHead!.value = p.head;
     this.material.uniforms.uWidthPx!.value = 2 * pixelRatio;
+    this.material.uniforms.uFocus!.value = focus;
   }
 
   dispose(): void {

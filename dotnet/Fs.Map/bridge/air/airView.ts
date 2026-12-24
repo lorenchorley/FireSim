@@ -68,6 +68,7 @@ export function attachAir(view: SceneViewApi, is3d: boolean, dotnet: DotNet | nu
   let fresh = true;
   let stepMs = 0;
 
+  const focus = (): number => view.cameraState?.()?.distance ?? 1000;
   const still = (): boolean => inside?.motionQuery?.matches ?? false;
 
   const setPair = (before: SimSnapshot | null, after: SimSnapshot | null): void => {
@@ -88,14 +89,14 @@ export function attachAir(view: SceneViewApi, is3d: boolean, dotnet: DotNet | nu
     if (still()) {
       if (fresh) {
         particles.trace(inside.displayTime);
-        layer.commit(inside.u.uDpr!.value as number, true);
+        layer.commit(inside.u.uDpr!.value as number, focus(), true);
         fresh = false;
       }
       return;
     }
     if (inside.heldStill) return;
     particles.step(wall, inside.displayTime);
-    layer.commit(inside.u.uDpr!.value as number, fresh);
+    layer.commit(inside.u.uDpr!.value as number, focus(), fresh);
     fresh = false;
     stepMs += (performance.now() - now - stepMs) * 0.05;
     inside.dirty = true; // the next frame
