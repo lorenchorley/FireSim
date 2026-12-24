@@ -11,8 +11,9 @@ public sealed class ContextFileRoad
 {
     [JsonPropertyName("c")] public required RoadClass C { get; set; }
     [JsonPropertyName("s")] public required int S { get; set; }
-    [JsonPropertyName("n"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? N { get; set; }
     [JsonPropertyName("p")] public required int[] P { get; set; }
+    // After P: the TypeScript adds the name to the finished road.
+    [JsonPropertyName("n"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? N { get; set; }
 }
 
 public sealed class ContextFileTrail
