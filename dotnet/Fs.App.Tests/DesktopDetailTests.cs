@@ -3,6 +3,7 @@
 using System.Text.RegularExpressions;
 using Fs.Scenario;
 using ScenarioRequest = Fs.App.Contracts.ScenarioRequest;
+using WeatherMode = Fs.App.Contracts.WeatherMode;
 
 namespace Fs.App.Tests;
 

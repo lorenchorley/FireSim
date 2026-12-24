@@ -42,7 +42,7 @@ public sealed class DesktopKeepTests
         var kept = await DesktopKeep.KeepSiteFiles("katoomba", LoaderOf(files, asked));
         // Assert
         Assert.AreEqual("demo/katoomba/manifest.json", asked[0]);
-        Assert.AreSequenceEqual(files.Keys.Order(), kept.Files.Keys.Order());
+        CollectionAssert.AreEqual(files.Keys.Order().ToList(), kept.Files.Keys.Order().ToList());
         Assert.AreEqual(files.Values.Sum(b => (long)b.Length), kept.Bytes);
         Assert.IsTrue(kept.Complete && kept.Site == "katoomba");
     }
@@ -80,7 +80,7 @@ public sealed class DesktopKeepTests
         var kept = await DesktopKeep.KeepSiteFiles("grose", LoaderOf(files), 50_000);
         // Assert
         Assert.IsTrue(kept.Bytes <= 50_000 && !kept.Complete);
-        Assert.AreEqual(8 * 1024 * 1024, DesktopKeep.KEEP_LIMIT_BYTES);
+        Assert.AreEqual(8L * 1024 * 1024, DesktopKeep.KEEP_LIMIT_BYTES);
     }
 
     /// <summary>
