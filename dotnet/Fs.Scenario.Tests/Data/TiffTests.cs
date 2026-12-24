@@ -1,5 +1,5 @@
 // The managed GeoTIFF reader (the TypeScript uses the npm package geotiff, so it has no test there). The files in
-// Fixtures/ were written by Pillow (libtiff) with Fixtures/make_tiffs.py.
+// TiffFiles/ were written by Pillow (libtiff) with TiffFiles/make_tiffs.py.
 using Fs.Scenario.Data;
 
 namespace Fs.Scenario.Tests.DataLoading;
@@ -44,7 +44,7 @@ public class TiffTests
     }, 512, 64);
 
     private static Task<TiffImage> Open(string name) =>
-        TiffImage.Open(Source(WithPlace(File.ReadAllBytes(Path.Combine(Kit.RepoRoot, "dotnet", "Fs.Scenario.Tests", "Data", "Fixtures", name)))), default);
+        TiffImage.Open(Source(WithPlace(File.ReadAllBytes(Path.Combine(Kit.RepoRoot, "dotnet", "Fs.Scenario.Tests", "Data", "TiffFiles", name)))), default);
 
     private static double[] Expected(int x0, int y0, int x1, int y1, Func<int, int, double> value) =>
         Enumerable.Range(y0, y1 - y0).SelectMany(y => Enumerable.Range(x0, x1 - x0).Select(x => value(x, y))).ToArray();
