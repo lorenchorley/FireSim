@@ -1,6 +1,6 @@
 /** The foundation of the screens: the safety notice, the empty Setup screen and the map fed by frames from C#. */
 import { expect, test, type Page } from '@playwright/test';
-import { jumpWithPopover, pickTool, waitForSeekEnd } from './helpers';
+import { jumpWithPopover, pickTool, waitForSeekEnd } from '../../e2e/helpers';
 
 const shots = process.env.FS_SHOTS;
 const shot = async (page: Page, name: string): Promise<void> => {

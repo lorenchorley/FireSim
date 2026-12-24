@@ -1,10 +1,59 @@
-// Interpolation of a weather series. From src/ui/weatherSeries.ts (weatherAt, sampleSeries). manualSeries is U2's, not here yet.
+// Weather series: interpolation and the series of typed or belt-kit readings. From src/ui/weatherSeries.ts.
 using static Fs.App.Core.Units;
 
 namespace Fs.App;
 
+public sealed record ManualChange(double Time, double WindKmh, double WindDir, double? Temperature = null, double? RelativeHumidity = null);
+
+/// <summary><see cref="Start"/> is unix ms; <see cref="Hours"/> to cover after it; <see cref="WindDir"/> is the direction FROM.</summary>
+public sealed record ManualWeatherInput(LatLon Location, double Start, double Hours, double Temperature, double RelativeHumidity, double WindKmh, double WindDir)
+{
+    public double? DroughtFactor { get; init; }
+    public ManualChange? Change { get; init; }
+    public WeatherSourceKind? Kind { get; init; }
+    public string? Source { get; init; }
+    public string? Timezone { get; init; }
+}
+
 public static class WeatherSeriesHelpers
 {
+    /// <summary>
+    /// An hourly series from manual or belt-kit values. Conditions stay as entered; a wind change ramps over 30 minutes
+    /// (a record on each side keeps it sharp in the timeline).
+    /// </summary>
+    public static WeatherSeries ManualSeries(ManualWeatherInput inp)
+    {
+        var kind = inp.Kind ?? WeatherSourceKind.Manual;
+        const double H = 3600_000;
+        var start = Math.Floor(inp.Start / 60_000) * 60_000;
+        var end = start + Math.Max(1, Math.Ceiling(inp.Hours)) * H;
+        var before = (T: inp.Temperature, Rh: inp.RelativeHumidity, Speed: KmhToMs(inp.WindKmh), Dir: inp.WindDir);
+        var ch = inp.Change;
+        var after = ch is null ? before : (T: ch.Temperature ?? inp.Temperature, Rh: ch.RelativeHumidity ?? inp.RelativeHumidity, Speed: KmhToMs(ch.WindKmh), Dir: ch.WindDir);
+        var times = new SortedSet<double>();
+        for (var t = start - H; t <= end + H; t += H) times.Add(t);
+        if (ch is not null && ch.Time > start - H && ch.Time < end + H)
+        {
+            times.Add(ch.Time - 15 * 60_000);
+            times.Add(ch.Time + 15 * 60_000);
+        }
+
+        var hours = times.Select(t =>
+        {
+            var v = ch is null || t <= ch.Time - 15 * 60_000 ? before : after;
+            return new WeatherHour { Time = t, Temperature = v.T, RelativeHumidity = v.Rh, WindSpeed10 = v.Speed, WindDir10 = v.Dir, DewPoint = WeatherCalc.DewPoint(v.T, v.Rh) };
+        }).ToArray();
+        return new WeatherSeries
+        {
+            Kind = kind,
+            Source = inp.Source ?? (kind == WeatherSourceKind.BeltKit ? "Belt weather kit reading" : "Manual entry"),
+            Location = inp.Location.Copy(),
+            Timezone = inp.Timezone ?? Format.DEFAULT_TZ,
+            Hours = hours,
+            DroughtFactor = inp.DroughtFactor,
+        };
+    }
+
     public static WeatherHour WeatherAt(WeatherSeries series, double time)
     {
         var hs = series.Hours;

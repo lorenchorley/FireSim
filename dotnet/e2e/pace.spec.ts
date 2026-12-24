@@ -3,17 +3,10 @@
  * the demo engine. The test that needs the real engine on the slow tier is left out until the engine is ported.
  */
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
-import { acceptNotice, animationsDone, armPopupWatch, popups, session, watchPopups } from './helpers';
+import { expect, test } from '../../e2e/fixtures';
+import { acceptNotice, animationsDone, armPopupWatch, popups, session, watchPopups } from '../../e2e/helpers';
 
 const BAD = /\b(undefined|NaN|Infinity|null|\[object)\b/;
-
-/** Setup's site choice, once it is ported. */
-async function pickSite(page: Page): Promise<void> {
-  await expect(page.getByTestId('build')).toBeVisible();
-  const site = page.getByTestId('site-katoomba');
-  if ((await site.count()) > 0) await site.click();
-}
 
 /** The button's hit area: every probe point 21 px from its centre (and the diagonals at 15 px) lands on the button, like scripts/audit-tap-targets.mjs. */
 async function hitArea(page: Page, testId: string): Promise<{ w: number; h: number; missed: string[] }> {
@@ -38,7 +31,7 @@ for (const [w, h, name] of [[412, 915, 'portrait'], [844, 390, 'landscape']] as 
     await watchPopups(page);
     await page.goto('/?mock=1&debug=1');
     await acceptNotice(page);
-    await pickSite(page);
+    await page.getByTestId('site-katoomba').click();
     await page.getByTestId('build').click();
     await expect(page.getByTestId('sim')).toBeVisible({ timeout: 120_000 });
     await armPopupWatch(page);
@@ -155,7 +148,7 @@ test('the debug hook does nothing without ?debug (and the mock page has no signa
   test.setTimeout(120_000);
   await page.goto('/?mock=1&paceLevel=waiting');
   await acceptNotice(page);
-  await pickSite(page);
+  await page.getByTestId('site-katoomba').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 120_000 });
   await expect(page.getByTestId('pace-btn')).toBeHidden();

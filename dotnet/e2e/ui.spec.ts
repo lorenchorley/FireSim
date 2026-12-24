@@ -1,11 +1,14 @@
 /**
- * The tests of e2e/ui.spec.ts that are about the simulation screen, run against the .NET screens with the demo engine.
- * Left out, for the lanes that own those screens: the settings and belt kit test, the TRAINING strip, the Layers tiles and
- * the safety notice. While Setup, Settings and the Layers and Wind panels are stubs, the steps that need them are
- * skipped by name below (`ported(...)`), and start to run by themselves once the screens exist.
+ * e2e/ui.spec.ts on the .NET screens. Differences: the fixtures and helpers are imported from the frozen folder, and the
+ * steps that need the Layers and Wind panels are skipped by name (`ported(...)`) until those panels are in; they start to run
+ * by themselves once the panels exist.
+ *
+ * End-to-end tests of the field UI with the mock engine (?mock=1): the collapsed chrome and its menus, the speed options,
+ * the timeline (jump anywhere, back, cancel, picture interval), "nothing ever pops up and the run never stops by itself",
+ * the opt-in pause on Danger cards, and settings/theme plus the belt weather kit.
  */
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test } from '../../e2e/fixtures';
 import {
   acceptNotice,
   armPopupWatch,
@@ -24,13 +27,21 @@ import {
   waitForSeekEnd,
   watchPopups,
   zoomView,
-} from './helpers';
+} from '../../e2e/helpers';
+
+/** False while another lane's part is still a slot: the step is reported in the test's annotations, not silently dropped. */
+async function ported(what: string, present: () => Promise<boolean>): Promise<boolean> {
+  if (await present()) return true;
+  test.info().annotations.push({ type: 'not-ported', description: what });
+  return false;
+}
 
 async function buildMock(page: Page): Promise<void> {
   await page.goto('/?mock=1&theme=light');
   await expect(page.getByTestId('training-badge')).toBeVisible();
   await acceptNotice(page);
-  await pickSite(page);
+  await page.getByTestId('site-katoomba').click();
+  await expect(page.getByTestId('site-katoomba')).toHaveAttribute('aria-checked', 'true');
   await page.getByTestId('build').click();
   await expect(page.getByTestId('building')).toBeVisible();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 60_000 });
@@ -48,22 +59,6 @@ async function markFire(page: Page): Promise<void> {
   await expect(page.getByTestId('fire-panel')).toContainText('Marked');
   await page.getByTestId('fire-panel').getByRole('button', { name: 'Close tool' }).click();
   await expect(page.getByTestId('fire-panel')).toHaveCount(0);
-}
-
-/** False while another lane's screen is still a stub: the step is reported in the test's annotations, not silently dropped. */
-async function ported(what: string, present: () => Promise<boolean>): Promise<boolean> {
-  if (await present()) return true;
-  test.info().annotations.push({ type: 'not-ported', description: what });
-  return false;
-}
-
-/** Setup's site choice, once it is ported. */
-async function pickSite(page: Page): Promise<void> {
-  await expect(page.getByTestId('build')).toBeVisible();
-  const site = page.getByTestId('site-katoomba');
-  if (!(await ported('Setup: the site choice', async () => (await site.count()) > 0))) return;
-  await site.click();
-  await expect(site).toHaveAttribute('aria-checked', 'true');
 }
 
 test('notice → Katoomba → build → mark fire → play → insight → why here → layers', async ({ page }) => {
@@ -163,10 +158,8 @@ test('the chrome is collapsed by default; every menu opens on demand and collaps
   await page.getByTestId('menu-settings').click();
   await expect(page.getByTestId('settings')).toBeVisible();
   // Nothing that stops the simulation or pops up is on by default.
-  if (await ported('Settings: the two switches', async () => (await page.getByTestId('pause-on-danger').count()) > 0)) {
-    await expect(page.getByTestId('pause-on-danger').getByRole('switch')).not.toBeChecked();
-    await expect(page.getByTestId('haptics').getByRole('switch')).not.toBeChecked();
-  }
+  await expect(page.getByTestId('pause-on-danger').getByRole('switch')).not.toBeChecked();
+  await expect(page.getByTestId('haptics').getByRole('switch')).not.toBeChecked();
   await page.getByTestId('close-settings').click();
   await expect(page.getByTestId('settings')).toHaveCount(0);
 });
@@ -258,7 +251,7 @@ test('timeline: jump anywhere (forward beyond the computed range, back), cancel 
   expect(landed.viewTime).toBe(far);
   expect(landed.playing).toBe(false);
   expect(landed.headTime).toBeGreaterThanOrEqual(far);
-  await expect(page.getByTestId('clock')).toHaveText(/15:30/); // the Setup stub starts at 11:00; the TypeScript preset starts at 12:00
+  await expect(page.getByTestId('clock')).toHaveText(/16:30/);
   expect(await page.evaluate(() => (window as unknown as { __firesim: { session: { state: { get(): { snapshot: { time: number } } } } } }).__firesim.session.state.get().snapshot.time)).toBe(far);
 
   // Back: one tap on the track, a quarter of the way along. The past is shown at once (no computing), marked as a replay.
@@ -364,20 +357,9 @@ test('"Pause when a Danger card appears" is opt-in: when switched on, a Danger c
   await markFire(page);
   await page.getByTestId('menu').click();
   await page.getByTestId('menu-settings').click();
-  await expect(page.getByTestId('settings')).toBeVisible();
-  if (await ported('Settings: the pause-on-Danger switch', async () => (await page.getByTestId('pause-on-danger').count()) > 0)) {
-    await page.getByTestId('pause-on-danger').click();
-    await expect(page.getByTestId('pause-on-danger').getByRole('switch')).toBeChecked();
-    await page.getByTestId('close-settings').click();
-  } else {
-    // The stored value is what the Settings switch writes: set it and build again.
-    await page.addInitScript(() => localStorage.setItem('firesim.settings', JSON.stringify({ pauseOnDanger: true })));
-    await page.goto('/?mock=1&theme=light');
-    await pickSite(page);
-    await page.getByTestId('build').click();
-    await expect(page.getByTestId('sim')).toBeVisible({ timeout: 60_000 });
-    await markFire(page);
-  }
+  await page.getByTestId('pause-on-danger').click();
+  await expect(page.getByTestId('pause-on-danger').getByRole('switch')).toBeChecked();
+  await page.getByTestId('close-settings').click();
 
   await setSpeed(page, Infinity);
   await page.getByTestId('play').click();
@@ -392,6 +374,30 @@ test('"Pause when a Danger card appears" is opt-in: when switched on, a Danger c
     s.viewTime,
   );
   expect(revealed).toBeGreaterThan(0);
+});
+
+test('settings switch to the night theme; belt kit computes RH live', async ({ page }) => {
+  await page.goto('/?mock=1&theme=light');
+  await acceptNotice(page);
+  await page.getByTestId('open-settings').click();
+  await expect(page.getByTestId('settings')).toBeVisible();
+  await page.getByTestId('theme').getByRole('radio', { name: 'Night' }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  // The step options: a finer picture interval and the solver step are settings too.
+  await expect(page.getByTestId('time-step').getByRole('radio')).toHaveCount(6);
+  await expect(page.getByTestId('solver-step').getByRole('radio')).toHaveCount(4);
+  await page.getByTestId('time-step').getByRole('radio', { name: '10 s' }).check({ force: true });
+  await expect(page.getByTestId('time-step').getByRole('radio', { name: '10 s' })).toBeChecked();
+  await page.getByTestId('close-settings').click();
+  await expect(page.getByTestId('settings')).toHaveCount(0);
+
+  await page.getByTestId('weather-source').getByRole('radio', { name: 'Belt kit' }).check();
+  await page.getByTestId('belt-dry').fill('30');
+  await page.getByTestId('belt-wet').fill('20');
+  // 30 °C dry / 20 °C wet bulb at ~950 m → about 41 % (≈ 39 % at sea level).
+  await expect(page.getByTestId('belt-rh')).toHaveText(/RH 4[01]%/);
+  await page.getByTestId('belt-wet').fill('31');
+  await expect(page.getByTestId('belt-rh')).toHaveText('RH –');
 });
 
 test('the dock tabs share one scrolling body: each tab opens at its top; a glossary gloss sits under its term, never behind a stray separator', async ({ page }) => {
@@ -485,6 +491,44 @@ test('Help: the how-to list and the glossary carry the 0.3.0 features (icons, ni
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test('the TRAINING strip keeps its full wording wherever it fits (360 px phones too), never clips, and shortens only when it must', async ({ page }) => {
+  const strip = async (vw: number, vh: number, query: string, scale = 1) => {
+    await page.setViewportSize({ width: vw, height: vh });
+    await page.goto(`/?mock=1&${query}`);
+    await expect(page.getByTestId('training-badge')).toBeVisible();
+    if (scale !== 1) {
+      await page.evaluate((k) => {
+        const cs = getComputedStyle(document.documentElement);
+        const decl = ['xs', 'sm', 'md', 'lg', 'xl', '2xl'].map((n) => `--fs-${n}: ${parseFloat(cs.getPropertyValue(`--fs-${n}`)) * k}px !important`);
+        const st = document.createElement('style');
+        st.textContent = `:root { ${decl.join('; ')} }`;
+        document.head.append(st);
+      }, scale);
+      await page.waitForTimeout(150);
+    }
+    return page.getByTestId('training-badge').evaluate((s) => {
+      const shown = (sel: string): boolean => getComputedStyle(s.querySelector(sel)!).display !== 'none';
+      const r = s.getBoundingClientRect();
+      return { full: shown('.badge-full'), short: shown('.badge-short'), clipped: s.scrollWidth > s.clientWidth + 1, onScreen: r.left >= 0 && r.right <= window.innerWidth + 1 };
+    });
+  };
+  const expectWording = (s: { full: boolean; short: boolean; clipped: boolean; onScreen: boolean }, wording: 'full' | 'short', what: string): void => {
+    expect(s.full, `${what}: full wording`).toBe(wording === 'full');
+    expect(s.short, `${what}: short wording`).toBe(wording === 'short');
+    expect(s.clipped, `${what}: not clipped`).toBe(false);
+    expect(s.onScreen, `${what}: inside the screen`).toBe(true);
+  };
+  expectWording(await strip(360, 740, 'theme=light'), 'full', '360 x 740, light'); // 28 em used to put these phones on the short wording
+  expectWording(await strip(360, 640, 'theme=dark'), 'full', '360 x 640, night');
+  expectWording(await strip(390, 844, 'theme=light'), 'full', '390 x 844, light');
+  expectWording(await strip(844, 390, 'theme=light'), 'full', '844 x 390, light');
+  expectWording(await strip(412, 915, 'theme=light&contrast=high'), 'full', '412 x 915, high contrast');
+  expectWording(await strip(390, 844, 'theme=light&contrast=high'), 'short', '390 x 844, high contrast (bold caps are wider)');
+  expectWording(await strip(320, 640, 'theme=light'), 'short', '320 x 640, light');
+  expectWording(await strip(412, 915, 'theme=light', 2), 'short', '412 x 915 at 200 % text');
+  expectWording(await strip(844, 390, 'theme=light', 2), 'full', '844 x 390 at 200 % text (the wide screen still has the room)');
+});
+
 test('the View card is never under the Tools button: every row, the zoom buttons included, takes the tap on a short phone, in high contrast and at a large text size', async ({ page }) => {
   test.setTimeout(240_000);
   const cases = [
@@ -498,9 +542,9 @@ test('the View card is never under the Tools button: every row, the zoom buttons
     const what = `${c.vw}x${c.vh} ${c.query} text x${c.scale}`;
     await page.setViewportSize({ width: c.vw, height: c.vh });
     await page.goto(`/?mock=1&${c.query}`);
-    await expect(page.getByTestId('notice').or(page.getByTestId('build')).first()).toBeVisible(); // the notice is shown once per device
+    await expect(page.getByTestId('notice').or(page.getByTestId('site-katoomba')).first()).toBeVisible(); // the notice is shown once per device
     if (await page.getByTestId('notice').isVisible()) await acceptNotice(page);
-    await pickSite(page);
+    await page.getByTestId('site-katoomba').click();
     await page.getByTestId('build').click();
     await expect(page.getByTestId('sim')).toBeVisible({ timeout: 60_000 });
     if (c.scale !== 1) {
@@ -550,9 +594,9 @@ test('at 200 % text on a short landscape screen the fire can still be added: the
     const what = `${vw}x${vh} at 200 % text`;
     await page.setViewportSize({ width: vw, height: vh });
     await page.goto('/?mock=1&theme=light');
-    await expect(page.getByTestId('notice').or(page.getByTestId('build')).first()).toBeVisible();
+    await expect(page.getByTestId('notice').or(page.getByTestId('site-katoomba')).first()).toBeVisible();
     if (await page.getByTestId('notice').isVisible()) await acceptNotice(page);
-    await pickSite(page);
+    await page.getByTestId('site-katoomba').click();
     await page.getByTestId('build').click();
     await expect(page.getByTestId('sim')).toBeVisible({ timeout: 60_000 });
     await page.evaluate(() => {
@@ -588,5 +632,29 @@ test('at 200 % text on a short landscape screen the fire can still be added: the
     await expect(page.getByTestId('fire-panel')).toHaveCount(0);
     // The read-out chips come back with the panel closed.
     await expect(page.getByTestId('weather-chip')).toBeVisible();
+  }
+});
+
+test('the safety notice opens at its top on a short screen (title and first lines in sight), and its button is reachable by scrolling', async ({ page }) => {
+  for (const [vw, vh] of [
+    [844, 390],
+    [360, 640],
+  ] as const) {
+    await page.setViewportSize({ width: vw, height: vh });
+    await page.goto('/?mock=1&theme=light');
+    await expect(page.getByTestId('notice')).toBeVisible();
+    await page.waitForTimeout(400); // the focus lands one frame after the dialog opens
+    const open = await page.evaluate(() => {
+      const modal = document.querySelector('.modal.notice') as HTMLElement;
+      const title = document.getElementById('notice-title') as HTMLElement;
+      const t = title.getBoundingClientRect();
+      const m = modal.getBoundingClientRect();
+      return { scrollTop: modal.scrollTop, titleInSight: t.top >= m.top - 1 && t.bottom <= innerHeight, focused: document.activeElement?.getAttribute('data-testid') };
+    });
+    expect(open.scrollTop, `${vw}x${vh}: the dialog starts at its top`).toBe(0);
+    expect(open.titleInSight, `${vw}x${vh}: the title is in sight`).toBe(true);
+    expect(open.focused, 'the accept button still has the focus (keyboard users)').toBe('accept-notice');
+    await acceptNotice(page); // scrolls the button into view and taps it
+    await page.evaluate(() => localStorage.clear()); // the notice is shown once per device: show it again for the next size
   }
 });
