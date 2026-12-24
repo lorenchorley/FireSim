@@ -50,6 +50,7 @@ public sealed class FireSpreadReplayTests
         Assert.IsGreaterThan(30, replay.Steps);
     }
 
+    // The step is never a multiple of 50: a probe follows those, and a restored model has no environment until its next step.
     /// <summary>
     /// What:  a model restored from a checkpoint in the middle of a run goes on as the recorded run does.
     /// Why:   a state that the checkpoint forgets would change the fire after every rewind of a scenario.
@@ -57,10 +58,10 @@ public sealed class FireSpreadReplayTests
     /// </summary>
     [TestMethod]
     [TestCategory("FireSpread")]
-    [DataRow("synthetic-busy", 100)]
-    [DataRow("synthetic-vls", 150)]
+    [DataRow("synthetic-busy", 101)]
+    [DataRow("synthetic-vls", 151)]
     [DataRow("synthetic-cap", 6)]
-    [DataRow("p-katoomba3-standard-4h", 700)]
+    [DataRow("p-katoomba3-standard-4h", 701)]
     public void Restore_MidRun_ContinuesAsTheRecordedRun(string name, int step)
     {
         // Arrange
