@@ -318,7 +318,7 @@ public static partial class OpenMeteo
         {
             if (kt[i] == kt[i]) nx = i;
             double v = kt[i];
-            if (!(v == v))
+            if (double.IsNaN(v))
             {
                 int a = prev[i];
                 int b = nx;
@@ -407,7 +407,7 @@ public static partial class OpenMeteo
         {
             if (!cols.TryGetValue(name, out double[]? c)) return null;
             double v = c[i];
-            return v == v ? v : null;
+            return double.IsNaN(v) ? null : v;
         }
 
         // Complete pressure levels (all five fields present in the answer).
