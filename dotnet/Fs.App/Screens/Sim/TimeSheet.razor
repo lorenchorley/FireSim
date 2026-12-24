@@ -1,0 +1,121 @@
+@* The time sheet (timePopover.ts): jump to a typed local time, step by fixed amounts, the previous or next card, the
+   picture interval, and how far the model has computed. *@
+@implements IDisposable
+
+<TransportSheet Id="time" Title="Jump to a time" TestId="time-popover" Class="tp tp-2col" Open="Open" OnClose="OnClose">
+    <div class="tp-col">
+        <div class="tp-jump">
+            <label class="sr-only" for="@_inputId">Local time (hours, minutes, seconds)</label>
+            <input type="time" id="@_inputId" class="input tp-input tp-time" step="@(Seconds ? "1" : "60")" data-testid="time-input"
+                   value="@_typed" @onchange="e => _typed = (string?)e.Value ?? string.Empty" @onkeydown="Key" />
+            <button type="button" class="btn btn-primary tp-go" data-testid="time-go" @onclick="Go">Go</button>
+        </div>
+        <p class="field-error tp-msg" role="status" data-testid="time-msg" hidden="@(_message.Length == 0)">@_message</p>
+        <div class="chips tp-rel" role="group" aria-label="Jump by">
+            <button type="button" class="chip tp-step-chip" data-testid="time-start" aria-label="Go to the start" disabled="@(Base <= 0)" @onclick="() => Jump(0)">Start</button>
+            @foreach (var amount in Relative)
+            {
+                var dt = amount;
+                var word = Format.FormatStepLabel(Math.Abs(dt));
+                <button type="button" class="chip tp-step-chip" data-testid="@($"time-{(dt < 0 ? "m" : "p")}{Math.Abs(dt)}")" aria-label="@($"{(dt < 0 ? "Back" : "Forward")} {word}")"
+                        disabled="@(dt < 0 ? Base <= 0 : Base >= D)" @onclick="() => Jump(Base + dt)">@($"{(dt < 0 ? "−" : "+")}{word}")</button>
+            }
+            <button type="button" class="chip tp-step-chip" data-testid="time-end" aria-label="Go to the end of the scenario" disabled="@(Base >= D)" @onclick="() => Jump(D)">End</button>
+        </div>
+        <div class="tp-cards">
+            <button type="button" class="btn tp-card" data-testid="time-prev-card" disabled="@(Card(-1) is null)"
+                    title="@(Card(-1) is { } p ? $"Go to {Ctx.Clock(p)}" : "No earlier card")" @onclick="() => ToCard(-1)"><Icon Name="chevron-left" /><span>Previous card</span></button>
+            <button type="button" class="btn tp-card" data-testid="time-next-card" disabled="@(Card(1) is null)"
+                    title="@(Card(1) is { } n ? $"Go to {Ctx.Clock(n)}" : "No later card has been computed yet")" @onclick="() => ToCard(1)"><span>Next card</span><Icon Name="chevron-right" /></button>
+        </div>
+    </div>
+    <div class="tp-col">
+        <fieldset class="tp-fieldset">
+            <legend class="tp-label">Picture interval</legend>
+            <div class="chips tp-steps">
+                @foreach (var step in SettingsModel.TIME_STEPS)
+                {
+                    var sec = step;
+                    var on = sec == State.TimeStep;
+                    <button type="button" class="@Css("chip", "tp-step-chip", on ? "is-selected" : null)" data-testid="@($"step-{sec}")" data-step="@sec" aria-pressed="@(on ? "true" : "false")"
+                            @onclick="() => Step(sec)"><Icon Name="check" Class="chip-check" />@Format.FormatStepLabel(sec)</button>
+                }
+            </div>
+            <p class="tp-note">How much fire time each new picture covers. Shorter shows more detail; 10 s and 30 s can also change the fire a little (the calculation takes shorter steps).</p>
+        </fieldset>
+        <p class="tp-readout" data-testid="computed-readout">Computed to @Ctx.Clock(State.HeadTime, Seconds) of @Ctx.Clock(D, Seconds)</p>
+    </div>
+</TransportSheet>
+
+@code {
+    private static readonly double[] Relative = [-3600, -600, -60, 60, 600, 3600];
+
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly string _inputId = UniqueId("tp-time");
+    private string _typed = "";
+    private string _message = "";
+    private string _key = "";
+    private Action _off = () => { };
+
+    private SessionState State => Ctx.Session.State.Get();
+    private double D => Ctx.Scenario.Duration;
+    private bool Seconds => State.TimeStep < 60;
+    private double Base => State.SeekTarget ?? State.ViewTime;
+
+    protected override void OnInitialized() => _off = Ctx.Session.State.Subscribe((s, _) =>
+    {
+        var key = $"{Math.Round(s.ViewTime)}|{Math.Round(s.HeadTime)}|{s.TimeStep}|{s.Insights.Count}|{s.SeekTarget}";
+        if (!Open || key == _key) return;
+        _key = key;
+        StateHasChanged();
+    });
+
+    /// <summary>Fill the fields from the session (when the sheet opens).</summary>
+    public void Refresh()
+    {
+        _typed = Ctx.Clock(State.ViewTime, Seconds); // "hh:mm" or "hh:mm:ss": what a time input holds
+        _message = "";
+        StateHasChanged();
+    }
+
+    private void Jump(double t) => Ctx.Session.Seek(t);
+    private double? Card(int dir) => TimelineModel.NearestCardTime(State.Insights, State.ViewTime, dir);
+
+    private void ToCard(int dir)
+    {
+        if (Card(dir) is { } t) Jump(t);
+    }
+
+    private void Step(double seconds)
+    {
+        Ctx.Settings.Set(s => s with { TimeStep = seconds });
+        if (State.TimeStep != seconds) Ctx.Session.SetTimeStep(seconds);
+        StateHasChanged();
+    }
+
+    private Task Key(KeyboardEventArgs e) => e.Key == "Enter" ? Go() : Task.CompletedTask;
+
+    private async Task Go()
+    {
+        if (TimelineModel.ParseTimeOfDay(_typed) is not { } sod)
+        {
+            _message = "Enter a time such as 14:35.";
+            return;
+        }
+
+        if (TimelineModel.ClockToSimTime(sod, Ctx.Scenario.StartTime, Ctx.Tz, D, State.ViewTime) is not { } t)
+        {
+            _message = $"That time is not in this scenario ({Ctx.Clock(0)} to {Ctx.Clock(D)}).";
+            return;
+        }
+
+        _message = "";
+        Jump(t);
+        await OnClose.InvokeAsync();
+    }
+
+    public void Dispose() => _off();
+}

@@ -1,0 +1,140 @@
+@* The bottom dock (sheet.ts): the navigation row with the unseen-cards badge and above it the sheet with the Insights,
+   Weather, Stats and Help tabs. Heights and the drag come from SimScreen.razor.js. Nothing here pops up on its own. *@
+@implements IDisposable
+
+<div class="dock" data-testid="dock" data-detent="@Layers.Word(U.Sheet)" hidden="@U.PanelOpen">
+    <section class="sheet" data-testid="sheet" aria-label="Insights, weather, statistics and help">
+        <div class="sheet-head">
+            <button type="button" class="bottom-sheet-grab sheet-grab" data-testid="sheet-grip" aria-label="@(U.Sheet == SheetDetent.Full ? "Make the panel smaller" : "Make the panel taller")"
+                    @onclick="() => Ctx.Ui.Set(s => s with { Sheet = LayoutModel.CycleDetent(s.Sheet) })"></button>
+            <h2 class="bottom-sheet-title sheet-title" aria-live="off">@Tabs.First(t => t.Id == U.Tab).Label</h2>
+            <button type="button" class="icon-btn sheet-close" data-testid="sheet-close" aria-label="Close panel" @onclick="() => Ctx.Ui.Set(s => s with { Sheet = SheetDetent.Closed })"><Icon Name="close" /></button>
+        </div>
+        <div class="sheet-body">
+            <div class="tab-panel" id="panel-insights" role="tabpanel" aria-labelledby="tab-insights" hidden="@(U.Tab != SheetTab.Insights)">
+                <InsightsTab OnShow="OnShow" Active="@Shows(SheetTab.Insights)" />
+            </div>
+            <div class="tab-panel" id="panel-weather" role="tabpanel" aria-labelledby="tab-weather" hidden="@(U.Tab != SheetTab.Weather)">
+                <WeatherTab Active="@Shows(SheetTab.Weather)" />
+            </div>
+            <div class="tab-panel" id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" hidden="@(U.Tab != SheetTab.Stats)">
+                <StatsTab Active="@Shows(SheetTab.Stats)" />
+            </div>
+            <div class="tab-panel" id="panel-help" role="tabpanel" aria-labelledby="tab-help" hidden="@(U.Tab != SheetTab.Help)">
+                <HelpTab />
+            </div>
+        </div>
+    </section>
+    @* The row is a handle too: tapping its gaps opens / closes, dragging it resizes the sheet. *@
+    <div class="bottom-nav sheet-handle" data-testid="sheet-handle" role="tablist" aria-label="Panels" @onclick="Handle" @onkeydown="Key">
+        @foreach (var tab in Tabs)
+        {
+            var t = tab;
+            var on = U.Sheet != SheetDetent.Closed && U.Tab == t.Id;
+            var badged = t.Id == SheetTab.Insights && _unseen > 0;
+            <button type="button" class="nav-item sheet-tab" id="@($"tab-{t.Name}")" role="tab" aria-controls="@($"panel-{t.Name}")" data-testid="@($"tab-{t.Name}")"
+                    aria-selected="@(on ? "true" : "false")" aria-expanded="@(on ? "true" : "false")" tabindex="@(U.Tab == t.Id ? 0 : -1)"
+                    aria-label="@(badged ? $"Insights, {_unseen} new{(_danger > 0 ? $", {_danger} of them danger" : "")}" : t.Id == SheetTab.Insights ? "Insights" : null)"
+                    @onclick="() => Press(t.Id)" @onclick:stopPropagation="true">
+                <span class="nav-icon">
+                    <Icon Name="@t.Icon" />
+                    @if (t.Id == SheetTab.Insights)
+                    {
+                        <span class="@Css("nav-badge", "sim-badge", _danger > 0 ? "is-danger" : null)" data-testid="insights-badge" hidden="@(_unseen == 0)">
+                            @if (_danger > 0) {<Icon Name="danger" Class="nav-badge-icon" />}@LayoutModel.BadgeText(_unseen)
+                        </span>
+                    }
+                </span>
+                <span class="nav-label">@t.Label</span>
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    private static readonly (SheetTab Id, string Name, string Label, string Icon)[] Tabs =
+    [
+        (SheetTab.Insights, "insights", "Insights", "list"),
+        (SheetTab.Weather, "weather", "Weather", "chart"),
+        (SheetTab.Stats, "stats", "Stats", "stats"),
+        (SheetTab.Help, "help", "Help", "help"),
+    ];
+
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter] public EventCallback<Insight> OnShow { get; set; }
+    /// <summary>The number of danger cards went up: the badge pulses once.</summary>
+    [Parameter] public Func<Task>? OnPulse { get; set; }
+    /// <summary>Another tab: the shared body scrolls back to its top.</summary>
+    [Parameter] public Func<Task>? OnTabChanged { get; set; }
+    [Parameter] public Func<string, Task>? Focus { get; set; }
+
+    private readonly List<Action> _off = [];
+    private readonly UnseenTracker _tracker = new();
+    private int _unseen;
+    private int _danger;
+
+    private UiState U => Ctx.Ui.Get();
+    private bool Shows(SheetTab tab) => !U.PanelOpen && U.Sheet != SheetDetent.Closed && U.Tab == tab;
+
+    protected override void OnInitialized()
+    {
+        _off.Add(Ctx.Ui.Subscribe((s, prev) =>
+        {
+            Badge();
+            if (s.Tab != prev.Tab) _ = OnTabChanged?.Invoke();
+            StateHasChanged();
+        }, s => s.Tab, s => s.Sheet, s => s.PanelOpen));
+        Action<Insight> reveal = i =>
+        {
+            if (!Shows(SheetTab.Insights)) _tracker.Add(i);
+            if (Badge()) StateHasChanged();
+        };
+        Ctx.Session.Reveal += reveal;
+        _off.Add(() => Ctx.Session.Reveal -= reveal);
+        _off.Add(Ctx.Session.Controller.OnRewound(t => _ = InvokeAsync(() =>
+        {
+            _tracker.Reset(t);
+            if (Badge()) StateHasChanged();
+        })));
+        _off.Add(Ctx.Session.State.Subscribe((_, _) =>
+        {
+            if (Badge()) StateHasChanged();
+        }, s => s.ViewTime));
+    }
+
+    /// <summary>Count the cards not seen yet; true when the badge changed.</summary>
+    private bool Badge()
+    {
+        if (Shows(SheetTab.Insights)) _tracker.MarkSeen();
+        var viewTime = Ctx.Session.State.Get().ViewTime;
+        var n = _tracker.Count(viewTime);
+        var d = _tracker.DangerCount(viewTime);
+        if (n == _unseen && d == _danger) return false;
+        var more = d > _danger;
+        (_unseen, _danger) = (n, d);
+        if (more) _ = OnPulse?.Invoke();
+        return true;
+    }
+
+    private void Press(SheetTab tab) => Ctx.Ui.Set(s =>
+    {
+        var (sheet, next) = LayoutModel.PressTab((s.Sheet, s.Tab), tab);
+        return s with { Sheet = sheet, Tab = next };
+    });
+
+    private void Handle() => Ctx.Ui.Set(s => s with { Sheet = LayoutModel.TapHandle(s.Sheet) });
+
+    private async Task Key(KeyboardEventArgs e)
+    {
+        if (e.Key is not ("ArrowRight" or "ArrowLeft")) return;
+        var i = Array.FindIndex(Tabs, t => t.Id == U.Tab);
+        var next = Tabs[(i + (e.Key == "ArrowRight" ? 1 : Tabs.Length - 1)) % Tabs.Length];
+        Ctx.Ui.Set(s => s with { Tab = next.Id });
+        if (Focus is not null) await Focus($"#tab-{next.Name}");
+    }
+
+    public void Dispose()
+    {
+        foreach (var off in _off) off();
+    }
+}
