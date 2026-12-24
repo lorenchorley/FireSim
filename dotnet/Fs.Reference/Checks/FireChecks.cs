@@ -143,7 +143,7 @@ public static class FireChecks
         return Done(id, title, clock, main(a, b, c),
             Reported("mean arrival error at 10 m (s)", a.Mean), Reported("at 5 m", b.Mean), Reported("at 2.5 m", c.Mean), Reported("largest at 2.5 m", c.Largest),
             Reported("area error at 10 m", a.Area), Reported("at 5 m", b.Area), Reported("at 2.5 m", c.Area),
-            Reported("steps at 2.5 m", c.Front.Steps), Reported("order from 10 to 5 m", Order(a.Mean, b.Mean)), AtLeast("order from 5 to 2.5 m", Order(b.Mean, c.Mean), order));
+            Reported("steps at 2.5 m", c.Front.Steps), Reported("points not found at 2.5 m", c.Front.AllFallbacks), Reported("order from 10 to 5 m", Order(a.Mean, b.Mean)), AtLeast("order from 5 to 2.5 m", Order(b.Mean, c.Mean), order));
     }
 
     public static CheckResult F1() => Three("F1", "circle, constant speed", Circle, 2.5, (a, b, c) => Below("area error at 10 m", a.Area, 0.001));

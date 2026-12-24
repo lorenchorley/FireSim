@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Fs.Reference.Air;
 using Fs.Reference.Checks;
+using Fs.Reference.Fire;
 
 // Command line of the reference simulation.
 //   check [name ...]     the checks of DESIGN.md section 7 (all when no name is given); exit code 1 when one fails
@@ -43,6 +44,39 @@ if (args.Length > 0 && args[0] == "speed")
         for (int s = 0; s < steps; s++) air.Step(0.5);
         Console.WriteLine($"{n}x{n}x64 cells, {threads} threads, {air.SmallSteps(0.5)} small steps: {clock.Elapsed.TotalSeconds / steps / ((double)n * n * 64) * 1e6:F3} microseconds a cell and step");
     }
+    return 0;
+}
+if (args.Length > 0 && args[0] == "front")
+{
+    // which part of the front sets the error of the circle
+    foreach (var (name, o) in new (string, FrontOptions)[] { ("as is", new()), ("half the steps", new() { Courant = 0.75 }), ("wider band", new() { Band = 12 }), ("rebuild after 1 cell", new() { RebuildAfter = 1 }), ("after 4 cells", new() { RebuildAfter = 4 }), ("small tolerance", new() { StepTolerance = 1e-6 }) })
+        foreach (double h in new[] { 10, 5, 2.5, 1.25 })
+        {
+            var e = FireChecks.Circle(h, o); var f = e.Front;
+            Console.WriteLine($"{name}, {h} m: mean {e.Mean:G4} s, largest {e.Largest:G4} s, steps {f.Steps} ({f.Rejected} again), rebuilds {f.Rebuilds}, points not found {f.AllFallbacks}");
+        }
+    return 0;
+}
+if (args.Length > 0 && args[0] == "rest")
+{
+    // where the false wind of A2 comes from: with the sharp inversion and with a smooth departure, against time
+    foreach (var (name, z, t) in new (string, double[], double[])[] { ("inversion", [0, 300, 500, 4000], [300, 300.9, 304.5, 315]), ("straight", [0, 4000], [300, 315]) })
+        foreach (var (dx, dt) in new[] { (100.0, 2.0), (50.0, 2.0), (50.0, 1.0) })
+        {
+            int n = (int)(10_000 / dx);
+            var grid = new AirGrid(n, 1, dx, dx, AirGrid.EvenLevels((int)(4000 / dx), 4000), AirGrid.CubicDecay(3000), (i, j) => { double x = (i + 0.5) * dx - 5000; return 300 * 250_000 / (x * x + 250_000); });
+            var air = new AirSolver(grid, new LayeredSounding([0, 4000], [300, 312]));
+            air.SetResting(new LayeredSounding(z, t));
+            Console.Write($"{name}, {dx} m, step {dt} s, max |w| (u) at");
+            foreach (double at in new[] { 2, 10, 60, 300, 900, 1800, 3600 })
+            {
+                while (air.Time < at - 1e-9) air.Step(dt);
+                var m = air.MaxSpeed(); double worst = 0; int wi = 0, wk = 0;
+                for (int k = 0; k < grid.Nz; k++) for (int i = 0; i < n; i++) if (Math.Abs(air.W(i, 0, k)) > worst) { worst = Math.Abs(air.W(i, 0, k)); wi = i; wk = k; }
+                Console.Write($"  {at} s: {m.W:G3} ({m.U:G3}) x{wi} k{wk}");
+            }
+            Console.WriteLine();
+        }
     return 0;
 }
 if (args.Length > 0 && args[0] == "filters")

@@ -12,6 +12,7 @@ public sealed partial class FrontSolver
 
     /// <summary>Cells whose closest point was not found by Newton's method in the last rebuild: they take the distance to the nearest point found on the front.</summary>
     public int Fallbacks { get; private set; }
+    public long AllFallbacks { get; private set; }
 
     public void Rebuild()
     {
@@ -53,7 +54,7 @@ public sealed partial class FrontSolver
                 value[n] = (phi[o] > 0 ? d : -d) * Cell;
             }
         });
-        Fallbacks = missed.Sum();
+        Fallbacks = missed.Sum(); AllFallbacks += Fallbacks;
 
         for (int n = 0; n < phi.Length; n++) phi[n] = phi[n] > 0 ? far : -far;
         for (int n = 0; n < list.Length; n++) phi[list[n]] = value[n];
@@ -143,10 +144,11 @@ public sealed partial class FrontSolver
     /// <summary>Distance in cells from the centre (cx, cy) to the front, by Newton's method on: y - c + m·grad p = 0, p(y) = 0, from a point already on the front.</summary>
     double Closest(int cx, int cy, double x, double y, double first, out bool found)
     {
-        double sx = x, sy = y, m = 0; found = false;
+        double sx = x, sy = y, m = 0; int i = 0, j = 0; found = false;
         for (int it = 0; it < 12; it++)
         {
-            int i = Math.Clamp((int)Math.Floor(x), 1, stride - 3), j = Math.Clamp((int)Math.Floor(y), 1, rows - 3);
+            // between two squares the slope of the surface jumps a little: after some steps the square is kept, or the search could go to and fro for ever
+            if (it < 5) { i = Math.Clamp((int)Math.Floor(x), 1, stride - 3); j = Math.Clamp((int)Math.Floor(y), 1, rows - 3); }
             Surface(i, j, x - i, y - j, out double p, out double gx, out double gy, out double hxx, out double hxy, out double hyy);
             if (it == 0) { double g2 = gx * gx + gy * gy; if (!(g2 > 0)) return first; m = ((cx - x) * gx + (cy - y) * gy) / g2; }
             double r1 = x - cx + m * gx, r2 = y - cy + m * gy, a = 1 + m * hxx, b = m * hxy, d = 1 + m * hyy;
@@ -158,8 +160,7 @@ public sealed partial class FrontSolver
             x += dx; y += dy; m += dm;
             if (Math.Abs(x - sx) > 2 || Math.Abs(y - sy) > 2) return first;
             double step = dx * dx + dy * dy;
-            // between two squares the slope of the surface jumps a little, so the last digits may not settle
-            if (step < 1e-22 || it == 11 && step < 1e-10)
+            if (step < 1e-22)
             {
                 double r = Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
                 if (r > first + 1e-6) return first;

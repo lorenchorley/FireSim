@@ -10,7 +10,7 @@ public sealed record AirOptions
     /// The two filters below are first order in the small step when they are constant, as in WRF. Here each is the smaller of its constant and this rate (1/s)
     /// times the small step, so that they vanish with the step and the core stays second order.
     /// </summary>
-    public double FilterRate { get; init; } = 1;
+    public double FilterRate { get; init; } = 0.01;
 
     /// <summary>Largest off-centring of the implicit vertical solve (KSD07; WRF).</summary>
     public double OffCentring { get; init; } = 0.1;
