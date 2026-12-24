@@ -5,6 +5,8 @@ using Fs.Solver.Fire.Spread;
 
 namespace Fs.Reference.Coupled;
 
+using Kernel = Fs.Solver.Fire.Models.Kernel;
+
 /// <summary>What the fire needs to know of the fuel at a place.</summary>
 /// <param name="Moisture">dead fine fuel moisture (%)</param>
 /// <param name="Availability">share of the fine fuel that can burn (0 to 1)</param>

@@ -76,7 +76,7 @@ Sides: relaxation to the sounding or the coarser box over a strip (Davies 1976).
 Every few steps the last step is done again as two half steps. The difference divided by 3 (order 2) is the measured error of the step; the next step is `dt · 0.9 · (tolerance/error)^(1/3)`, bounded to a factor 0.5 to 1.5 (Hairer, Nørsett and Wanner 1993, II.4). It may not pass the stability limits: advective Courant number 1.0 in 3-D for these schemes (Wicker and Skamarock 2002), diffusion number, and small step `c·δt·√2/Δx ≤ 0.7`. A step above the tolerance is thrown away and done again.
 
 ### 2.9 Boxes around the fire
-Two-way boxes with cells half as big, the same levels, moved with the fire in whole coarse cells: the inner box takes its edge from the outer one, interpolated in time, and gives back cell means, mass fluxes included. The outer box starts first (spin-up at the coarse level, then interpolated to the finer grid). Built in step 4. The checks of section 7 are repeated with a box inside.
+One inner box with cells half as big and the same levels, around the whole site. It does not move. For each step of the outer box the inner one makes at least two, with its strip going from the outer state before to the outer state after, and then gives its cell means back. The means are taken for each true volume because the ground of the two boxes differs, so mass is conserved in each box alone, not across their border.
 
 ## 3. Fire front
 
@@ -90,7 +90,7 @@ Two-way boxes with cells half as big, the same levels, moved with the fire in wh
 
 ## 4. Coupling (step 4)
 
-One air step `Δt`: advance the front half a step with the known wind; heat from the arrival times; advance the air a full step with that heat; advance the front again from the start of the step with the wind interpolated between both ends. Second order in time.
+The front stands half a step ahead of the air. It crosses each step with the wind of the middle of that step, and the air crosses each step with the heat of its middle. This is second order in time and nothing is done twice. (The first design moved the front twice in each step for the same order.)
 
 - **Heat into the air:** the application's heat release with time since arrival, summed over the 2.5 m cells of each air column, spread upward with an e-folding depth of 50 m (the application's value, from WRF-Fire; Mandel, Beezley and Kochanski 2011). This depth is a model constant, so it does not shrink with the cells.
 - **Wind for the fire:** air speed interpolated to a fixed height above the canopy (the same at all levels of detail), brought to 10 m in the open with the logarithmic law, as the application does.
@@ -152,6 +152,12 @@ Written before the first run. A mark is not changed to make a run pass; a miss i
 | F5 | Two circles merge | exact | area error < 0.5 % at 5 m; order ≥ 0.9 |
 | F6 | Fast fuel beside slow fuel | exact (refraction) | arrival error, mean, < 1 % at 5 m; order ≥ 0.8 |
 | F7 | 1 and 6 threads | the same | same bits |
+| C1 | Rest with open sides, a hill and the inner box, 10 min | exactly 0 | `max abs(w)` < 1e-8 m/s in both boxes |
+| C2 | Even wind on flat ground with open sides and the inner box, no drag, 10 min | exactly even | error < 1e-8 of the wind |
+| C3 | Warm bubble in the middle of the inner box, 2-D | the same bubble with small cells everywhere | difference of `w` in the inner box at most half of that of a run with big cells everywhere |
+| C4 | Heat of a burning circle | power that the formulas give; load times area over the whole burn | what enters each box: relative difference < 1e-12; over time < 1 % |
+| C5 | Run stopped, saved, loaded and continued | the run that was not stopped | same bits |
+| C6 | Steps of the coupling only: 4, 2, 1 s on the grid of level 1 | itself | order of the arrival time ≥ 1.5 |
 
 ## 8. Sources
 Baldauf and Brdar 2013, QJRMS 139, 1977. Chopp 2001, SIAM J. Sci. Comput. 23, 230. Clinco et al. 2024, arXiv 2404.19559. Conde, Fekete and Shadid 2018, arXiv 1806.08693. Davies 1976, QJRMS 102, 405. Gal-Chen and Somerville 1975, J. Comput. Phys. 17, 209. Hairer, Nørsett and Wanner 1993, Solving ODEs I. Jiang and Peng 2000, SIAM J. Sci. Comput. 21, 2126. Klemp 2011, MWR 139, 2163. Klemp, Dudhia and Hassiotis 2008, MWR 136, 3987. Klemp, Skamarock and Dudhia 2007, MWR 135, 2897. Lilly 1962, Tellus 14, 148. Mandel, Beezley and Kochanski 2011, GMD 4, 591. Mason and Callen 1986, JFM 162, 439. Mason and Thomson 1992, JFM 242, 51. Ooyama 1990, JAS 47, 2580. Osher and Sethian 1988, J. Comput. Phys. 79, 12. Osher and Shu 1991, SIAM J. Numer. Anal. 28, 907. Peng et al. 1999, J. Comput. Phys. 155, 410. Reddy et al. 2021, arXiv 2204.03160 (table of fronts). Restelli and Giraldo 2009, SIAM J. Sci. Comput. 31, 2231. Roache 1994, J. Fluids Eng. 116, 405. Saye 2014, Commun. Appl. Math. Comput. Sci. 9, 107. Schär et al. 2002, MWR 130, 2459. Skamarock et al. 2008, NCAR/TN-475+STR. Smagorinsky 1963, MWR 91, 99. Straka et al. 1993, Int. J. Numer. Meth. Fluids 17, 1. Wicker and Skamarock 2002, MWR 130, 2088. Zängl et al. 2015, QJRMS 141, 563.

@@ -102,6 +102,16 @@ public sealed class AirBoxes
         Put(Outer, coarse, depth);
     }
 
+    /// <summary>Heat that enters a box now (W), summed over what was given to its cells.</summary>
+    public static double HeatEntering(AirSolver air)
+    {
+        var g = air.G; double s = 0;
+        if (air.HeatSource != null)
+            for (int j = 0; j < g.Ny; j++) for (int k = 0; k < g.Nz; k++) for (int i = 0; i < g.Nx; i++)
+                s += air.HeatSource[g.At(i, j, k)] * g.DZ[k] * g.Dx * g.Dy * Physics.Cp * air.Base.Exner(g.CentreHeight(i, j, k));
+        return s;
+    }
+
     static void Put(AirSolver air, double[] power, double depth)
     {
         var g = air.G; var to = air.HeatSource ??= new double[g.Size];

@@ -23,6 +23,10 @@ public sealed class CoupledRun
     readonly FrontSolver front;
     readonly Fuel?[] fuel;
     readonly (double X, double Y)[] slope;
+    /// <summary>Heat given to the air so far, and heat that the reached cells give in all (J).</summary>
+    public double HeatGiven { get; private set; }
+    public double HeatOfReachedCells => energy.Sum() * front.Cell * front.Cell;
+
     readonly double[] energy, power, u, v, ub, vb, sumU, sumV;
     readonly List<AreaAt> history = [];
     readonly double toTen;
@@ -84,6 +88,7 @@ public sealed class CoupledRun
     void Step(int s, int steps, CancellationToken stop)
     {
         double total = HeatOfFire(front.Time);
+        HeatGiven += total * level.Step;
         with.Heat(power, c.HeatDepth);
         with.Step(); without.Step();
         Time = (s + 1) * level.Step;
@@ -190,7 +195,7 @@ public sealed class CoupledRun
         string part = path + ".part";
         using (var to = new BinaryWriter(File.Create(part)))
         {
-            to.Write(Magic); to.Write(Key); to.Write(Time); to.Write(seconds); to.Write(spun);
+            to.Write(Magic); to.Write(Key); to.Write(Time); to.Write(seconds); to.Write(spun); to.Write(HeatGiven);
             without.Save(to); with.Save(to); front.Save(to);
             Binary.Write(to, energy); Binary.Write(to, sumU); Binary.Write(to, sumV);
             to.Write(history.Count);
@@ -204,7 +209,7 @@ public sealed class CoupledRun
         using var from = new BinaryReader(File.OpenRead(path));
         if (from.ReadString() != Magic) throw new InvalidDataException("not a restart file of this version");
         if (from.ReadString() != Key) throw new InvalidDataException("the restart file belongs to another case or level");
-        Time = from.ReadDouble(); seconds = from.ReadDouble(); spun = from.ReadBoolean();
+        Time = from.ReadDouble(); seconds = from.ReadDouble(); spun = from.ReadBoolean(); HeatGiven = from.ReadDouble();
         without.Load(from); with.Load(from); front.Load(from);
         Binary.Read(from, energy); Binary.Read(from, sumU); Binary.Read(from, sumV);
         history.Clear();
