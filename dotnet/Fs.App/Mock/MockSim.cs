@@ -1,5 +1,6 @@
 // MockSimController: plausible synthetic snapshots, spot fires, embers, insight cards and explanations, so the screens
 // can be built and tested before the real engine is wired in. From src/ui/mockSim.ts.
+using Fs.Solver;
 using static Fs.App.Core.Units;
 using static Fs.App.Format;
 using Direction = Fs.App.Mock.MockWindDirection;

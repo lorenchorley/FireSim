@@ -6,7 +6,7 @@
         {
             var word = Word(option.Value);
             <label class="segmented-option" data-value="@word">
-                <input type="radio" name="@_name" value="@word" checked="@EqualityComparer<TValue>.Default.Equals(option.Value, Value)" @onchange="() => Choose(option.Value)" />
+                <input type="radio" name="@_name" value="@word" checked="@(EqualityComparer<TValue>.Default.Equals(option.Value, Value))" @onchange="() => Choose(option.Value)" />
                 <span class="segmented-face">
                     <Icon Name="check" Class="segmented-check" Size="18" />
                     @if (option.Icon is not null) {<Icon Name="@option.Icon" />}
