@@ -12,7 +12,8 @@ async function tap(page: Page, fx: number, fy: number): Promise<void> {
 }
 
 test('Air slice: place a line by taps, swap it, take a preset, keep it, turn it off', async ({ page }) => {
-  test.setTimeout(400_000);
+  // The 3-D map draws in software in the container: one to two seconds a frame on a busy machine.
+  test.setTimeout(900_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/dev/panels?quality=low');
