@@ -258,8 +258,7 @@ public sealed class RasterGoldenTests
         HistoryRaster empty = History.EmptyHistory(TheGrid);
 
         // Assert
-        Exact.Same(h["empty"], empty, "empty history", new ExactOptions { AllowExtra = true });
-        Assert.AreEqual(0, empty.Included.Count + empty.ActiveFires.Count + empty.Warnings.Count);
+        Exact.Same(h["empty"], empty, "empty history");
     }
 
     /// <summary>
