@@ -6,7 +6,7 @@ using Microsoft.JSInterop;
 
 namespace Fs.App.Screens.Sim;
 
-public sealed class SimRunReport(SimSession session, Fs.Map.SceneView view, string? qualityAsk) : IRunReport
+public sealed class SimRunReport(SimSession session, Fs.Map.SceneView view, string? qualityAsk, DesktopSlot link) : IRunReport
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private bool _closed;
@@ -17,6 +17,24 @@ public sealed class SimRunReport(SimSession session, Fs.Map.SceneView view, stri
     public double? HistoryBudgetBytes => session.Snapshots.MaxBytes;
     public bool Computing => session.State.Get().Computing;
     public string? QualityAsk => qualityAsk;
+
+    /// <summary>The run computes on a desktop, and was not started again on this device.</summary>
+    public bool OnDesktop => link.Get().Run is { Restarted: false };
+
+    public DesktopFacts? Desktop => link.Get().Run is { } r
+        ? new DesktopFacts(r.Name, DesktopWords.CoresWords(r.Cores), DesktopWords.EngineWhereText(r.Name, r.Cores, r.Node, r.RttMs(), r.Closed, r.Restarted), r.Closed, r.Restarted)
+        : null;
+
+    public RunDetail? Detail
+    {
+        get
+        {
+            var sc = session.Scenario;
+            if (DesktopDetailChoice.LevelOf(sc.Options) is not { } level) return null;
+            var (value, note) = DesktopDetail.StatsWords(level, sc.Terrain.Grid.CellSize, sc.Options.MaxEmbers);
+            return new RunDetail(DesktopDetail.RunLabel(level), value, note);
+        }
+    }
 
     public PlaybackFacts? Playback
     {

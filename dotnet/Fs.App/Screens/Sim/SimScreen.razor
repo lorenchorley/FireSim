@@ -9,6 +9,7 @@
 @inject NavigationManager Navigation
 @inject EventLog Events
 @inject RunReports Reports
+@inject DesktopSlot LinkSlot
 
 <div class="screen sim-screen hand-right" data-testid="sim" data-tool="@ToolWord(U.Tool)" @ref="_root">
     <div class="scene-host" data-testid="scene" @ref="_host"></div>
@@ -28,17 +29,13 @@
             <SimTopBar @ref="_topBar" OnHelp="OpenHelp" OnExit="Exit" OnViews="OpenViews">
                 @* SLOT U5 "wind-detail" (the sheet): a TransportSheet with Id "wind-detail". *@
             </SimTopBar>
-            @if (Host.Services.SimSource == "mock" || _view!.Kind == "2d")
+            @if (!_onDesktop && (Host.Services.SimSource == "mock" || _view!.Kind == "2d"))
             {
                 <p class="mock-banner">@(Host.Services.SimSource == "mock" ? "Demo engine" : "2-D map")</p>
             }
             @* A failure of the simulation is the only thing that ever appears uninvited: a thin strip, never a modal. *@
-            <div class="error-chip" role="alert" data-testid="error-chip" hidden="@(ctx.Session.State.Get().Error is null)">
-                <Icon Name="warning" />
-                <span class="error-chip-text">Simulation problem</span>
-                <button type="button" class="btn btn-text btn-sm error-chip-btn" data-testid="error-details"
-                        @onclick="() => ctx.Ui.Set(s => s with { Tab = SheetTab.Insights, Sheet = SheetDetent.Half, PanelOpen = false, Menu = null })">Details</button>
-            </div>
+            <DesktopSimLink Session="_restart!" Map2D="@(_view!.Kind == "2d")"
+                            OnDetails="() => ctx.Ui.Set(s => s with { Tab = SheetTab.Insights, Sheet = SheetDetent.Half, PanelOpen = false, Menu = null })" />
             <div class="map-fabs">
                 <button type="button" class="fab fab-sm layers-fab" data-testid="layers-fab" aria-pressed="@(U.Tool == ToolId.Layers && U.PanelOpen ? "true" : "false")" aria-label="Layers"
                         @onclick="() => SelectTool(ToolId.Layers)"><Icon Name="layers" /></button>
@@ -81,8 +78,6 @@
             </div>
             <Dock OnShow="ShowInsight" OnPulse="PulseBadge" OnTabChanged="SheetTop" Focus="FocusOn" />
             <Scrubber @ref="_scrubber" />
-            @* SLOT U6 "desktop-link": what desktopSlot.decorate adds (desktop bar, "Continue on this device") and the Desktop detail label. *@
-            <SimSlot Name="desktop-link" />
         </CascadingValue>
     }
 </div>
@@ -114,6 +109,8 @@
     private SimSession? _session;
     private RunWatch? _runWatch;
     private SimRunReport? _report;
+    private DesktopSessionRestart? _restart;
+    private bool _onDesktop;
     private SimContext? _ctx;
     private Popovers? _popovers;
     private SimTopBar? _topBar;
@@ -201,13 +198,18 @@
         await view.SetLayers(Layers.Wire(_layers.Get()));
         if (_user is { } me) await view.SetUserLocation(me.X, me.Y);
 
+        // A finer Desktop detail asks the history for its own budget, which depends on the device.
+        var budget = DesktopDetailRun.MaxBytes(Scenario, DesktopDetailChoice.LevelOf(Scenario.Options) is null ? null : await DesktopNavigator.Read(Js));
+        if (_disposed) return;
         var controller = Host.Services.Controllers.CreateController();
+        _onDesktop = LinkSlot.Get() is { Run: not null, Host: not null };
         _sessionView = new SessionView(view, Frames);
         _session = new SimSession(Scenario, controller, _sessionView, new TimerFrameClock(a => _ = InvokeAsync(a)),
-            new SimSessionOptions { Post = a => _ = InvokeAsync(a), Hidden = () => _hidden });
+            new SimSessionOptions { MaxBytes = budget, Post = a => _ = InvokeAsync(a), Hidden = () => _hidden });
         // The "Recent events" of the debug statistics: slow-run episodes, engine events, background and foreground.
         var run = _session;
         _runWatch = RunEvents.WatchRun(run.State, () => (run.Snapshots.ThinnedCount, run.Snapshots.Spacing), Events, run.OnEngineEvents);
+        _restart = new DesktopSessionRestart(_session);
         var forced = PaceModel.DebugPaceLevel(new Uri(Navigation.Uri).Query, Host.Params.Debug);
         if (forced is not null) _session.DebugForcePace(forced);
 
@@ -233,7 +235,7 @@
             User = _user,
             Focus = FocusOn,
         };
-        _report = new SimRunReport(_session, view, SettingsModel.PictureQualityAsk(settings.PictureQuality, settings.Performance));
+        _report = new SimRunReport(_session, view, SettingsModel.PictureQualityAsk(settings.PictureQuality, settings.Performance), LinkSlot);
         Reports.Current = _report;
         Watch(_session);
         Credit();
