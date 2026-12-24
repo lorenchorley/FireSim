@@ -181,6 +181,7 @@ public class SessionTimelineTests
         // Arrange
         var (e, s) = await Start();
         e.History(600);
+        s.Seek(600);
         s.Seek(1800);
         Assert.AreEqual(0, St(s).SeekProgress);
 
