@@ -75,15 +75,7 @@ public sealed class ModelGoldenTests
 
     static void CompareCheckpoint(MoistureModel model, object? expected, string where, List<string> differences)
     {
-        var ts = Golden.Map(expected);
-        MoistureCheckpoint cp = model.Checkpoint();
-        var offset = Golden.Map(ts["airOffset"]);
-        if (!Golden.Same(Golden.Number(offset["dT"]), cp.AirOffset.DT) || !Golden.Same(Golden.Number(offset["dTd"]), cp.AirOffset.DTd)) differences.Add(where + ": airOffset differs");
-        var copy = new Tree(ts);
-        copy.Remove("airOffset");
-        var mine = Golden.Map(Golden.AsTree(cp));
-        mine.Remove("airOffset");
-        if (Golden.Diff(copy, mine, where) is { } d) differences.Add(d);
+        if (Golden.Diff(expected, Golden.AsTree(model.Checkpoint()), where) is { } d) differences.Add(d);
     }
 
     static void CompareBreakdowns(MoistureModel model, object? expected, string where, List<string> differences)
