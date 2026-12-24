@@ -11,7 +11,7 @@ export default defineConfig({
   outputDir: process.env.FS_E2E_RESULTS ?? 'test-results',
   timeout: 90_000,
   expect: { timeout: 30_000 },
-  workers: 2,
+  workers: 1, // one browser at a time: the machine is small and shared
   retries: 0,
   reporter: [['list']],
   use: {
