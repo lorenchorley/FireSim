@@ -1,0 +1,101 @@
+@* The slow-run sheet (paceSheet.ts). Every sentence comes from PaceSheetModel. *@
+@using System.Globalization
+@implements IDisposable
+
+<TransportSheet Id="pace" Title="@(_view?.Title ?? "Running slower than playback")" TestId="pace-sheet" Class="tp tp-2col tp-pace" Open="Open" OnClose="OnClose">
+    @if (_view is { } view)
+    {
+        <div class="tp-col">
+            <p class="tp-pace-lead" data-testid="pace-lead">@view.Lead</p>
+            <section class="tp-pace-sec" data-testid="pace-result"><h3 class="tp-pace-h">@view.Result.Question</h3><p class="tp-pace-p">@view.Result.Answer</p></section>
+            <section class="tp-pace-sec" data-testid="pace-time" hidden="@(view.Time is null)">
+                <h3 class="tp-pace-h">@view.Time?.Title</h3>
+                <div class="tp-pace-meters">
+                    @foreach (var row in view.Time?.Rows ?? [])
+                    {
+                        var fraction = row.Percent / 100.0;
+                        <div class="meter" data-testid="@($"pace-time-{row.Id}")" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@row.Percent"
+                             aria-valuetext="@row.Text" aria-label="@row.Label" style="--v: @Pct(fraction)" @key="row.Id">
+                            <div class="meter-head"><span>@row.Label</span><span class="meter-value">@row.Text</span></div>
+                            <div class="meter-track"><div class="meter-fill"></div></div>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+        <div class="tp-col">
+            <section class="tp-pace-sec" data-testid="pace-reasons" hidden="@(view.Reasons.Count == 0)">
+                <h3 class="tp-pace-h">Likely reasons</h3>
+                <ul class="tp-pace-list">@foreach (var reason in view.Reasons) {<li>@reason</li>}</ul>
+            </section>
+            <section class="tp-pace-sec" data-testid="pace-actions" hidden="@(view.Actions is null)">
+                <h3 class="tp-pace-h">What you can do</h3>
+                <div class="tp-pace-btns">
+                    <button type="button" class="btn btn-tonal" data-testid="pace-play-at" hidden="@(view.Actions?.PlayAt is null)" @onclick="PlayAt">@view.Actions?.PlayAt?.Label</button>
+                    <button type="button" class="btn btn-secondary" data-testid="pace-fast" hidden="@(view.Actions?.Fast is null)" @onclick="Fast">@view.Actions?.Fast?.Label</button>
+                </div>
+                <p class="tp-note" data-testid="pace-fast-note" hidden="@(view.Actions?.Fast is null)">@view.Actions?.Fast?.Note</p>
+                <p class="tp-note">@view.Actions?.Pausing</p>
+            </section>
+            <p class="tp-pace-p" data-testid="pace-end" hidden="@(view.End is null)">@view.End</p>
+            <ul class="list">
+                <li><button type="button" class="list-row" data-testid="pace-numbers" @onclick="Numbers"><span class="list-lead"><Icon Name="speed" /></span><span class="list-body"><span class="list-title">All the numbers</span></span><span class="list-trail"><Icon Name="chevron-right" /></span></button></li>
+            </ul>
+            <p class="tp-note">@view.Footnote</p>
+        </div>
+    }
+</TransportSheet>
+
+@code {
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private PaceSheetView? _view;
+    private Action _off = () => { };
+
+    protected override void OnInitialized() => _off = Ctx.Session.State.Subscribe((_, _) =>
+    {
+        if (Open) Refresh();
+    }, s => s.Pace);
+
+    /// <summary>Bring the sheet up to date with the session.</summary>
+    public void Refresh()
+    {
+        var s = Ctx.Session.State.Get();
+        var e = Ctx.Session.EngineInfo();
+        // Lane U6: PaceSheetInput.Desktop is true while the run computes on the desktop (desktopSlot).
+        _view = PaceSheetModel.PaceSheet(new PaceSheetInput(
+            s.Pace,
+            e is null ? null : new PaceSheetEngine(e.Tier, e.Mock == true, e.Perf),
+            Math.Max(0, Ctx.Scenario.Duration - s.ViewTime)));
+        StateHasChanged();
+    }
+
+    private async Task PlayAt()
+    {
+        if (_view?.Actions?.PlayAt is not { } play) return;
+        // The same two steps as choosing the speed in its own sheet: the clock follows now, and a new run starts at it.
+        Ctx.Session.SetSpeed(play.Speed);
+        Ctx.Settings.Set(s => s with { DefaultSpeed = SettingsModel.SpeedToStored(play.Speed) });
+        Ctx.Announce($"Playback speed set to {PaceSheetModel.SpeedWord(play.Speed)}.");
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task Fast()
+    {
+        // The existing path: the engine restores its latest checkpoint and goes on with the fast model from there.
+        Ctx.Session.Controller.SetQuality(QualityTier.Fast);
+        Ctx.Announce(PaceSheetModel.FAST_ANNOUNCEMENT);
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task Numbers()
+    {
+        // Focus goes back to the timeline's button first, so the screen this opens returns focus there when it closes.
+        await OnClose.InvokeAsync();
+        Ctx.Host.OpenDebugStats();
+    }
+
+    public void Dispose() => _off();
+}

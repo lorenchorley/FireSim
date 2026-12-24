@@ -52,7 +52,8 @@ async function play(which) {
     };
     const t0 = performance.now();
     p.send(init);
-    await until(() => count('snapshot') === 2, 'the picture after the spin-up');
+    // The full-physics tiers let the air settle first and then send a second picture; the fast one has nothing to settle.
+    await until(() => count('snapshot') === (tier === 'fast' ? 1 : 2), 'the first pictures');
     const ready = performance.now();
     command({ type: 'ignite', ignition: pointIgnition('escarpment', -extent / 3, extent / 10, 0, 60) });
     command({ type: 'run', until: runS });

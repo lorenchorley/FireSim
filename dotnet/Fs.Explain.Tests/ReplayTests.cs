@@ -23,6 +23,7 @@ public sealed class ReplayTests
         // Act
         ReplayResult result = Replay.Run(files);
         TestContext.WriteLine(result.ToString());
+        File.WriteAllText(Path.Combine(folder, "replay.txt"), result.ToString());
 
         // Assert
         Assert.AreEqual(0, result.Different, result.ToString());

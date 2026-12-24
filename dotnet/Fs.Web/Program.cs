@@ -15,6 +15,7 @@ builder.Services.AddFireSimApp();
 var data = Path.GetFullPath(builder.Configuration["public"] ?? Path.Combine(builder.Environment.ContentRootPath, "..", "..", "public"));
 Assets.SetNodePublicDir(data);
 Cache.SetCacheFolder(builder.Configuration["cache"]);
+builder.Services.AddSingleton<Fs.Web.RunShelf>(); // the pages under /dev/
 
 var app = builder.Build();
 app.UseAntiforgery();

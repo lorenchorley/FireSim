@@ -54,20 +54,43 @@ public sealed class LocalEngineTests
     {
         // Arrange
         var scenario = await Build();
+        // Act
+        var (_, last) = await Burn(scenario, 600);
+        // Assert
+        Assert.IsGreaterThan(1.2, last.Stats.BurntAreaHa); // more than the 60 m disc that was lit
+    }
+
+    /// <summary>
+    /// What:  the cards after half an hour of a real fire, without those that the forecast gives before the start.
+    /// Why:   an engine made without the explanations would burn, and no card about the fire would ever appear.
+    /// ELI18: The fire burns for some time. The program must tell the user at least one thing about it.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Engine")]
+    public async Task Run_FireOnABuiltScenario_GivesACardAboutTheFire()
+    {
+        // Arrange
+        var scenario = await Build();
+        // Act
+        var (forecast, last) = await Burn(scenario, 1800);
+        // Assert
+        Assert.IsNotEmpty(last.Insights.ExceptBy(forecast.Select(i => i.Id), i => i.Id));
+    }
+
+    /// <summary>A fire on the plateau, run to a time: the cards of the forecast and the last picture.</summary>
+    private static async Task<(Insight[] Forecast, SimSnapshot Last)> Burn(ScenarioData scenario, double until)
+    {
         using var engine = new LocalEngine();
         var done = new TaskCompletionSource<SimSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
         engine.OnError(e => done.TrySetException(new InvalidOperationException(e)));
         engine.OnSnapshot(s =>
         {
-            if (s.Time >= 600) done.TrySetResult(s);
+            if (s.Time >= until) done.TrySetResult(s);
         });
-        await engine.Init(scenario);
-        // Act
+        var forecast = await engine.Init(scenario);
         engine.Ignite(new Ignition { Id = "a", Kind = IgnitionKind.Point, Points = [(-500, 300)], Time = 0, Radius = 60, Origin = IgnitionOrigin.Observed });
-        engine.Run(600);
-        var last = await done.Task.WaitAsync(TimeSpan.FromMinutes(2));
-        // Assert
-        Assert.IsGreaterThan(1.2, last.Stats.BurntAreaHa);
+        engine.Run(until);
+        return (forecast, await done.Task.WaitAsync(TimeSpan.FromMinutes(2)));
     }
 
     /// <summary>

@@ -1,0 +1,20 @@
+@* The Maps-style bottom sheet a transport control opens in (transportSheet of transportKit.ts). Its open state belongs
+   to the top bar's popover group. *@
+<div class="@Css("bottom-sheet", "tb-sheet", Class)" data-testid="@TestId" role="dialog" tabindex="-1" aria-label="@Title" hidden="@(!Open)" data-popover="@Id">
+    <span class="bottom-sheet-grab" aria-hidden="true"></span>
+    <div class="bottom-sheet-head">
+        <h2 class="bottom-sheet-title">@Title</h2>
+        <button type="button" class="icon-btn" aria-label="Close" @onclick="OnClose"><Icon Name="close" /></button>
+    </div>
+    <div class="bottom-sheet-body tb-sheet-body">@ChildContent</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string TestId { get; set; } = "";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

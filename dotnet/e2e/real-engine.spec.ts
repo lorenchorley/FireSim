@@ -1,5 +1,6 @@
 /** Without ?mock=1: the C# builder makes the ground from the bundled data and the C# solver burns it. Nothing comes from the network. */
 import { expect, test, type Page } from '@playwright/test';
+import { jumpWithPopover, pickTool, waitForSeekEnd } from '../../e2e/helpers';
 
 const shots = process.env.FS_SHOTS;
 
@@ -32,7 +33,7 @@ test('a fire lit on the bundled ground of Katoomba burns, computed by the C# sol
   await expect(online).not.toBeChecked();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByTestId('demo-fire')).toBeEnabled({ timeout: 90_000 });
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as Debug).__firesim?.snapshot), { timeout: 90_000 }).toBe(true);
 
   const ground = await page.evaluate(() => {
     const t = (window as unknown as Debug).__firesim!.scenario!.terrain;
@@ -43,14 +44,23 @@ test('a fire lit on the bundled ground of Katoomba burns, computed by the C# sol
   expect(ground.high).toBeGreaterThan(950);
   expect(ground.low).toBeLessThan(600);
 
-  await page.getByTestId('demo-fire').click();
+  await pickTool(page, 'fire');
+  await page.getByTestId('use-crosshair').click();
+  await page.getByTestId('confirm-fire').click();
+  await page.getByTestId('fire-panel').getByRole('button', { name: 'Close tool' }).click();
   const t0 = Date.now();
-  await expect.poll(async () => (await run(page)).time, { timeout: 180_000 }).toBeGreaterThanOrEqual(1800);
+  await jumpWithPopover(page, 3600);
+  await waitForSeekEnd(page);
+  await expect.poll(async () => (await run(page)).time, { timeout: 180_000 }).toBe(3600);
   const fire = await run(page);
   console.log(`fire: ${JSON.stringify(fire)} after ${Date.now() - t0} ms`);
   expect(fire.mock).toBe(false);
   expect(fire.ha).toBeGreaterThan(2);
   await page.waitForTimeout(1500); // the map draws the new frame before the picture
   if (shots) await page.screenshot({ path: `${shots}/w1-real-fire.png` });
+  // A card about the fire itself, not one that the forecast gave before the start.
+  await page.getByTestId('tab-insights').click();
+  await expect(page.locator('[data-testid=insight-card]:not(:has-text("Forecast"))').first()).toBeVisible();
+  if (shots) await page.screenshot({ path: `${shots}/w1-real-cards.png` });
   expect(errors).toEqual([]);
 });

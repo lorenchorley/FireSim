@@ -1,0 +1,74 @@
+@* One insight card (insightCard.ts). *@
+
+<article class="@Css("insight", $"sev-{Layers.Word(Insight.Severity)}", _open ? "is-open" : null)" data-testid="insight-card" data-kind="@(Fs.Solver.Wire<InsightKind>.Name(Insight.Kind))"
+         data-severity="@Layers.Word(Insight.Severity)" aria-label="@($"{Severity}: {Insight.Title}")" @onclick="Show">
+    <div class="insight-row">
+        <span class="insight-lead" aria-hidden="true"><Icon Name="@InsightCardWords.SeverityIcon(Insight.Severity)" /></span>
+        <div class="insight-main">
+            <div class="insight-meta">
+                <span class="sev-word">@Severity</span>
+                <span class="badge insight-kind">@InsightCardWords.KindLabel(Insight.Kind)</span>
+                <span class="insight-time">@When</span>
+            </div>
+            <h3 class="insight-title">@Insight.Title</h3>
+            <p class="insight-body">@Insight.Body</p>
+            @if (Repeats > 1)
+            {
+                <p class="insight-repeats" data-testid="insight-repeats"><Icon Name="replay" /><span>Seen @Repeats times since @Ctx.Clock(First) · showing the latest</span></p>
+            }
+        </div>
+        @* The clicks of the buttons and of "Learn more" stay here: only a tap on the card itself flies to the place. *@
+        <button type="button" class="icon-btn insight-expand" data-testid="insight-expand" aria-expanded="@(_open ? "true" : "false")" aria-controls="@_moreId"
+                aria-label="@($"Why? The reason for “{Insight.Title}”")" @onclick="() => _open = !_open" @onclick:stopPropagation="true"><Icon Name="chevron-down" /></button>
+    </div>
+    <div class="insight-more" id="@_moreId" hidden="@(!_open)">
+        @if (Insight.Safety is { Length: > 0 } safety)
+        {
+            <p class="insight-safety callout callout-warn"><Icon Name="lock" /><span>@safety</span></p>
+        }
+        @if (Insight.Factors.Length > 0)
+        {
+            <ul class="factor-chips" aria-label="What made it happen">
+                @foreach (var f in Insight.Factors)
+                {
+                    <li class="factor-chip"><span class="fc-label">@f.Label</span><span class="fc-value">@f.Value</span>@if (!string.IsNullOrEmpty(f.Effect)) {<span class="fc-effect">@f.Effect</span>}</li>
+                }
+            </ul>
+        }
+        @if (Insight.Confidence is { } confidence && InsightCardWords.CONFIDENCE_LABELS.TryGetValue(confidence, out var conf))
+        {
+            <p class="insight-conf"><span class="conf-badge badge">@conf.Label</span><span>@conf.About</span></p>
+        }
+        <div class="insight-foot">
+            @if (Insight.Source is { Length: > 0 } source)
+            {
+                <details class="insight-source" @onclick:stopPropagation="true"><summary>Learn more</summary><p>Source: @source</p></details>
+            }
+            else
+            {
+                <span></span>
+            }
+            <button type="button" class="btn btn-tonal insight-show" aria-label="@($"Show “{Insight.Title}” on the map")" @onclick="Show" @onclick:stopPropagation="true">
+                <Icon Name="eye" /><span class="btn-text">Show on map</span>
+            </button>
+        </div>
+    </div>
+</article>
+
+@code {
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter, EditorRequired] public Insight Insight { get; set; } = default!;
+    [Parameter] public EventCallback<Insight> OnShow { get; set; }
+    [Parameter] public bool Forecast { get; set; }
+    /// <summary>The card stands for several reports of the same phenomenon (InsightGroups).</summary>
+    [Parameter] public int Repeats { get; set; }
+    [Parameter] public double First { get; set; }
+
+    private readonly string _moreId = UniqueId("insight-more");
+    private bool _open;
+
+    private string Severity => Labels.SEVERITY_LABELS[Insight.Severity];
+    private string When => Forecast ? $"Forecast · {Ctx.Clock(Insight.Time)}" : $"{Ctx.Clock(Insight.Time)} · {Format.FormatElapsedShort(Insight.Time)}";
+
+    private Task Show() => OnShow.InvokeAsync(Insight);
+}

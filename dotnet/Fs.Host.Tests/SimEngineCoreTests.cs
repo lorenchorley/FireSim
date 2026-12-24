@@ -3,6 +3,8 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using Fs.Host;
+using Fs.Scenario.Data;
+using Fs.Solver.Sim.Remote;
 using Fs.Solver.Core;
 using Fs.Solver.Sim;
 
@@ -18,7 +20,8 @@ public sealed class SimEngineCoreTests
         public List<byte[]> Frames { get; } = [];
         public void Post(byte[] frame) => Frames.Add(frame);
         public void PostError(string message) => Errors.Add(message);
-        public void Schedule(Action next) { }
+        public Queue<Action> Next { get; } = [];
+        public void Schedule(Action next) => Next.Enqueue(next);
         public CancellationToken Stopping => Stop.Token;
     }
 
@@ -86,5 +89,44 @@ public sealed class SimEngineCoreTests
         ((IHostPort)core).Post(new FromWorker.Snapshot { SimSnapshot = snapshot });
         // Assert
         CollectionAssert.AreEqual(new[] { SimEngineCore.CannotSendMessage }, port.Errors);
+    }
+
+    /// <summary>
+    /// What:  the cards in the pictures of half an hour of a real fire, without those that the forecast gives before the start.
+    /// Why:   a host made without the explanations would send a fire and never a card about it.
+    /// ELI18: The desktop computes a fire. It must also send at least one card that explains the fire.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("HostEngine")]
+    [Timeout(120_000, CooperativeCancellation = true)]
+    public async Task Handle_RunWithAFire_SendsACardAboutTheFire()
+    {
+        // Arrange
+        Assets.SetNodePublicDir(PublicFolder());
+        var scenario = await Fs.Scenario.Build.BuildScenario(new Fs.Scenario.ScenarioRequest
+        {
+            Centre = new LatLon { Lat = -33.715, Lon = 150.285 }, Extent = 3000, DemoSiteId = "katoomba", Duration = 3600, Online = false,
+            Weather = new Fs.Scenario.WeatherMode.Preset { PresetId = "hot-nw-sw-change", Start = 1_766_199_600_000 },
+            Options = new Fs.Scenario.SimOptionsPatch { Tier = TierRequest.Fast },
+        });
+        scenario.Context = null; // the page keeps the places to itself
+        var port = new Port();
+        using var core = SimEngineCore.Create(new SimulationOptions { MinSnapshotWallMs = 0 })(port);
+        var fire = new Ignition { Id = "a", Kind = IgnitionKind.Point, Points = [(-500, 300)], Time = 0, Radius = 60, Origin = IgnitionOrigin.Observed };
+        // Act
+        ToWorker[] messages = [new ToWorker.Init { Scenario = scenario }, new ToWorker.Ignite { Ignition = fire }, new ToWorker.Run { Until = 1800 }];
+        foreach (var m in messages) core.Handle(m.Type, Codec.EncodeMessage(m));
+        while (port.Next.TryDequeue(out var next)) next();
+        // Assert
+        var said = port.Frames.Select(Codec.DecodeMessage).ToList();
+        var forecast = said.OfType<FromWorker.Ready>().Single().ForecastInsights.Select(i => i.Id);
+        Assert.IsNotEmpty(said.OfType<FromWorker.Snapshot>().Last().SimSnapshot.Insights.Select(i => i.Id).Except(forecast), string.Join("; ", port.Errors));
+    }
+
+    private static string PublicFolder()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (Directory.Exists(Path.Combine(dir.FullName, "public", "demo"))) return Path.Combine(dir.FullName, "public");
+        throw new DirectoryNotFoundException("public/demo");
     }
 }
