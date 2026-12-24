@@ -169,6 +169,21 @@
           "Microsoft.ML.OnnxRuntime": "[1.32.0, )",
           "StbImageSharp": "[2.30.16, )"
         }
+      },
+      "fs.kernel": {
+        "type": "Project"
+      },
+      "fs.scenario": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Solver": "[1.0.0, )"
+        }
+      },
+      "fs.solver": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Kernel": "[1.0.0, )"
+        }
       }
     }
   }
