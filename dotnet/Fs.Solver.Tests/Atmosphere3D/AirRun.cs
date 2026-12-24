@@ -2,6 +2,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using Fs.Kernel.Air;
 using Fs.Solver.Atmosphere;
 using Fs.Solver.Core;
 using Fs.Solver.Sim;
