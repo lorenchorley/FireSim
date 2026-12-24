@@ -127,7 +127,7 @@ public sealed partial class AirSolver
     /// the part of their difference that comes from the height alone is taken out with the cubic through both ends: dz·(P1 + P2)/2 + dz²·(S1 - S2)/12, with P and S the first and
     /// second derivative of pressure with height in each column, from up to five levels (the idea of Shchepetkin and McWilliams 2003). DESIGN.md 2.5.
     /// </summary>
-    void Force(double[] p, int j, int side, int mapSide, double[] slope, double inv, double[] to)
+    void Force(double[] p, double[] d, int j, int side, int mapSide, double[] slope, double inv, double[] to)
     {
         var g = G; int rs = g.RowStride, nx = g.Nx, nz = g.Nz;
         V vi = new(inv), half = new(0.5), one = V.One, twelfth = new(1.0 / 12);
@@ -138,6 +138,7 @@ public sealed partial class AirSolver
             return;
         }
         int m0 = g.Map(0, j);
+        if (Options.SlopeForce is >= 1 and <= 3) { MirrorForce(p, d, j, side, mapSide, slope, inv, to); return; }
         for (int k = 0; k < nz; k++)
         {
             int o = g.At(0, j, k), q = k * rs + Hl, m = m0, f = o + (g.Start[k] - k) * rs;
@@ -151,8 +152,44 @@ public sealed partial class AirSolver
                 V l0 = L(p, f - side), l1 = L(p, f + rs - side), l2 = L(p, f + 2 * rs - side), l3 = L(p, f + 3 * rs - side), l4 = L(p, f + 4 * rs - side);
                 V ja = one / (one + ha * z1), jb = one / (one + hb * z1);
                 V pa = (c0 * r0 + c1 * r1 + c2 * r2 + c3 * r3 + c4 * r4) * ja, pb = (c0 * l0 + c1 * l1 + c2 * l2 + c3 * l3 + c4 * l4) * jb;
+                if (k == 0 && Options.SlopeForce >= 4)
+                {
+                    V wa = -new V(Physics.G) * L(d, o), wb = -new V(Physics.G) * L(d, o - side);
+                    if (Options.SlopeForce == 5) { pa = wa * ja; pb = wb * jb; }
+                    else { V idz = new(1 / g.DZW[1]); pa = half * ja * (wa + (L(p, o + rs) - L(p, o)) * idz); pb = half * jb * (wb + (L(p, o + rs - side) - L(p, o - side)) * idz); }
+                }
                 V sa = (e0 * r0 + e1 * r1 + e2 * r2 + e3 * r3 + e4 * r4 - pa * ha * z2) * ja * ja, sb = (e0 * l0 + e1 * l1 + e2 * l2 + e3 * l3 + e4 * l4 - pb * hb * z2) * jb * jb;
                 ((one + (ha + hb) * db1) * vi * (L(p, o) - L(p, o - side) - dz * (half * (pa + pb) - dz * twelfth * (sa - sb)))).CopyTo(to, q);
+            }
+        }
+    }
+
+    void MirrorForce(double[] p, double[] d, int j, int side, int mapSide, double[] slope, double inv, double[] to)
+    {
+        var g = G; int rs = g.RowStride, nx = g.Nx, nz = g.Nz, m0 = g.Map(0, j), kind = Options.SlopeForce;
+        V vi = new(inv), half = new(0.5), one = V.One, far = new((g.ZF[1] - g.ZF[0]) / (g.ZF[2] - g.ZF[1])), grav = new(Physics.G);
+        for (int k = 0; k < nz; k++)
+        {
+            int o = g.At(0, j, k), q = k * rs + Hl, m = m0;
+            // the slope flux takes WUp of the cell above a face and WDn of the one below, over the depth of the cell: here the same weights
+            V up = new(k + 1 < nz ? 0.5 * g.B[k + 1] * g.WDn[k + 1] / g.DZ[k] : 0), dn = new(k > 0 ? 0.5 * g.B[k] * g.WUp[k] / g.DZ[k] : 0), db1 = half * new V(g.DB[k]);
+            V ground = new(0.25 * g.B[0]), i1 = new(1 / g.DZW[1]), i2 = new(1 / g.DZW[2]);
+            for (int i = 0; i < nx; i += V.Count, o += V.Count, q += V.Count, m += V.Count)
+            {
+                V a = L(p, o), b = L(p, o - side), change = V.Zero, jj = one + (L(g.H, m) + L(g.H, m - mapSide)) * db1, s = L(slope, m), mass = one;
+                if (k + 1 < nz) change += up * (L(p, o + rs) + L(p, o + rs - side) - a - b);
+                if (k > 0) change += dn * (a + b - L(p, o - rs) - L(p, o - rs - side));
+                else if (kind == 3)
+                {
+                    V p1 = L(p, o + rs) + L(p, o + rs - side), g1 = (p1 - a - b) * i1, g2 = (L(p, o + 2 * rs) + L(p, o + 2 * rs - side) - p1) * i2;
+                    change += ground * (g1 + (g1 - g2) * far);
+                }
+                else
+                {
+                    change -= ground * grav * (L(d, o) + L(d, o - side));
+                    if (kind == 2) mass = one + half * s * s / jj;
+                }
+                ((jj * (a - b) * vi - s * change) / mass).CopyTo(to, q);
             }
         }
     }
@@ -162,7 +199,7 @@ public sealed partial class AirSolver
     {
         var p = new double[G.Size]; var to = new double[G.SlabStride + G.RowStride];
         for (int jj = -Hl; jj < G.Ny + Hl; jj++) for (int kk = 0; kk < G.Nz; kk++) for (int ii = -Hl; ii < G.Nx + Hl; ii++) p[G.At(ii, jj, kk)] = pressureOfHeight(G.CentreHeight(ii, jj, kk));
-        Force(p, j, 1, 1, G.Hx, 1 / G.Dx, to);
+        Force(p, md, j, 1, 1, G.Hx, 1 / G.Dx, to);
         return to[k * G.RowStride + Hl + i];
     }
 
@@ -206,8 +243,8 @@ public sealed partial class AirSolver
             {
                 if (!twoD) South(j + 1, nu, nv, nw, nt);
 
-                Force(pp, j, 1, 1, g.Hx, ix, px);
-                if (!twoD) Force(pp, j, ss, g.MapStride, g.Hy, iy, py);
+                Force(pp, md, j, 1, 1, g.Hx, ix, px);
+                if (!twoD) Force(pp, md, j, ss, g.MapStride, g.Hy, iy, py);
 
                 // fluxes up through the lower face k (u, v, theta) and through the centre k (w)
                 for (int k = 1; k < nz; k++)
@@ -249,6 +286,7 @@ public sealed partial class AirSolver
                     V idz = new(1 / g.DZ[k]), idw = new(1 / g.DZW[k]), up = new(g.WUp[k]), dn = new(g.WDn[k]);
                     // weight of the air between the centres k - 1 and k: exact for a cubic
                     double[] w4 = g.Q[k]; int below = (g.QStart[k] - k) * rs;
+                    if (!Options.WeightFromFour) { w4 = new double[4]; w4[k - 1 - g.QStart[k] < 0 ? 0 : k - 1 - g.QStart[k]] = g.WDn[k]; w4[Math.Max(1, k - g.QStart[k])] = g.WUp[k]; }
                     V h0 = grav * new V(w4[0]), h1 = grav * new V(w4[1]), h2 = grav * new V(w4[2]), h3 = grav * new V(w4[3]);
                     // fluxes along x: theta and w at the west face of cell i, u at the centre of cell i - 1, v at the corner
                     for (int i = 0; i < nx + 1; i += W)

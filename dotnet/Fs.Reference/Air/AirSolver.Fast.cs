@@ -97,15 +97,15 @@ public sealed partial class AirSolver
         void Push(double time)
         {
             V d = new(time);
-            Halo(q2);
+            Halo(q2); Halo(d2);
             Rows((j0, j1) =>
             {
                 var s = Rent();
                 double[] fx = s[0], fy = s[1];
                 for (int j = j0; j < j1; j++)
                 {
-                    Force(q2, j, 1, 1, g.Hx, ix, fx);
-                    if (!twoD) Force(q2, j, ss, g.MapStride, g.Hy, iy, fy); else Array.Clear(fy);
+                    Force(q2, d2, j, 1, 1, g.Hx, ix, fx);
+                    if (!twoD) Force(q2, d2, j, ss, g.MapStride, g.Hy, iy, fy); else Array.Clear(fy);
                     for (int k = 0; k < nz; k++)
                     {
                         int o = g.At(0, j, k), q = k * rs + Hl;
