@@ -11,6 +11,9 @@ internal static class FuelFixtures
 {
     public static readonly double T0 = new DateTimeOffset(2026, 9, 27, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
 
+    /// <summary>Date.parse of an ISO time.</summary>
+    public static double Ms(string iso) => DateTimeOffset.Parse(iso, System.Globalization.CultureInfo.InvariantCulture).ToUnixTimeMilliseconds();
+
     public static float[] Filled(int n, float value)
     {
         var a = new float[n];
