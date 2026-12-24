@@ -17,7 +17,7 @@ public sealed class RunShelf(IConfiguration configuration, IFrameEncoder frames)
     private readonly ConcurrentDictionary<string, Lazy<Task<(ScenarioData Scenario, IStoredRun Run)>>> _made = [];
 
     public IReadOnlyList<string> Names =>
-        [.. _folder is not null && Directory.Exists(_folder) ? Directory.GetDirectories(_folder).Where(d => File.Exists(Path.Combine(d, "init.bin"))).Select(d => Path.GetFileName(d)!).Order() : [], Demo, DemoMoved];
+        [.. _folder is not null && Directory.Exists(_folder) ? Directory.GetDirectories(_folder).Where(d => File.Exists(Path.Combine(d, "init.bin"))).Select(d => Path.GetFileName(d)!).Order().ToArray() : Array.Empty<string>(), Demo, DemoMoved];
 
     /// <summary>Only a name of the list opens a run: the name comes from the address of the page.</summary>
     public Task<(ScenarioData Scenario, IStoredRun Run)> Open(string? name)
