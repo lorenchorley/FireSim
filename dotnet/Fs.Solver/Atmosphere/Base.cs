@@ -57,7 +57,7 @@ public sealed class BaseCheckpoint
     public required bool LastSunUp { get; set; }
     public required double FirePowerW { get; set; }
     public required double BurningArea { get; set; }
-    public required (double Z, double X, double Y) FireSrc { get; set; }
+    public required (double X, double Y, double Z) FireSrc { get; set; }
     public required float[] FireInfluence { get; set; }
     public required float[] SlopeFlow { get; set; }
     public required double URidgeMedian { get; set; }
@@ -1047,7 +1047,7 @@ public abstract class AtmosBase : IAtmosphereLike
             LastSunUp = LastSunUp,
             FirePowerW = FirePowerW,
             BurningArea = BurningArea,
-            FireSrc = (Z: FireSrcZ, X: FireSrcX, Y: FireSrcY),
+            FireSrc = (FireSrcX, FireSrcY, FireSrcZ),
             FireInfluence = (float[])FireInfluence.Clone(),
             SlopeFlow = (float[])SlopeFlow.Clone(),
             URidgeMedian = URidgeMedian,
@@ -1084,7 +1084,7 @@ public abstract class AtmosBase : IAtmosphereLike
         LastSunUp = c.LastSunUp;
         FirePowerW = c.FirePowerW;
         BurningArea = c.BurningArea;
-        (FireSrcZ, FireSrcX, FireSrcY) = (c.FireSrc.Z, c.FireSrc.X, c.FireSrc.Y);
+        (FireSrcX, FireSrcY, FireSrcZ) = c.FireSrc;
         c.FireInfluence.CopyTo(FireInfluence, 0);
         c.SlopeFlow.CopyTo(SlopeFlow, 0);
         URidgeMedian = c.URidgeMedian;
