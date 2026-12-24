@@ -1,4 +1,4 @@
-// JavaScript behaviour that the terrain and fuel files need: its NaN, typed-array sort, toFixed, number text and UTC dates. No TypeScript file.
+// JavaScript behaviour that the terrain and fuel files need: its NaN, typed-array sort, toFixed, number text, trim and UTC dates. No TypeScript file.
 using System.Globalization;
 
 namespace Fs.Solver.Terrain;
@@ -59,6 +59,28 @@ internal static class JsRules
 
     /// <summary>JavaScript <c>String(number)</c>, for numbers that need no exponent.</summary>
     internal static string Text(double x) => x == 0 ? "0" : x.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The characters JavaScript's <c>trim</c> and <c>\s</c> take as white space.</summary>
+    internal static bool IsSpace(char c) =>
+        c is (>= '\t' and <= '\r') or ' ' or '\u00A0' or '\u1680' or (>= '\u2000' and <= '\u200A') or '\u2028' or '\u2029' or '\u202F' or '\u205F' or '\u3000' or '\uFEFF';
+
+    /// <summary>JavaScript <c>String.prototype.trim</c>.</summary>
+    internal static string Trim(string s)
+    {
+        int a = 0, b = s.Length;
+        while (a < b && IsSpace(s[a])) a++;
+        while (b > a && IsSpace(s[b - 1])) b--;
+        return s[a..b];
+    }
+
+    /// <summary>JavaScript <c>Number(string)</c> for decimal text (no hex, octal or binary).</summary>
+    internal static double Number(string s)
+    {
+        string t = Trim(s);
+        if (t.Length == 0) return 0;
+        const NumberStyles Styles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent;
+        return double.TryParse(t, Styles, CultureInfo.InvariantCulture, out double v) ? v : NaN;
+    }
 
     /// <summary>JavaScript <c>Date.UTC</c> with a month from 0 (years 0 to 99 mean 1900 to 1999). Days and months may overflow.</summary>
     internal static double DateUtc(double year, double month0, double day = 1, double hour = 0)
