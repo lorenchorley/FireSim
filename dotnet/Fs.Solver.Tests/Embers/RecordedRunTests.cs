@@ -128,8 +128,13 @@ public sealed class RecordedRunTests
             foreach (var (name, used) in new[] { ("wind", windAt), ("turb", turbAt), ("landing", landingAt), ("ignite", igniteAt) })
                 if (used != Number(step, "emberLog", name, "1")) return $"step {k}: {used} {name} calls, recorded {Number(step, "emberLog", name, "1")}";
 
-            // The simulation gives the environment again at each whole minute, after the step.
-            if (Math.Floor((t + dt) / 60) > Math.Floor(t / 60)) model.SetEnvironment(Environment("w0-" + environments++));
+            // At each whole minute, after the step, the simulation gives the environment again and reads the statistics,
+            // which counts the particles of each class into the state.
+            if (Math.Floor((t + dt) / 60) > Math.Floor(t / 60))
+            {
+                model.SetEnvironment(Environment("w0-" + environments++));
+                model.Stats();
+            }
         }
         return null;
     }
