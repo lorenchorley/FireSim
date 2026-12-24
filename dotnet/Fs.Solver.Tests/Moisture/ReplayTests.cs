@@ -255,4 +255,54 @@ public sealed class ReplayTests
         Assert.IsGreaterThan(0, starts.Count);
         Assert.IsEmpty(differences, string.Join("; ", differences.Take(8)));
     }
+
+    static string Hash(float[] a)
+    {
+        uint h = 0x811c9dc5;
+        foreach (byte b in MemoryMarshal.AsBytes(a.AsSpan())) h = unchecked((h ^ b) * 0x01000193);
+        return h.ToString("x8");
+    }
+
+    /// <summary>
+    /// What:  the spin-up of every recorded scenario against the recorded hash of each state array.
+    /// Why:   only two scenarios have full frames; the others are on other terrain and at other sizes.
+    /// ELI18: C# starts each recorded fire day and its maps have the same fingerprint as in TypeScript.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Moisture")]
+    public void Initialise_EveryRecordedScenario_HasTheRecordedStateHashes()
+    {
+        // Arrange
+        Need();
+        var files = Samples.Recorded("A4.json");
+        var differences = new List<string>();
+
+        // Act
+        foreach (string file in files)
+        {
+            string run = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(file)))!;
+            var scenario = ((ToWorker.Init)Codec.DecodeMessage(Samples.Bytes(Path.Combine(run, "init.bin")))).Scenario;
+            var model = new MoistureModel(scenario.Terrain, scenario.Fuel, Analysis.TerrainDerived(scenario.Terrain));
+            using var json = JsonDocument.Parse(Samples.Bytes(file));
+            JsonElement call = json.RootElement.GetProperty("probes").GetProperty("A4/MoistureModel.initialise").GetProperty("init")[0];
+            JsonElement drought = call.GetProperty("a")[2], n = call.GetProperty("a")[3];
+            double? Maybe(string key) => n.GetProperty(key).ValueKind == JsonValueKind.Null ? null : Number(n.GetProperty(key));
+            var night = new StableNightState
+            {
+                DTheta = Number(n.GetProperty("dTheta")), DThetaAtSunrise = Number(n.GetProperty("dThetaAtSunrise")), TSunrise = Maybe("tSunrise"),
+                DThetaMax = Number(n.GetProperty("dThetaMax")), HInv = Number(n.GetProperty("hInv")), Gate = Number(n.GetProperty("gate")), TBreak = Maybe("tBreak"),
+                Sn = Number(n.GetProperty("sn")),
+            };
+            model.Initialise(scenario.Weather, Number(call.GetProperty("a")[1]), (Number(drought.GetProperty("kbdi")), Number(drought.GetProperty("df"))), night);
+            JsonElement state = call.GetProperty("s").GetProperty("a");
+            float[][] got = [model.Field, model.Afdrs, model.Anomaly, model.FuelTemp, model.AirT, model.AirRH, model.Availability];
+            string[] names = [.. Outputs, "availability"];
+            for (int i = 0; i < names.Length; i++)
+                if (state.GetProperty(names[i]).GetProperty("h").GetString() != Hash(got[i])) differences.Add($"{Path.GetFileName(run)} {names[i]}");
+        }
+
+        // Assert
+        Assert.IsGreaterThan(0, files.Count);
+        Assert.IsEmpty(differences, $"{files.Count} scenarios: " + string.Join("; ", differences.Take(12)));
+    }
 }
