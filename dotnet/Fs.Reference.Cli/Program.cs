@@ -136,8 +136,8 @@ if (args.Length > 0 && args[0] == "disturb")
     var strong = new LayeredSounding([0, 4000], [300, 372]); var o = new AirOptions { MaxThreads = 1 };
     var variants = new (string, AirOptions)[]
     {
-        ("force 0", o), ("force 0, weight from two", o with { WeightFromFour = false }), ("force 1, weight from two", o with { SlopeForce = 1, WeightFromFour = false }), ("force 2, weight from two", o with { SlopeForce = 2, WeightFromFour = false }),
-        ("force 3, weight from two", o with { SlopeForce = 3, WeightFromFour = false }), ("force 1", o with { SlopeForce = 1 }), ("force 4", o with { SlopeForce = 4 }), ("force 5", o with { SlopeForce = 5 }),
+        ("force 0", o), ("force 6", o with { SlopeForce = 6 }), ("force 6, weight from two", o with { SlopeForce = 6, WeightFromFour = false }), ("force 7", o with { SlopeForce = 7 }),
+        ("force 7, weight from two", o with { SlopeForce = 7, WeightFromFour = false }), ("force 6, no upwind part", o with { SlopeForce = 6, WeightFromFour = false, UpwindAcross = 0, UpwindUp = 0 }),
     };
     var all = from s in new (string Name, Sounding Air)[] { ("sharp", AirChecks.SharpInversion), ("18 K/km", strong) } from v in variants select (s, v);
     Parallel.ForEach(all, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, c =>

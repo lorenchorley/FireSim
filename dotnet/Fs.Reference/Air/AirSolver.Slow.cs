@@ -138,6 +138,7 @@ public sealed partial class AirSolver
             return;
         }
         int m0 = g.Map(0, j);
+        if (Options.SlopeForce >= 6) { BalancedForce(p, d, j, side, mapSide, slope, inv, to, ReferenceEquals(p, pp)); return; }
         if (Options.SlopeForce is >= 1 and <= 3) { MirrorForce(p, d, j, side, mapSide, slope, inv, to); return; }
         for (int k = 0; k < nz; k++)
         {
@@ -162,6 +163,59 @@ public sealed partial class AirSolver
                 ((one + (ha + hb) * db1) * vi * (L(p, o) - L(p, o - side) - dz * (half * (pa + pb) - dz * twelfth * (sa - sb)))).CopyTo(to, q);
             }
         }
+    }
+
+    /// <summary>
+    /// The force in two parts. First what is left between two cells of one level after the weight of the air between their heights is taken off, from the cubic through both ends:
+    /// dp + g·dz·((r1 + r2)/2 - dz·(r1' - r2')/12), r = density departure and r' its change with height; the last term only for the <paramref name="slow"/> force. Second the slope times what the
+    /// vertical motion feels, dp/dzeta + g·J·rho', the mirror image of the slope flux.
+    /// </summary>
+    void BalancedForce(double[] p, double[] d, int j, int side, int mapSide, double[] slope, double inv, double[] to, bool slow)
+    {
+        var g = G; int rs = g.RowStride, nx = g.Nx, nz = g.Nz, m0 = g.Map(0, j);
+        V vi = new(inv), half = new(0.5), one = V.One, grav = new(Physics.G), twelfth = new(1.0 / 12);
+        var s = Rent(); double[] lower = s[5], upper = s[6];
+        bool four = slow && Options.WeightFromFour;
+        // quarter of B times what the vertical motion feels at face k, both columns
+        void Rest(int k, double[] into)
+        {
+            if (k == nz) { Array.Clear(into, 0, nx + V.Count); return; }
+            int o = g.At(0, j, k), f = o + (g.QStart[k] - k) * rs; double[] w = g.Q[k];
+            V c = new(0.25 * g.B[k]), iz = new(1 / g.DZW[k]), up = new(g.WUp[k]), dn = new(g.WDn[k]), w0 = new(w[0]), w1 = new(w[1]), w2 = new(w[2]), w3 = new(w[3]);
+            for (int i = 0; i < nx; i += V.Count, o += V.Count, f += V.Count)
+            {
+                V dp = (L(p, o) + L(p, o - side) - L(p, o - rs) - L(p, o - rs - side)) * iz;
+                V weight = four ? w0 * (L(d, f) + L(d, f - side)) + w1 * (L(d, f + rs) + L(d, f + rs - side)) + w2 * (L(d, f + 2 * rs) + L(d, f + 2 * rs - side)) + w3 * (L(d, f + 3 * rs) + L(d, f + 3 * rs - side))
+                    : up * (L(d, o) + L(d, o - side)) + dn * (L(d, o - rs) + L(d, o - rs - side));
+                (c * (dp + grav * weight)).CopyTo(into, i);
+            }
+        }
+        if (Options.SlopeForce == 6) Array.Clear(lower, 0, nx + V.Count);
+        else { Rest(1, lower); V c = new(g.B[0] / g.B[1]); for (int i = 0; i < nx; i += V.Count) (L(lower, i) * c).CopyTo(lower, i); }
+        for (int k = 0; k < nz; k++)
+        {
+            Rest(k + 1, upper);
+            int o = g.At(0, j, k), q = k * rs + Hl, m = m0, f = o + (g.Start[k] - k) * rs; double[] a1 = g.D1[k];
+            V db = new(g.DB[k]), rise = new(g.BC[k] / inv), z1 = new(g.B1[k]);
+            for (int i = 0; i < nx; i += V.Count, o += V.Count, q += V.Count, m += V.Count, f += V.Count)
+            {
+                V ha = L(g.H, m), hb = L(g.H, m - mapSide), ja = one + ha * db, jb = one + hb * db, dz = L(slope, m) * rise;
+                V weight = half * (L(d, o) / ja + L(d, o - side) / jb);
+                if (slow)
+                {
+                    V ra = V.Zero, rb = V.Zero;
+                    for (int n = 0; n < 5; n++)
+                    {
+                        V c = new(a1[n]), dbn = new(g.DB[g.Start[k] + n]);
+                        ra += c * L(d, f + n * rs) / (one + ha * dbn); rb += c * L(d, f + n * rs - side) / (one + hb * dbn);
+                    }
+                    weight -= dz * twelfth * (ra / (one + ha * z1) - rb / (one + hb * z1));
+                }
+                (half * (ja + jb) * vi * (L(p, o) - L(p, o - side) + grav * dz * weight) - L(slope, m) * (L(lower, i) + L(upper, i))).CopyTo(to, q);
+            }
+            (lower, upper) = (upper, lower);
+        }
+        scratch.Add(s);
     }
 
     void MirrorForce(double[] p, double[] d, int j, int side, int mapSide, double[] slope, double inv, double[] to)
