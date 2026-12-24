@@ -6,6 +6,8 @@ using System.Text.Json;
 using Fs.Scenario.Data;
 using Fs.Solver.Core;
 
+using TraceOptions = Fs.Scenario.Data.TraceOptions;
+
 namespace Fs.Scenario.Tests.DataLoading;
 
 [TestClass]
