@@ -198,10 +198,10 @@ public sealed class DatasetsTests
             // The store stamps its copies with the machine's clock: put them at the time of the live build.
             foreach (string key in await kv.Keys())
             {
-                // A stored tile is a byte array and carries no time; the JSON records do.
-                if (await kv.Get<object>(key) is not JsonElement { ValueKind: JsonValueKind.Object } e || !e.TryGetProperty("t", out _)) continue;
+                // A stored tile is a byte array and carries no time; the fetch records do (CacheRecord.T).
+                if (await kv.Get<object>(key) is not JsonElement { ValueKind: JsonValueKind.Object } e || !e.TryGetProperty("T", out _)) continue;
                 JsonNode node = JsonNode.Parse(e.GetRawText())!;
-                node["t"] = Now;
+                node["T"] = Now;
                 using JsonDocument doc = JsonDocument.Parse(node.ToJsonString());
                 await kv.Put(key, doc.RootElement.Clone());
             }
