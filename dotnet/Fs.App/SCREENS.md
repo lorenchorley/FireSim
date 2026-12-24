@@ -37,7 +37,7 @@ It is rebuilt when `bridge/`, `build-map.mjs` or `src/**/*.ts` change.
 9. **Things only the page can do** (focus, pointer drags, scrolling a row) go to `wwwroot/js/app.js`. A screen with
    much of its own uses a collocated module (`MyScreen.razor.js`, imported in `OnAfterRenderAsync`, disposed with the
    component). No JavaScript call per animation frame.
-10. **Engine events arrive on any thread:** go through `InvokeAsync`. Coalesce snapshots (see `SimScreen.Show`).
+10. **Engine events arrive on any thread:** go through `InvokeAsync`. Coalesce snapshots (see the snapshot subscription of `SimScreen.razor`).
 11. **The map:** `Fs.Map.SceneView` has the operations of `SceneViewApi`. Scenario, fuel and snapshot cross as one
     binary frame (`IFrameEncoder`). Canvas drawing stays in JavaScript: add an export to `bridge/bridge.ts`
     (`weatherChart`, `heatPreview`, `sliceDraw`, `slicePanelModel` are there) rather than porting pixels to C#.
@@ -56,7 +56,7 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 
 | `src/ui` | Target | State |
 |---|---|---|
-| `app.ts` | `FireSimApp.razor`, `AppHost.cs`, `AppParams.cs` | done for the flow; the simulation's part goes with U3 |
+| `app.ts` | `FireSimApp.razor`, `AppHost.cs`, `AppParams.cs` | done for the flow and the simulation; the desktop link is U6's |
 | `backStack.ts` | `BackStack.cs` | done (`escapeStep` is replaced by `IOverlayScreen.Back`) |
 | `dom.ts` | none | Razor replaces it |
 | `primitives.ts` | `Primitives.cs`, `Components/` | done |
@@ -100,14 +100,17 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 
 | `src/ui` | Target | State |
 |---|---|---|
-| `screens/sim/simScreen.ts` | `Screens/Sim/SimScreen.razor` | stub: map, demo fire, play/pause |
-| `session.ts`, `snapshotStore.ts`, `runController.ts`, `runEvents.ts` | same names in PascalCase | to do |
-| `paceModel.ts`, `paceSheetModel.ts`, `paceTypes.ts`, `recordingWords.ts`, `insightGroups.ts` | same names in PascalCase | to do |
-| `showMe.ts`, `legends.ts`, `fuelPresets.ts`, `fuelDisplay.ts` | same names in PascalCase | to do |
-| `screens/sim/context.ts`, `dataSummary.ts`, `editPanels.ts`, `glyphWords.ts`, `insightCard.ts`, `layersModel.ts`, `layersPanel.ts`, `layersPrefs.ts`, `layoutModel.ts`, `mapCredits.ts`, `mapLegend.ts`, `mapMenu.ts`, `markerWords.ts`, `paceSheet.ts`, `placeInfo.ts`, `scrubber.ts`, `sheet.ts`, `speedControl.ts`, `speedModel.ts`, `timePopover.ts`, `timelineModel.ts`, `topBar.ts`, `transportKit.ts`, `viewPanels.ts`, `whyPanel.ts`, `windDetailChip.ts`, `windDetailPips.ts`, `windDetailSheet.ts`, `windDetailState.ts`, `windDetailWords.ts`, `windGlyphControls.ts`, `windMapSwitch.ts`, `windMapWords.ts`, `windPanel.ts`, `windPanelModel.ts` | `Screens/Sim/` (components) and plain classes (models, words) | to do |
+| `screens/sim/simScreen.ts` | `Screens/Sim/SimScreen.razor`, `.razor.js`, its tabs and sheets | done on the demo engine; the air, layers, wind and legend parts are named slots (`SimSlot`: `air-marks`, `air-views`, `map-legend`, `wind-detail`, `desktop-link`, `layers-panel`, `wind-panel`, `air-panel`) |
+| `session.ts`, `snapshotStore.ts` | `Session.cs`, `SnapshotStore.cs` | done; wind direction changes use `Mock/MockWindDirection` until `Fs.Solver.Scenario.WindDirection` is ported |
+| `runController.ts`, `runEvents.ts` | `RunController.cs`, `RunEvents.cs` | `runController` comes with the desktop link (lane U6); `runEvents` to do, it needs `EventLog` |
+| `paceModel.ts`, `paceSheetModel.ts`, `paceTypes.ts`, `recordingWords.ts`, `insightGroups.ts` | same names in PascalCase | done |
+| `showMe.ts`, `fuelPresets.ts`, `fuelDisplay.ts` | same names in PascalCase | done |
+| `legends.ts` | `Legends.cs` | lane U5 |
+| `screens/sim/context.ts`, `dataSummary.ts`, `editPanels.ts`, `insightCard.ts`, `layoutModel.ts`, `mapCredits.ts`, `mapMenu.ts`, `markerWords.ts`, `paceSheet.ts`, `placeInfo.ts`, `scrubber.ts`, `sheet.ts`, `speedControl.ts`, `speedModel.ts`, `timePopover.ts`, `timelineModel.ts`, `topBar.ts`, `transportKit.ts`, `whyPanel.ts` | `Screens/Sim/` (`SimTopBar` for the top bar) | done |
+| `screens/sim/glyphWords.ts`, `layersModel.ts`, `layersPanel.ts`, `layersPrefs.ts`, `mapLegend.ts`, `viewPanels.ts`, `windDetailChip.ts`, `windDetailPips.ts`, `windDetailSheet.ts`, `windDetailState.ts`, `windDetailWords.ts`, `windGlyphControls.ts`, `windMapSwitch.ts`, `windMapWords.ts`, `windPanel.ts`, `windPanelModel.ts` | `Screens/Sim/` (components) and plain classes | lane U5 |
 | `screens/sim/slicePanel.ts`, `sliceTool.ts`, `sliceToolActions.ts`, `sliceToolLoad.ts`, `sliceToolModel.ts`, `sliceTypes.ts`, `slicePanelFixtures.ts` | components and models; the drawing stays in the bundle | to do |
 | `screens/sim/sliceDraw.ts`, `slicePanelModel.ts`, `weatherChart.ts` | map bundle | JS (exported; no screen calls them yet) |
-| `desktop.ts`, `desktopAddress.ts`, `desktopDetail.ts`, `desktopDetailChoice.ts`, `desktopDetailRun.ts`, `desktopHost.ts`, `desktopKeep.ts`, `desktopRestart.ts`, `desktopSlot.ts`, `desktopTypes.ts`, `desktopWords.ts`, `screens/desktopBar.ts`, `screens/desktopDetailRow.ts`, `screens/engineRow.ts` | desktop link and its rows | to do |
+| `desktop.ts`, `desktopAddress.ts`, `desktopDetail.ts`, `desktopDetailChoice.ts`, `desktopDetailRun.ts`, `desktopHost.ts`, `desktopKeep.ts`, `desktopRestart.ts`, `desktopSlot.ts`, `desktopTypes.ts`, `desktopWords.ts`, `screens/desktopBar.ts`, `screens/desktopDetailRow.ts`, `screens/engineRow.ts` | `Desktop*.cs` (the wiring of `desktop.ts` in `Desktop.cs`, the Setup seam in `DesktopSetup.cs`), `RunController.cs`, `Screens/EngineRow.razor`, `Screens/DesktopDetailRow.razor`, `Screens/DesktopBar.razor`, `Screens/DesktopContinueButton.razor`, `Screens/DesktopSimLink.razor`; test page `/dev/desktop` | done; `DesktopSimLink` and the session budget wait for the simulation screen to use them. Not carried: the warm-up and the site keeper's worker script (nothing is served to a program) |
 
 ### V, new ways to see the air, comparison of two runs, playback (no TypeScript behind them)
 

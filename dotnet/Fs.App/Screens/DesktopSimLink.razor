@@ -1,0 +1,53 @@
+@* The part of the simulation screen that the desktop engine changes: the labels on the map and the error chip, which for a
+   run on the desktop says the link's sentence and offers "Continue on this device". With no desktop run it is the screen's
+   own chip. From src/ui/screens/desktopBar.ts (decorateSim). *@
+@implements IDisposable
+@inject DesktopSlot Slot
+@inject DesktopDetailChoice Detail
+
+<DesktopBar Bar="_bar" Scenario="Session.Scenario" Map2D="Map2D" />
+<div class="@(_bar?.Acts == true ? "error-chip error-chip-acts" : "error-chip")" role="alert" data-testid="error-chip" hidden="@(Session.RestartState.Error is null)">
+    <Icon Name="warning" />
+    <span class="@(_bar?.Acts == true ? "error-chip-text error-chip-says" : "error-chip-text")" title="@_bar?.ErrorTitle">@(_bar?.ErrorText ?? "Simulation problem")</span>
+    <DesktopContinueButton Bar="_bar" />
+    <button type="button" class="btn btn-text btn-sm error-chip-btn" data-testid="error-details" @onclick="OnDetails">Details</button>
+</div>
+
+@code {
+    /// <summary>The run's session, as far as "Continue on this device" reads it. One instance for the life of the screen.</summary>
+    [Parameter, EditorRequired] public IRestartSession Session { get; set; } = default!;
+    /// <summary>The map behind is the 2-D one.</summary>
+    [Parameter] public bool Map2D { get; set; }
+    [Parameter] public EventCallback OnDetails { get; set; }
+    // The three below come from the cascading app host unless a page without one gives them.
+    [Parameter] public Func<ISimController>? MakeController { get; set; }
+    [Parameter] public Action<string>? Announce { get; set; }
+    [Parameter] public Action? Exit { get; set; }
+    [CascadingParameter] private IAppHost? App { get; set; }
+
+    private DesktopSimBar? _bar;
+    private Action? _stop;
+
+    protected override void OnInitialized()
+    {
+        _bar = DesktopSimBar.Create(
+            Slot,
+            Detail,
+            Session,
+            MakeController ?? (() => App!.Services.Controllers.CreateLocalController()),
+            Announce ?? (text => App?.Announce(text)),
+            Exit ?? (() => App?.ShowSetup()));
+        if (_bar is not null) _bar.Changed += Redraw;
+        _stop = Session.OnErrorChanged(Redraw);
+    }
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        _stop?.Invoke();
+        if (_bar is null) return;
+        _bar.Changed -= Redraw;
+        _bar.Dispose();
+    }
+}

@@ -10,7 +10,9 @@ import { setAssetBase } from '../../../src/data/assets';
 import { decodeValue } from '../../../src/sim/remote/codec';
 import { loadScenarioImagery } from '../../../src/ui/imagery';
 import { MockSceneView } from '../../../src/ui/mockScene';
-import { drawWeatherChart, chartHeight, type ChartInput } from '../../../src/ui/screens/sim/weatherChart';
+import { drawWeatherChart, chartHeight, litterEstimate, type ChartInput } from '../../../src/ui/screens/sim/weatherChart';
+import { iconGlyphUrl, Icon } from '../../../src/render/iconAtlas';
+import { driverColour } from '../../../src/ui/legends';
 import { heatPreview, heatPreviewData } from '../../../src/ui/screens/datasetViz';
 import { attachAir, type AirViewHandle } from './air/airView';
 import { drawSection, type SectionFrame, type SectionLook } from './air/sectionDraw';
@@ -19,7 +21,7 @@ import { availabilityContext } from '../../../src/render/layerCatalog';
 import * as sliceDraw from '../../../src/ui/screens/sim/sliceDraw';
 import * as slicePanelModel from '../../../src/ui/screens/sim/slicePanelModel';
 
-export { sliceDraw, slicePanelModel };
+export { sliceDraw, slicePanelModel, driverColour };
 export { modelLayers, siteNames } from './modelLayers';
 
 /** A .NET object the bridge calls back (DotNetObjectReference). */
@@ -220,4 +222,15 @@ export function frontSection(canvas: HTMLCanvasElement, frame: Uint8Array): void
     font: `12px ${css.fontFamily}`,
   };
   drawSection(canvas, decodeValue(frame) as unknown as SectionFrame, look);
+}
+
+/** The modelled litter moisture of each weather hour (the Weather tab of the simulation screen). */
+export function litterEstimates(hours: Parameters<typeof litterEstimate>[0][], tz: string): number[] {
+  return hours.map((w) => litterEstimate(w, tz));
+}
+
+/** The picture of a map icon as the map draws it ("user", "ignition", "spot", "info", "watch" or "danger"). */
+export function iconGlyph(name: string): string {
+  const icons: Record<string, Icon> = { user: Icon.User, ignition: Icon.Ignition, spot: Icon.Spot, info: Icon.Info, watch: Icon.Watch, danger: Icon.Danger };
+  return iconGlyphUrl(icons[name] ?? Icon.Info);
 }

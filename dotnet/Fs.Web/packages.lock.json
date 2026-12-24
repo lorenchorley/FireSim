@@ -12,6 +12,7 @@
         "type": "Project",
         "dependencies": {
           "Fs.Map": "[1.0.0, )",
+          "Fs.Scenario": "[1.0.0, )",
           "Fs.Solver": "[1.0.0, )"
         }
       },
@@ -20,6 +21,12 @@
       },
       "fs.map": {
         "type": "Project"
+      },
+      "fs.scenario": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Solver": "[1.0.0, )"
+        }
       },
       "fs.solver": {
         "type": "Project",

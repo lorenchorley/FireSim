@@ -33,4 +33,8 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Map | `tsc -p dotnet/Fs.Map/tsconfig.json` is not part of the build: four wrong calls of `bridge.ts` were found only by lane V. Add it to the gate |
 | Air, high tier | One recorded run with fire (900 s, Katoomba with its escarpment) matches on 1 and 4 threads. The recording is not committed: `node dotnet/ts-export/run.mjs export katoomba3-high --to 900 --dir p-katoomba3-high-900 --keep 60,300,600,900 --out <folder>`, then `FS_SIM_REC=<folder>` |
 | Solver tests | Without `FS_FIRE_REC`, `FS_SIM_REC` and `FIX` the run comparisons are inconclusive, not failed: a gate must set them |
+| Explanations | Every engine that the app makes sets `SimulationOptions.ExplainFactory = InsightEngine.Create`, else no card appears |
+| Time zones | Times on cards and days of data were compared on Linux only. On Windows and Android, check that the zone "Australia/Sydney" is found: without it the cards are one hour off in summer (`Text.cs` of `Fs.Explain`, `Time.cs` and `Datasets.LocalDay`) |
+| Solver tests | The replay of the explanations needs `FS_EXPLAIN_REC` (how to record: `dotnet/ts-export/explain`) |
+| Desktop link | Each shell registers its `DesktopShell`. Port `desktop-real` and `host-browser` (e2e) once the host runs the real engine. The owner's phone check of the link comes before any change of its behaviour |
 

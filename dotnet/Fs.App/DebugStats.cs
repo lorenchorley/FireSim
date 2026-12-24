@@ -30,8 +30,6 @@ public sealed record StoreFacts(
     double Bytes, double MaxBytes, int Keyframes, double KeyframeBytes, double NewestBytes, int Frames, double SpacingS, double DisplayStepS,
     (double Start, double End)? Range);
 
-/// <summary>State is "off", "waiting", "recording" or "failed"; OffFor is "preset", "chord" or null.</summary>
-public sealed record SliceRecordingStatus(string State, string? OffFor, int Count, double Bytes, double BudgetBytes);
 
 /// <summary>Span is spanWords() of the recording with the scenario's clock, or null while there is no sample.</summary>
 public sealed record SliceRecordingFacts(SliceRecordingStatus Status, string? Span);
