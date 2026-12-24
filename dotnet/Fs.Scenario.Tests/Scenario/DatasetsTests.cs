@@ -27,7 +27,9 @@ public sealed class DatasetsTests
 
     private static DatasetStat Stat(DatasetRecord r, string label) => r.Stats.Single(x => x.Label == label);
 
-    private static long Size(string path) => new FileInfo(Kit.PublicFile(path)).Length;
+    private static string At(string path) => Path.Combine(Kit.Public, path);
+
+    private static long Size(string path) => new FileInfo(At(path)).Length;
 
     private static double PresetStart => Presets.WeatherPresets["hot-nw-sw-change"].CanonicalStart(Kat.Lon, 2026);
 
@@ -158,9 +160,9 @@ public sealed class DatasetsTests
     // A place with no bundle: the live services on a fake network, then seven hours later with no signal.
     private static async Task<Online> BuildOnline()
     {
-        byte[][] tiles = [.. Directory.GetFiles(Kit.PublicFile("demo/katoomba/terrarium/13/7514")).Order(StringComparer.Ordinal).Select(File.ReadAllBytes)];
-        JsonArray veg = JsonNode.Parse(File.ReadAllText(Kit.PublicFile("demo/katoomba/vegetation.geojson")))!["features"]!.AsArray();
-        JsonArray fire = JsonNode.Parse(File.ReadAllText(Kit.PublicFile("demo/katoomba/fire-history.geojson")))!["features"]!.AsArray();
+        byte[][] tiles = [.. Directory.GetFiles(At("demo/katoomba/terrarium/13/7514")).Order(StringComparer.Ordinal).Select(File.ReadAllBytes)];
+        JsonArray veg = JsonNode.Parse(File.ReadAllText(At("demo/katoomba/vegetation.geojson")))!["features"]!.AsArray();
+        JsonArray fire = JsonNode.Parse(File.ReadAllText(At("demo/katoomba/fire-history.geojson")))!["features"]!.AsArray();
         var served = new Dictionary<string, int>(StringComparer.Ordinal);
         string Page(string url, JsonArray features)
         {
@@ -342,7 +344,7 @@ public sealed class DatasetsTests
     public async Task BuildScenario_ASmallAreaOfADemo_CountsOnlyWhatIsInside()
     {
         // Arrange
-        using JsonDocument file = JsonDocument.Parse(File.ReadAllText(Kit.PublicFile("demo/katoomba/context.json")));
+        using JsonDocument file = JsonDocument.Parse(File.ReadAllText(At("demo/katoomba/context.json")));
         int fileRoads = file.RootElement.GetProperty("roads").GetArrayLength(), fileHomes = file.RootElement.GetProperty("homes").GetArrayLength();
 
         // Act
