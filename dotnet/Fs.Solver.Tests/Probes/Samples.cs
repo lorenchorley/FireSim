@@ -8,8 +8,12 @@ public static class Samples
     /// <summary>The folder of the full recordings (<c>FIX</c>, /work/fixtures in the container), or null.</summary>
     public static string? Fix => Folder(Environment.GetEnvironmentVariable("FIX"));
 
-    /// <summary>Extra snapshot frames (<c>FS_SNAPS</c>), made by ts-export with <c>--keep all</c>, or null.</summary>
-    public static string? Snapshots => Folder(Environment.GetEnvironmentVariable("FS_SNAPS"));
+    /// <summary>
+    /// Snapshot frames made by ts-export with <c>--keep all</c>: <c>snaps/</c> under <see cref="Fix"/>, or the folder of
+    /// <c>FS_SNAPS</c> when it is set. Null when there is neither.
+    /// </summary>
+    public static string? Snapshots =>
+        Folder(Environment.GetEnvironmentVariable("FS_SNAPS")) ?? (Fix is { } fix ? Folder(Path.Combine(fix, "snaps")) : null);
 
     /// <summary>The committed goldens of the probes: dotnet/ts-export/probes/goldens.</summary>
     public static string Goldens => Path.Combine(DotnetRoot, "ts-export", "probes", "goldens");
@@ -40,7 +44,7 @@ public static class Samples
             found.AddRange(Directory.EnumerateFiles(root, pattern, SearchOption.AllDirectories));
         }
         found.Sort(StringComparer.Ordinal);
-        return found;
+        return [.. found.Distinct(StringComparer.Ordinal)]; // Snapshots is usually inside Fix
     }
 
     private static string? Folder(string? path) => !string.IsNullOrEmpty(path) && Directory.Exists(path) ? path : null;

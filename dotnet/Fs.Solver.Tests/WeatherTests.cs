@@ -22,17 +22,17 @@ public sealed class WeatherTests
         return Codec.Bind<Series>(frame.Args[0]);
     }
 
-    private void Replay(string scenario, string probe, Func<Series, CallRecord, object?> call)
+    /// <summary>Calls the C# function on every record of a probe: the differences, and how many records there were.</summary>
+    private (List<string> Differences, int Calls) Replay(ProbeSet set, string probe, Series series, Func<CallRecord, object?> call)
     {
-        var set = ProbeSet.Open(scenario);
-        Series series = SeriesOf(set);
+        var differences = new List<string>();
         var records = set.Calls(probe);
         try
         {
             foreach (CallRecord r in records)
             {
-                Assert.IsNull(Exact.Diff(r.Args[0], series), $"{r}: not the series of the raw frame");
-                Exact.Same(r.Result, call(series, r), r.ToString());
+                if (Exact.Diff(r.Args[0], series) is { } other) differences.Add($"{r}: not the series of the raw frame, {other}");
+                else if (Exact.Diff(r.Result, call(r)) is { } d) differences.Add($"{r}: {d}");
             }
         }
         catch (NotImplementedException)
@@ -40,57 +40,160 @@ public sealed class WeatherTests
             Assert.Inconclusive("Needs Terrain/Solar (area A2), not ported on this branch.");
         }
         TestContext.WriteLine($"{records.Count} calls");
-        Assert.IsGreaterThan(0, records.Count);
+        return (differences, records.Count);
     }
 
+    private static void AssertSame(List<string> differences, int calls)
+    {
+        Assert.IsGreaterThan(0, calls);
+        Assert.IsEmpty(differences, $"{differences.Count} differences\n{string.Join('\n', differences.Take(5))}");
+    }
+
+    private static double Time(CallRecord r) => (double)r.Args[1]!;
+
     /// <summary>
-    /// What:  every recorded weatherAt, seriesWeatherAt, clearnessAt and rainBefore call gives the recorded result.
+    /// What:  every recorded weatherAt call gives the recorded result.
     /// Why:   the weather drives moisture, air and fire at every step.
     /// ELI18: For the same time, C# gives the same weather as JavaScript.
     /// </summary>
     [TestMethod]
     [TestCategory("Weather")]
-    [DataRow("katoomba3-fast", "A1/weatherAt")]
-    [DataRow("katoomba3-fast", "A1/seriesWeatherAt")]
-    [DataRow("katoomba3-fast", "A1/clearnessAt")]
-    [DataRow("katoomba3-fast", "A1/rainBefore")]
-    [DataRow("katoomba3-standard", "A1/weatherAt")]
-    [DataRow("katoomba3-standard", "A1/seriesWeatherAt")]
-    public void WeatherAt_RecordedCalls_GiveTheTypeScriptResults(string scenario, string probe)
+    [DataRow("katoomba3-fast")]
+    [DataRow("katoomba3-standard")]
+    public void WeatherAt_RecordedCalls_GivesTheTypeScriptResults(string scenario)
     {
-        // Arrange, Act, Assert
-        Replay(scenario, probe, (series, r) =>
-        {
-            double t = (double)r.Args[1]!;
-            return probe switch
-            {
-                "A1/weatherAt" => Scenario.Weather.WeatherAt(series, t),
-                "A1/seriesWeatherAt" => Weather.SeriesWeatherAt(series, t),
-                "A1/clearnessAt" => Scenario.Weather.ClearnessAt(series, t),
-                _ => Weather.RainBefore(series, t, (double)r.Args[2]!),
-            };
-        });
+        // Arrange
+        var set = ProbeSet.Open(scenario);
+        Series series = SeriesOf(set);
+
+        // Act
+        var (differences, calls) = Replay(set, "A1/weatherAt", series, r => Scenario.Weather.WeatherAt(series, Time(r)));
+
+        // Assert
+        AssertSame(differences, calls);
     }
 
     /// <summary>
-    /// What:  every recorded ghiAt, stableNightInputAt and spinUpStableNight call gives the recorded result.
-    /// Why:   these add the sun to the weather; a wrong value shifts the night and the fuel drying.
-    /// ELI18: For the same time and place, C# gives the same sun and night values.
+    /// What:  every recorded seriesWeatherAt call gives the recorded result.
+    /// Why:   all weather of a run is interpolated by this function.
+    /// ELI18: Between two hours, C# mixes the weather as JavaScript does.
     /// </summary>
     [TestMethod]
     [TestCategory("Weather")]
-    [DataRow("A1/ghiAt")]
-    [DataRow("A1/stableNightInputAt")]
-    [DataRow("A1/spinUpStableNight")]
-    public void StableNightInputAt_RecordedCalls_GiveTheTypeScriptResults(string probe)
+    [DataRow("katoomba3-fast")]
+    [DataRow("katoomba3-standard")]
+    public void SeriesWeatherAt_RecordedCalls_GivesTheTypeScriptResults(string scenario)
     {
-        // Arrange, Act, Assert
-        Replay("katoomba3-fast", probe, (series, r) => probe switch
-        {
-            "A1/ghiAt" => Scenario.Weather.GhiAt(series, (double)r.Args[1]!),
-            "A1/stableNightInputAt" => Night.StableNightInputAt(series, (double)r.Args[1]!, r.Args.Count > 2 && r.Args[2] is double rain ? rain : null),
-            _ => Night.SpinUpStableNight(series, (double)r.Args[1]!),
-        });
+        // Arrange
+        var set = ProbeSet.Open(scenario);
+        Series series = SeriesOf(set);
+
+        // Act
+        var (differences, calls) = Replay(set, "A1/seriesWeatherAt", series, r => Weather.SeriesWeatherAt(series, Time(r)));
+
+        // Assert
+        AssertSame(differences, calls);
+    }
+
+    /// <summary>
+    /// What:  every recorded clearnessAt call gives the recorded result.
+    /// Why:   the cloud of a moment changes the sun on the fuel.
+    /// ELI18: For the same time, C# gives the same clear-sky value.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Weather")]
+    public void ClearnessAt_RecordedCalls_GivesTheTypeScriptResults()
+    {
+        // Arrange
+        var set = ProbeSet.Open("katoomba3-fast");
+        Series series = SeriesOf(set);
+
+        // Act
+        var (differences, calls) = Replay(set, "A1/clearnessAt", series, r => Scenario.Weather.ClearnessAt(series, Time(r)));
+
+        // Assert
+        AssertSame(differences, calls);
+    }
+
+    /// <summary>
+    /// What:  every recorded rainBefore call gives the recorded result.
+    /// Why:   the rain of the last day wets the fuel.
+    /// ELI18: C# adds the same past rain as JavaScript.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Weather")]
+    public void RainBefore_RecordedCalls_GivesTheTypeScriptResults()
+    {
+        // Arrange
+        var set = ProbeSet.Open("katoomba3-fast");
+        Series series = SeriesOf(set);
+
+        // Act
+        var (differences, calls) = Replay(set, "A1/rainBefore", series, r => Weather.RainBefore(series, Time(r), (double)r.Args[2]!));
+
+        // Assert
+        AssertSame(differences, calls);
+    }
+
+    /// <summary>
+    /// What:  every recorded ghiAt call gives the recorded result.
+    /// Why:   a wrong sunlight value shifts the fuel drying.
+    /// ELI18: For the same time and place, C# gives the same sunlight.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Weather")]
+    public void GhiAt_RecordedCalls_GivesTheTypeScriptResults()
+    {
+        // Arrange
+        var set = ProbeSet.Open("katoomba3-fast");
+        Series series = SeriesOf(set);
+
+        // Act
+        var (differences, calls) = Replay(set, "A1/ghiAt", series, r => Scenario.Weather.GhiAt(series, Time(r)));
+
+        // Assert
+        AssertSame(differences, calls);
+    }
+
+    /// <summary>
+    /// What:  every recorded stableNightInputAt call gives the recorded result.
+    /// Why:   a wrong sun position shifts the night.
+    /// ELI18: For the same time and place, C# gives the same night values.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("StableNight")]
+    public void StableNightInputAt_RecordedCalls_GivesTheTypeScriptResults()
+    {
+        // Arrange
+        var set = ProbeSet.Open("katoomba3-fast");
+        Series series = SeriesOf(set);
+
+        // Act
+        var (differences, calls) = Replay(set, "A1/stableNightInputAt", series,
+            r => Night.StableNightInputAt(series, Time(r), r.Args.Count > 2 && r.Args[2] is double rain ? rain : null));
+
+        // Assert
+        AssertSame(differences, calls);
+    }
+
+    /// <summary>
+    /// What:  every recorded spinUpStableNight call gives the recorded result.
+    /// Why:   a run would start with another cold pool.
+    /// ELI18: C# calculates the past night in the same way as JavaScript.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("StableNight")]
+    public void SpinUpStableNight_RecordedCalls_GivesTheTypeScriptResults()
+    {
+        // Arrange
+        var set = ProbeSet.Open("katoomba3-fast");
+        Series series = SeriesOf(set);
+
+        // Act
+        var (differences, calls) = Replay(set, "A1/spinUpStableNight", series, r => Night.SpinUpStableNight(series, Time(r)));
+
+        // Assert
+        AssertSame(differences, calls);
     }
 
     /// <summary>
@@ -107,87 +210,288 @@ public sealed class WeatherTests
         // Arrange
         var records = ProbeSet.Open(scenario).Calls("A1/stableNight");
 
-        // Act, Assert
+        // Act
+        var differences = new List<string>();
         foreach (CallRecord r in records)
         {
             var state = Codec.Bind<StableNightState>(r.Args[0]);
             Physics.StableNight(state, Codec.Bind<StableNightInput>(r.Args[1]), (double)r.Args[2]!);
-            Exact.Same(r.ArgAfter(0), state, r.ToString());
+            if (Exact.Diff(r.ArgAfter(0), state) is { } d) differences.Add($"{r}: {d}");
         }
+
+        // Assert
         TestContext.WriteLine($"{records.Count} steps");
-        Assert.IsGreaterThan(0, records.Count);
+        AssertSame(differences, records.Count);
     }
 
+    private const double H = 3.6e6;
+
+    private static WeatherHour Hour(int i, double dir = 0, double rain = 0, double? clearness = null) =>
+        new() { Time = i * H, Temperature = 20 + i, RelativeHumidity = 50, WindSpeed10 = 5, WindDir10 = dir, Precipitation = rain, Clearness = clearness };
+
+    private static Series Of(params WeatherHour[] hours) => new()
+    {
+        Kind = WeatherSourceKind.Preset, Source = "test", Location = new LatLon { Lat = -33.7, Lon = 150.3 }, Timezone = "Australia/Sydney", Hours = hours,
+    };
+
+    private static Series Winds() => Of(Hour(0, 350), Hour(1, 10));
+
+    private static Series Showers() => Of(Hour(0), Hour(1, rain: 4), Hour(2, rain: 1));
+
+    private static Series Clouds() => Of(Hour(0, clearness: 0.2), Hour(1, clearness: 0.6), Hour(2, clearness: 1.0));
+
+    private static Series ThirtyWetHours() => Of([.. Enumerable.Range(0, 30).Select(i => Hour(i, rain: 1))]);
+
+    /// <summary>Eight hours; the rain of hour i is i mm.</summary>
+    private static Series EightHours() => new()
+    {
+        Kind = WeatherSourceKind.Manual, Source = "test", Location = new LatLon { Lat = -33.7, Lon = 150.3 }, Timezone = "Australia/Sydney",
+        Hours = [.. Enumerable.Range(0, 8).Select(i => new WeatherHour
+        {
+            Time = i * H, Temperature = 20, RelativeHumidity = 50, WindSpeed10 = 5, WindDir10 = 0, Precipitation = i,
+        })],
+    };
+
     /// <summary>
-    /// What:  wind interpolates as vectors, rain is the hour ending at the next stamp, clearness sits at mid-hour.
-    /// Why:   these rules of the spec are invisible in a run until a wind change or a shower.
-    /// ELI18: Between two hours, C# mixes the weather in the correct way.
+    /// What:  wind between two stamps is the mean of the two vectors.
+    /// Why:   a mean of the two angles would turn the wind to the south between 350 and 10 degrees.
+    /// ELI18: Between a little west of north and a little east of north, the wind is from the north.
     /// </summary>
     [TestMethod]
     [TestCategory("Weather")]
-    public void SeriesWeatherAt_BetweenTwoStamps_FollowsTheSpecRules()
+    public void SeriesWeatherAt_HalfWayBetweenTwoWinds_AddsThemAsVectors()
     {
         // Arrange
-        const double h = 3.6e6;
-        static WeatherHour Hour(int i, double dir = 0, double rain = 0, double? clearness = null) =>
-            new() { Time = i * 3.6e6, Temperature = 20 + i, RelativeHumidity = 50, WindSpeed10 = 5, WindDir10 = dir, Precipitation = rain, Clearness = clearness };
-        static Series Of(params WeatherHour[] hours) => new()
-        {
-            Kind = WeatherSourceKind.Preset, Source = "test", Location = new LatLon { Lat = -33.7, Lon = 150.3 }, Timezone = "Australia/Sydney", Hours = hours,
-        };
-        Series wind = Of(Hour(0, 350), Hour(1, 10));
-        Series rain = Of(Hour(0), Hour(1, rain: 4), Hour(2, rain: 1));
-        Series sun = Of(Hour(0, clearness: 0.2), Hour(1, clearness: 0.6), Hour(2, clearness: 1.0));
+        Series series = Winds();
 
         // Act
-        WeatherHour mid = Weather.SeriesWeatherAt(wind, 0.5 * h);
+        WeatherHour mid = Weather.SeriesWeatherAt(series, 0.5 * H);
 
         // Assert
         Assert.AreEqual(4.924, mid.WindSpeed10, 5e-4);
         Assert.IsLessThan(1e-6, Math.Min(mid.WindDir10, 360 - mid.WindDir10));
-        Assert.AreEqual(20.5, mid.Temperature, 1e-9);
-        double?[] precipitation = [.. new[] { 0.25, 1, 1.5, 2, 3, -1 }.Select(t => Weather.SeriesWeatherAt(rain, t * h).Precipitation)];
-        CollectionAssert.AreEqual(new double?[] { 4, 4, 1, 1, 0, 0 }, precipitation);
-        Assert.AreEqual(1, Weather.StampIndex(rain.Hours, 1.5 * h));
-        Assert.AreEqual(0.6, Weather.ClearnessAt(sun.Hours, 0.5 * h)!.Value, 1e-9);
-        Assert.AreEqual(0.8, Weather.ClearnessAt(sun.Hours, h)!.Value, 1e-9);
-        Assert.IsNull(Weather.ClearnessAt(wind.Hours, 0.5 * h));
-        var many = Of([.. Enumerable.Range(0, 30).Select(i => Hour(i, rain: 1))]);
-        Assert.AreEqual(24, Weather.RainBefore(many, 29 * h));
-        Assert.AreEqual(6, Weather.RainBefore(many, 5 * h));
     }
 
     /// <summary>
-    /// What:  trimming keeps one stamp beyond each end, and an inserted stamp keeps the accumulated rain.
+    /// What:  temperature between two stamps is interpolated linearly.
+    /// Why:   the temperature would jump at each hour.
+    /// ELI18: Half way between two hours, the temperature is half way.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Weather")]
+    public void SeriesWeatherAt_HalfWayBetweenTwoStamps_TakesTheMeanTemperature()
+    {
+        // Arrange
+        Series series = Winds();
+
+        // Act
+        double temperature = Weather.SeriesWeatherAt(series, 0.5 * H).Temperature;
+
+        // Assert
+        Assert.AreEqual(20.5, temperature, 1e-9);
+    }
+
+    /// <summary>
+    /// What:  the rain of a time is the rain of the hour that ends at the next stamp.
+    /// Why:   a shower would arrive one hour early or late.
+    /// ELI18: The rain of an hour is written at the end of the hour.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Weather")]
+    [DataRow(0.25, 4.0)]
+    [DataRow(1.0, 4.0)]
+    [DataRow(1.5, 1.0)]
+    [DataRow(2.0, 1.0)]
+    [DataRow(3.0, 0.0)]
+    [DataRow(-1.0, 0.0)]
+    public void SeriesWeatherAt_Precipitation_IsThatOfTheHourEndingNext(double hour, double expected)
+    {
+        // Arrange
+        Series series = Showers();
+
+        // Act
+        double? rain = Weather.SeriesWeatherAt(series, hour * H).Precipitation;
+
+        // Assert
+        Assert.AreEqual(expected, rain);
+    }
+
+    /// <summary>
+    /// What:  the stamp index of a time between stamps is the earlier stamp.
+    /// Why:   every interpolation would use the wrong pair of hours.
+    /// ELI18: C# finds the hour before the time.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Weather")]
+    public void StampIndex_BetweenTwoStamps_GivesTheEarlierOne()
+    {
+        // Arrange
+        Series series = Showers();
+
+        // Act
+        int index = Weather.StampIndex(series.Hours, 1.5 * H);
+
+        // Assert
+        Assert.AreEqual(1, index);
+    }
+
+    /// <summary>
+    /// What:  clearness is that of an hour at the middle of the hour, and is interpolated between the middles.
+    /// Why:   the clouds would come half an hour early or late.
+    /// ELI18: The cloud value of an hour belongs to the middle of the hour.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Weather")]
+    [DataRow(0.5, 0.6)]
+    [DataRow(1.0, 0.8)]
+    public void ClearnessAt_Time_SitsAtMidHour(double hour, double expected)
+    {
+        // Arrange
+        Series series = Clouds();
+
+        // Act
+        double? clearness = Weather.ClearnessAt(series.Hours, hour * H);
+
+        // Assert
+        Assert.AreEqual(expected, clearness!.Value, 1e-9);
+    }
+
+    /// <summary>
+    /// What:  a series without clearness gives no clearness.
+    /// Why:   an invented value would dim or brighten the sun.
+    /// ELI18: Without cloud data there is no cloud value.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Weather")]
+    public void ClearnessAt_NoClearnessData_IsNull()
+    {
+        // Arrange
+        Series series = Winds();
+
+        // Act
+        double? clearness = Weather.ClearnessAt(series.Hours, 0.5 * H);
+
+        // Assert
+        Assert.IsNull(clearness);
+    }
+
+    /// <summary>
+    /// What:  the rain before a time is that of the last 24 hours, or of the hours that there are.
+    /// Why:   old rain would keep the fuel wet, or the first day would have no rain.
+    /// ELI18: C# adds the rain of the last day.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Weather")]
+    [DataRow(29, 24.0)]
+    [DataRow(5, 6.0)]
+    public void RainBefore_HourlyRain_SumsUpToTheLast24Hours(int hour, double expected)
+    {
+        // Arrange
+        Series series = ThirtyWetHours();
+
+        // Act
+        double rain = Weather.RainBefore(series, hour * H);
+
+        // Assert
+        Assert.AreEqual(expected, rain);
+    }
+
+    /// <summary>
+    /// What:  a trimmed series keeps one stamp beyond each end of the window.
+    /// Why:   the interpolation at the ends of the window would have one point only.
+    /// ELI18: When C# cuts a series, it keeps one hour more on each side.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Weather")]
+    public void TrimSeries_WindowInsideTheSeries_KeepsOneStampBeyondEachEnd()
+    {
+        // Arrange
+        Series series = EightHours();
+
+        // Act
+        Series trimmed = Scenario.Weather.TrimSeries(series, 2.5 * H, 5.5 * H);
+
+        // Assert
+        Assert.AreEqual(2 * H, trimmed.Hours[0].Time);
+        Assert.AreEqual(6 * H, trimmed.Hours[^1].Time);
+    }
+
+    /// <summary>
+    /// What:  a series covers a window only when its stamps reach over the whole window.
+    /// Why:   a run would start on weather that is not there.
+    /// ELI18: C# says if the series has all the hours that are necessary.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Weather")]
+    [DataRow(2.5, true)]
+    [DataRow(1.0, false)]
+    public void SeriesCovers_TrimmedSeries_IsTrueOnlyInsideItsStamps(double from, bool expected)
+    {
+        // Arrange
+        Series trimmed = Scenario.Weather.TrimSeries(EightHours(), 2.5 * H, 5.5 * H);
+
+        // Act
+        bool covers = Scenario.Weather.SeriesCovers(trimmed, from * H, 5.5 * H);
+
+        // Assert
+        Assert.AreEqual(expected, covers);
+    }
+
+    /// <summary>
+    /// What:  a stamp inserted inside an hour splits the rain of that hour between the two parts.
     /// Why:   a belt-kit reading inserted into a series would change the rain of the day.
-    /// ELI18: C# can cut a weather series or add a time to it, and the rain stays the same.
+    /// ELI18: C# adds a time to the series, and the rain stays the same.
     /// </summary>
     [TestMethod]
     [TestCategory("Weather")]
     public void InsertStamp_InsideAnHour_SplitsItsRain()
     {
         // Arrange
-        const double h = 3.6e6;
-        static WeatherHour Hour(int i) =>
-            new() { Time = i * 3.6e6, Temperature = 20, RelativeHumidity = 50, WindSpeed10 = 5, WindDir10 = 0, Precipitation = i };
-        var series = new Series
-        {
-            Kind = WeatherSourceKind.Manual, Source = "test", Location = new LatLon { Lat = -33.7, Lon = 150.3 }, Timezone = "Australia/Sydney",
-            Hours = [.. Enumerable.Range(0, 8).Select(Hour)],
-        };
+        Series series = EightHours();
 
         // Act
-        Series trimmed = Scenario.Weather.TrimSeries(series, 2.5 * h, 5.5 * h);
-        var (stamp, next, rest) = Scenario.Weather.InsertStamp(series, 2.25 * h);
+        var (stamp, _, rest) = Scenario.Weather.InsertStamp(series, 2.25 * H);
 
         // Assert
-        Assert.AreEqual(2 * h, trimmed.Hours[0].Time);
-        Assert.AreEqual(6 * h, trimmed.Hours[^1].Time);
-        Assert.IsTrue(Scenario.Weather.SeriesCovers(trimmed, 2.5 * h, 5.5 * h));
-        Assert.IsFalse(Scenario.Weather.SeriesCovers(trimmed, h, 5.5 * h));
-        Assert.AreEqual(3, next);
         Assert.AreEqual(0.75, stamp.Precipitation!.Value, 1e-12);
         Assert.AreEqual(2.25, rest!.Value, 1e-12);
-        Assert.AreEqual(28, Scenario.Weather.RainBetween(series, 0, 7 * h), 1e-12);
+    }
+
+    /// <summary>
+    /// What:  a stamp inserted inside an hour goes before the next stamp.
+    /// Why:   the series would not be in time order.
+    /// ELI18: C# puts the new time at the correct position.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Weather")]
+    public void InsertStamp_InsideAnHour_GivesThePositionOfTheNextStamp()
+    {
+        // Arrange
+        Series series = EightHours();
+
+        // Act
+        var (_, next, _) = Scenario.Weather.InsertStamp(series, 2.25 * H);
+
+        // Assert
+        Assert.AreEqual(3, next);
+    }
+
+    /// <summary>
+    /// What:  the rain between two times adds every hour between them.
+    /// Why:   the rain of a period would be counted wrongly.
+    /// ELI18: C# adds the rain of all hours in the period.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Weather")]
+    public void RainBetween_WholeSeries_SumsEveryHour()
+    {
+        // Arrange
+        Series series = EightHours();
+
+        // Act
+        double rain = Scenario.Weather.RainBetween(series, 0, 7 * H);
+
+        // Assert
+        Assert.AreEqual(28, rain, 1e-12);
     }
 }

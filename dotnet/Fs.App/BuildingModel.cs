@@ -29,7 +29,7 @@ public sealed class BuildingModel(string title, string subtitle)
         {
             foreach (var d in sets)
             {
-                var a = Labels.ArrivalOf(d, Format.FormatBytes);
+                var a = Labels.ArrivalOf(d, Bytes);
                 var (origin, label) = a.Failed ? ("watch", "Not received") : a.Origin switch
                 {
                     "live" => ("live", "Live"),
@@ -42,10 +42,33 @@ public sealed class BuildingModel(string title, string subtitle)
 
             var bytes = sets.Sum(d => d.Bytes);
             var upTo = sets.Any(d => d.NetworkUnmeasuredBytes > 0);
-            Total = bytes > 0 ? $"{(upTo ? "Up to " : "")}{Format.FormatBytes(bytes)} of data so far" : "";
+            Total = bytes > 0 ? $"{(upTo ? "Up to " : "")}{Bytes(bytes)} of data so far" : "";
         }
 
         Warnings = p.Warnings;
+    }
+
+    // The byte text of src/core/datasets.ts (1 KB = 1000 bytes), not the one of the other screens.
+    private static string Bytes(double bytes) => SetupModel.FormatBytes(bytes);
+
+    /// <summary>The finished run's measured inventory replaces the rows read from the request ledger.</summary>
+    public void Inventory(IReadOnlyList<DatasetRecord> records)
+    {
+        _rows.Clear();
+        double bytes = 0;
+        var upTo = false;
+        foreach (var r in records)
+        {
+            if (r.Role is DatasetRole.Bundle or DatasetRole.Pack) continue; // their files are counted under each data set
+            var b = SetupModel.BuiltRowOf(r);
+            bytes += r.Sizes.TransferredBytes;
+            upTo |= (r.Sizes.NetworkUnmeasuredBytes ?? 0) > 0;
+            var origin = b.Badge.Kind == "origin" ? b.Badge.Origin! : b.Badge.Tone ?? "neutral";
+            var role = System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(r.Role.ToString());
+            SetRow(Labels.DatasetStep(r.Id, role), new BuildRow(r.Id, r.Title, origin, b.Badge.Label, b.Size, b.Provider));
+        }
+
+        Total = bytes > 0 ? $"{(upTo ? "Up to " : "")}{Bytes(bytes)} of data used" : "";
     }
 
     private void SetRow(string step, BuildRow row)
