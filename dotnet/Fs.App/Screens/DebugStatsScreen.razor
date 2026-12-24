@@ -323,7 +323,12 @@
 
     /// <summary>The app going to the background mid-test would make the number unfair: stop it.</summary>
     [JSInvokable]
-    public void OnHidden() => _test?.Cancel();
+    public void OnHidden()
+    {
+        // Known at once, not at the next tick: the stopped test must not leave the button ready in a hidden app.
+        _page = _page with { Hidden = true };
+        _test?.Cancel();
+    }
 
     public async ValueTask DisposeAsync()
     {
