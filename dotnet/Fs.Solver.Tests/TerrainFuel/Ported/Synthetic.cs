@@ -2,6 +2,7 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text.Json;
+using Fs.Kernel;
 using Fs.Solver.Core;
 using Fs.Solver.Tests.Probes;
 
