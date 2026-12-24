@@ -5,6 +5,8 @@
 **Compared with real grass fires since 2026-12-23:** [`annaburroo/RESULTS.md`](annaburroo/RESULTS.md) ([method](annaburroo/METHOD.md)). The speed formula for grass agrees with 120 measured fires, which were
 also used to make it. A whole run does not: FireSim starts every new fire far too slowly. Forest, slopes, embers and large fires are still compared with nothing.
 
+**How a new fire speeds up, studied on 2026-12-24:** [`fire-start/RESULTS.md`](fire-start/RESULTS.md) ([method](fire-start/METHOD.md)). A new rule brings line fires in grass within the marks; point fires still miss them. The TypeScript app keeps the old rule. The rule for the C# port is in [`fire-start/SPEC-FOR-CSHARP.md`](fire-start/SPEC-FOR-CSHARP.md).
+
 **Update 2026-11-08 (0.10.0, lane V): started.** The cheap, no-outside-data part was built: properties that must hold, golden scenarios, stress and fuzz, the
 claims register, the per-release card in *How sure are we?*, a tier comparison on real terrain, and a cross-engine check. **Nothing in that part compares the simulation
 with a recorded fire, with another model or with measured wind over hills; the register says so.** What was built and what it found is in

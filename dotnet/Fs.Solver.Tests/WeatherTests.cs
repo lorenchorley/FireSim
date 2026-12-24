@@ -188,6 +188,6 @@ public sealed class WeatherTests
         Assert.AreEqual(3, next);
         Assert.AreEqual(0.75, stamp.Precipitation!.Value, 1e-12);
         Assert.AreEqual(2.25, rest!.Value, 1e-12);
-        Assert.AreEqual(Scenario.Weather.RainBetween(series, 0, 7 * h), 28, 1e-12);
+        Assert.AreEqual(28, Scenario.Weather.RainBetween(series, 0, 7 * h), 1e-12);
     }
 }

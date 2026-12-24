@@ -1,0 +1,166 @@
+# The desktop host: Node and C# side by side
+
+`dotnet/Fs.Host` is the port of `desktop/`. `dotnet/conformance` runs the same checks against both hosts:
+
+    node conformance/run.mjs node     # the TypeScript host
+    node conformance/run.mjs cs       # Fs.Host (build Fs.Host.Cli and conformance/Launcher in Release first)
+
+Result on 2026-12-24, in the Linux container: **72 of 72 on each host**. Each test id below is the start of a test name in
+`dotnet/conformance/`; "unit" is a test of `dotnet/Fs.Host.Tests`. Line numbers are those of the files at the commit of this
+report.
+
+## Plain requests
+| Guard, limit, refusal or timeout | Node host | C# host | Test |
+|---|---|---|---|
+| Host header not a name of this computer: 421, empty body, `no-store`, connection closed (requests) | server.ts:224 | Server.cs:328 | H01 |
+| Same on the WebSocket handshake: 421 | server.ts:277 | Server.cs:418 | U01 |
+| What a Host may be: IPv4 or bracketed IPv6 literal, `localhost`, a listed name; at most 255 characters, port at most 65535 | security.ts:98 | Security.cs:89 | H01, H02, unit `HostAllowed_*` |
+| Names of the computer: its name, `<name>.local`, the `--allow-host` ones | security.ts:108 | Security.cs:101 | H02 |
+| No Host header: HTTP/1.0 gets 421, HTTP/1.1 gets 400 from the server itself | security.ts:98 | Security.cs:89 | H03, H04 |
+| A refused Host is logged once per name, at most 32 names, 80 printable characters | server.ts:217 | Server.cs:312 | G03 (the 32 cap: not tested) |
+| `/__firesim/host` says `app`, `protocol`, `requiresCode` and nothing else | server.ts:197 | Server.cs:86 | P01 |
+| CORS: a listed origin only gets itself back, never `*`, never credentials; `Vary: Origin` | server.ts:233 | Server.cs:341 | P02 |
+| Preflight of a listed origin: 204, GET/HEAD/OPTIONS, 600 s, private network header when asked | server.ts:235 | Server.cs:343 | P03 |
+| Probe takes GET and HEAD only: 405 with `Allow` | server.ts:241 | Server.cs:354 | P04 |
+| One-use link: only with `--open`, only a GET spends it, 302 once then 410, `no-store`, `no-referrer` | server.ts:250 | Server.cs:369 | O01, O02, O03 |
+| One-use token: 32 random bytes, 60 s, at most 8 kept, at most 256 characters read, compared by digest | openToken.ts:10, openToken.ts:50 | OpenToken.cs:7 | unit `Redeem_*`, `Issue_AboveTheCapacity_*` |
+| An error while serving: 500 `text/plain`, or the connection dropped | server.ts:269 | Server.cs:291 | not tested |
+
+## Static files
+| Guard, limit, refusal or timeout | Node host | C# host | Test |
+|---|---|---|---|
+| Static files take GET and HEAD only: 405 | staticFiles.ts:85 | StaticFiles.cs:217 | F05 |
+| Path normalised as a WHATWG URL does; an unreadable target: 400 | staticFiles.ts:88 | StaticFiles.cs:52 | F02, unit `Pathname_*` |
+| Bad percent encoding: 400 | staticFiles.ts:47 | StaticFiles.cs:93 | F01 |
+| NUL or backslash after decoding: 400 | staticFiles.ts:54 | StaticFiles.cs:128 | F01 |
+| A `..` segment after decoding: 400 | staticFiles.ts:56 | StaticFiles.cs:130 | F01, unit `Resolve_*` |
+| A dot file or dot folder: 404 | staticFiles.ts:57 | StaticFiles.cs:131 | F03 |
+| Outside the folder, also through a link or a junction: 404 (400 before links are followed) | staticFiles.ts:60 | StaticFiles.cs:142 | F04 |
+| Only a regular file; no folder listing; a folder gives its `index.html` only at the root | staticFiles.ts:70 | StaticFiles.cs:149 | F03 |
+| `index.html` `no-store` and no ETag; `/assets/` immutable for a year; the rest `no-cache` | staticFiles.ts:94 | StaticFiles.cs:232 | F06 |
+| ETag from size and time; a matching `If-None-Match`: 304; HEAD has no body | staticFiles.ts:103 | StaticFiles.cs:240 | F07 |
+| `nosniff` and `no-referrer` on every static answer; content type from the extension | staticFiles.ts:76 | StaticFiles.cs:44 | F06 |
+
+## The handshake
+| Guard, limit, refusal or timeout | Node host | C# host | Test |
+|---|---|---|---|
+| Path other than `/__firesim/engine`: 404; unreadable target: 400 | server.ts:284 | Server.cs:431 | U01 |
+| Origin: none, the page this host served, or a listed one; else 403 and a log line | server.ts:286 | Server.cs:437 | U01, U02, unit `OriginAllowed_*` |
+| At most 16 connections that wait for a hello, 4 from one address (one IPv6 /64): 503 | server.ts:290 | Server.cs:446 | L01, L02 (the /64 grouping: unit `LimitKey_*`) |
+| Method not GET: 405; bad `Upgrade`, key or version: 400 (version header `13, 8`); bad subprotocol list: 400 | server.ts:291 | Server.cs:496 | U03, U04 |
+| No compression (`permessage-deflate` not offered) | server.ts:210 | Server.cs:534 | U04 |
+| Masking, opcodes, reserved bits, fragments, UTF-8: protocol errors end the connection | server.ts:210 | Server.cs:534 | L06 |
+
+## Before the welcome
+| Guard, limit, refusal or timeout | Node host | C# host | Test |
+|---|---|---|---|
+| Before the welcome a message is at most 4096 bytes: 1009 | server.ts:174, server.ts:210 | Server.cs:533, FrameLimitStream.cs:18 | E08 |
+| No hello within 5 s: 4400; the place is given back at once | server.ts:169, server.ts:305 | Server.cs:559 | E06, E07 |
+| A refused or closed connection that does not answer the close is dropped after 1 s | server.ts:151 | Link.cs:88 | L07 |
+| A first message that is not a good hello: 4400 | server.ts:349 | Server.cs:595 | E05 |
+| Another protocol number: 4426 with the version of the host; not counted as a wrong code | server.ts:351 | Server.cs:615 | E04 |
+| Wrong code: 4401; compared by digest in constant time; lower case taken | server.ts:352, security.ts:29 | Server.cs:630, Security.cs:35 | E02, E03, unit `CodesMatch_*` |
+| 5 wrong codes from one address (/64): refused 60 s with 4429; forgotten after 10 min; at most 4096 addresses; a right code clears the count | security.ts:202 | Security.cs:187 | E09, E10, unit `RateLimiter_*`, `RecordSuccess_*` |
+| A handshake refused for Host or Origin does not count | server.ts:277 | Server.cs:418 | U05 |
+| No free session: 4503 | server.ts:357 | Server.cs:634 | E11 |
+| The code: 8 characters of 32 from the system random source; a given one is 8 to 32 letters and digits | security.ts:13, security.ts:20 | Security.cs:18, Security.cs:27 | unit `GenerateCode_*`, `NormaliseCode_*` |
+
+## A session
+| Guard, limit, refusal or timeout | Node host | C# host | Test |
+|---|---|---|---|
+| A message is at most 128 MiB (`--max-frame-mib`), refused from the frame header, fragments counted together: 1009 | server.ts:173, server.ts:370 | Server.cs:641, FrameLimitStream.cs:20 | L03, L04, L05 |
+| At most 1000 messages in a second: 1008 | server.ts:416 | Server.cs:745 | S04 |
+| A text frame after the welcome: 4400 | server.ts:420 | Server.cs:753 | S01 |
+| A ping (frame of at most 512 bytes) is answered by the host; more than 20 in a second: 1008 | server.ts:423, server.ts:436 | Server.cs:756, Server.cs:764 | S02, S03, unit `Pong_*` |
+| Engine behind (more than 128 MiB waiting, 1024 bytes added per frame): the socket is not read until half | engine.ts:25, server.ts:387 | EngineWorker.cs:89, Server.cs:119 | S05, unit `Receive_AboveTheQueueLimit_*` |
+| More than 8 MiB unsent: the engine is held; below 4 MiB it goes on | server.ts:451, server.ts:460 | Server.cs:778, Server.cs:787 | B01 |
+| More than 64 MiB unsent for 10 s: 1008 | server.ts:513 | Server.cs:853 | B02 |
+| A WebSocket ping every 20 s | server.ts:170 | Server.cs:538 | K01 |
+| Silent for 60 s: dropped | server.ts:171, server.ts:497 | Server.cs:834 | K02 |
+| Bytes that come in at 16 KiB/s or more are a sign of life; slower is not | server.ts:495 | Server.cs:832 | K03, K04 |
+| At most 3 notes of the engine per session in the log, 120 printable characters | server.ts:381 | Server.cs:116 | S06 |
+| Engine failed: an error frame, then 1011 | server.ts:396 | Server.cs:135 | X01 |
+| Engine ended by itself: 1011 | server.ts:398 | Server.cs:145 | X02 |
+| Engine cannot be started: 1011, no place kept | server.ts:404 | Server.cs:678 | unit `StartAsync_EngineThatCannotStart_*` |
+| Only the close codes 1000, 1001, 1008, 1011 and 4000-4999 are sent | server.ts:164 | Server.cs:818 | X03 |
+| End of a session: the socket is dropped after 2 s if the close is not answered; the place is free only when the engine has ended | server.ts:475, server.ts:480 | Server.cs:801, Server.cs:803 | X03, L08 |
+| Stop: waiting connections dropped, sessions closed with 1001, engines awaited, then the port is freed | server.ts:541 | Server.cs:257 | X04, unit `CloseAsync_InProcess_*` |
+| The code, a scenario and a wrong guess are never logged | server.ts:167 | Server.cs:203 | G01 |
+| At most 20 lines a minute about refused connections, then the number left out | security.ts:157, server.ts:193 | Security.cs:152, Server.cs:880 | G02, unit `LeftOut_*` (the line with the number: not tested on the host) |
+
+## In front of the simulation (the engine thread)
+| Guard, limit, refusal or timeout | Node host | C# host | Test |
+|---|---|---|---|
+| Frame checks: header at most 8 MiB, at most 4096 typed arrays, depth 128, arrays aligned, in range and not shared, no `__proto__`, a `type` text | codec.ts:82, codec.ts:83, codec.ts:69 | FrameCodec.cs:101 | W01, W02 |
+| A message that cannot be read: an error sentence, the session stays | engineWorker.ts:73 | EngineWorker.cs:150 | W01 |
+| Until an `init`, only an `init` is taken; said once | engineWorker.ts:91 | EngineWorker.cs:171 | W03 |
+| A scenario estimated above `--max-session-mib` is refused before it is built | engineWorker.ts:80, sessionEstimate.ts:98 | EngineWorker.cs:154, SessionEstimate.cs:93 | W04, unit `EstimateTests` |
+| A size that is not a positive finite number (or a fine terrain that does not match) counts as infinite | sessionEstimate.ts:56 | SessionEstimate.cs:79 | W05, unit `CheckSession_ExtentNotASize_*` |
+| An ember budget asked during a run is held to the same limit | engineWorker.ts:96 | EngineWorker.cs:177 | W06 |
+| At most 32 MiB of fires, changes and early questions kept for a scenario | intake.ts:10, engineWorker.ts:100 | Intake.cs:4, EngineWorker.cs:186 | unit `Take_*` (not on the host) |
+| Errors sent to the page: the first line only | engineWorker.ts:34 | EngineWorker.cs:223 | unit `Post_ErrorOfSeveralLines_*`, `Handle_Throws_*` |
+| The run waits while the host holds it; a message is read between two steps | holdGate.ts:8 | HoldGate.cs:5 | unit `Schedule_*` |
+| One engine thread for each session | engine.ts:72 | EngineWorker.cs:58 | unit `SessionTests` |
+
+## The program
+| Guard, limit, refusal or timeout | Node host | C# host | Test |
+|---|---|---|---|
+| Listens on 127.0.0.1 unless `--lan`, `--lan6` or `--bind`; only one of them | lan.ts:14, cli.ts:175 | Lan.cs:11, Cli.cs:144 | unit `BindAddress_*`, `ParseArgs_Wrong_*` |
+| Sessions 1 to 256 (default: cores minus 1, at most 4) | cli.ts:136, cli.ts:44 | Cli.cs:41 | unit `DefaultMaxSessions_*` |
+| `--max-frame-mib` 1 to 1024; `--max-session-mib` and `--worker-heap-mib` from 64 | cli.ts:139 | Cli.cs:88 | unit `ParseArgs_Wrong_*` |
+| Default limit of a session: 60 % of the memory shared by the sessions, at least 256 MiB | memoryBound.ts:24 | MemoryBound.cs:13 | unit `DefaultMaxSessionMib_*` |
+| Name: no control characters, at most 64 | cli.ts:81 | Cli.cs:82 | not tested |
+| Exit 0 on stop, 1 port or address not usable, 2 wrong flag or no built app | main.ts:39 | Main.cs:87 | C01-C05 |
+| SIGINT or SIGTERM: stop, at most 5 s | main.ts:99 | Main.cs:147 | C05 (SIGINT; SIGTERM not tested) |
+
+## Where the framework's default differs, and what is set
+
+| Default of ASP.NET Core / .NET | Set to | Why |
+|---|---|---|
+| `Server: Kestrel` header | off | Node sends none |
+| Keep-alive of an idle connection 130 s | 5 s | Node's default |
+| Request headers 32 KB | 16 KiB | Node's default |
+| Request body 30 MB | 0 | nothing takes a body |
+| Configuration files, environment variables, arguments read by the web builder | empty builder | only the code says where the host listens |
+| Request logging | none (no logging provider) | paths and queries could carry a token |
+| Ctrl+C handled by the host builder | taken out of the library | the program that starts the host stops it |
+| Kestrel's least data rates on an upgraded connection | off | the heartbeat decides, as in Node |
+| WebSocket sends only pongs unless a timeout is set | timeout of 20 days, so pings are sent | the heartbeat decides |
+| `WebSocket` has no size limit of a message | `FrameLimitStream` | replaces `maxPayload` of `ws` |
+
+## Differences on the wire or in behaviour
+
+1. `welcome.node` is `.NET <version>`. The field name is kept; a released page shows the text as it is.
+2. Kestrel's own parser answers some requests before the host does, with 400 and an empty body: a NUL in a path (Node: 400
+   `Bad request`), a Host with user information (Node: 421), more than one Host header.
+3. Kestrel keeps stricter limits than Node: 100 request headers, a request line of 8 KiB (414), 30 s for the headers.
+4. A handshake that is not one (405, 400) gets an empty body; the `ws` package sends a short `text/html` text.
+5. The Origin check is stricter: an origin with user information or a path is refused. The TypeScript accepts it
+   (desktop/security.ts, `originAllowed` reads it with `new URL`). No browser sends such an origin.
+6. On Windows a path segment with `:`, a final dot or space, or a device name is 404: Windows would give another file.
+   Added for .NET; **not tested** (the run is on Linux).
+7. A named pipe inside the built app would be answered as an empty file (Node: 404). Not tested.
+8. `--worker-heap-mib` is read and not used: .NET has no heap limit for one thread. A session that runs out of memory is
+   not isolated as a Node worker is.
+9. A busy engine thread cannot be killed as a worker can. The host sets `IEngineCorePort.Stopping`; the session keeps its
+   place until the step returns. **The simulation plugged in here must look at that token in its long steps.**
+10. New flag `--dist DIR` (default: `dist` next to the program). The usage text and "Build it first" name it.
+
+## Not ported
+
+- The simulation: `NotPortedEngineCore` throws `NotImplementedException`, so the command line starts, answers and pairs, and
+  a session ends with 1011 at its first frame. `Fs.Solver`'s `SimHost` goes behind `IEngineCore`.
+- `linkMeasure.ts` and `measureSession.ts` (both need the simulation). `throttle.ts` is ported (`Throttle.cs`).
+- The encode failure sentences of `engineWorker.ts`: they belong to the `IEngineCore` that encodes.
+
+## Not tested
+
+- Floods, many connections or messages, memory exhaustion: out of scope, no program was written for them.
+- The released 0.9.0 phone app, or any real phone or browser.
+- Windows: the run and the unit tests are on Linux. IPv6 binding, `--open` starting a browser, SIGTERM.
+- The 32 MiB intake and the /64 grouping through the host (unit tests only); the cap of 32 refused names.
+
+## A fault of the TypeScript, ported as it is
+
+While the engine is behind, the client is not read, so it cannot be heard: after 60 s the heartbeat drops it as silent
+(desktop/server.ts, the `busy` event and the heartbeat). Noted in `docs/plans/0.11.0/HOST-CLEANUP.md`.

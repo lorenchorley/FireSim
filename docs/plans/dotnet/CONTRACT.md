@@ -112,6 +112,21 @@ Rules: the program asks before a photo leaves the computer, each time a new phot
 
 In this order, each behind a parameter so that the comparison with the TypeScript can still be run: the slow start of fires (D44), the word list and the key after the NSW RFS table of 2014 (D45), the rule for fire on cliffs as far as the evidence goes (D46), the *Head fire* figure that stays after the fire has stopped.
 
+**The slow start of fires: the study is done, the rule is not accepted yet.** Specification: [`SPEC-FOR-CSHARP.md`](../../../studies/simulation-validity/fire-start/SPEC-FOR-CSHARP.md). Against the CSIRO grass fires, the 120 fires lit as lines go from a typical error of 67 % to 24 % and meet the marks set beforehand. The 24 fires lit at a point go from 44 % to 41 % and still miss them. Two of the study's own rejection rules were triggered, so the C# version becomes the default only when all of this is shown:
+
+1. The six tests that failed without a proven cause pass with longer time windows, or their cause is found. If one still fails, the rule is not used.
+2. The cells on the flanks that burn up to 6 % too early are explained.
+3. P-rotation passes and the checkpoint stays within its size limit.
+4. The C# runs of the same fires give the figures of the study.
+5. In damp or light forest in calm air, a point fire starts more slowly than today (31 % to 41 % of full speed after 10 minutes, before 68 %). For training this is the unsafe side. The application must not present it as certain.
+
+**Fire on cliffs: the study is done, one small change is accepted for C#.** Specification: [`SPEC-FOR-CSHARP.md`](../../../studies/cliff-effect/SPEC-FOR-CSHARP.md), evidence: [`EVIDENCE.md`](../../../studies/cliff-effect/EVIDENCE.md). A wall cell opens when trees are known to cover 70 % or more of it, its slope is at most 60 degrees and less than 30 % of it is steeper than 60. Broken cliffs and bare rock stay walls. Conditions:
+
+1. The counts of section 6 of the specification are reproduced (433, 1,112 and 359 cells opened at Katoomba, Kanangra and Grose).
+2. The claim says what is not known: that fire climbs these slopes, and how fast. Outlines of past fires suggest that it is slower there.
+3. The limits (0.7, 60 degrees, 0.3) are varied once, to know how much the result depends on them.
+4. The wording changes of the study go in: legend of landforms, coarse terrain warning, and a line in the help that says that a cliff stops the simulated fire but not always a real one.
+
 ## 9. The gate
 
 A merge into `develop` that changes `dotnet/` needs, in the container: a build with no error, all tests of the projects it touches passed, and for solver code the comparison with the recorded samples. The old gate stays for the frozen TypeScript, which nobody changes.

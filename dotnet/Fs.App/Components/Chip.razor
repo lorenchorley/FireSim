@@ -1,0 +1,34 @@
+@if (EffectiveKind == "status")
+{
+    <span class="@Css("chip", ToneClass)" data-testid="@TestId">@if (Icon is not null) {<Icon Name="@Icon" />}@Label</span>
+}
+else
+{
+    <button type="button" class="@Css("chip", Float ? "chip-float" : null, IsFilter && Selected ? "is-selected" : null)" disabled="@Disabled"
+            aria-pressed="@(IsFilter ? (Selected ? "true" : "false") : null)" data-testid="@TestId" @onclick="Click">@if (IsFilter) {<Icon Name="check" Class="chip-check" />}@if (!IsFilter && Icon is not null) {<Icon Name="@Icon" />}@Label@if (EffectiveKind == "input") {<Icon Name="close" />}</button>
+}
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>"filter", "assist", "input" or "status"; chosen from the callbacks when not given.</summary>
+    [Parameter] public string? Kind { get; set; }
+    /// <summary>"neutral", "ok", "watch", "danger", "info" or "fire".</summary>
+    [Parameter] public string Tone { get; set; } = "neutral";
+    [Parameter] public bool Selected { get; set; }
+    [Parameter] public EventCallback<bool> SelectedChanged { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter] public bool Float { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? TestId { get; set; }
+
+    private string EffectiveKind => Kind ?? (SelectedChanged.HasDelegate ? "filter" : OnClick.HasDelegate ? "assist" : "status");
+    private bool IsFilter => EffectiveKind == "filter";
+    private string ToneClass => Tone switch { "ok" => "chip-ok", "watch" or "fire" => "chip-warn", "danger" => "chip-danger", "info" => "chip-info", _ => "chip-neutral" };
+
+    private async Task Click(MouseEventArgs e)
+    {
+        if (!IsFilter) { await OnClick.InvokeAsync(e); return; }
+        Selected = !Selected;
+        await SelectedChanged.InvokeAsync(Selected);
+    }
+}

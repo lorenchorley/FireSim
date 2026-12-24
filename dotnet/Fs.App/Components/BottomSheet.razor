@@ -1,0 +1,17 @@
+<div class="bottom-sheet" role="dialog" aria-label="@Title">
+    <button type="button" class="bottom-sheet-grab" aria-label="Resize panel" @onclick="OnGrab"></button>
+    <div class="bottom-sheet-head">
+        <h2 class="bottom-sheet-title">@Title</h2>
+        @if (OnClose.HasDelegate)
+        {
+            <IconButton Icon="close" Label="@($"Close {Title}")" OnClick="OnClose" />
+        }
+    </div>
+    <div class="bottom-sheet-body">@ChildContent</div>
+</div>
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClose { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnGrab { get; set; }
+}
