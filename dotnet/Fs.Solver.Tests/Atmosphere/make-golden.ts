@@ -48,7 +48,7 @@ const headDirY = fill(-1, 1);
 const heat = Array.from({ length: 8 }, (_, s) => Float32Array.from({ length: n }, (_, k) => (Math.abs((k % g.nx) - 12) < 3 && Math.abs(Math.floor(k / g.nx) - 8 - s / 2) < 2 ? 40 + 300 * r.next() : 0)));
 
 const log: unknown[] = [];
-const rec = (v: unknown) => log.push(v);
+const rec = (v: unknown) => log.push(structuredClone(v)); // a copy: the air hands out its own arrays
 const sun = (el: number) => ({ total, direct: total, shaded: new Uint8Array(n), sunAzimuth: 30, sunElevation: el, ghi: 500, dni: 700, dhi: 100 });
 const out = () => Array.from({ length: 7 }, () => new Float32Array(n));
 const winds = (a: ReturnType<typeof createAtmosphere>, ctx: object) => {
