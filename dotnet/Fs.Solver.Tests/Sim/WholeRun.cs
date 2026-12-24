@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Fs.Explain;
+using Fs.Solver.Core;
 using Fs.Solver.Sim;
 using Fs.Solver.Sim.Remote;
 using Fs.Solver.Tests.Probes;
