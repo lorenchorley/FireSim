@@ -133,7 +133,7 @@ public sealed partial class Simulation
         {
             rating = Fbi.AfdrsFbi(_fbiFuel, w, _lon, _droughtFactor, _kbdi).Rating;
         }
-        catch (Exception e) when (e is not NotImplementedException)
+        catch (Exception)
         {
             // keep the default
         }

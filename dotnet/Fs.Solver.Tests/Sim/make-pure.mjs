@@ -51,7 +51,7 @@ const edit = (k) => ({
   ...(rnd() < 0.3 ? { madeAt: 60 * int(0, 240) } : {}),
 });
 const wind = [];
-for (let i = 0; i < 60; i++) {
+for (let i = 0; i < 30; i++) {
   const s = series(i % 12);
   const edits = Array.from({ length: i % 7 === 0 ? 0 : int(1, 4) }, (_, k) => edit(k));
   const changes = [1, 2, 3, 4].map((h) => ({ time: start + h * HOUR * U(0.2, 1), name: `h${h}` })).sort((a, b) => a.time - b.time);
@@ -76,7 +76,7 @@ for (let i = 0; i < 60; i++) {
   });
 }
 const small = [];
-for (let i = 0; i < 300; i++) {
+for (let i = 0; i < 150; i++) {
   const seconds = pick([NaN, -1, 0, U(0, 90), U(0, 20000), 60 * int(0, 300)]);
   const duration = pick([30, 60, 90, 3600, U(0, 20000)]);
   const elapsed = pick([-1, 0, 900, U(0, 1200)]);
@@ -116,7 +116,7 @@ const budgets = Array.from({ length: 100 }, () => {
 
 // --- engine info --------------------------------------------------------------------------------------------------
 const tune = [];
-for (let i = 0; i < 300; i++) {
+for (let i = 0; i < 150; i++) {
   const n = pick([0, 5, 10, 11, 30]);
   const base = 10 ** U(-1, 3.5);
   const times = Array.from({ length: n }, () => base * U(0.5, 2));

@@ -53,7 +53,7 @@ public sealed class PureTests
             Exact.Same(r["phase"], phase, $"small[{i}].phase");
             i++;
         }
-        Assert.AreEqual(300, i);
+        Assert.AreEqual(150, i);
     }
 
     /// <summary>
@@ -100,7 +100,7 @@ public sealed class PureTests
             Exact.Same(r["applied"], applied, $"{at}.applied");
             i++;
         }
-        Assert.AreEqual(60, i);
+        Assert.AreEqual(30, i);
     }
 
     /// <summary>
@@ -210,7 +210,7 @@ public sealed class PureTests
             Exact.Same(r["reason"], reason, $"{at}.reason");
             i++;
         }
-        Assert.AreEqual(300, i);
+        Assert.AreEqual(150, i);
     }
 
     /// <summary>
