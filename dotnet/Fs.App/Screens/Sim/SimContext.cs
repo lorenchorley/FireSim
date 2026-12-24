@@ -17,6 +17,8 @@ public sealed class SimContext
     public string Tz { get; init; } = Format.DEFAULT_TZ;
 
     /// <summary>The point under the crosshair, or null when it is not over the terrain.</summary>
+    /// <summary>Where the person stands (scenario metres), when it is on this ground.</summary>
+    public (double X, double Y)? User { get; init; }
     public required Func<Task<(double X, double Y)?>> PickCrosshair { get; init; }
 
     /// <summary>Hands the focus to an element of the screen (a CSS selector).</summary>

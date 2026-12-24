@@ -92,6 +92,8 @@
 
     [CascadingParameter] public IAppHost Host { get; set; } = default!;
     [Parameter, EditorRequired] public ScenarioData Scenario { get; set; } = default!;
+    /// <summary>The person's last position fix, if any. It is shown only when it is on this scenario's ground.</summary>
+    [Parameter] public GeoFix? Position { get; set; }
 
     private readonly List<Action> _off = [];
     private readonly Store<UiState> _ui = new(new UiState());
@@ -115,6 +117,7 @@
     private string _credit = "";
     private string _fuelKey = "";
     private bool _hasImagery;
+    private (double X, double Y)? _user;
     private bool _hidden;
     private bool _disposed;
     private bool _publishing;
@@ -150,7 +153,8 @@
             await _view!.SetViewMode(m.Mode);
         }) { Icon = m.Icon, Toggle = true, Class = "view-btn", DataName = "mode", DataValue = m.Mode }).ToList();
         _viewItems.Add(new MapMenu.Item("fly-fire", "Fly to the fire", FlyToFire) { Icon = "flame", TestId = "fly-fire" });
-        // Lane: "My position" (fly-me) shows once the shell hands the person's position to the screen.
+        _user = OnGround(Position);
+        if (_user is { } me) _viewItems.Add(new MapMenu.Item("fly-me", "My position", () => FlyTo(me.X, me.Y, 1500)) { Icon = "gps", TestId = "fly-me" });
         _viewItems.Add(new MapMenu.Item("compass", "North up", () => _view!.SetHeading(0).AsTask()) { Custom = Needle, TestId = "compass" });
     }
 
@@ -187,6 +191,7 @@
         var profile = SettingsModel.PerformanceProfileOf(settings.Performance);
         _layers.Set(l => l with { Smoke = profile.Smoke, Vegetation = profile.Vegetation, Imagery = _hasImagery });
         await view.SetLayers(Layers.Wire(_layers.Get()));
+        if (_user is { } me) await view.SetUserLocation(me.X, me.Y);
 
         var controller = Host.Services.Controllers.CreateController();
         _sessionView = new SessionView(view, Frames);
@@ -214,6 +219,7 @@
             Popovers = _popovers,
             Tz = Scenario.Weather.Timezone is { Length: > 0 } tz ? tz : "Australia/Sydney",
             PickCrosshair = PickCrosshair,
+            User = _user,
             Focus = FocusOn,
         };
         Watch(_session);
@@ -452,6 +458,13 @@
     }
 
     // ── fly to ──
+
+    private (double X, double Y)? OnGround(GeoFix? fix)
+    {
+        if (fix is null) return null;
+        var (x, y) = new LocalProjection(Scenario.Origin).ToLocal(new LatLon { Lat = fix.Lat, Lon = fix.Lon });
+        return Math.Abs(x) < Scenario.Extent / 2 && Math.Abs(y) < Scenario.Extent / 2 ? (x, y) : null;
+    }
 
     private async Task FlyTo(double x, double y, double distance)
     {
