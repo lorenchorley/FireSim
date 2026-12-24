@@ -17,6 +17,8 @@
 
 **The plan being carried out is [`dotnet/CONTRACT.md`](dotnet/CONTRACT.md).** The web application is frozen (D49). Version 0.9.0 stays the last release until the .NET application replaces it. The sections below on 0.10.0 and 0.11.0 are the list of what the .NET application must also contain. They are no longer releases of the web application (D54).
 
+Its last goal is [`dotnet/GRAPHICS.md`](dotnet/GRAPHICS.md): 20 graphical improvements to pick from (D55).
+
 ## Where things stood on 2026-12-23
 
 - **Released:** 0.9.0 (versionCode 13). Its test record is in section 24.x of the archive.

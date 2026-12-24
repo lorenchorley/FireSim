@@ -52,11 +52,12 @@ One line for each decision. The reasons and the alternatives are in section 3 of
 | D52 | A separate, very accurate simulation on the desktop checks the application's simulation | Owner | In progress |
 | D53 | Cliffs from photos are built into the desktop application, with fixed algorithms and the owner's own Claude account. They change the drawing, not the fire, until evidence allows more. Replaces the "parked" of D41 | Owner; the drawing-only limit: agent | In progress |
 | D54 | 0.10.0 and 0.11.0 are not released as a web application. What they hold and what is still missing moves to the .NET application | Follows from D49 | In force |
+| D55 | Last goal of the .NET plan: 20 graphical improvements to pick from, from cartoon to ultra realistic, for every part of the picture and above all the fire, the smoke and the embers. They are built working, and shown in a gallery | Owner; the list of 20: agent, open to change | Planned, after the port |
 
-The next free number is D55. Write a new decision here, with the date and the owner's words when there are any.
+The next free number is D56. Write a new decision here, with the date and the owner's words when there are any.
 
 **Taken on 2026-12-23:** D41 ("Accept all"), D42 ("Add all four"), D43 ("I want you do all the currently planned work").
 
-**Taken on 2026-12-24:** D44 and D45 ("I want accuracy"), D46 ("do research"), D47 ("that sounds like a 'you problem'"), D48 ("just use what is present"), D49 ("make sure to start the implementation as a dotnet implementation as is detailed in the plan, no point do any further work in angular. Just port everything straight away"), D52 ("simulate something excessively accurately on the desktop so that we can verify the app simulation"), D53 ("build into the desktop app, the terrain/cliff geometry improvement from photo").
+**Taken on 2026-12-24:** D44 and D45 ("I want accuracy"), D46 ("do research"), D47 ("that sounds like a 'you problem'"), D48 ("just use what is present"), D49 ("make sure to start the implementation as a dotnet implementation as is detailed in the plan, no point do any further work in angular. Just port everything straight away"), D52 ("simulate something excessively accurately on the desktop so that we can verify the app simulation"), D53 ("build into the desktop app, the terrain/cliff geometry improvement from photo"), D55 ("a selection of 20 different graphical improvements that i can pick from with varying degrees of realism").
 
 Smaller choices made while building are in the "Decisions taken for you" parts of the old plan (17.5 to 24.5). Each one works today, and the phone checks test those that matter.
