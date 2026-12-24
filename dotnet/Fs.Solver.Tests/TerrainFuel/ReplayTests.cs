@@ -1,4 +1,5 @@
 // Every recorded call and raw frame of areas A2 (terrain, solar) and A3 (terrain features, fuel map), compared bit for bit.
+using Fs.Solver.Core;
 using Fs.Solver.Fire;
 using Fs.Solver.Fuel;
 using Fs.Solver.Sim.Remote;
