@@ -148,6 +148,8 @@ function stateOf(model: Any): Map<string, Any> {
   out.set('pendingDebris', cp.pendingDebris);
   out.set('debris', cp.debris.map((d: Any) => ({ t: d.t, path: digest(d.path) })));
   out.set('overCap', cp.overCap);
+  // The whole level set, the speed coefficients of the model's hook among it: the checkpoint keeps only the touched cells.
+  for (const k of ['phi', 'sA2', 'sB2', 'sC', 'sEx', 'sEy', 'sVls', 'sJun', 'sBurnt', 'sTx', 'sTy', 'prepStamp', 'inBand']) out.set(`ls.${k}`, model.ls[k]);
   return out;
 }
 

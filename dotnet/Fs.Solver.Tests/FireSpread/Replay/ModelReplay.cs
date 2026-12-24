@@ -258,6 +258,8 @@ internal sealed class ModelReplay(Recording rec)
         foreach (JsonProperty p in want.EnumerateObject())
         {
             expected++;
+            // A checkpoint keeps the touched cells only, so phi differs in a few others after a restore, in the TypeScript too.
+            if (Restored && p.Name == "ls.phi") continue;
             if (!got.TryGetValue(p.Name, out object? value)) Differ($"{op}: {p.Name} is missing");
             else Compare($"{op}: {p.Name}", p.Value, value);
         }
@@ -370,6 +372,20 @@ internal sealed class ModelReplay(Recording rec)
         o["aux.front"] = a.Front;
         o["aux.frontNormalX"] = a.FrontNormalX;
         o["aux.frontNormalY"] = a.FrontNormalY;
+        var ls = model.LevelSet;
+        o["ls.phi"] = ls.Phi;
+        o["ls.sA2"] = ls.SA2;
+        o["ls.sB2"] = ls.SB2;
+        o["ls.sC"] = ls.SC;
+        o["ls.sEx"] = ls.SEx;
+        o["ls.sEy"] = ls.SEy;
+        o["ls.sVls"] = ls.SVls;
+        o["ls.sJun"] = ls.SJun;
+        o["ls.sBurnt"] = ls.SBurnt;
+        o["ls.sTx"] = ls.STx;
+        o["ls.sTy"] = ls.STy;
+        o["ls.prepStamp"] = ls.PrepStamp;
+        o["ls.inBand"] = ls.InBand;
         o["heatRelease"] = model.HeatRelease();
         o["crownShare"] = model.CrownShare();
         o["frontCells"] = model.FrontCells();
