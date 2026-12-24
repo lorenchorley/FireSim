@@ -3,9 +3,10 @@ using System.Text.Json;
 using Fs.Solver.Core;
 using Fs.Solver.Fire.Spread;
 using Fs.Solver.Fuel;
-using Terrain = Fs.Solver.Core.Terrain;
 
 namespace Fs.Solver.Tests.FireSpread;
+
+using Terrain = Fs.Solver.Core.Terrain;
 
 internal sealed class ModelReplay(Recording rec)
 {
@@ -19,6 +20,7 @@ internal sealed class ModelReplay(Recording rec)
     private float[] _dirX = [];
     private float[] _dirY = [];
     private readonly List<string> _differences = [];
+    private StepTape? _tape;
 
     public int Calls { get; private set; }
     public int Steps { get; private set; }
@@ -29,9 +31,16 @@ internal sealed class ModelReplay(Recording rec)
 
     public bool Restored { get; private set; }
 
+    /// <summary>The probes' <c>steps.json</c> of the same run, or null: the recording made by the fixtures themselves.</summary>
+    public string? TapePath { get; init; }
+
+    /// <summary>Steps compared with the tape.</summary>
+    public int TapeSteps { get; private set; }
+
     /// <summary>Replays the whole recording; returns the differences of the first call that differs, or an empty list.</summary>
     public IReadOnlyList<string> Run()
     {
+        _tape = TapePath is null ? null : new StepTape(TapePath);
         foreach (string line in rec.Lines)
         {
             using JsonDocument doc = JsonDocument.Parse(line);
@@ -127,7 +136,13 @@ internal sealed class ModelReplay(Recording rec)
         }
         Calls++;
         CompareState(op, e.GetProperty("state"));
-        if (op == "step" && Steps == RestoreAfterStep) Restore();
+        if (op != "step") return;
+        if (_tape is not null)
+        {
+            foreach (string d in _tape.Differences(Steps - 1, _model.Field, _rng.State)) Differ(d);
+            TapeSteps++;
+        }
+        if (Steps == RestoreAfterStep) Restore();
     }
 
     private void Construct(JsonElement e)
