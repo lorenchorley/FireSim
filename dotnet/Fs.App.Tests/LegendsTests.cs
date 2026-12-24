@@ -63,7 +63,7 @@ public sealed class LegendsTests
     }
 
     /// <summary>
-    /// What:  the choice list of heat maps and the engine-made maps are the TypeScript ones.
+    /// What:  the choice list of heat maps is the TypeScript one.
     /// Why:   a map would be offered under another name or group.
     /// ELI18: The list of maps is the same.
     /// </summary>
@@ -79,29 +79,81 @@ public sealed class LegendsTests
 
         // Assert
         CollectionAssert.AreEqual(expected, actual);
-        CollectionAssert.AreEquivalent(Golden["snapshot"]!.AsArray().Select(x => (string)x!).ToArray(), Legends.SNAPSHOT_LAYER_OVERLAYS.ToArray());
     }
 
     /// <summary>
-    /// What:  the colours of the fuel types and of the spread causes, and the ramp gradient text.
-    /// Why:   the map key and the map would use different colours.
-    /// ELI18: Each fuel and each cause keeps its colour.
+    /// What:  the maps that the engine makes are the TypeScript ones.
+    /// Why:   a map would be shown before the engine sends its values.
+    /// ELI18: The same maps come from the simulation.
     /// </summary>
     [TestMethod]
     [TestCategory("Screens")]
-    public void Colours_FuelsDriversAndRamp_EqualTheTypeScriptOnes()
+    public void SnapshotLayerOverlays_All_EqualTheTypeScriptOnes()
     {
         // Arrange
-        var fuel = Golden["fuel"]!.AsArray().Select(x => (string)x!).ToArray();
-        var driver = Golden["driver"]!.AsArray().Select(x => (string)x!).ToArray();
+        var expected = Golden["snapshot"]!.AsArray().Select(x => (string)x!).ToArray();
+
+        // Act
+        var actual = Legends.SNAPSHOT_LAYER_OVERLAYS.ToArray();
+
+        // Assert
+        CollectionAssert.AreEquivalent(expected, actual);
+    }
+
+    /// <summary>
+    /// What:  each fuel type has the TypeScript colour.
+    /// Why:   the fuel key and the fuel map would use different colours.
+    /// ELI18: Each fuel keeps its colour.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    public void FuelColour_EveryFuel_EqualsTheTypeScriptColour()
+    {
+        // Arrange
+        var expected = Golden["fuel"]!.AsArray().Select(x => (string)x!).ToArray();
+
+        // Act
+        var actual = Enumerable.Range(0, 13).Select(i => Legends.FuelColour((FuelType)i)).ToArray();
+
+        // Assert
+        CollectionAssert.AreEqual(expected, actual);
+    }
+
+    /// <summary>
+    /// What:  each cause of spread has the TypeScript colour.
+    /// Why:   the "why it spread" key and the map would use different colours.
+    /// ELI18: Each cause keeps its colour.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    public void DriverColour_EveryCause_EqualsTheTypeScriptColour()
+    {
+        // Arrange
+        var expected = Golden["driver"]!.AsArray().Select(x => (string)x!).ToArray();
+
+        // Act
+        var actual = Enumerable.Range(0, 12).Select(i => Legends.DriverColour((SpreadDriver)i)).ToArray();
+
+        // Assert
+        CollectionAssert.AreEqual(expected, actual);
+    }
+
+    /// <summary>
+    /// What:  the colour bar of a ramp is written as the TypeScript writes it.
+    /// Why:   the bar of a legend would be empty or wrong.
+    /// ELI18: The colour bar is the same.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    public void RampGradient_TheArrivalStops_EqualsTheTypeScriptText()
+    {
+        // Arrange
         var arrival = (RampLegend)Legends.LegendFor("arrival")!;
 
         // Act
         var gradient = Legends.RampGradient(arrival.Stops);
 
         // Assert
-        CollectionAssert.AreEqual(fuel, Enumerable.Range(0, 13).Select(i => Legends.FuelColour((FuelType)i)).ToArray());
-        CollectionAssert.AreEqual(driver, Enumerable.Range(0, 12).Select(i => Legends.DriverColour((SpreadDriver)i)).ToArray());
         Assert.AreEqual((string)Golden["gradient"]!, gradient);
     }
 
