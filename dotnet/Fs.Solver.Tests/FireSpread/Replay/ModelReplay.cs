@@ -3,9 +3,10 @@ using System.Text.Json;
 using Fs.Solver.Core;
 using Fs.Solver.Fire.Spread;
 using Fs.Solver.Fuel;
-using Terrain = Fs.Solver.Core.Terrain;
 
 namespace Fs.Solver.Tests.FireSpread;
+
+using Terrain = Fs.Solver.Core.Terrain;
 
 internal sealed class ModelReplay(Recording rec)
 {

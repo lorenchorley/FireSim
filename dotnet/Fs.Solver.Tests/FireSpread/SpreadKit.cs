@@ -4,9 +4,10 @@ using Fs.Solver.Fire;
 using Fs.Solver.Fire.Spread;
 using Fs.Solver.Fuel.Moisture;
 using Fs.Solver.Terrain;
-using Terrain = Fs.Solver.Core.Terrain;
 
 namespace Fs.Solver.Tests.FireSpread;
+
+using Terrain = Fs.Solver.Core.Terrain;
 
 internal sealed record Air(
     double WindKmh = 0, double WindFromDeg = 270, double MoisturePct = 8, double DroughtFactor = 10,

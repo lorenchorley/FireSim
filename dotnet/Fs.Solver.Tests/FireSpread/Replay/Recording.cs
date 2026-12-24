@@ -6,9 +6,10 @@ using Fs.Solver.Core;
 using Fs.Solver.Fire;
 using Fs.Solver.Fuel;
 using Fs.Solver.Terrain;
-using Terrain = Fs.Solver.Core.Terrain;
 
 namespace Fs.Solver.Tests.FireSpread;
+
+using Terrain = Fs.Solver.Core.Terrain;
 
 internal sealed class Recording(string folder) : IDisposable
 {
