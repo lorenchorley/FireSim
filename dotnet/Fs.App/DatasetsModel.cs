@@ -69,8 +69,8 @@ public sealed record BundledRows(string Total, bool Available, SiteRow[] Sites, 
 public sealed record QuotaModel(string Text, double Fraction, string Tone);
 public sealed record StorageModel(string Headline, BundledRows Bundled, CacheRow[] Caches, PackRow[] Packs, QuotaModel? Quota, string[] Warnings, string[] Notes);
 
-public sealed record GlossaryEntry(string Term, string Text);
-public sealed record DatasetGlossary(GlossaryEntry[] Origins, GlossaryEntry[] Evidence, GlossaryEntry[] Resolution, GlossaryEntry[] Sizes);
+public sealed record DatasetTerm(string Term, string Text);
+public sealed record DatasetGlossary(DatasetTerm[] Origins, DatasetTerm[] Evidence, DatasetTerm[] Resolution, DatasetTerm[] Sizes);
 
 public static partial class DatasetsModel
 {
@@ -1033,8 +1033,8 @@ public static partial class DatasetsModel
     {
         var cell = IsNum(cellM) && cellM > 0 ? FormatMetres(cellM) : "";
         return new DatasetGlossary(
-            ORIGIN_CLASS_ORDER.Select(c => new GlossaryEntry(ORIGIN_CLASS_INFO[c].Label, ORIGIN_CLASS_INFO[c].Gloss)).ToArray(),
-            EVIDENCE_INFO.Select(e => new GlossaryEntry(D.EvidenceTitles[e.Level], e.Gloss)).ToArray(),
+            ORIGIN_CLASS_ORDER.Select(c => new DatasetTerm(ORIGIN_CLASS_INFO[c].Label, ORIGIN_CLASS_INFO[c].Gloss)).ToArray(),
+            EVIDENCE_INFO.Select(e => new DatasetTerm(D.EvidenceTitles[e.Level], e.Gloss)).ToArray(),
             [
                 new("As published (native)", "How fine the data are as the provider publishes them: \"5 m\" means one value every 5 metres."),
                 new("In the model", $"How fine they are inside the simulation{(cell.Length > 0 ? $" (the fire grid here is {cell})" : "")}: finer data are averaged into each cell, coarser data are spread out, and shapes such as vegetation areas are turned into cells."),
