@@ -17,18 +17,27 @@ public sealed record Skyline(double[] Row)
         double skyMean = 0, groundMean = 0; int ns = 0, ng = 0;
         foreach (float v in blue) if (v > limit) { skyMean += v; ns++; } else { groundMean += v; ng++; }
         if (ns < w || ng < w) return new(NoRows(photo.Width));
-        double half = Math.Max(8, (skyMean / ns - groundMean / ng) / 2);
+        // Far ground is pale with haze: the limit is moved towards the sky's own colour.
+        skyMean /= ns; groundMean /= ng;
+        limit = groundMean + (skyMean - groundMean) * 0.66;
+        double half = Math.Max(8, (skyMean - groundMean) / 3);
 
         int window = Math.Max(12, h / 5);
         var gain = new double[w * h];
-        var sum = new double[h + 1];
+        // Ground colour above the line costs more than sky colour below it: water, haze and pale rock are common, holes in the sky are not.
+        var up = new double[h + 1];
+        var down = new double[h + 1];
         for (int x = 0; x < w; x++)
         {
-            for (int y = 0; y < h; y++) sum[y + 1] = sum[y] + Math.Clamp((blue[y * w + x] - limit) / half, -1, 1);
             for (int y = 0; y < h; y++)
             {
-                double above = sum[y], below = sum[Math.Min(h, y + window)] - sum[y];
-                double edge = (sum[y] - sum[Math.Max(0, y - 3)]) - (sum[Math.Min(h, y + 3)] - sum[y]);
+                double v = (blue[y * w + x] - limit) / half;
+                up[y + 1] = up[y] + Math.Clamp(v, -3, 1); down[y + 1] = down[y] + Math.Clamp(v, -1, 0.4);
+            }
+            for (int y = 0; y < h; y++)
+            {
+                double above = up[y], below = down[Math.Min(h, y + window)] - down[y];
+                double edge = up[y] - up[Math.Max(0, y - 3)] - (down[Math.Min(h, y + 3)] - down[y]);
                 gain[y * w + x] = above - below + 2 * edge;
             }
         }
