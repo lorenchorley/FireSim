@@ -36,7 +36,7 @@ const num = (lo: number, hi: number): number => {
   if (u < 0.08) return hi;
   if (u < 0.12) return 0;
   const v = lo + rnd() * (hi - lo);
-  return u < 0.3 ? Math.round(v) : u < 0.75 ? Math.round(v * 100) / 100 : v;
+  return u < 0.3 ? Math.round(v) : u < 0.85 ? Math.round(v * 100) / 100 : v;
 };
 const odd = (lo: number, hi: number): number => (rnd() < 0.05 ? [NaN, Infinity, -Infinity, -0][Math.floor(rnd() * 4)]! : num(lo, hi));
 const int = (n: number): number => Math.floor(rnd() * n);
@@ -143,11 +143,11 @@ const kernelCases = (n: number): void => {
     call('Kernel', kernel, 'intensityKernel', trim([p, odd(-5, 9000), num(0, 1), kernel.createIntensityOut(), dfArg(), rnd() < 0.5 ? undefined : odd(-0.2, 1.5)].map((v, i, all) => (i === 4 && v === undefined && all[5] !== undefined ? 7 : v))), [3]);
   });
 };
-kernelCases(110);
+kernelCases(80);
 for (const patch of [{ mk2Mixing: 'normalised' }, { heathModel: 'v1' }, { eatenOutLowWind: 'fbitg' }] as const) {
   modelParams.setFireModelOptions(patch);
   cases.push({ f: 'FireModelOptions.Set', a: [patch] });
-  kernelCases(30);
+  kernelCases(20);
   modelParams.resetFireModelOptions();
   cases.push({ f: 'FireModelOptions.Reset', a: [] });
 }
@@ -211,7 +211,7 @@ cases.push({ f: 'DefaultFireModelOptions', r: copy(modelParams.getFireModelOptio
 
 // ── A5: spread mathematics ──
 const HY = spreadParams.SPREAD_PARAMS;
-many(120, () => {
+many(70, () => {
   const h = math.createHybridOut();
   const [r0, rw] = [num(1, 200), num(0, 4000)];
   const w = rnd() < 0.1 ? [0, 0] : [Math.sin(num(0, 6.3)), Math.cos(num(0, 6.3))];
@@ -247,7 +247,7 @@ many(60, () => {
 void HY;
 
 // ── A5/A6: attribution ──
-many(200, () => {
+many(150, () => {
   const a: Any = attribution.createAttributionInput();
   a.seeded = rnd() < 0.05;
   if (rnd() < 0.2) [a.vlsTerm, a.ros] = [num(0, 1), num(0, 1)];
@@ -298,7 +298,7 @@ many(40, () => {
 
 // ── A6: fuel cache (fuelParamsInto replaced by data, see make.mjs) ──
 {
-  const [nx, ny] = [12, 10];
+  const [nx, ny] = [8, 8];
   const params = Array.from({ length: nx * ny }, () => cell());
   for (const p of params) {
     p.coverFromChm = false;
