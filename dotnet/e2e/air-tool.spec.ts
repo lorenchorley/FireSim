@@ -33,18 +33,13 @@ test('Air slice: place a line by taps, swap it, take a preset, keep it, turn it 
   await expect(live).toContainText('Placing cancelled.');
 
   await air.getByTestId('slice-set-a').click();
-  page.on('console', (m) => console.log('PAGE', m.type(), m.text()));
-  await page.evaluate(() => {
-    const host = document.querySelector('[data-testid="scene"]')!;
-    for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']) host.addEventListener(t, (e) => console.log(t, (e as PointerEvent).pointerId, (e as PointerEvent).clientX, (e as PointerEvent).clientY));
-  });
+  await expect(air.getByTestId('slice-place')).toBeVisible();
   await tap(page, 0.3, 0.4);
-  await page.waitForTimeout(5000);
-  console.log('DIAG live', await live.textContent());
   await expect(air.getByTestId('slice-note')).toContainText('The mark shows where A will go.');
   await air.getByTestId('slice-place').click();
   await expect(live).toContainText('Start (A) placed. Now set the end (B).');
   await air.getByTestId('slice-set-b').click();
+  await expect(air.getByTestId('slice-place')).toBeVisible();
   await tap(page, 0.75, 0.5);
   await air.getByTestId('slice-place').click();
   await expect(live).toContainText('Line placed.');

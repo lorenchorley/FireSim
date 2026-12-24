@@ -367,8 +367,9 @@
     private async Task StartPlacing(SliceEnd end)
     {
         _presetsOpen = false;
-        _cross = await Context.Map.Crosshair();
+        // Placing is set before the first wait: a tap on the map that comes at once must find it.
         _actions.StartPlacing(end);
+        _cross = await Context.Map.Crosshair();
         await Draw();
         Focus(_view!.Place.Disabled ? _cancel : _place);
     }
