@@ -95,6 +95,7 @@
     public AppParams Params { get; private set; } = new();
     public Services Services { get; private set; } = default!;
     public ScenarioData? Scenario => _scenario;
+    public string? DemoSiteId => _last?.Request.DemoSiteId;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

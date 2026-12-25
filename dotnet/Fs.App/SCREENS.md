@@ -44,8 +44,8 @@ It is rebuilt when `bridge/`, `build-map.mjs` or `src/**/*.ts` change.
 
 The data and the engine interface are those of `Fs.Solver` (`Fs.Solver.Core`, `ISimController` of `Fs.Solver.Sim`);
 `Contracts/` adds what the solver has no part in (`IScenarioBuilder`, `ScenarioRequest`, `IServiceSource`, the device).
-`Core/Units.cs`, `Core/Rng.cs` and `Core/Grids.cs` stand in for solver code that is still a skeleton. Today `MockServiceSource` answers with and without `?mock=1`; wiring the real solver and builder
-means registering another `IServiceSource`.
+`Core/Units.cs` and `Core/Grids.cs` are the screens' own copies. `LocalServiceSource` (`LocalEngine.cs`) gives the real builder and
+solver, and the demo ones with `?mock=1`. A shell that has others registers its own `IServiceSource`.
 
 ## Every file of `src/ui`
 
@@ -72,7 +72,7 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 | `weatherCalc.ts` | `WeatherCalc.cs` | part: all but dead fuel moisture and plume regime |
 | `weatherSeries.ts` | `WeatherSeries.cs` | done |
 | `mockSim.ts`, `mockFire.ts`, `mockScenario.ts`, `mocks.ts` | `Mock/` | done on synthetic ground (no bundled elevation, no data-set list) |
-| `modules.ts` | `Contracts/Services.cs`, `Mock/MockServices.cs` | part: no real engine or builder yet |
+| `modules.ts` | `Contracts/Services.cs`, `LocalEngine.cs`, `Mock/MockServices.cs` | done |
 | `mockScene.ts` | map bundle | JS |
 | `imagery.ts` | map bundle | JS |
 | `screens/notice.ts` | `Screens/NoticeDialog.razor` | done |
@@ -101,8 +101,8 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 | `src/ui` | Target | State |
 |---|---|---|
 | `screens/sim/simScreen.ts` | `Screens/Sim/SimScreen.razor`, `.razor.js`, its tabs and sheets | done on the demo engine; the air, layers, wind and legend parts are named slots (`SimSlot`: `air-marks`, `air-views`, `map-legend`, `wind-detail`, `desktop-link`, `layers-panel`, `wind-panel`, `air-panel`) |
-| `session.ts`, `snapshotStore.ts` | `Session.cs`, `SnapshotStore.cs` | done; wind direction changes use `Mock/MockWindDirection` until `Fs.Solver.Scenario.WindDirection` is ported |
-| `runController.ts`, `runEvents.ts` | `RunController.cs`, `RunEvents.cs` | `runController` comes with the desktop link (lane U6); `runEvents` to do, it needs `EventLog` |
+| `session.ts`, `snapshotStore.ts` | `Session.cs`, `SnapshotStore.cs` | done |
+| `runController.ts`, `runEvents.ts` | `RunController.cs`, `RunEvents.cs` | `runController` comes with the desktop link (lane U6); `runEvents` done |
 | `paceModel.ts`, `paceSheetModel.ts`, `paceTypes.ts`, `recordingWords.ts`, `insightGroups.ts` | same names in PascalCase | done |
 | `showMe.ts`, `fuelPresets.ts`, `fuelDisplay.ts` | same names in PascalCase | done |
 | `legends.ts` | `Legends.cs` | done (U5), parity with the TypeScript checked from a golden |
@@ -123,4 +123,7 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 | Words of all four | `Analysis/AirWords.cs`, `Analysis/AirColours.cs` | done |
 
 What is calculated and what is only drawing is written at the top of each file, and in the panels in words for the user.
+In the simulation screen all four are in the panel "Air and runs" (menu; `Screens/Sim/AirRunsPanel.razor`, the run on screen as a
+stored run in `StoreRuns.cs`). The replay opens on demand, only while paused. A run kept to compare is a copy of 24 pictures at
+most and a quarter of the history budget.
 Test pages: `/dev/air?run=NAME` and `/dev/compare?a=NAME&b=NAME` in Fs.Web; `--runs=FOLDER` gives them recorded runs.

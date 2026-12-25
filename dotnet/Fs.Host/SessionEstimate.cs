@@ -1,6 +1,10 @@
-// What one session is expected to need in memory, from what the scenario claims. Port of desktop/sessionEstimate.ts, with the
-// constants it takes from src/scenario/memoryModel.ts (atmosphereGrid, ENGINE_BYTES.high) and src/sim/params.ts.
+// What one session is expected to need in memory, from what the scenario claims. Port of desktop/sessionEstimate.ts. The bytes
+// of each part of the engine are those of Fs.Scenario (MemoryModel), the limits of the checkpoints those of Fs.Solver (SimParams).
 using System.Text.Json;
+using Fs.Scenario;
+using Fs.Solver.Core;
+using Fs.Solver.Sim;
+using MemoryPart = Fs.Scenario.MemoryPart;
 
 namespace Fs.Host;
 
@@ -14,25 +18,10 @@ public static class SessionEstimate
     public const double HiResBytesPerCell = 12;
     public const double MinCellM = 1;
 
-    private const double MaxEmbersHigh = 4000; // SIM_PARAMS.maxEmbersByTier.high
-    private const double CheckpointRing = 8;
-    private const double CheckpointMaxBytes = 80e6;
-    private const double RingCheckpointGrowthBytes = 400_000;
+    private static readonly double MaxEmbersHigh = SimParams.MaxEmbersByTier(QualityTier.High);
 
-    private readonly record struct Part(double PerCell, double PerColumn = 0, double Fixed = 0, double PerEmber = 0);
-
-    // ENGINE_BYTES.high
-    private static readonly Part[] Engine =
-    [
-        new(548.4, 0, 57_000), // fire
-        new(105.4, 60), // explain
-        new(121, 0, 8016), // moisture
-        new(158), // fuel
-        new(35.1, 0, 33), // rasters
-        new(259.7, 14_230.5, 70_100), // atmosphere
-        new(37, 20.6, 37_800, 107), // embers
-    ];
-    private static readonly Part Checkpoint = new(95.1, 1094.6, 6800);
+    // The order of the sum: the TypeScript's.
+    private static readonly MemoryPart[] Parts = [MemoryPart.Fire, MemoryPart.Explain, MemoryPart.Moisture, MemoryPart.Fuel, MemoryPart.Rasters, MemoryPart.Atmosphere, MemoryPart.Embers];
 
     /// <summary>A value of the decoded message: null is JavaScript's undefined.</summary>
     private static JsonElement? Get(JsonElement? of, string name) =>
@@ -94,16 +83,14 @@ public static class SessionEstimate
     {
         if (!double.IsFinite(size.FrameBytes) || !double.IsFinite(size.FireCells) || !double.IsFinite(size.ExtentM) || !double.IsFinite(size.MaxEmbers) || !double.IsFinite(size.HiResCells))
             return double.PositiveInfinity;
-        // atmosphereGrid(extent, 'high')
-        var cellM = Math.Min(270, Math.Max(100, size.ExtentM / 60));
-        var n = Math.Max(1, Math.Floor(size.ExtentM / cellM + 0.5));
-        var columns = n * n;
-        double Of(Part c) => c.PerCell * size.FireCells + c.PerColumn * columns + c.PerEmber * size.MaxEmbers + c.Fixed;
+        var columns = MemoryModel.AtmosphereGrid(size.ExtentM, QualityTier.High).Columns;
+        var parts = MemoryModel.EngineBytes[QualityTier.High];
+        double Of(PartCoeffs c) => c.PerCell * size.FireCells + c.PerColumn * columns + c.PerEmber * size.MaxEmbers + c.Fixed;
         double engine = 0;
-        foreach (var part in Engine) engine += Of(part);
+        foreach (var part in Parts) engine += Of(parts[part]);
         engine += HiResBytesPerCell * size.HiResCells;
-        var cp0 = Of(Checkpoint);
-        var ring = Math.Min(CheckpointMaxBytes, CheckpointRing * (cp0 + RingCheckpointGrowthBytes));
+        var cp0 = Of(parts[MemoryPart.Checkpoint]);
+        var ring = Math.Min(SimParams.CheckpointMaxBytes, SimParams.CheckpointRing * (cp0 + MemoryModel.RingCheckpointGrowthBytes));
         return Math.Floor(ModelMargin * (engine + cp0 + ring) + 2 * size.FrameBytes + 0.5);
     }
 

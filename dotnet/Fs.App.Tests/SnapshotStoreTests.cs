@@ -35,7 +35,7 @@ public sealed class SnapshotStoreTests
         };
     }
 
-    private static SimSnapshot Snap(double time, int spots = 0, int bigBytes = 0, double burn = 120, float? moisture = null)
+    internal static SimSnapshot Snap(double time, int spots = 0, int bigBytes = 0, double burn = 120, float? moisture = null)
     {
         var none = Array.Empty<float>();
         return new SimSnapshot
@@ -57,7 +57,7 @@ public sealed class SnapshotStoreTests
 
     private static SnapshotStore Store(double step = 60, double maxBytes = 1e9) => new(new SnapshotStoreOptions { MinInterval = step, MaxBytes = maxBytes });
 
-    private static SnapshotStore History(double upTo, double step = 60, int bigBytes = 0, double burn = 120, float? moisture = null, SnapshotStore? store = null)
+    internal static SnapshotStore History(double upTo, double step = 60, int bigBytes = 0, double burn = 120, float? moisture = null, SnapshotStore? store = null)
     {
         store ??= Store(step);
         for (double t = 0; t <= upTo; t += step) store.Push(Snap(t, bigBytes: bigBytes, burn: burn, moisture: moisture));
@@ -503,5 +503,27 @@ public sealed class SnapshotStoreTests
         Assert.AreEqual(3600, st.Latest()!.Time);
         Assert.AreEqual(1234, st.At(1234)!.Time);
         Assert.AreEqual(0, st.Times()[0]);
+    }
+
+    /// What:  a detached picture of an earlier time leaves the pictures given before as they were.
+    /// Why:   a replay would change the fire of the picture on the screen behind its back.
+    /// ELI18: The replay draws on its own paper. The picture on the screen does not change.
+    [TestMethod]
+    [TestCategory("History")]
+    public void Detached_EarlierTimes_LeavesThePictureOnScreenAsItWas()
+    {
+        // Arrange
+        var st = History(900);
+        var shown = st.At(437)!;
+        var before = shown.Fire.ArrivalTime.ToArray();
+        // Act
+        var a = st.Detached(100)!;
+        var b = st.Detached(700)!;
+        var c = st.Detached(200)!;
+        // Assert
+        CollectionAssert.AreEqual(before, shown.Fire.ArrivalTime.ToArray());
+        Assert.AreSame(shown, st.At(437));
+        CollectionAssert.AreEqual(new[] { 100d, 700, 200 }, new[] { a.Time, b.Time, c.Time });
+        Assert.AreEqual(float.PositiveInfinity, a.Fire.ArrivalTime[20]);
     }
 }

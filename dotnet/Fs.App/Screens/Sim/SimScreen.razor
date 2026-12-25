@@ -7,6 +7,8 @@
 @inject IFrameEncoder Frames
 @inject SettingsStore Settings
 @inject NavigationManager Navigation
+@inject EventLog Events
+@inject RunReports Reports
 @inject DesktopSlot LinkSlot
 
 <div class="screen sim-screen hand-right" data-testid="sim" data-tool="@ToolWord(U.Tool)" @ref="_root">
@@ -24,7 +26,7 @@
     @if (_ctx is { } ctx)
     {
         <CascadingValue Value="ctx" IsFixed="true">
-            <SimTopBar @ref="_topBar" OnHelp="OpenHelp" OnExit="Exit">
+            <SimTopBar @ref="_topBar" OnHelp="OpenHelp" OnExit="Exit" OnViews="OpenViews">
                 @* SLOT U5 "wind-detail" (the sheet): a TransportSheet with Id "wind-detail". *@
             </SimTopBar>
             @if (!_onDesktop && (Host.Services.SimSource == "mock" || _view!.Kind == "2d"))
@@ -55,7 +57,11 @@
             <button type="button" class="map-credit tap" data-testid="map-credit" hidden="@(_credit.Length == 0)" title="@_credit" aria-label="@CreditLabel"
                     @onclick="() => Host.OpenDatasets()"><span class="map-credit-text">@_credit</span></button>
             <div class="panel-host">
-                @if (U.PanelOpen)
+                @if (U.PanelOpen && U.Views)
+                {
+                    <AirRunsPanel OnClose="ClosePanel" />
+                }
+                else if (U.PanelOpen)
                 {
                     switch (U.Tool)
                     {
@@ -101,6 +107,8 @@
     private Fs.Map.SceneView? _view;
     private SessionView? _sessionView;
     private SimSession? _session;
+    private RunWatch? _runWatch;
+    private SimRunReport? _report;
     private DesktopSessionRestart? _restart;
     private bool _onDesktop;
     private SimContext? _ctx;
@@ -182,8 +190,7 @@
         }
 
         _view = view;
-        // No demoSiteId: the demo ground is synthetic, so the site's real aerial photo would not fit it.
-        var attribution = await view.SetScenario(Frames.Encode(new { scenario = Scenario }));
+        var attribution = await view.SetScenario(Frames.Encode(Host.Services.ScenarioSource == "real" ? new { scenario = Scenario, photo = true, demoSiteId = Host.DemoSiteId } : (object)new { scenario = Scenario }));
         _hasImagery = attribution is not null;
         var profile = SettingsModel.PerformanceProfileOf(settings.Performance);
         _layers.Set(l => l with { Smoke = profile.Smoke, Vegetation = profile.Vegetation, Imagery = _hasImagery });
@@ -198,6 +205,9 @@
         _sessionView = new SessionView(view, Frames);
         _session = new SimSession(Scenario, controller, _sessionView, new TimerFrameClock(a => _ = InvokeAsync(a)),
             new SimSessionOptions { MaxBytes = budget, Post = a => _ = InvokeAsync(a), Hidden = () => _hidden });
+        // The "Recent events" of the debug statistics: slow-run episodes, engine events, background and foreground.
+        var run = _session;
+        _runWatch = RunEvents.WatchRun(run.State, () => (run.Snapshots.ThinnedCount, run.Snapshots.Spacing), Events, run.OnEngineEvents);
         _restart = new DesktopSessionRestart(_session);
         var forced = PaceModel.DebugPaceLevel(new Uri(Navigation.Uri).Query, Host.Params.Debug);
         if (forced is not null) _session.DebugForcePace(forced);
@@ -224,6 +234,8 @@
             User = _user,
             Focus = FocusOn,
         };
+        _report = new SimRunReport(_session, view, SettingsModel.PictureQualityAsk(settings.PictureQuality, settings.Performance), LinkSlot);
+        Reports.Current = _report;
         Watch(_session);
         Credit();
         StateHasChanged();
@@ -433,12 +445,18 @@
 
         _ui.Set(u => u with
         {
-            Tool = id, PanelOpen = id != ToolId.Why || u.Why is not null, Pending = null,
+            Tool = id, Views = false, PanelOpen = id != ToolId.Why || u.Why is not null, Pending = null,
             Drawing = id == ToolId.Fire && u.FireInput == FireInput.Line, Menu = LayoutModel.ReduceMenu(u.Menu, MenuEventType.Pick),
         });
     }
 
-    private void ClosePanel() => _ui.Set(s => s with { Tool = ToolId.Why, PanelOpen = false, Pending = null, Drawing = false, Why = null });
+    private void ClosePanel() => _ui.Set(s => s with { Tool = ToolId.Why, PanelOpen = false, Views = false, Pending = null, Drawing = false, Why = null });
+
+    private void OpenViews()
+    {
+        ClosePanel();
+        _ui.Set(s => s with { PanelOpen = true, Views = true, Menu = null });
+    }
 
     private void OpenHelp()
     {
@@ -560,7 +578,7 @@
         var time = session.State.Get().ViewTime;
         var tapped = marker is not null && MarkerWords.MarkerShownAt(marker, time, session.State.Get().ForecastInsights) ? marker : null;
         var asked = new WhyState { X = p.X, Y = p.Y, Time = time, Marker = tapped };
-        if (!refresh) _ui.Set(s => s with { Tool = ToolId.Why, PanelOpen = true, Why = asked with { Loading = true } });
+        if (!refresh) _ui.Set(s => s with { Tool = ToolId.Why, PanelOpen = true, Views = false, Why = asked with { Loading = true } });
         _whyInFlight = true;
         try
         {
@@ -600,6 +618,7 @@
     public Task OnVisibility(bool hidden) => InvokeAsync(() =>
     {
         _hidden = hidden;
+        _runWatch?.Visibility(hidden);
         if (hidden && _session is { } session && (session.State.Get().Playing || session.State.Get().SeekTarget is not null))
         {
             session.Pause();
@@ -707,6 +726,10 @@
         _disposed = true;
         if (_sessionView is not null) _sessionView.Closed = true;
         foreach (var off in _off) off();
+        _runWatch?.Stop();
+        // A new screen may have taken the place already.
+        if (ReferenceEquals(Reports.Current, _report)) Reports.Current = null;
+        _report?.Close();
         _session?.Dispose();
         try
         {

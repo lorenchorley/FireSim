@@ -1,5 +1,5 @@
 // The screens' own link against the desktop host itself (Fs.Host, started in-process on this computer), with no stand-in:
-// ordinary use only. The host's simulation is not ported, so no run is started. It covers part of e2e/desktop-real.spec.ts.
+// ordinary use only. No run is started here: dotnet/conformance/real-session.mjs plays one. It covers part of e2e/desktop-real.spec.ts.
 using Fs.Host;
 
 namespace Fs.App.Tests;
@@ -19,7 +19,7 @@ public sealed class DesktopRealLinkTests
     {
         var dist = Directory.CreateTempSubdirectory("fs-link-").FullName;
         File.WriteAllText(Path.Combine(dist, "index.html"), "<!doctype html>");
-        return HostServer.StartAsync(new HostOptions { DistDir = dist, Code = Code, Name = "Studio PC", Engines = WorkerEngines.Create(_ => new NotPortedEngineCore()) });
+        return HostServer.StartAsync(new HostOptions { DistDir = dist, Code = Code, Name = "Studio PC", Engines = WorkerEngines.Create(SimEngineCore.Create()) });
     }
 
     /// <summary>The host object of a phone application, with Desktop chosen and an address and a code typed.</summary>
