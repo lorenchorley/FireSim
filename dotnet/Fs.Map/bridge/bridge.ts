@@ -15,6 +15,7 @@ import { iconGlyphUrl, Icon } from '../../../src/render/iconAtlas';
 import { driverColour } from '../../../src/ui/legends';
 import { heatPreview, heatPreviewData } from '../../../src/ui/screens/datasetViz';
 import { attachAir, type AirViewHandle } from './air/airView';
+import { attachCliff, type CliffHandle } from './cliff/cliffLayer';
 import { drawSection, type SectionFrame, type SectionLook } from './air/sectionDraw';
 import { showTargets } from '../../../src/ui/screens/datasetsModel';
 import { availabilityContext } from '../../../src/render/layerCatalog';
@@ -69,6 +70,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   let snapshot: Any = null;
   let disposed = false;
   let air: AirViewHandle | null = null;
+  let cliff: CliffHandle | null = null;
   const expose = (): void => {
     if (!opts.debug) return;
     const w = window as unknown as { __firesim?: Record<string, unknown> };
@@ -189,9 +191,17 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       return air;
     },
 
+    /** The cliff surface from a photo (cliff/cliffLayer.ts), made on first use. */
+    cliffView(): CliffHandle {
+      cliff ??= attachCliff(view, kind === '3d', container);
+      if (opts.debug) (window as unknown as { __firesimCliff?: CliffHandle }).__firesimCliff = cliff;
+      return cliff;
+    },
+
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      cliff?.dispose();
       air?.dispose();
       offSlice?.();
       resizer.disconnect();
