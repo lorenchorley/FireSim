@@ -15,6 +15,8 @@ import { WIND_TURN_S } from '../../src/scenario/windDirection';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, armPopupWatch, jumpWithPopover, openMenu, pickTool, popups, scenarioDuration, tapTimeline, waitForSeekEnd, watchPopups } from '../../e2e/helpers';
 
+import { simReady } from './netKit';
+
 test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
 
 async function buildMock(page: Page): Promise<void> {
@@ -23,6 +25,7 @@ async function buildMock(page: Page): Promise<void> {
   await page.getByTestId('site-katoomba').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 60_000 });
+  await simReady(page);
 }
 
 interface WindState {
@@ -157,6 +160,7 @@ test('the tool is called Wind direction and has no map placement: a dial, when, 
 
   // Apply: one change in the session, one line in the list, the announcement; the panel stays open with its choices.
   await page.getByTestId('apply-wind').click();
+  await expect.poll(async () => (await windState(page)).edits.length).toBe(1);
   const s = await windState(page);
   expect(s.edits).toHaveLength(1);
   expect(s.edits[0]!.time % 60).toBe(0);
@@ -201,6 +205,7 @@ test('a change that is done says so, the top bar follows the wind the session re
   const to = await dialValue(page);
   await choose(page, 'In 10 min');
   await page.getByTestId('apply-wind').click();
+  await expect.poll(async () => (await windState(page)).edits.length).toBe(1);
   const made = (await windState(page)).edits[0]!;
   expect(made.time % 60).toBe(0);
   const item = page.getByTestId('wind-list').locator('li');
@@ -347,6 +352,8 @@ test('viewing the past: the note shows, and applying cuts what was computed back
   await expect(note).toBeVisible();
   await expect(note).toHaveText(`You are viewing ${await clockAt(page, back.viewTime)}. Applying re-runs the simulation from then.`);
   await page.getByTestId('apply-wind').click();
+  await expect(note).toBeHidden();
+  await expect.poll(async () => (await windState(page)).edits.length).toBe(1);
   const after = await windState(page);
   expect(after.edits).toHaveLength(1);
   expect(after.edits[0]!.time).toBeGreaterThanOrEqual(back.viewTime);
@@ -403,8 +410,8 @@ test('a local wind reading is listed in its own row with a Remove button that wo
   await page.getByTestId('wind-dial').focus();
   await page.keyboard.press('PageUp');
   await page.getByTestId('apply-wind').click();
-  expect((await windState(page)).edits).toHaveLength(1);
   await expect(panel.getByRole('heading', { name: 'Your wind changes' })).toBeVisible();
+  await expect.poll(async () => (await windState(page)).edits.length).toBe(1);
   await expect(page.getByTestId('remove-wind-direction')).toHaveCount(1);
   await expect(row).toHaveCount(1);
   await expect(row).toHaveText('Wind reading near the middle: from E, within 1 km (from the belt kit)');
@@ -515,6 +522,7 @@ test('a change of yours raises its own wind change card, which says it is yours,
   await page.keyboard.press('PageUp'); // a quarter turn: well over the 45 degrees a wind change card needs
   await choose(page, 'In 30 min');
   await page.getByTestId('apply-wind').click();
+  await expect.poll(async () => (await windState(page)).edits.length).toBe(1);
   const made = (await windState(page)).edits[0]!;
 
   // A little later (the demo engine computes it at once) the card is in the Insights tab.

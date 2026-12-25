@@ -17,6 +17,8 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, frame, openMenu } from '../../e2e/helpers';
 
+import { simReady } from './netKit';
+
 test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
 
 async function build(page: Page, detail: 'Fast' | 'Normal'): Promise<void> {
@@ -31,6 +33,7 @@ async function build(page: Page, detail: 'Fast' | 'Normal'): Promise<void> {
   if (await online.isChecked()) await page.getByTestId('online').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 180_000 });
+  await simReady(page);
 }
 
 /** The kind of air of the picture the scene shows now ('prognostic', 'diagnosed'), once it has one. */

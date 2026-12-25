@@ -17,6 +17,8 @@ import { LEVEL_LINE, SMOOTH_FIT_LINE } from '../../src/ui/screens/sim/glyphWords
 import { SCENE_WITH_SETTINGS } from '../../src/ui/screens/sim/layersModel';
 import { acceptNotice, openMenu, pickViewMode, session, viewMenuAction } from '../../e2e/helpers';
 
+import { simReady } from './netKit';
+
 test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
 
 async function buildKatoomba(page: Page): Promise<void> {
@@ -27,6 +29,7 @@ async function buildKatoomba(page: Page): Promise<void> {
   if (await online.isChecked()) await page.getByTestId('online').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 180_000 });
+  await simReady(page);
 }
 
 type ViewHandle = {
@@ -470,6 +473,7 @@ test('2-D stand-in map: a remembered "on" says why nothing is drawn, can be turn
   await page.getByTestId('site-katoomba').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 60_000 });
+  await simReady(page);
   await page.getByTestId('layers-fab').click();
   const panel = page.getByTestId('layers-panel');
   const sw = panel.getByTestId('layer-windGlyphs').getByRole('switch');
@@ -488,6 +492,7 @@ test('2-D stand-in map: the Arrows and flow lines switch cannot be used, and say
   await page.getByTestId('site-katoomba').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 60_000 });
+  await simReady(page);
   await page.getByTestId('layers-fab').click();
   const panel = page.getByTestId('layers-panel');
   await expect(panel.getByTestId('layer-windGlyphs').getByRole('switch')).toBeDisabled();

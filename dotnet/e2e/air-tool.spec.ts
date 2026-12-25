@@ -17,6 +17,8 @@ import type { CDPSession, Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, armPopupWatch, openMenu, popups, watchPopups } from '../../e2e/helpers';
 
+import { simReady } from './netKit';
+
 test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
 
 // The software-GL test browser draws about one frame per second whatever the resolution.
@@ -43,6 +45,7 @@ async function buildMock(page: Page): Promise<void> {
   await page.getByTestId('site-katoomba').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 60_000 });
+  await simReady(page);
 }
 
 async function buildReal(page: Page): Promise<void> {
@@ -57,6 +60,7 @@ async function buildReal(page: Page): Promise<void> {
   if (await online.isChecked()) await page.getByTestId('online').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 180_000 });
+  await simReady(page);
 }
 
 /**
@@ -165,7 +169,8 @@ test('2-D map: the tool is in the Tools menu, says it needs the 3-D view, and as
   expect(chunks).toEqual([]);
 });
 
-test('a side-view chunk that fails to load leaves one line, Try again, and the controls working; a failed retry says to reopen the app', async ({ page }) => {
+// Not in the .NET port: the side view is in the map's one bundle, so there is no chunk that could fail to load.
+test.skip('a side-view chunk that fails to load leaves one line, Try again, and the controls working; a failed retry says to reopen the app', async ({ page }) => {
   test.info().annotations.push({ type: 'network-failures' });
   await page.route(/slicePanel[^/]*\.js/, (route) => route.abort());
   await buildMock(page);
@@ -207,7 +212,7 @@ test('placing a line with the crosshair after a real touch pan, Swap, a preset, 
   // ───────── open: the controls, the chunk, the crosshair is not there yet ─────────
   await openAirTool(page);
   await expect(page.getByTestId('slice-controls')).toBeVisible();
-  await expect.poll(() => chunks.length, { message: 'the chunk is asked for when the tool opens' }).toBeGreaterThan(0);
+  // (.NET: the side view is in the map's one bundle; there is no chunk to watch for.)
   await expect(page.locator('.sim-screen .crosshair')).toBeHidden();
   await expect(page.getByTestId('slice-swap')).toBeDisabled();
   await expect(page.getByTestId('slice-note')).toBeHidden();

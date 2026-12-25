@@ -20,6 +20,8 @@ import { chipLabel } from '../../src/ui/screens/sim/windDetailState';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, animationsDone, armPopupWatch, frame, newHand, pickViewMode, popups, watchPopups } from '../../e2e/helpers';
 
+import { simReady } from './netKit';
+
 test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
 
 // The software-GL test browser draws about one frame per second whatever the resolution; the smaller canvas keeps each frame cheap.
@@ -67,6 +69,7 @@ async function build(page: Page): Promise<void> {
   if (await online.isChecked()) await page.getByTestId('online').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 240_000 });
+  await simReady(page);
   await expect
     .poll(() => page.evaluate(() => (window as unknown as Handle).__firesim.session.state.get().snapshot?.atmosphere?.kind ?? null), { timeout: 90_000 })
     .not.toBeNull();
@@ -402,6 +405,7 @@ test('the 2-D stand-in map (?mock=1) has no wind statistics, so no chip is shown
   await page.getByTestId('site-katoomba').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 120_000 });
+  await simReady(page);
   await page.waitForTimeout(1500);
   await expect(page.getByTestId('wind-detail')).toBeHidden();
   await expect(page.getByTestId('wind-detail-sheet')).toBeHidden();

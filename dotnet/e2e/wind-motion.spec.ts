@@ -26,6 +26,8 @@ import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, armPopupWatch, popups, watchPopups } from '../../e2e/helpers';
 
+import { simReady } from './netKit';
+
 test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
 
 test.use({ deviceScaleFactor: 1, actionTimeout: 45_000 });
@@ -109,6 +111,7 @@ async function build(page: Page, idleMs: number): Promise<void> {
   if (await online.isChecked()) await page.getByTestId('online').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 180_000 });
+  await simReady(page);
   await expect.poll(() => airKind(page), { timeout: 60_000 }).not.toBeNull();
   // The run is not playing yet: play it until there is some time to scrub back over (the tests pause it).
   await page.evaluate(() => (window as unknown as Handle).__firesim.session.play());

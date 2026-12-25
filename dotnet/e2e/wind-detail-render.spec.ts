@@ -29,6 +29,8 @@ import { expect, test } from '../../e2e/fixtures';
 import { DETAIL_MIN_SEGMENTS, FRAME_TRIANGLE_LIMIT } from '../../src/render/wind/glyphTypes';
 import { acceptNotice, frame, newHand } from '../../e2e/helpers';
 
+import { simReady } from './netKit';
+
 test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
 
 test.use({ deviceScaleFactor: 1, actionTimeout: 45_000 });
@@ -126,6 +128,7 @@ async function build(page: Page): Promise<void> {
   if (await online.isChecked()) await page.getByTestId('online').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 180_000 });
+  await simReady(page);
   await expect.poll(() => airKind(page), { timeout: 60_000 }).not.toBeNull();
   expect(await page.evaluate(() => (window as unknown as Handle).__firesim.view.renderQuality)).toBe('high');
 }
