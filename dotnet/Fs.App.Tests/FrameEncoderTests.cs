@@ -95,4 +95,23 @@ public sealed class FrameEncoderTests
             "\"edit\":{\"kind\":\"fuel\",\"id\":\"e\",\"shape\":{\"kind\":\"circle\",\"x\":0,\"y\":0,\"radius\":5},\"setType\":1}}",
             header);
     }
+
+    private sealed record Marked(string Name, [property: Fs.Solver.WireNull] double? Inspect, double? Other);
+
+    /// <summary>
+    /// What:  an empty field marked [WireNull] in a type of the screens.
+    /// Why:   the weather chart reads a field left out as a time, and the page stops.
+    /// ELI18: Some fields must say "nothing" in the message. The message must keep them.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Frames")]
+    public void Encode_EmptyFieldMarkedWireNull_IsWrittenAsNull()
+    {
+        // Arrange
+        var value = new Marked("chart", null, null);
+        // Act
+        var (header, _) = Split(new FrameEncoder().Encode(value));
+        // Assert
+        Assert.AreEqual("{\"name\":\"chart\",\"inspect\":null}", header);
+    }
 }

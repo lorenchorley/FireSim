@@ -1,6 +1,6 @@
 // What the screens send to the map, as one frame of the solver's codec (Fs.Solver/Sim/Remote/Codec.cs). That codec carries
 // the data classes of Fs.Solver, lists, ordered dictionaries and arrays. A type of the screens (new { scenario = ... }, a
-// record) is given to it as an ordered dictionary: camel case names, and a null field is left out.
+// record) is given to it as an ordered dictionary: camel case names, and a null field is left out unless it is [WireNull].
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
@@ -13,7 +13,7 @@ namespace Fs.App;
 
 public sealed class FrameEncoder : IFrameEncoder
 {
-    private static readonly ConcurrentDictionary<Type, (string Name, PropertyInfo Property)[]> Shapes = new();
+    private static readonly ConcurrentDictionary<Type, (string Name, PropertyInfo Property, bool KeepNull)[]> Shapes = new();
 
     public byte[] Encode(object value) => Codec.EncodeValue(Tree(value));
 
@@ -39,15 +39,19 @@ public sealed class FrameEncoder : IFrameEncoder
         var type = value.GetType();
         if (type.Assembly == typeof(Codec).Assembly) return value;
         var fields = new OrderedDictionary<string, object?>();
-        foreach (var (name, property) in Shapes.GetOrAdd(type, ShapeOf))
-            if (property.GetValue(value) is { } field) fields.Add(name, Tree(field));
+        foreach (var (name, property, keepNull) in Shapes.GetOrAdd(type, ShapeOf))
+        {
+            var field = property.GetValue(value);
+            if (field is not null || keepNull) fields.Add(name, Tree(field));
+        }
+
         return fields;
     }
 
-    private static (string, PropertyInfo)[] ShapeOf(Type type) =>
+    private static (string, PropertyInfo, bool)[] ShapeOf(Type type) =>
         [.. type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p => p.GetIndexParameters().Length == 0)
-            .Select(p => (JsonNamingPolicy.CamelCase.ConvertName(p.Name), p))];
+            .Select(p => (JsonNamingPolicy.CamelCase.ConvertName(p.Name), p, p.IsDefined(typeof(WireNullAttribute))))];
 
     private static string WordOf(Enum value) =>
         value.GetType().GetField(value.ToString())?.GetCustomAttribute<WireAttribute>()?.Name ?? value.ToString("d");
