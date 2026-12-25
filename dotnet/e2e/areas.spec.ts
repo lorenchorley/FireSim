@@ -55,6 +55,15 @@ interface Hook {
 
 async function setup(page: Page): Promise<void> {
   await page.addInitScript(() => localStorage.setItem('firesim.settings', JSON.stringify({ pictureQuality: 'low' }))); // as wind-detail.spec.ts does: the ground is the same
+  // The photo of the ground is cut out of the area's square (src/ui/imagery.ts): note which file. The cards of Setup only show theirs.
+  await page.addInitScript(() => {
+    const cut: string[] = ((window as unknown as { __cut: string[] }).__cut = []);
+    const draw = CanvasRenderingContext2D.prototype.drawImage as (...a: unknown[]) => void;
+    CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
+      if (a.length === 9 && a[0] instanceof HTMLImageElement) cut.push(a[0].src);
+      draw.apply(this, a);
+    } as typeof CanvasRenderingContext2D.prototype.drawImage;
+  });
   await page.goto('/?debug=1&theme=light');
   await page.getByTestId('accept-notice').click();
   const online = page.getByTestId('online').getByRole('switch');
@@ -64,8 +73,6 @@ async function setup(page: Page): Promise<void> {
 
 /** Builds what the form says and compares the ground, the photo and its credit with the place. */
 async function openAndCheck(page: Page, place: Place, site: string | null): Promise<void> {
-  const photos: string[] = [];
-  page.on('response', (r) => void (r.ok() && r.url().endsWith('/imagery.jpg') && photos.push(new URL(r.url()).pathname)));
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 60_000 });
   await expect.poll(() => page.evaluate(() => !!(window as unknown as { __firesim?: Hook }).__firesim?.snapshot), { timeout: 90_000 }).toBe(true);
@@ -84,8 +91,10 @@ async function openAndCheck(page: Page, place: Place, site: string | null): Prom
       weatherKind: s.weather.kind,
       weather: await sha(new TextEncoder().encode(JSON.stringify(s.weather.hours.map((h) => [h.time, h.temperature, h.relativeHumidity, h.windSpeed10, h.windDir10])))),
       photo: view.groundState().imagery,
+      cut: (window as unknown as { __cut: string[] }).__cut.filter((u) => u.endsWith('/imagery.jpg')),
     };
   });
+  const photos = got.cut.map((u) => u.split('/').slice(-3).join('/'));
   const credit = (await page.getByTestId('map-credit').textContent())?.trim() ?? '';
   console.log(`AREA | ${place.name} | ${got.low} to ${got.high} m | ${got.cells} cells | ${got.source} | photo ${got.photo ? photos.join(' ') : 'none'} | ${credit}`);
   if (shots) await page.screenshot({ path: `${shots}/area-${place.name.replace(/\W+/g, '-')}.png` });
@@ -102,7 +111,7 @@ async function openAndCheck(page: Page, place: Place, site: string | null): Prom
     return;
   }
   expect(got.photo).toBe(true);
-  expect(photos.map((p) => p.split('/').slice(-3).join('/'))).toEqual([`demo/${site}/imagery.jpg`]);
+  expect(photos).toEqual([`demo/${site}/imagery.jpg`]);
   expect(credit).toContain('Spatial Services');
 }
 
