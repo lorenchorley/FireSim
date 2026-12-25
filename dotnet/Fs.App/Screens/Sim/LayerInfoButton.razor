@@ -1,0 +1,12 @@
+@* The (i) button of a row of the Layers panel. *@
+
+<button type="button" class="@Css("icon-btn", "lp-info-btn", Open ? "is-selected" : null)" aria-expanded="@(Open ? "true" : "false")" aria-controls="@Controls"
+        aria-label="@($"About {Label}")" data-testid="@TestId" @onclick="OnClick"><Icon Name="info" /></button>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Controls { get; set; } = "";
+    [Parameter, EditorRequired] public string TestId { get; set; } = "";
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+}
