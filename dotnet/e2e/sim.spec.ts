@@ -42,6 +42,8 @@ test('real engine: Katoomba preset offline → build → fire → play → worke
   if (await online.isChecked()) await page.getByTestId('online').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 120_000 });
+  // The test hook arrives one server round trip after the screen.
+  await page.waitForFunction(() => { const f = (window as unknown as { __firesim?: { view?: unknown; scenario?: unknown; session?: unknown } }).__firesim; return !!(f?.view && f.scenario && f.session); }, undefined, { timeout: 60_000 });
   await armPopupWatch(page);
   const D = await scenarioDuration(page);
 

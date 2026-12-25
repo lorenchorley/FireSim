@@ -44,6 +44,8 @@ test('Data sets and the model card tell the truth about the tier, the memory and
 
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 120_000 });
+  // The test hook arrives one server round trip after the screen.
+  await page.waitForFunction(() => { const f = (window as unknown as { __firesim?: { view?: unknown; scenario?: unknown; session?: unknown } }).__firesim; return !!(f?.view && f.scenario && f.session); }, undefined, { timeout: 60_000 });
   await page.getByTestId('tools-menu').click();
   await page.getByTestId('tool-fire').click();
   await page.getByTestId('use-crosshair').click();

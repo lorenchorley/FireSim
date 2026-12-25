@@ -44,6 +44,8 @@ async function buildSlow(page: Page): Promise<void> {
   await page.getByTestId('duration').getByRole('radio', { name: /^12/ }).check({ force: true });
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 240_000 });
+  // The test hook arrives one server round trip after the screen.
+  await page.waitForFunction(() => { const f = (window as unknown as { __firesim?: { view?: unknown; scenario?: unknown; session?: unknown } }).__firesim; return !!(f?.view && f.scenario && f.session); }, undefined, { timeout: 60_000 });
   // The drawing is skipped (the frame loop, the clock, the engine and the tracker run as they do; as wind-glyphs.spec.ts does): the page's animation frames come at the
   // pace of the software GL's frames, which beside another browser are 2 to 4 s apart (measured here, two workers and a busy loop: 1 to 4 frames in 5 s for 140 s), and the
   // tracker drops its window at every frame more than 2 s after the one before it (paceModel.ts `gapMs`: the display, not the simulation, is slow) and waits 15 s again,
@@ -189,6 +191,8 @@ for (const [w, h, name] of [[412, 915, 'portrait'], [844, 390, 'landscape']] as 
     await page.getByTestId('site-katoomba').click();
     await page.getByTestId('build').click();
     await expect(page.getByTestId('sim')).toBeVisible({ timeout: 120_000 });
+    // The test hook arrives one server round trip after the screen.
+    await page.waitForFunction(() => { const f = (window as unknown as { __firesim?: { view?: unknown; scenario?: unknown; session?: unknown } }).__firesim; return !!(f?.view && f.scenario && f.session); }, undefined, { timeout: 60_000 });
     await armPopupWatch(page);
     // The test hook is published once the map is made, a moment after the screen shows.
     await page.waitForFunction(() => {
@@ -315,6 +319,8 @@ test('the debug hook does nothing without ?debug (and the mock page has no signa
   await page.getByTestId('site-katoomba').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 120_000 });
+  // The test hook arrives one server round trip after the screen.
+  await page.waitForFunction(() => { const f = (window as unknown as { __firesim?: { view?: unknown; scenario?: unknown; session?: unknown } }).__firesim; return !!(f?.view && f.scenario && f.session); }, undefined, { timeout: 60_000 });
   await expect(page.getByTestId('pace-btn')).toBeHidden();
   await expect(page.locator('.scrubber')).toHaveAttribute('data-pace', 'ok');
 });
