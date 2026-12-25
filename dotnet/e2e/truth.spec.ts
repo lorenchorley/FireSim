@@ -87,6 +87,8 @@ test('Data sets and the model card tell the truth about the tier, the memory and
 
   // The zoned land inside the 6 km square cannot be more than the square (36 km²); the file as loaded holds more than 70 km².
   await screen.getByTestId('dataset-row-zones').click();
+  // The detail's text comes from the server after the card shows: wait for it (the same for the two below).
+  await expect(page.getByTestId('dataset-detail')).toContainText('Total area');
   const zones = norm(await page.getByTestId('dataset-detail').innerText());
   const total = /Total area ([\d.]+) km²/.exec(zones);
   expect(total, zones.slice(0, 600)).not.toBeNull();
@@ -97,6 +99,7 @@ test('Data sets and the model card tell the truth about the tier, the memory and
 
   // The designed weather is not "real data" (it covers the area, but it is made up); neither is the fuel map's drought input.
   await screen.getByTestId('dataset-row-weather').click();
+  await expect(page.getByTestId('dataset-detail')).toContainText('model area');
   const weather = norm(await page.getByTestId('dataset-detail').innerText());
   expect(weather).not.toContain('Real data cover');
   expect(weather).toContain('Covers 100 % of the model area (made up by the app, not real data)');
@@ -105,6 +108,7 @@ test('Data sets and the model card tell the truth about the tier, the memory and
   expect(weather).not.toContain('About the capture date');
   await page.getByTestId('dataset-detail-back').click();
   await screen.getByTestId('dataset-row-fuel-derived').click();
+  await expect(page.getByTestId('dataset-detail')).toContainText('real data');
   const fuel = norm(await page.getByTestId('dataset-detail').innerText());
   expect(fuel).toContain('designed by the app, not real data');
   expect(fuel).not.toMatch(/Rainfall history and drought real data/);
