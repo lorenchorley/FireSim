@@ -15,7 +15,8 @@ internal sealed class Run
     public readonly List<double> Rewound = [];
     public readonly List<Insight> Insights = [];
 
-    public static Run Start(ScenarioData sc, SimulationOptions? o = null)
+    /// <param name="keep">What is kept of each snapshot (all of it when null).</param>
+    public static Run Start(ScenarioData sc, SimulationOptions? o = null, Func<SimSnapshot, SimSnapshot>? keep = null)
     {
         SimulationOptions options = o ?? new SimulationOptions();
         Run? run = null;
@@ -24,7 +25,7 @@ internal sealed class Run
         {
             Snapshot = s =>
             {
-                run!.Snaps[s.Time] = s;
+                run!.Snaps[s.Time] = keep?.Invoke(s) ?? s;
                 run.Insights.AddRange(s.Insights);
             },
             Rewound = t => run!.Rewound.Add(t),

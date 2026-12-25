@@ -29,8 +29,26 @@ public sealed class ValidationTests
         public required double WallS { get; init; }
         public required double InitS { get; init; }
         public required SimPerf Perf { get; init; }
+        /// <summary>The hashes of every whole snapshot, by time: without the speed figure, and also without the cards.</summary>
+        public required Dictionary<double, (uint Cards, uint NoCards)> Hashes { get; init; }
         public SimSnapshot At(double t) => Run.Snaps[t];
     }
+
+    // The runs share the process with the other tests: of a snapshot before the end only the figures, the cards and the
+    // spot fires are kept, with the hashes of the whole.
+    static Func<SimSnapshot, SimSnapshot> Keep(double until, Dictionary<double, (uint, uint)> hashes) => s =>
+    {
+        hashes[s.Time] = (Hash.SnapshotHash(s, ["stats.msPerSimMinute"]), Hash.SnapshotHash(s, ["stats.msPerSimMinute", "insights"]));
+        if (s.Time == until) return s;
+        SimSnapshot light = s.Copy();
+        light.Fire = null!;
+        light.Moisture = null!;
+        light.Atmosphere = null;
+        light.Embers = null!;
+        light.Layers = null;
+        light.FireWind = null;
+        return light;
+    };
 
     static readonly Dictionary<string, Result> Results = [];
 
@@ -41,13 +59,14 @@ public sealed class ValidationTests
             if (Results.TryGetValue(key, out Result? known)) return known;
             ScenarioData sc = scenario();
             var clock = Stopwatch.StartNew();
-            Run run = Run.Start(sc, new SimulationOptions { Tier = tier });
+            var hashes = new Dictionary<double, (uint, uint)>();
+            Run run = Run.Start(sc, new SimulationOptions { Tier = tier }, Keep(until, hashes));
             double initS = clock.Elapsed.TotalSeconds;
             run.Sim.SpinUp();
             clock.Restart();
             run.Sim.Advance(until);
             double wallS = clock.Elapsed.TotalSeconds;
-            var result = new Result { Run = run, Scenario = sc, WallS = wallS, InitS = initS, Perf = run.Sim.Perf() };
+            var result = new Result { Run = run, Scenario = sc, WallS = wallS, InitS = initS, Perf = run.Sim.Perf(), Hashes = hashes };
             Console.WriteLine($"[validation] {key}: init {initS:F2} s, {wallS:F1} s for {result.Perf.SimSeconds / 3600:F2} h, {result.Perf.Steps} steps");
             Results[key] = result;
             return result;
@@ -335,6 +354,7 @@ public sealed class ValidationTests
         // Arrange
         Result r = Escarpment(tier);
         var first = new Dictionary<double, SimSnapshot>(r.Run.Snaps);
+        var firstHashes = new Dictionary<double, (uint Cards, uint NoCards)>(r.Hashes);
         double target = Hours * 3600 - 2400; // restores the checkpoint before that
 
         // Act
@@ -348,9 +368,9 @@ public sealed class ValidationTests
         Assert.IsGreaterThan(target, again[0].Key);
         for (int i = 0; i < again.Length; i++)
         {
-            var (t, s) = again[i];
-            string[] skip = i == 0 ? ["stats.msPerSimMinute", "insights"] : ["stats.msPerSimMinute"];
-            Assert.AreEqual(Hash.SnapshotHash(first[t], skip), Hash.SnapshotHash(s, skip), $"t={t}");
+            double t = again[i].Key;
+            (uint Cards, uint NoCards) a = firstHashes[t], b = r.Hashes[t];
+            Assert.AreEqual(i == 0 ? a.NoCards : a.Cards, i == 0 ? b.NoCards : b.Cards, $"t={t}");
         }
     }
 
