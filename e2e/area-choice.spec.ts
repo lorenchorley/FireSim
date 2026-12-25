@@ -63,7 +63,8 @@ for (const site of DEMO_SITES) {
       // Arrange
       await setup(page, 'Historic fire', site.id);
       // Act
-      await page.getByTestId('build').click();
+      // The button is marked as disabled, but a tap still reaches it (it lists what is wrong).
+      await page.getByTestId('build').click({ force: true });
       // Assert
       await expect(page.getByTestId('no-day-here')).toContainText(NO_DAY);
       await expect(page.getByTestId('sim')).toHaveCount(0);
@@ -79,7 +80,7 @@ test('the app refuses typed coordinates and says why when the weather is a histo
   await page.getByTestId('manual-coords').fill('-31.95, 141.45');
   // Act
   await expect(page.getByTestId('no-day-here')).toContainText(NO_DAY);
-  await page.getByTestId('build').click();
+  await page.getByTestId('build').click({ force: true });
   // Assert
   await expect(page.getByTestId('sim')).toHaveCount(0);
 });
