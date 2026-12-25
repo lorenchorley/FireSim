@@ -323,6 +323,7 @@ public sealed partial class FireSpreadModel
     {
         s.Zero = true;
         s.Fresh = false;
+        if (_p.NoFireWindWhereNoSpread) s.Fws = 0;
         if (_canBurn[k] != 1 || Holding(k, t)) return false;
         SpreadParams P = _p;
         double u = FsConv.D(env.WindU[k]);
@@ -405,7 +406,8 @@ public sealed partial class FireSpreadModel
         // Build-up.
         double o = OriginEstimate(k, t);
         s.Origin = o;
-        s.Build = SpreadMath.BuildFraction(t - o, s.Eruptive, P.Build);
+        if (_byWidth) GrowthOf(k, t, uKmh, M, s);
+        else s.Build = SpreadMath.BuildFraction(t - o, s.Eruptive, P.Build);
         // Ellipse speeds.
         double cosW = calm ? 0 : wx * hyb.Ex + wy * hyb.Ey;
         double uAxis = uKmh * cosW > 0 ? uKmh * cosW : 0;
@@ -414,6 +416,14 @@ public sealed partial class FireSpreadModel
         int fam = _fc.Family[k];
         double cap = fam == FuelCache.FamVesta2 || fam == FuelCache.FamPine ? P.ForestCapMh : double.PositiveInfinity;
         SpreadMath.EllipseSpeeds(hyb.RHyb, s.G, s.Build, s.Rw, s.R0, hyb.ThetaE, thetaSide, lb, cap, s.Ell);
+        if (P.RatesAlongGround)
+        {
+            // Exact when the head runs straight up, down or along the slope; between those the turn of the ellipse's axes is left out.
+            s.HeadMapShare = SpreadMath.MapShare(gx, gy, hyb.Ex, hyb.Ey);
+            s.Ell.RH *= s.HeadMapShare;
+            s.Ell.RB *= s.HeadMapShare;
+            s.Ell.RF *= SpreadMath.MapShare(gx, gy, -hyb.Ey, hyb.Ex);
+        }
         // VLS lateral rate.
         int z = _vlsZone[k];
         s.VlsR = mountain && z > 0 && _zActive[z] == 1 ? VlsRateAt(k, z, t) : 0;
@@ -473,6 +483,7 @@ public sealed partial class FireSpreadModel
         _pFws[k] = (float)s.Fws;
         _pFlags[k] = (byte)((ell.Capped ? FlagCapped : 0) | (s.Eruptive ? FlagEruptive : 0));
         _originEst[k] = s.Origin;
+        if (_byWidth) KeepGrowth(k, t, s.Grow);
         _attach[k] = (float)(s.A * s.E);
         _buildArr[k] = (float)s.Build;
     }

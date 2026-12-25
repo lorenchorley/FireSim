@@ -59,6 +59,34 @@ public sealed class BuildParams
     public double EruptiveAlphaFactor { get; set; } = 2;
     public double LineRefLengthM { get; set; } = 500;
     public double LineMaxB0 { get; set; } = 0.9;
+
+    // The start of a fire after studies/simulation-validity/fire-start/SPEC-FOR-CSHARP.md (decision D44): the source of each value is in its section 3.
+    // LineMaxB0 is also the greatest start share of that rule.
+
+    /// <summary>
+    /// How far a new fire is from its full speed: false = by its age, as the TypeScript; true = by a growth number that starts from the
+    /// width of what was lit and grows with a rate of the fuel. Off until the conditions of CONTRACT.md, section 8, are all met.
+    /// </summary>
+    public bool ByWidthAndFuel { get; set; }
+    public double GrassRate { get; set; } = 0.215;
+    public double HeathRate { get; set; } = 0.115;
+    public double PineRate { get; set; } = 0.115;
+    public double ForestDryLight { get; set; } = 0.052;
+    public double ForestDryHeavy { get; set; } = 0.106;
+    public double ForestDamp { get; set; } = 0.037;
+    public double ForestWindy { get; set; } = 0.18;
+    public double ForestDampPct { get; set; } = 7.5;
+    public double ForestHeavyTha { get; set; } = 12.5;
+    public double ForestLowWindMs { get; set; } = 1.2;
+    public double ForestHighWindMs { get; set; } = 2.6;
+    public double WidthAgeMin { get; set; } = 23;
+    public double WidthAgeM { get; set; } = 50;
+    public double GrassC0 { get; set; } = 0.859;
+    public double GrassC1 { get; set; } = 2.036;
+    public double U10PerU2 { get; set; } = 1.25;
+    public double U2MaxMs { get; set; } = 7.1;
+    public double HeathA { get; set; } = 9;
+    public double HeathB { get; set; } = 0.00316;
 }
 
 public sealed class VlsParams
@@ -190,6 +218,25 @@ public sealed class SpreadParams
     public AttributionParams Attribution { get; set; } = new();
     public ValidationParams Validation { get; set; } = new();
     public bool CliffNonFlammable { get; set; } = true;
+
+    // Corrections of the TypeScript, each off by default: off = the same bits as the TypeScript.
+
+    /// <summary>
+    /// A cell that cannot spread now has no share of fire-made wind. Off: the share is that of the cell computed before it, whichever that was.
+    /// </summary>
+    public bool NoFireWindWhereNoSpread { get; set; }
+
+    /// <summary>
+    /// A checkpoint also holds the cells whose distance to the front was set by an ignition but which lie outside the band. Off: going back
+    /// in time gives them the greatest distance.
+    /// </summary>
+    public bool KeepFarDistances { get; set; }
+
+    /// <summary>
+    /// The rates of spread hold along the ground, and the front moves on the map: each speed is made shorter by the slope in its direction.
+    /// Off: a rate along the ground is used as a rate on the map.
+    /// </summary>
+    public bool RatesAlongGround { get; set; }
 
     /// <summary>SPREAD_PARAMS (shared: do not change it).</summary>
     public static readonly SpreadParams Default = new();
