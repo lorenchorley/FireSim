@@ -85,7 +85,7 @@
     private RenderFragment Warnings => @<text>
         @if (Regex.IsMatch(Ctx.Scenario.Terrain.Source, "SRTM|Terrarium|Synthetic", RegexOptions.IgnoreCase))
         {
-            <p class="callout callout-warn"><Icon Name="warning" /><span>Coarse terrain: real gully walls and cliffs are likely steeper than shown, so fire may be faster on them.</span></p>
+            <p class="callout callout-warn"><Icon Name="warning" /><span>@SafetyWords.CoarseTerrain</span></p>
         }
     </text>;
 

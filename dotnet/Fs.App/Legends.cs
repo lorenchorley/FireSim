@@ -1,5 +1,5 @@
 // The legends of the heat maps and their words. From src/ui/legends.ts: the colours and the words are safety content,
-// copied as they are. Colours mirror src/render/palette.ts.
+// copied as they are, except those of SafetyWords.cs. Colours mirror src/render/palette.ts.
 namespace Fs.App;
 
 public sealed record LegendStop(string Colour, string Label, string? Words = null, string? Note = null);
@@ -117,16 +117,6 @@ public static class Legends
         ["ros"] = new RampLegend("Rate of spread", "km/h",
             "How fast the edge was moving when it arrived. Walking uphill on a 20° track is only about 1.4 km/h.",
             [new("#fff7bc", "0.05"), new("#fee391", "0.2"), new("#fec44f", "0.5"), new("#fe9929", "1"), new("#ec7014", "2"), new("#cc4c02", "4"), new("#8c2d04", "8"), new("#4a1402", "15+")]),
-        ["intensity"] = new ClassesLegend("Fireline intensity", "kW/m",
-            "Energy released per metre of fire edge — what it means for suppression.",
-            [
-                new("#bfe3a1", "< 500", Note: "Hand tools can hold it"),
-                new("#f7e36b", "500 – 2,000", Note: "Tankers and machinery"),
-                new("#f6a13a", "2,000 – 4,000", Note: "Limit of direct attack"),
-                new("#e4572e", "4,000 – 10,000", Note: "Indirect attack only"),
-                new("#a51d2d", "10,000 – 30,000", Note: "Crown fire likely"),
-                new("#4d0b2e", "> 30,000", Note: "Uncontrollable"),
-            ]),
         ["driver"] = new ClassesLegend("Why it spread here", "",
             "The main reason the fire moved the way it did at each place.",
             [.. new[] { SpreadDriver.Wind, SpreadDriver.Slope, SpreadDriver.WindAndSlope, SpreadDriver.DryFuel, SpreadDriver.Fuel, SpreadDriver.Spotting, SpreadDriver.Eruptive, SpreadDriver.LateralVorticity, SpreadDriver.FireInducedWind, SpreadDriver.Backing, SpreadDriver.Junction }
@@ -182,21 +172,6 @@ public static class Legends
             "Fire runs faster uphill, ridges catch the wind first, and on a still night cold air drains down into the low ground.",
             [new("#3f82c8", "Lowest"), new("#f4e04d", "Middle"), new("#6a1150", "Highest")],
             Gradient: "linear-gradient(to right, #3f82c8 0%, #48a7c5 13%, #7ac6a7 25%, #bbdb7b 38%, #f4e04d 50%, #f3a131 63%, #e15e2c 75%, #b62837 88%, #6a1150 100%)"),
-        ["landform"] = new ClassesLegend("Landform (ridge, slope, gully)", "",
-            "Gullies act like chimneys that fire races up, ridge tops and spurs are exposed to the wind, and cliffs and flat ground slow a fire down.",
-            [
-                new("#8c1c13", "Peak"),
-                new("#e0523a", "Ridge top"),
-                new("#f39c4a", "Spur (a ridge running downhill)"),
-                new("#f7d774", "Upper slope"),
-                new("#b8d98a", "Mid slope"),
-                new("#6fc0a0", "Lower slope"),
-                new("#3a8fb7", "Gully (creek line or draw)"),
-                new("#1f4e9c", "Valley floor"),
-                new("#b38b5d", "Saddle (low point on a ridge)"),
-                new("#3b3b3b", "Cliff"),
-                new("#d9d9d9", "Flat ground"),
-            ]),
         ["canopyHeight"] = new RampLegend("Tree height", "m",
             "Tall trees loft embers higher and further, and flames that reach the crowns make a crown fire that is far harder to stop.",
             [new("#3f82c8", "0"), new("#7ac6a7", "10"), new("#f4e04d", "20"), new("#e15e2c", "30"), new("#6a1150", "40+")],
@@ -293,7 +268,28 @@ public static class Legends
             Gradient: "linear-gradient(to right, #3f82c8 0%, #48a7c5 13%, #7ac6a7 25%, #bbdb7b 38%, #f4e04d 50%, #f3a131 63%, #e15e2c 75%, #b62837 88%, #6a1150 100%)"),
     };
 
-    public static Legend? LegendFor(string kind) => All.GetValueOrDefault(kind);
+    private static readonly IReadOnlyList<LegendStop> LandformStops =
+    [
+        new("#8c1c13", "Peak"),
+        new("#e0523a", "Ridge top"),
+        new("#f39c4a", "Spur (a ridge running downhill)"),
+        new("#f7d774", "Upper slope"),
+        new("#b8d98a", "Mid slope"),
+        new("#6fc0a0", "Lower slope"),
+        new("#3a8fb7", "Gully (creek line or draw)"),
+        new("#1f4e9c", "Valley floor"),
+        new("#b38b5d", "Saddle (low point on a ridge)"),
+        new("#3b3b3b", "Cliff"),
+        new("#d9d9d9", "Flat ground"),
+    ];
+
+    /// <summary>The legend of a kind of map, with the words of the application or, for a comparison, with others.</summary>
+    public static Legend? LegendFor(string kind, SafetyWords? words = null) => kind switch
+    {
+        "intensity" => (words ?? SafetyWords.Current).Intensity.Legend(),
+        "landform" => new ClassesLegend("Landform (ridge, slope, gully)", "", (words ?? SafetyWords.Current).LandformAbout, LandformStops),
+        _ => All.GetValueOrDefault(kind),
+    };
 
     /// <summary>CSS linear-gradient for a ramp legend.</summary>
     public static string RampGradient(IReadOnlyList<LegendStop> stops)
@@ -335,7 +331,22 @@ public static class Legends
     public static Legend? OverlayLegend(string overlay, ExternalLegend? ext)
     {
         var own = LegendFor(overlay);
-        return ext is not null && overlay != "none" ? FromExternalLegend(ext, own) : own;
+        return ext is not null && overlay != "none" ? FromExternalLegend(OwnWords(overlay, ext), own) : own;
+    }
+
+    /// <summary>
+    /// The renderer still has the TypeScript words for the two kinds of SafetyWords: its colours and limits are kept, its words are not.
+    /// </summary>
+    private static ExternalLegend OwnWords(string overlay, ExternalLegend ext)
+    {
+        var words = SafetyWords.Current;
+        if (overlay == "landform") return ext with { Note = words.LandformAbout };
+        if (overlay != "intensity") return ext;
+        var table = words.Intensity with
+        {
+            Classes = [.. ext.Entries.Select(e => new IntensityClass(e.Value ?? 0, e.Colour, ""))],
+        };
+        return ext with { Note = words.Intensity.MapNote, Entries = [.. ext.Entries.Select((e, i) => e with { Label = table.Range(i), Words = null })] };
     }
 
     /// <summary>The plain words of a class or stop: its own gloss, else the meaning note of a class.</summary>
