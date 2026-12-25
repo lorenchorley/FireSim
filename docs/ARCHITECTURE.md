@@ -1942,6 +1942,8 @@ Rules that keep the budgets (each has a test, a script or a measurement behind i
 * `npm test` — Vitest unit tests of every module against published values and physical sanity checks, the §15
   validation scenarios (`src/sim/validation/`, long ones with `SLOW=1`) and the 3-h Katoomba run
   (`src/sim/validation.test.ts`, skip with `FIRESIM_SKIP_SLOW=1`).
+* `npm run test:speed` — only the tests with a limit on the wall clock (tag `speed`), one worker, on a quiet machine. Every other
+  run skips them and says so. A command above that names a `perf.test.ts` file needs `FIRESIM_SPEED=1` to print its timed rows.
 * `npx playwright test` — Pixel 7 profile, Chromium with SwiftShader WebGL, against the production build:
   `e2e/app.spec.ts` (the whole app with the real modules end to end, screenshots into `docs/screenshots/`),
   `e2e/sim.spec.ts` (the real worker), `e2e/ui.spec.ts` (the UI on the mocks), `e2e/layers.spec.ts` (the Layers panel, GPU
