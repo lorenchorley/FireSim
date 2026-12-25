@@ -12,6 +12,8 @@ import { ask, CODE, freePort, handshake, NAME, startHost, stopHosts } from './re
 import { chooseAndBuild, firstPicture, head, leaveToSetup, openApp, runStatistics, state } from './realKit';
 
 test.afterAll(stopHosts);
+// The picture is not what is judged here: at the phone's pixel ratio the software-drawn 3-D view starves the page in the container.
+test.use({ deviceScaleFactor: 1 });
 
 test('the typed address and code open the link, the host computes, and only the address is remembered', async ({ page }) => {
   test.setTimeout(300_000);

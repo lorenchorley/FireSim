@@ -18,6 +18,8 @@ const connects = (host: Host): number => (host.log().match(/ connect \S+ session
 const RESTART = { timeout: 95_000 };
 
 test.afterAll(stopHosts);
+// The picture is not what is judged here: at the phone's pixel ratio the software-drawn 3-D view starves the page in the container.
+test.use({ deviceScaleFactor: 1 });
 
 test('a served page with a code: Desktop is preselected, the host computes the run and the screens say so, one session, freed on leaving', async ({ page }) => {
   test.setTimeout(300_000);

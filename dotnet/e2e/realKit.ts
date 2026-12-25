@@ -53,8 +53,13 @@ export async function firstPicture(page: Page): Promise<void> {
   await expect.poll(async () => (await state(page)).hasSnapshot, { message: 'the first picture', timeout: 90_000 }).toBe(true);
 }
 
-/** Opens the Simulation debug statistics, reads its "Run" group and closes it again. */
+/**
+ * Opens the Simulation debug statistics, reads its "Run" group and closes it again. The run is paused first, as the TypeScript
+ * spec does: a software-drawn 3-D view that plays can hold the page for longer than a click waits.
+ */
 export async function runStatistics(page: Page): Promise<string> {
+  const run = await state(page);
+  if (run.playing && !run.error) await page.getByTestId('play').click();
   await page.getByTestId('menu').click();
   await page.getByTestId('menu-debug-stats').click();
   await expect(page.getByTestId('debug-stats')).toBeVisible({ timeout: 30_000 });
