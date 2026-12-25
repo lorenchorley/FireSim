@@ -9,14 +9,14 @@ public sealed partial class EmberModel
         var p = Params;
         var ig = p.Ignition;
         int k = CellIndex(xl, yl);
-        double wgt = W[i];
+        double wgt = FsConv.D(W[i]);
         int c = Cls[i];
-        double age = Age[i];
-        double tauB = TauB[i];
+        double age = FsConv.D(Age[i]);
+        double tauB = FsConv.D(TauB[i]);
         bool flaming = Age[i] < FlameEnd[i];
         int st = State[i];
         var stateName = flaming ? ((st & StReflamed) != 0 ? LandingState.Reflamed : LandingState.Flaming) : LandingState.Glowing;
-        double travel = FsMath.Hypot(xl - SrcX[i], yl - SrcY[i]);
+        double travel = FsMath.Hypot(xl - FsConv.D(SrcX[i]), yl - FsConv.D(SrcY[i]));
         _win.Add(t, Win.Landings, wgt);
         if (k >= 0) _ovLanding.Add(k, wgt / (_h * _h), t);
         var info = landing(xl, yl);
@@ -68,7 +68,7 @@ public sealed partial class EmberModel
                     PileT0[k] = t;
                     PileN[k] = 0;
                 }
-                double pn = PileN[k] + wgt; // the sum before the float32 store, as in the TypeScript
+                double pn = FsConv.D(PileN[k]) + wgt; // the sum before the float32 store, as in the TypeScript
                 PileN[k] = (float)pn;
                 if (pn >= ig.PileMin) prob *= 1 + ig.PileGain * Math.Min(pn - 1, ig.PileMaxN);
                 if (prob > ig.PMax) prob = ig.PMax;
@@ -115,7 +115,7 @@ public sealed partial class EmberModel
             PSpot = pSpot,
             Travel = travel,
             FlightTime = age,
-            MaxHeightAGL = MaxH[i],
+            MaxHeightAGL = FsConv.D(MaxH[i]),
             State = stateName,
             Outcome = outcome,
             Scheduled = scheduled,
@@ -123,32 +123,32 @@ public sealed partial class EmberModel
             Moisture = info.Moisture,
             SourceCell = SrcCell[i],
             LeeEddy = (st & StEddy) != 0,
-            RidgeDrop = ZLaunch[i] - zgl,
+            RidgeDrop = FsConv.D(ZLaunch[i]) - zgl,
             SourceClass = (SourceClass)SrcClass[i],
         });
     }
 
     private SpotProvenance Provenance(int i, double zgl, int k, LandingState landingState, double moisture, double p, double travel)
     {
-        double age = Age[i];
+        double age = FsConv.D(Age[i]);
         double ft = age > 0 ? age : 1;
         return new SpotProvenance
         {
             SourceCell = SrcCell[i],
             EmberClass = EmberConstants.EmberClasses[Cls[i]],
             EmitTime = TBirth[i],
-            MaxHeightAGL = MaxH[i],
+            MaxHeightAGL = FsConv.D(MaxH[i]),
             FlightTime = age,
             Distance = travel,
-            MeanWindAloft = (SumU[i] / ft, SumV[i] / ft),
+            MeanWindAloft = (FsConv.D(SumU[i]) / ft, FsConv.D(SumV[i]) / ft),
             LandingState = landingState,
             LandingMoisture = moisture,
             PIgnite = p,
-            LandingSlope = _terrain.SlopeDeg[k],
-            LandingAspect = _terrain.AspectDeg[k],
+            LandingSlope = FsConv.D(_terrain.SlopeDeg[k]),
+            LandingAspect = FsConv.D(_terrain.AspectDeg[k]),
             LeeEddy = (State[i] & StEddy) != 0,
-            RidgeDrop = ZLaunch[i] - zgl,
-            ConvectiveNumber = Cn[i],
+            RidgeDrop = FsConv.D(ZLaunch[i]) - zgl,
+            ConvectiveNumber = FsConv.D(Cn[i]),
             SourceClass = (SourceClass)SrcClass[i],
         };
     }

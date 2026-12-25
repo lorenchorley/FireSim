@@ -19,7 +19,7 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Solver tests | The two Katoomba terrain cases, the Gospers replay and the determinism cases need the demo data loader; so do `katoomba.test.ts` and `replay.test.ts` of the moisture |
 | All | A trimmed or AOT build (MAUI, WebAssembly) must keep the data types of `Fs.Solver`: the codec uses reflection |
 | All | `InvariantGlobalization` is on: `String.Normalize` returns its input unchanged. Use `CompatForms.Plain` |
-| Speed | Nothing of the solver has been timed since the prototype. `Model.cs` calls `FsConv.ToInt32` in its hot loop |
+| Speed | Timed against Node with `Fs.Perf` in a loaded container: on one thread the standard and high air models take 0.66 to 0.68 of Node's time, the 6 km fast run 0.94, the 3 km fast run 1.49 (too noisy to judge). Still to do on a quiet computer: whether 4 threads pay (there they were often slower than 1 on standard and high), the embers and the cards (`explain`) on the fast tier, and `TieredCompilation=false` |
 | Embers | `SetEnvironment` must get the simulation's own `uRidge` and `sep` arrays, not copies, else embers drift after about 60 s. The statistics call changes recorded state: call it at the same moments as the TypeScript |
 | Air | Not compared one by one: the JSON call records of A12 to A14, `airView`, `fireWind`, `vcycle`, `relax`, `build`. They rest on whole runs (lane P8). `diagnostics()` returns the model's own `heatFlux` array, as in the TypeScript |
 | Data | No bit comparison for demo fuel maps, remote canopy and downloads. Never run on Windows or Android. A reference cycle in the cache is written as null |

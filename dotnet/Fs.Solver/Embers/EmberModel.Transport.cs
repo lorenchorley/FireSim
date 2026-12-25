@@ -19,8 +19,8 @@ public sealed partial class EmberModel
         if (FirePowerW > 0)
         {
             wind(_heatCx, _heatCy, 10, _wOut);
-            double u = _wOut[0];
-            double v = _wOut[1];
+            double u = FsConv.D(_wOut[0]);
+            double v = FsConv.D(_wOut[1]);
             if (u * u + v * v > 0.01) WindToDeg = ((FsMath.Atan2(u, v) / Units.Deg) % 360 + 360) % 360;
         }
         PlumeTop = DiagnosePlumeTop(wind);
@@ -63,7 +63,7 @@ public sealed partial class EmberModel
         for (int it = 0; it < 3; it++)
         {
             wind(_heatCx, _heatCy, Math.Max(10, l.UHeightFrac * zp), _wOut);
-            double u = FsMath.Hypot(_wOut[0], _wOut[1]);
+            double u = FsMath.Hypot(FsConv.D(_wOut[0]), FsConv.D(_wOut[1]));
             zp = EmberPhysics.BriggsPlumeRise(q, u, n, rho, t).Rise;
         }
         return Math.Min(l.ZpMax, Math.Max(l.ZpMin, zp));
@@ -75,12 +75,12 @@ public sealed partial class EmberModel
         var p = Params;
         State[i] = (byte)(State[i] & ~StNeedLoft);
         double zp = PlumeTop;
-        double wc = p.Transport.Cw * Fl13[i];
-        double x = Px[i];
-        double y = Py[i];
+        double wc = p.Transport.Cw * FsConv.D(Fl13[i]);
+        double x = FsConv.D(Px[i]);
+        double y = FsConv.D(Py[i]);
         double zg = Ground(x, y);
-        double h0 = Pz[i] - zg;
-        double vt = Vt0[i] * DensAt(Pz[i]);
+        double h0 = FsConv.D(Pz[i]) - zg;
+        double vt = FsConv.D(Vt0[i]) * DensAt(FsConv.D(Pz[i]));
         if (!(zp > h0) || !(wc > vt)) return;
         double ls = p.Loft.CapDecay > 0 ? p.Loft.CapDecay * zp : p.Transport.Zd;
         double zL = zp * Math.Sqrt(_r.Next());
@@ -90,38 +90,38 @@ public sealed partial class EmberModel
         double wr = Math.Max(wc - vt, p.Loft.RiseFloor * wc);
         double tRise = (zL - h0) / wr;
         wind(x, y, 0.5 * (h0 + zL), _wOut);
-        double u = _wOut[0];
-        double v = _wOut[1];
+        double u = FsConv.D(_wOut[0]);
+        double v = FsConv.D(_wOut[1]);
         double tilt = (zL - h0) / wc;
         Rx[i] = (float)(x + u * tilt);
         Ry[i] = (float)(y + v * tilt);
         Rz[i] = (float)(zg + zL);
-        RiseT[i] = (float)(Age[i] + tRise);
-        SumU[i] = (float)(SumU[i] + u * tilt);
-        SumV[i] = (float)(SumV[i] + v * tilt);
+        RiseT[i] = (float)(FsConv.D(Age[i]) + tRise);
+        SumU[i] = (float)(FsConv.D(SumU[i]) + u * tilt);
+        SumV[i] = (float)(FsConv.D(SumV[i]) + v * tilt);
         State[i] = (byte)(State[i] | StRising);
     }
 
     // Rise along the tilted plume axis until the release age. Returns the time used, or -1 when the particle is gone.
     private double RiseStep(int i, double rem, double tc, WindFn wind)
     {
-        double rt = RiseT[i];
-        double sx = SrcX[i];
-        double sy = SrcY[i];
-        double sz = ZLaunch[i];
-        double tauB = TauB[i];
-        double age = Age[i];
+        double rt = FsConv.D(RiseT[i]);
+        double sx = FsConv.D(SrcX[i]);
+        double sy = FsConv.D(SrcY[i]);
+        double sz = FsConv.D(ZLaunch[i]);
+        double tauB = FsConv.D(TauB[i]);
+        double age = FsConv.D(Age[i]);
         double zgs = Ground(sx, sy);
         if (age + rem < rt)
         {
             age += rem;
             double f = age / rt;
-            Px[i] = (float)(sx + (Rx[i] - sx) * f);
-            Py[i] = (float)(sy + (Ry[i] - sy) * f);
-            Pz[i] = (float)(sz + (Rz[i] - sz) * f);
+            Px[i] = (float)(sx + (FsConv.D(Rx[i]) - sx) * f);
+            Py[i] = (float)(sy + (FsConv.D(Ry[i]) - sy) * f);
+            Pz[i] = (float)(sz + (FsConv.D(Rz[i]) - sz) * f);
             Age[i] = (float)age;
-            double up = Pz[i] - zgs;
-            if (up > MaxH[i]) MaxH[i] = (float)up;
+            double up = FsConv.D(Pz[i]) - zgs;
+            if (up > FsConv.D(MaxH[i])) MaxH[i] = (float)up;
             if (age >= tauB)
             {
                 BurntOut++;
@@ -132,16 +132,16 @@ public sealed partial class EmberModel
         }
         double dr = rt - age;
         age = rt;
-        double x = Rx[i];
-        double y = Ry[i];
-        double z = Rz[i];
+        double x = FsConv.D(Rx[i]);
+        double y = FsConv.D(Ry[i]);
+        double z = FsConv.D(Rz[i]);
         Px[i] = (float)x;
         Py[i] = (float)y;
         Pz[i] = (float)z;
         Age[i] = (float)age;
         State[i] = (byte)(State[i] & ~StRising);
         double hh = z - zgs;
-        if (hh > MaxH[i]) MaxH[i] = (float)hh;
+        if (hh > FsConv.D(MaxH[i])) MaxH[i] = (float)hh;
         if (age >= tauB)
         {
             BurntOut++;
@@ -178,27 +178,27 @@ public sealed partial class EmberModel
         var tp = p.Transport;
         var tu = p.Turbulence;
         int c = Cls[i];
-        double tauB = TauB[i];
+        double tauB = FsConv.D(TauB[i]);
         double invTau = 1 / tauB;
-        double vt0 = Vt0[i];
+        double vt0 = FsConv.D(Vt0[i]);
         int nCode = _clsNCode[c];
         double n = _clsN[c];
         double fl = _clsFloor[c];
         double tauN1 = tauB / (n + 1);
         double ac = tauB * (1 - _clsRc[c]); // age where the v_t floor starts
         double rpc = fl * _clsRc[c]; // r^(n+1) at the floor age
-        double age = Age[i];
-        double x = Px[i];
-        double y = Py[i];
-        double z = Pz[i];
+        double age = FsConv.D(Age[i]);
+        double x = FsConv.D(Px[i]);
+        double y = FsConv.D(Py[i]);
+        double z = FsConv.D(Pz[i]);
         int st = State[i];
-        double up = Up[i];
-        double vp = Vp[i];
-        double wp = Wp[i];
-        double flameEnd = FlameEnd[i];
-        double maxH = MaxH[i];
-        double sumU = SumU[i];
-        double sumV = SumV[i];
+        double up = FsConv.D(Up[i]);
+        double vp = FsConv.D(Vp[i]);
+        double wp = FsConv.D(Wp[i]);
+        double flameEnd = FsConv.D(FlameEnd[i]);
+        double maxH = FsConv.D(MaxH[i]);
+        double sumU = FsConv.D(SumU[i]);
+        double sumV = FsConv.D(SumV[i]);
         double reflame = _clsReflame[c];
         double reflameDur = p.Ignition.ReflameDuration;
         double r = 1 - age * invTau;
@@ -226,9 +226,9 @@ public sealed partial class EmberModel
         var @out = _wOut;
         int tc3 = TurbColumn(x, y, turb);
         var tcache = _turbCache;
-        double zi = tcache[tc3];
-        double ws = tcache[tc3 + 1];
-        double us = tcache[tc3 + 2];
+        double zi = FsConv.D(tcache[tc3]);
+        double ws = FsConv.D(tcache[tc3 + 1]);
+        double us = FsConv.D(tcache[tc3 + 2]);
         double sqrtCblA = Math.Sqrt(tu.CblA);
         double sigFree = tu.SigmaFree;
         double tMin = tu.TMin;
@@ -260,16 +260,16 @@ public sealed partial class EmberModel
             if (zagl > modelTop)
             {
                 ProfileAt(zagl, @out);
-                u = @out[0];
-                v = @out[1];
+                u = FsConv.D(@out[0]);
+                v = FsConv.D(@out[1]);
                 w = 0;
             }
             else
             {
                 wind(x, y, zagl > 0 ? zagl : 0, @out);
-                u = @out[0];
-                v = @out[1];
-                w = @out[2];
+                u = FsConv.D(@out[0]);
+                v = FsConv.D(@out[1]);
+                w = FsConv.D(@out[2]);
             }
             // Lee eddy: low over separated cells, blend toward a part of the ridge wind, upslope.
             if (sep != null)
@@ -278,13 +278,13 @@ public sealed partial class EmberModel
                 int cj = FsConv.ToInt32((y - gy0) * invH + 0.5);
                 if (ci >= 0 && cj >= 0 && ci < gnx && cj < gny)
                 {
-                    double s = sep[cj * gnx + ci];
+                    double s = FsConv.D(sep[cj * gnx + ci]);
                     if (s >= p.Mountain.SepMin)
                     {
                         if (LeeEddy(cj * gnx + ci, s, x, y, zagl, u, v, wind))
                         {
-                            u = @out[0];
-                            v = @out[1];
+                            u = FsConv.D(@out[0]);
+                            v = FsConv.D(@out[1]);
                             st |= StEddy;
                         }
                     }
@@ -503,10 +503,10 @@ public sealed partial class EmberModel
                 double tx = fx - gi;
                 double ty = fy - gj;
                 int gk = gj * gnx + gi;
-                double e00 = elev[gk];
-                double e10 = elev[gk + 1];
-                double e01 = elev[gk + gnx];
-                double e11 = elev[gk + gnx + 1];
+                double e00 = FsConv.D(elev[gk]);
+                double e10 = FsConv.D(elev[gk + 1]);
+                double e01 = FsConv.D(elev[gk + gnx]);
+                double e11 = FsConv.D(elev[gk + gnx + 1]);
                 zg = (e00 + (e10 - e00) * tx) * (1 - ty) + (e01 + (e11 - e01) * tx) * ty;
             }
             if (z <= zg + landEps)
@@ -575,15 +575,15 @@ public sealed partial class EmberModel
     {
         var m = Params.Mountain;
         double relief = ReliefAt(k);
-        double asp = _terrain.AspectDeg[k];
+        double asp = FsConv.D(_terrain.AspectDeg[k]);
         if (!(zagl < m.EddyDepth * relief) || double.IsNaN(asp)) return false;
         var uRidge = _env.URidge;
-        double ur = uRidge != null ? uRidge[k] : double.NaN;
+        double ur = uRidge != null ? FsConv.D(uRidge[k]) : double.NaN;
         var @out = _wOut;
         if (double.IsNaN(ur))
         {
             wind(x, y, relief, @out);
-            ur = FsMath.Hypot(@out[0], @out[1]);
+            ur = FsMath.Hypot(FsConv.D(@out[0]), FsConv.D(@out[1]));
         }
         double a = asp * Units.Deg;
         @out[0] = (float)((1 - s) * u - s * m.EddyFraction * ur * FsMath.Sin(a));
@@ -613,13 +613,13 @@ public sealed partial class EmberModel
     {
         var p = Params;
         LeftDomain++;
-        double wgt = W[i];
+        double wgt = FsConv.D(W[i]);
         _win.Add(t, Win.Exits, wgt);
         int c = Cls[i];
-        double age = Age[i];
+        double age = FsConv.D(Age[i]);
         double h = zagl > 0 ? zagl : 0;
-        double dens = DensAt(Pz[i]);
-        double tFall = EmberPhysics.FallTime(TauB[i], _clsN[c], _clsFloor[c], age, h / (Vt0[i] * dens));
+        double dens = DensAt(FsConv.D(Pz[i]));
+        double tFall = EmberPhysics.FallTime(FsConv.D(TauB[i]), _clsN[c], _clsFloor[c], age, h / (FsConv.D(Vt0[i]) * dens));
         if (!(tFall < double.PositiveInfinity)) return; // burns out before landing
         double ubar;
         if (_profH.Length > 0) ubar = ProfileMean(h);
@@ -628,10 +628,10 @@ public sealed partial class EmberModel
             double xe = x < _xMin ? _xMin : x > _xMax ? _xMax : x;
             double ye = y < _yMin ? _yMin : y > _yMax ? _yMax : y;
             wind(xe, ye, 0.5 * h, _tOut);
-            ubar = FsMath.Hypot(_tOut[0], _tOut[1]);
+            ubar = FsMath.Hypot(FsConv.D(_tOut[0]), FsConv.D(_tOut[1]));
         }
         double d = ubar * tFall;
-        bool flaming = age + tFall < FlameEnd[i];
+        bool flaming = age + tFall < FsConv.D(FlameEnd[i]);
         double pig = Fuel.Moisture.FuelPhysics.IgnitionProbability(
             _env.AmbientFuelTempC ?? p.Ignition.AmbientFuelTemp, _env.AmbientMoisture ?? p.Ignition.AmbientMoisture);
         double s = flaming ? 1 : p.Ignition.GlowFactor * Clamp01(p.Ignition.AmbientBedWind / p.Ignition.BedWindRef);

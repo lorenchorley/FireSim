@@ -6,7 +6,7 @@ test('the map says the run is on the desktop, the link that ends offers "Continu
   const errors = watch(page);
   await openSetup(page, `${withCode}&failafter=6000`);
   await page.getByTestId('build').click();
-  await expect(page.getByTestId('engine-banner')).toHaveText('Running on the desktop · 2-D map'); // ?mock=1 draws the 2-D map
+  await expect(page.getByTestId('engine-banner')).toHaveText('Running on the desktop'); // as the TypeScript app: ?mock=1 labels the map 'Demo engine', so no '2-D map'
   await expect(page.getByText('Demo engine')).toHaveCount(0);
   const go = page.getByTestId('continue-here');
   await expect(go).toBeVisible();

@@ -53,8 +53,9 @@ One line for each decision. The reasons and the alternatives are in section 3 of
 | D53 | Cliffs from photos are built into the desktop application, with fixed algorithms and the owner's own Claude account. They change the drawing, not the fire, until evidence allows more. Replaces the "parked" of D41 | Owner; the drawing-only limit: agent | In progress |
 | D54 | 0.10.0 and 0.11.0 are not released as a web application. What they hold and what is still missing moves to the .NET application | Follows from D49 | In force |
 | D55 | Last goal of the .NET plan: 20 graphical improvements to pick from, from cartoon to ultra realistic, for every part of the picture and above all the fire, the smoke and the embers. They are built working, and shown in a gallery | Owner; the list of 20: agent, open to change | Planned, after the port |
+| D56 | One exception to the freeze of the web application (D49): 0.9.1 mends the area choice, which opened Katoomba for every area with a historic day | Owner, 2026-12-25 ("Yes, release 0.9.1") | Released |
 
-The next free number is D56. Write a new decision here, with the date and the owner's words when there are any.
+The next free number is D57. Write a new decision here, with the date and the owner's words when there are any.
 
 **Taken on 2026-12-23:** D41 ("Accept all"), D42 ("Add all four"), D43 ("I want you do all the currently planned work").
 
