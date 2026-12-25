@@ -12,6 +12,7 @@ public sealed class SceneView : IAsyncDisposable
     private readonly Events _events;
     private readonly DotNetObjectReference<Events> _self;
     private Task<AirView>? _air;
+    private Task<CliffView>? _cliffs;
     private bool _disposed;
 
     private SceneView(IJSObjectReference module, IJSObjectReference map, Events events, DotNetObjectReference<Events> self, string kind)
@@ -105,6 +106,9 @@ public sealed class SceneView : IAsyncDisposable
     /// <summary>The air views, the difference of two runs and the playback of a stored run, made on first use.</summary>
     public Task<AirView> Air() => _air ??= AirView.Create(_map);
 
+    /// <summary>The cliff surface from a photo, made on first use.</summary>
+    public Task<CliffView> Cliffs() => _cliffs ??= CliffView.Create(_map);
+
     /// <summary>The section averaged along the fire front. frame: a SectionFrame of bridge/air/sectionDraw.ts.</summary>
     public ValueTask FrontSection(object canvasElement, byte[] frame) => _module.InvokeVoidAsync("frontSection", canvasElement, frame);
 
@@ -115,6 +119,7 @@ public sealed class SceneView : IAsyncDisposable
         try
         {
             if (_air is not null) await (await _air).DisposeAsync();
+            if (_cliffs is not null) await (await _cliffs).DisposeAsync();
             await _map.InvokeVoidAsync("dispose");
             await _map.DisposeAsync();
             await _module.DisposeAsync();

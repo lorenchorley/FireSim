@@ -1,0 +1,152 @@
+@* Test page of "cliffs from photos": /dev/cliffs?site=grose&quality=medium&reader=fake|none&store=NAME&theme=light|dark
+   The photo of the sample button is drawn from the site's own terrain; the reader is a fake with a recorded answer. *@
+@page "/dev/cliffs"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using Fs.Cliffs
+@using Fs.Cliffs.App
+@using Fs.Solver
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject IFrameEncoder Frames
+@inject IServiceSource Source
+<link rel="stylesheet" href="dev.css" />
+<div class="dev-air" data-testid="dev-cliffs" data-ready="@(_view is not null)" data-picking="@_picking">
+    <div class="dev-map"><div class="scene-host" data-testid="scene" @ref="_host"></div></div>
+    <div class="dev-bar">
+        <button type="button" data-testid="dev-open" @onclick="() => _open = !_open">Panel</button>
+        <button type="button" data-testid="dev-photo" @onclick="SamplePhoto">Sample photo</button>
+        <button type="button" data-testid="dev-places" @onclick="SamplePlaces">Sample places</button>
+        <button type="button" data-testid="dev-near" @onclick="() => Fly(550)">Near</button>
+        <button type="button" data-testid="dev-far" @onclick="() => Fly(2600)">Far</button>
+        <button type="button" data-testid="dev-other" @onclick="Other">Other area</button>
+    </div>
+    <div class="dev-side">
+        @if (_scenario is not null && _view is not null)
+        {
+            <CliffPanel @ref="_panel" Scenario="_scenario" View="_view" Open="_open" OnClose="() => _open = false" OnPicking="p => _picking = p" Shell="_shell" />
+        }
+        else
+        {
+            <p class="hint">@_status</p>
+        }
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "site")] private string? Site { get; set; }
+    [SupplyParameterFromQuery(Name = "quality")] private string? Quality { get; set; }
+    [SupplyParameterFromQuery(Name = "reader")] private string? Reader { get; set; }
+    [SupplyParameterFromQuery(Name = "map")] private string? Map { get; set; }
+    /// <summary>Name of the folder the surfaces are kept in, so that one test does not see another's.</summary>
+    [SupplyParameterFromQuery(Name = "store")] private string? Store { get; set; }
+
+    // The lookout the study's fit found (Govetts Leap, towards Bridal Veil Falls); here it only places a drawn picture.
+    private static readonly GeoPoint Eye = new(-33.6286, 150.3116);
+    private const double Bearing = 146, Width = 66;
+
+    private ElementReference _host;
+    private Fs.Map.SceneView? _view;
+    private ScenarioData? _scenario;
+    private CliffPanel? _panel;
+    private DevShell? _shell;
+    private bool _open = true, _picking;
+    private string _status = "Building the area…";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        var folder = Path.Combine(Path.GetTempPath(), "fs-dev-cliffs", new string([.. (Store ?? "page").Where(char.IsAsciiLetterOrDigit)]));
+        _shell = new DevShell(folder, Reader == "none" ? null : new RecordedReader(RepositoryRoot()));
+        var scenario = await Build(Site ?? "grose");
+        var view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions { Kind = Map == "2d" ? "2d" : "3d", Quality = Quality, Debug = true });
+        await view.SetScenario(Frames.Encode(new { scenario, demoSiteId = Site ?? "grose", photo = true }));
+        (_scenario, _view) = (scenario, view);
+        StateHasChanged();
+    }
+
+    private async Task<ScenarioData> Build(string site)
+    {
+        var demo = DemoSiteList.All.First(s => s.Id == site);
+        return await Source.Resolve(false).Builder.BuildScenario(new Fs.App.Contracts.ScenarioRequest
+        {
+            Name = demo.Name, Centre = new LatLon { Lat = demo.Lat, Lon = demo.Lon }, Extent = 6000, DemoSiteId = site,
+            Weather = new WeatherMode.Preset("hot-nw-sw-change", 1795921200000), Duration = 3600, Online = false,
+        }, _ => { });
+    }
+
+    /// <summary>The same map gets another area: what was drawn must be gone.</summary>
+    private async Task Other()
+    {
+        var scenario = await Build("katoomba");
+        await _view!.SetScenario(Frames.Encode(new { scenario }));
+        _scenario = scenario;
+    }
+
+    private async Task SamplePhoto()
+    {
+        var terrain = _panel!.Session!.Terrain;
+        var png = await Task.Run(() =>
+        {
+            var (x, y) = new LocalFrame(terrain.Grid.Origin).ToLocal(Eye);
+            var camera = new Camera(new(x, y, terrain.Height(x, y) + 2), Bearing, -4, 0, 600 / Math.Tan(Width * Math.PI / 360), 1200, 630);
+            return Preview.Clay(terrain, null, camera).ToPng();
+        });
+        await _panel.Session.SetPhoto(png);
+    }
+
+    private void SamplePlaces()
+    {
+        var session = _panel!.Session!;
+        var (x, y) = new LocalFrame(session.Terrain.Grid.Origin).ToLocal(Eye);
+        session.Pick(Picking.Eye);
+        session.TapMap(x, y);
+        session.Pick(Picking.LookAt);
+        session.TapMap(x + 900 * Math.Sin(Bearing * Math.PI / 180), y + 900 * Math.Cos(Bearing * Math.PI / 180));
+        session.Source = "Drawn from the terrain by the test page";
+        session.TakenOn = "2026-01-15";
+    }
+
+    private async Task Fly(double distance)
+    {
+        if (_panel?.Session is not { Current: { } file } session) return;
+        var mesh = file.Mesh;
+        double x = 0, y = 0;
+        for (var v = 0; v < mesh.VertexCount; v++) (x, y) = (x + mesh.Positions[v * 3], y + mesh.Positions[v * 3 + 1]);
+        await _view!.FlyTo(x / mesh.VertexCount, y / mesh.VertexCount, distance);
+        await _view.SetHeading(file.Header.Camera.YawDeg);
+    }
+
+    private static string RepositoryRoot()
+    {
+        var d = new DirectoryInfo(AppContext.BaseDirectory);
+        while (d is not null && !Directory.Exists(Path.Combine(d.FullName, "public", "demo"))) d = d.Parent;
+        return d?.FullName ?? throw new DirectoryNotFoundException("The repository was not found above the test host.");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_view is not null) await _view.DisposeAsync();
+    }
+
+    private sealed class DevShell(string folder, IPhotoReader? reader) : ICliffShell
+    {
+        public ICliffStore Store { get; } = new FolderCliffStore(folder);
+        public IPhotoReader? Reader() => reader;
+        public IDepthNetwork? Network() => null;
+        public DownloadQuestion? NetworkOffer() => null;
+        public Task FetchNetwork(Func<DownloadQuestion, Task<bool>> agree, IProgress<double> progress, CancellationToken stop) => Task.CompletedTask;
+    }
+
+    /// <summary>Stands in for the claude program: it sends nothing and gives the answer recorded on 2026-12-24.</summary>
+    private sealed class RecordedReader(string root) : IPhotoReader
+    {
+        public string Name => "recorded answer";
+        public string Destination => "nowhere: this test page has a recorded answer in place of Claude";
+
+        public async Task<PhotoReading> ReadAsync(byte[] png, CancellationToken stop)
+        {
+            await Task.Delay(1500, stop);
+            return PhotoReading.Parse(await File.ReadAllTextAsync(Path.Combine(root, "dotnet", "Fs.Cliffs.Tests", "reading-kanangra-1.json"), stop), Name);
+        }
+    }
+}
