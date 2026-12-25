@@ -25,6 +25,28 @@ public sealed class StartStudy
         return s.Model.Field.ArrivalTime;
     }
 
+    private static readonly string[] Sectors = ["head", "flank", "back"];
+
+    /// <summary>Cells of the sector burnt in both runs, those earlier in <paramref name="a"/> by over 0.01 s, the largest share and the largest seconds.</summary>
+    private static string Early(float[] a, float[] none, GridSpec g, double width, string sector)
+    {
+        int cells = 0, early = 0;
+        double worst = 0, worstS = 0, at = 0;
+        for (int k = 0; k < a.Length; k++)
+        {
+            if (!float.IsFinite(a[k]) || a[k] <= 0 || !(none[k] > 0) || !float.IsFinite(none[k])) continue;
+            double x = g.X0 + k % g.Nx * g.CellSize + 1500, y = Math.Max(0, Math.Abs(g.Y0 + k / g.Nx * g.CellSize) - width / 2), angle = Math.Atan2(y, x) / SpreadKit.Deg;
+            if ((angle <= 15 ? "head" : angle < 90 ? "flank" : "back") != sector) continue;
+            cells++;
+            double d = (double)none[k] - a[k];
+            if (d <= 0.01) continue;
+            early++;
+            worstS = Math.Max(worstS, d);
+            if (d / none[k] > worst) (worst, at) = (d / none[k], none[k]);
+        }
+        return $"{cells},{early},{StudyOut.N(worst)},{StudyOut.N(worstS, "0.0")},{StudyOut.N(at, "0")}";
+    }
+
     /// <summary>
     /// What:  the cells that burn earlier with a slow start than without one, by direction from the ignition, with and without the round shape of a young
     ///        fire, and with other time steps, cell sizes and renewals of the distances.
@@ -60,30 +82,127 @@ public sealed class StartStudy
                     }
                     float[] slow = Burn(fuel, wind, hours, width, p => Set(p, true), v.Cell, v.DtA, out GridSpec g);
                     float[] none = Burn(fuel, wind, hours, width, p => Set(p, false), v.Cell, v.DtA, out _);
-                    foreach (string sector in new[] { "head", "flank", "back" })
-                    {
-                        int cells = 0, early = 0;
-                        double worst = 0, worstS = 0, at = 0;
-                        for (int k = 0; k < slow.Length; k++)
-                        {
-                            if (!float.IsFinite(slow[k]) || slow[k] <= 0 || !(none[k] > 0) || !float.IsFinite(none[k])) continue;
-                            double x = g.X0 + k % g.Nx * g.CellSize + 1500, y = g.Y0 + k / g.Nx * g.CellSize;
-                            double y1 = Math.Max(0, Math.Abs(y) - width / 2), a = Math.Atan2(y1, x) / SpreadKit.Deg;
-                            if ((a <= 15 ? "head" : a < 90 ? "flank" : "back") != sector) continue;
-                            cells++;
-                            double d = (double)none[k] - slow[k];
-                            if (d <= 0.01) continue;
-                            early++;
-                            worstS = Math.Max(worstS, d);
-                            if (d / none[k] > worst) (worst, at) = (d / none[k], none[k]);
-                        }
-                        lines.Add($"{name},{width},{rule},\"{v.Name}\",{sector},{cells},{early},{StudyOut.N(worst)},{StudyOut.N(worstS, "0.0")},{StudyOut.N(at, "0")}");
-                    }
+                    foreach (string sector in Sectors) lines.Add($"{name},{width},{rule},\"{v.Name}\",{sector},{Early(slow, none, g, width, sector)}");
                 }
 
         // Assert
         StudyOut.Write($"early-{name}.csv", lines);
         Assert.HasCount(1 + 2 * 2 * variants.Length * 3, lines);
+    }
+
+    /// <summary>
+    /// What:  the same count between two runs that both have no slow start and differ only by a time step 10 % shorter: what the grid alone does.
+    /// Why:   a cell that arrives a little earlier with a slow start says nothing about the rule when a change of the time step does the same.
+    /// ELI18: We change something that must not matter. We see how much the arrival times move all the same.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Study")]
+    public void ArrivalTime_OtherTimeStepOnly_WritesTheEarlyCells()
+    {
+        // Arrange
+        StudyOut.Folder();
+        List<string> lines = ["case,width_m,cell_m,sector,cells,early,largest_share,largest_s,at_arrival_s"];
+        static void None(SpreadParams p) => p.Build.MinBuild = 1;
+
+        // Act
+        foreach (var (name, fuel, wind, hours) in Fuels)
+            foreach (double width in new[] { 0.0, 200 })
+                foreach (double cell in new[] { 30.0, 15 })
+                {
+                    float[] a = Burn(fuel, wind, hours, width, None, cell, 10.8, out GridSpec g), b = Burn(fuel, wind, hours, width, None, cell, 12, out _);
+                    foreach (string sector in Sectors) lines.Add($"{name},{width},{cell},{sector},{Early(a, b, g, width, sector)}");
+                }
+
+        // Assert
+        StudyOut.Write("early-control.csv", lines);
+        Assert.HasCount(1 + Fuels.Length * 2 * 2 * 3, lines);
+    }
+
+    /// <summary>
+    /// What:  the early cells in whole runs, as the study of the TypeScript made them, without the round shape of a young fire: the new rule against no slow
+    ///        start, and, as a control, no slow start with another time step against no slow start.
+    /// Why:   the 6 % that the study could not explain was seen in whole runs, with the wind of the air model.
+    /// ELI18: We make the runs of the study again. We compare the early arrivals with those that a small change of the time step gives.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Study")]
+    public void ArrivalTime_WholeRuns_WritesTheEarlyCells()
+    {
+        // Arrange
+        StudyOut.Folder();
+        List<string> lines = ["case,width_m,against_no_slow_start,sector,cells,early,largest_share,largest_s,at_arrival_s"];
+
+        // Act
+        foreach (var (name, fuel, wind, hours) in Fuels)
+            foreach (double width in new[] { 0.0, 50, 200 })
+            {
+                float[] Run(Action<SpreadParams> p, double maxStep)
+                {
+                    var sim = new Synth
+                    {
+                        Extent = 4500, WindKmh = wind, Elevation = (_, _) => 50, SourceElevation = 50, Duration = hours * 3600, Fuel = fuel, MoisturePct = 6, Spread = p,
+                        Options = o => o.MaxStepS = maxStep, Ignitions = [Synth.Line((-1500, -width / 2), (-1500, width / 2))],
+                    }.Start();
+                    sim.Advance(hours * 3600);
+                    return sim.StateView().Fire.ArrivalTime;
+                }
+                static void None(SpreadParams p) => p.Build.MinBuild = 1;
+                GridSpec g = SpreadKit.SyntheticTerrain(4500, 30, (_, _) => 50).Grid;
+                double usual = SimOptions.Default().MaxStepS ?? 0;
+                float[] none = Run(None, usual);
+                (string, float[])[] others =
+                [
+                    ("new rule", Run(p => p.Build.ByWidthAndFuel = true, usual)),
+                    ("new rule, not round", Run(p => { p.Build.ByWidthAndFuel = true; p.Build.RoundWhenYoung = false; }, usual)),
+                    ("control: steps of at most 9 s", Run(None, 9)),
+                    ("control: steps of at most 5 s", Run(None, 5)),
+                ];
+                foreach (var (what, run) in others)
+                    foreach (string sector in Sectors) lines.Add($"{name},{width},{what},{sector},{Early(run, none, g, width, sector)}");
+            }
+
+        // Assert
+        StudyOut.Write("early-whole-runs.csv", lines);
+        Assert.HasCount(1 + Fuels.Length * 3 * 4 * 3, lines);
+    }
+
+    /// <summary>
+    /// What:  head distance and burnt cells with the wind along the diagonal, divided by those along the axis, every 15 minutes, for the old rule, the new rule and
+    ///        no slow start.
+    /// Why:   the test of this ratio failed with the new rule, and a longer window made it fail with the old rule too: the cause must be found.
+    /// ELI18: The grid makes a fire a little different along its diagonal. We measure how that grows with time, for each rule.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Study")]
+    public void Step_AxisAndDiagonal_WritesTheRatios()
+    {
+        // Arrange
+        StudyOut.Folder();
+        List<string> lines = ["rule,minutes,head_axis_m,head_ratio,cells_axis,cells_ratio"];
+
+        // Act
+        foreach (string rule in new[] { "today", "rule", "none" })
+        {
+            (double Az, Scenario S)[] runs = [.. new[] { 270.0, 225 }.Select(from =>
+            {
+                Terrain terrain = SpreadKit.SyntheticTerrain(6000, 30, (_, _) => 500);
+                double az = from - 180;
+                Scenario s = SpreadKit.Make(terrain, SpreadKit.UniformFuel(terrain.Grid, FuelType.DryForestShrubby), new Air(WindKmh: 25, WindFromDeg: from), GrassFireStudy.Rules[rule]);
+                s.Point(-1500 * Math.Sin(az * SpreadKit.Deg), -1500 * Math.Cos(az * SpreadKit.Deg));
+                SpreadKit.Run(s, 3 * 3600);
+                return (az, s);
+            })];
+            for (int m = 15; m <= 180; m += 15)
+            {
+                (double Head, int Cells)[] v = [.. runs.Select(r => (Arrivals.Reach(r.S.G, r.S.Model.Field.ArrivalTime, m * 60, -1500 * Math.Sin(r.Az * SpreadKit.Deg), -1500 * Math.Cos(r.Az * SpreadKit.Deg), r.Az),
+                    r.S.Model.Field.ArrivalTime.Count(t => t <= m * 60)))];
+                lines.Add($"{rule},{m},{StudyOut.N(v[0].Head, "0")},{StudyOut.N(v[1].Head / v[0].Head, "0.000")},{v[0].Cells},{StudyOut.N((double)v[1].Cells / v[0].Cells, "0.000")}");
+            }
+        }
+
+        // Assert
+        StudyOut.Write("diagonal.csv", lines);
+        Assert.HasCount(1 + 3 * 12, lines);
     }
 
     /// <summary>

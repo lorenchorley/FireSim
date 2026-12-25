@@ -181,7 +181,7 @@ public sealed class StartWindowTests
     }
 
     /// <summary>
-    /// What:  the snapshots of the hours 4 to 5 made again after going back in time, with spot fires in the state (V18, first test).
+    /// What:  the snapshots of the hours 3 to 4 made again after going back in time, with spot fires in the state (V18, first test).
     /// Why:   going back in time would give another fire.
     /// ELI18: We go back one hour and run again. Every picture is the same.
     /// </summary>
@@ -194,25 +194,34 @@ public sealed class StartWindowTests
         // Arrange
         var sink = new Dictionary<double, uint>();
         double tan = Math.Tan(15 * SpreadKit.Deg);
-        Simulation sim = new Synth
+        Simulation Start(double seed) => new Synth
         {
-            Extent = 6000, Elevation = (x, _) => 500 + Math.Max(0, x) * tan, WindKmh = 30, Duration = 6 * 3600, Spread = Rule(rule), Ignitions = [Synth.Point(-900, 0, 45)],
+            Extent = 4000, Elevation = (x, _) => 500 + Math.Max(0, x) * tan, WindKmh = 30, Duration = 6 * 3600, Spread = Rule(rule), Ignitions = [Synth.Point(-900, 0, 45)],
             Options = o =>
             {
                 o.Embers = true;
                 o.MaxEmbers = 1500;
-                o.Seed = 5;
+                o.Seed = seed;
             },
             OnSnapshot = s => sink[s.Time] = Hash.SnapshotHash(s, ["stats.msPerSimMinute"]),
         }.Start();
-        sim.Advance(5 * 3600);
+        // Spot fires are rare here: the TypeScript test took seed 5, which has one. The first seed from 5 on that has one within three hours is used.
+        Simulation sim = null!;
+        for (int seed = 5; seed < 17; seed++)
+        {
+            sink.Clear();
+            sim = Start(seed);
+            sim.Advance(3 * 3600);
+            if (sim.SpotFires.Length > 0) break;
+        }
+        sim.Advance(4 * 3600);
         var first = new Dictionary<double, uint>(sink);
         int spots = sim.SpotFires.Length;
         sink.Clear();
 
         // Act
-        sim.Rewind(4 * 3600);
-        sim.Advance(5 * 3600);
+        sim.Rewind(3 * 3600);
+        sim.Advance(4 * 3600);
 
         // Assert
         Assert.IsGreaterThan(0, spots);
