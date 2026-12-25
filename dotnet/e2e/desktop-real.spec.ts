@@ -14,7 +14,7 @@ import { ask, CODE, NAME, startHost, stopHosts, type Host } from './realHost';
 import { chooseAndBuild, firstPicture, head, leaveToSetup, openApp, runStatistics, state } from './realKit';
 
 const served = (host: Host, code = CODE, extra = ''): string => `served=${encodeURIComponent(host.origin)}&hash=${encodeURIComponent(`code=${code}`)}${extra}`;
-const connects = (host: Host): number => (host.log().match(/ connect \S+ session \d+/g) ?? []).length;
+const connects = (host: Host): number => (host.log().match(/ connect \S+ session [0-9a-f]+/g) ?? []).length;
 const RESTART = { timeout: 95_000 };
 
 test.afterAll(stopHosts);
@@ -45,7 +45,7 @@ test('a served page with a code: Desktop is preselected, the host computes the r
 
   await leaveToSetup(page);
   await expect(chip(page, 'desktop')).toHaveText(new RegExp(`Desktop \\(${NAME}, \\d+ cores\\)`));
-  await expect.poll(() => / close \S+ session \d+/.test(host.log()), { message: 'the host frees the session', timeout: 20_000 }).toBe(true);
+  await expect.poll(() => / close \S+ session [0-9a-f]+/.test(host.log()), { message: 'the host frees the session', timeout: 20_000 }).toBe(true);
   expect(errors).toEqual([]);
 });
 
