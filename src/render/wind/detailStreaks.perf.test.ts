@@ -256,6 +256,23 @@ function compare(plain: DetailInput, withRelief: DetailInput, rounds: number): {
 }
 
 describe('the relief costs', () => {
+  /** What:  700 crowns on the screen change the lines and keep at least nine in ten of them. No clock.
+   *  Why:   the lines could go straight through the trees, or vanish there, while only the speed checks compare the two pictures.
+   *  ELI18: The test draws lines with tree crowns and without them. The two pictures must be different, and the lines must stay. */
+  it('the crowns bend the lines and keep them (the same input without the crowns is another picture)', () => {
+    // Arrange
+    const sc = relieved();
+    const bent = createDetailBuilder('high');
+    const without = createDetailBuilder('high');
+    // Act
+    buildAll(bent, { ...sc.input, now });
+    buildAll(without, { ...sc.input, crowns: undefined, now });
+    // Assert
+    expect(bent.out.lines).toBeGreaterThan(300);
+    expect(bent.out.lines, 'the crowns move seeds onto their rims and keep the lines').toBeGreaterThan(0.9 * without.out.lines);
+    expect(detailBytes(bent.out).equals(detailBytes(without.out)), 'the crowns bend the lines').toBe(false);
+  });
+
   /** What:  the crowns bend the lines, and the rebuild costs under three times the one without the relief.
    *  Why:   a change that makes it several times slower would reach the phone unseen.
    *  ELI18: The test draws lines with trees and without trees. The trees must not make the work three times longer. */
