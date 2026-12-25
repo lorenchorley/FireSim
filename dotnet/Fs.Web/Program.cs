@@ -14,10 +14,14 @@ builder.Services.AddFireSimApp();
 var data = Path.GetFullPath(builder.Configuration["public"] ?? Path.Combine(builder.Environment.ContentRootPath, "..", "..", "public"));
 Assets.SetNodePublicDir(data);
 Cache.SetCacheFolder(builder.Configuration["cache"]);
+var store = new Fs.Web.TestStore(Cache.OpenCache());
+Cache.SetDefaultCache(store);
+builder.Services.AddScoped(s => Fs.Web.ShortLinkScript.For(s.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>())!);
 builder.Services.AddSingleton<Fs.Web.RunShelf>(); // the pages under /dev/
 
 var app = builder.Build();
 app.UseAntiforgery();
 app.MapStaticAssets();
+Fs.Web.TestDoors.MapTestDoors(app, store);
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.Run();
