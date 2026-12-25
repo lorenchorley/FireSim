@@ -37,7 +37,7 @@ public sealed record Options
                 "--data" when value.Length > 0 => o with { DataFolder = Path.GetFullPath(value) },
                 "--query" => o with { Query = value.TrimStart('?') },
                 "--size" => o with { Size = ParseSize(value) },
-                "--phone-bind" when Ip.IsIp(value) => o with { PhoneBind = value },
+                "--phone-bind" when System.Net.IPAddress.TryParse(value, out _) => o with { PhoneBind = value },
                 "--phone-port" when int.TryParse(value, out var port) && port is >= 0 and <= 65535 => o with { PhonePort = port },
                 "--help" or "-h" or "/?" => o with { Help = true },
                 _ => throw new ArgumentException($"Unknown option, or a value that is not possible: {arg}"),
