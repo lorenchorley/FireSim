@@ -122,6 +122,7 @@ test('the tool is called Wind direction and has no map placement: a dial, when, 
   await openMenu(page, 'tools');
   await expect(page.getByTestId('tool-wind')).toContainText('Wind direction');
   await page.keyboard.press('Escape');
+  await expect(page.getByTestId('tools-menu')).toHaveAttribute('aria-expanded', 'false');
   await pickTool(page, 'wind');
   const panel = page.getByTestId('wind-panel');
   await expect(panel).toBeVisible();
@@ -267,7 +268,7 @@ test('a change that is done says so, the top bar follows the wind the session re
     before.headTime > rerun ? `Wind change removed. The simulation re-runs from ${await clockAt(page, rerun)} without it.` : 'Wind change removed.',
   );
   expect(before.headTime).toBeGreaterThan(made.time);
-  expect(await ownCards(page)).toEqual({ listed: [], mapped: [] });
+  await expect.poll(() => ownCards(page)).toEqual({ listed: [], mapped: [] });
 
   expect(await popups(page)).toEqual([]);
   expect(errors).toEqual([]);
@@ -321,8 +322,8 @@ test('"At a time": an empty field, a time that has passed and a time that is not
   await expect(apply).toBeEnabled();
   await expect(page.getByTestId('wind-status').locator('p').nth(1)).toHaveText(new RegExp(`^Starts turning at ${await clockAt(page, 3600)} and reaches `));
   await apply.click();
+  await expect.poll(async () => (await windState(page)).edits.length).toBe(1);
   const made = (await windState(page)).edits;
-  expect(made).toHaveLength(1);
   expect(made[0]!.time).toBe(3600);
   await expect(page.getByTestId('wind-list').locator('li')).toContainText(`starts ${await clockAt(page, 3600)}`);
 
@@ -330,7 +331,7 @@ test('"At a time": an empty field, a time that has passed and a time that is not
   await field.fill(await clockAt(page, 5400));
   await field.press('Enter');
   await expect(page.getByTestId('wind-list').locator('li')).toHaveCount(2);
-  expect((await windState(page)).edits.map((e) => e.time)).toEqual([3600, 5400]);
+  await expect.poll(async () => (await windState(page)).edits.map((e) => e.time)).toEqual([3600, 5400]);
 
   expect(errors).toEqual([]);
 });
@@ -391,7 +392,7 @@ test('a local wind reading is listed in its own row with a Remove button that wo
   await buildMock(page);
   await armPopupWatch(page);
   await addReading(page, 'belt-kit-1');
-  expect(await readingIds(page)).toEqual(['belt-kit-1']);
+  await expect.poll(() => readingIds(page)).toEqual(['belt-kit-1']);
 
   await pickTool(page, 'wind');
   const panel = page.getByTestId('wind-panel');
@@ -418,14 +419,14 @@ test('a local wind reading is listed in its own row with a Remove button that wo
   await expect(page.getByTestId('remove-wind-direction')).toHaveCount(1);
   await expect(row).toHaveCount(1);
   await expect(row).toHaveText('Wind reading near the middle: from E, within 1 km (from the belt kit)');
-  expect(await readingIds(page)).toEqual(['belt-kit-1']);
+  await expect.poll(() => readingIds(page)).toEqual(['belt-kit-1']);
 
   // Remove the reading with the keyboard: it leaves the session and the list, the change stays, and the focus stays in the panel.
   await bin.focus();
   await page.keyboard.press('Enter');
   await expect(readings).toHaveCount(0);
-  expect(await readingIds(page)).toEqual([]);
-  expect((await windState(page)).edits).toHaveLength(1);
+  await expect.poll(() => readingIds(page)).toEqual([]);
+  await expect.poll(async () => (await windState(page)).edits.length).toBe(1);
   await expect(page.getByTestId('remove-wind-direction')).toHaveCount(1);
   await expect(liveRegion(page)).toHaveText('Wind reading removed.');
   expect(await page.evaluate(() => !!document.activeElement?.closest('[data-testid=wind-panel]'))).toBe(true);
@@ -450,12 +451,12 @@ test('readings away from the middle say where they are, and the last Remove send
   await bins.nth(0).focus();
   await page.keyboard.press('Enter');
   await expect(rows).toHaveCount(1);
-  expect(await readingIds(page)).toEqual(['belt-kit-2']);
+  await expect.poll(() => readingIds(page)).toEqual(['belt-kit-2']);
   // The next Remove has the focus; removing that one too leaves the dial with it.
   await expect(bins.first()).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('wind-readings')).toHaveCount(0);
-  expect(await readingIds(page)).toEqual([]);
+  await expect.poll(() => readingIds(page)).toEqual([]);
   await expect(page.getByTestId('wind-dial')).toBeFocused();
   expect(errors).toEqual([]);
 });
@@ -493,8 +494,8 @@ test('the forecast wind change card, the timeline marks and the insight cards sa
   await expect(swing).toHaveCount(0);
   await expect(marks).toHaveCount(0);
   await expect(page.locator('.tl-mark-own')).toHaveCount(1); // the person's own change is marked, where it starts
-  expect(await swingCards()).toBe(0);
-  expect(await mapCards()).toBe(0);
+  await expect.poll(swingCards).toBe(0);
+  await expect.poll(mapCards).toBe(0);
 
   // Removing the change brings all of it back.
   await page.evaluate(() => (window as unknown as { __firesim: { session: { removeWindDirection(id: string): void } } }).__firesim.session.removeWindDirection('winddir-e2e'));
@@ -503,8 +504,8 @@ test('the forecast wind change card, the timeline marks and the insight cards sa
   await expect(swing).toContainText('Wind change');
   await expect(marks).toHaveCount(marks0);
   await expect(page.locator('.tl-mark-own')).toHaveCount(0);
-  expect(await swingCards()).toBe(cards0);
-  expect(await mapCards()).toBe(onMap0);
+  await expect.poll(swingCards).toBe(cards0);
+  await expect.poll(mapCards).toBe(onMap0);
   expect(errors).toEqual([]);
 });
 
@@ -550,7 +551,7 @@ test('a change of yours raises its own wind change card, which says it is yours,
   await page.getByTestId('wind-panel').getByRole('button', { name: 'Close tool' }).click();
   await expect(page.getByTestId('wind-panel')).toBeHidden();
   await expect(card).toHaveCount(0);
-  expect(await ownCards(page)).toEqual({ listed: [], mapped: [] });
+  await expect.poll(() => ownCards(page)).toEqual({ listed: [], mapped: [] });
 
   // It does not stop the run: nothing was paused or popped up for it.
   expect(await popups(page)).toEqual([]);
@@ -588,8 +589,8 @@ test('Back to the forecast removes every change of yours and brings the forecast
   await page.keyboard.press('PageUp');
   await choose(page, 'In 30 min');
   await page.getByTestId('apply-wind').click();
+  await expect.poll(async () => (await windState(page)).edits.length).toBe(2);
   const two = (await windState(page)).edits;
-  expect(two).toHaveLength(2);
   await expect(page.getByTestId('remove-wind-direction')).toHaveCount(2);
   await expect(back).toBeVisible();
   await expect(back).toHaveText('Back to the forecast');
@@ -620,12 +621,12 @@ test('Back to the forecast removes every change of yours and brings the forecast
   await expect(page.getByTestId('remove-wind-direction')).toHaveCount(0);
   await expect(back).toHaveCount(0);
   await expect(panel.getByRole('heading', { name: 'Your wind changes' })).toHaveCount(0);
-  expect((await windState(page)).edits).toHaveLength(0);
-  expect(await readingIds(page)).toEqual(['belt-kit-1']); // the belt kit's reading stays, with its own Remove
+  await expect.poll(async () => (await windState(page)).edits.length).toBe(0);
+  await expect.poll(() => readingIds(page)).toEqual(['belt-kit-1']); // the belt kit's reading stays, with its own Remove
   await expect(page.getByTestId('remove-wind-reading')).toHaveCount(1);
   await expect(dial).toBeFocused();
   await expect(liveRegion(page)).toHaveText(`Back to the forecast. 2 wind changes removed. The simulation re-runs from ${await clockAt(page, rerun)} without them.`);
-  expect(await ownCards(page)).toEqual({ listed: [], mapped: [] }); // as if never made: their cards and marks are gone from the Insights list and the map
+  await expect.poll(() => ownCards(page)).toEqual({ listed: [], mapped: [] }); // as if never made: their cards and marks are gone from the Insights list and the map
 
   // The forecast is back: its mark, no mark of the person's, and the chip reads the forecast's wind.
   await expect(forecastMarks).toHaveCount(forecast0);
