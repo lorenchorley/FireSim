@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 /**
  * What the Razor screens of the air slice, the layers, the wind panels and the legends need from the map and from the page:
  * the renderer's catalog and legends (src/render), the air-slice side view (src/ui/screens/sim/slicePanel.ts, a canvas that
