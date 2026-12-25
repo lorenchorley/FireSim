@@ -1,5 +1,6 @@
 // The parts of src/sim/validation (harness.ts, propertyKit.ts, randomCases.ts) that the checks of the start of fires need:
 // whole runs on a made-up ground with constant weather, and seeded random ground.
+using Fs.Explain;
 using Fs.Kernel;
 using Fs.Solver.Core;
 using Fs.Solver.Fire.Spread;
@@ -36,7 +37,7 @@ internal sealed record Synth
         ScenarioData s = Scenario();
         var hooks = new SimulationTestHooks { SurfaceHeating = Heating ? null : false };
         if (MoisturePct is double m) hooks.Moisture = (field, _, _) => Array.Fill(field, (float)m);
-        var sim = new Simulation(s, new SimulationOptions { Tier = TierRequest.Fast, TestHooks = hooks, Spread = Spread, Hooks = new SimulationHooks { Snapshot = OnSnapshot ?? (_ => { }) } });
+        var sim = new Simulation(s, new SimulationOptions { Tier = TierRequest.Fast, TestHooks = hooks, ExplainFactory = InsightEngine.Create, Spread = Spread, Hooks = new SimulationHooks { Snapshot = OnSnapshot ?? (_ => { }) } });
         sim.SpinUp();
         return sim;
     }

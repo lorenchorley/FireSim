@@ -63,8 +63,7 @@ public sealed class CorrectionTests
         Assert.AreEqual(zero, share == 0, $"share {share}");
     }
 
-    private static double[] Distances(Scenario s) =>
-        ((Fs.Kernel.LevelSet.LevelSetCore)typeof(FireSpreadModel).GetField("_ls", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(s.Model)!).Phi;
+    private static double[] Distances(Scenario s) => s.Model.LevelSet.Phi;
 
     private static (Scenario Before, Scenario After) SavedAfterALine(bool corrected)
     {
