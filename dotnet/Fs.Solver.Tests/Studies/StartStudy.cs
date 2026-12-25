@@ -5,6 +5,7 @@ using Fs.Solver.Tests.FireSpread;
 
 namespace Fs.Solver.Tests.Studies;
 
+using Scenario = Fs.Solver.Tests.FireSpread.Scenario;
 using Terrain = Fs.Solver.Core.Terrain;
 
 [TestClass]
