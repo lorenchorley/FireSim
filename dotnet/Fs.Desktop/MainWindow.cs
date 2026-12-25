@@ -6,6 +6,7 @@ using Fs.App.Contracts;
 using Microsoft.AspNetCore.Components.WebView.WindowsForms;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Web.WebView2.Core;
+using Appearance = Fs.App.Appearance;
 
 namespace Fs.Desktop;
 

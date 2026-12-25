@@ -34,6 +34,13 @@
     <ProjectReference Include="..\Fs.App\Fs.App.csproj" />
   </ItemGroup>
 
+  <!-- WebView2 also brings its control for WPF, which this program does not have. -->
+  <Target Name="NoWpfControl" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
   <!-- The demo areas and the historic days (Assets.cs reads them from "public" beside the program). -->
   <ItemGroup>
     <None Include="..\..\public\**" LinkBase="public" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
