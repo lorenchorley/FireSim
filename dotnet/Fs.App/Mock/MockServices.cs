@@ -1,5 +1,4 @@
-// Which builder and engine a session gets. Until Fs.Scenario and Fs.Solver are wired in, the demo ones answer both
-// with and without "?mock=1"; a shell registers its own IServiceSource to change that.
+// The demo builder and engine, for "?mock=1" (LocalServiceSource in LocalEngine.cs chooses).
 namespace Fs.App.Mock;
 
 public sealed class MockControllerFactory : ISimControllerFactory

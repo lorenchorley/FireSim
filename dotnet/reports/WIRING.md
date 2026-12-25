@@ -4,10 +4,10 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 
 | From | To connect |
 |---|---|
-| Host | `SimHost` behind `IEngineCore` (`NotPortedEngineCore` throws today). Building a scenario must watch `IEngineCorePort.Stopping`. The two "could not encode/send" sentences of `engineWorker.ts` go there. Keep one copy of the memory estimate constants (`SessionEstimate.cs`, `Fs.Scenario`) |
 | Host | Port `linkMeasure.ts` and `measureSession.ts` (they need the simulation) |
-| Screens | The real engine and builder as another `IServiceSource`; `Codec.EncodeValue` in place of the stopgap `FrameEncoder` |
-| Screens | Delete the stand-ins `Core/Units.cs`, `Rng.cs`, `Grids.cs`, `WeatherSeries.cs`; move `ScenarioRequest` and `BuildProgress` to `Fs.Scenario` |
+| Screens | Delete the stand-ins `Core/Units.cs`, `Core/Grids.cs`, `WeatherSeries.cs`, `MockWindDirection` once no lane uses them (the demo engine, the simulation screen, the air views and the desktop link still do); move `ScenarioRequest` and `BuildProgress` to `Fs.Scenario` (`LocalEngine.cs` translates them until then) |
+| Simulation screen | `SetScenario` must ask for the aerial photo when the ground is real: `Frames.Encode(Host.Services.ScenarioSource == "real" ? new { scenario = Scenario, photo = true, demoSiteId = Host.DemoSiteId } : new { scenario = Scenario })`. Without it the map has no photo |
+| Shells | Call `Assets.SetNodePublicDir` with the folder of the bundled data and `Cache.SetCacheFolder` before the first build, and serve `demo/<site>/imagery.*` to the page: `Fs.Web/Program.cs` shows how |
 | Setup | Register `ISetupData` (data plan, storage rows) and `ISetupDesktop` (desktop rows). Until then Setup says "The data plan is not available right now." |
 | Setup | Replace the copies: demo sites, presets, replays, provider addresses, fire-cell rule, `formatBytes`, `isoDate`, haversine |
 | Setup | Scripted `IShortLinkTransport` in `Fs.Web`, then switch on the 9 short-link browser tests; the shells register `NativeShortLinkTransport` |
@@ -30,7 +30,6 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Map | `tsc -p dotnet/Fs.Map/tsconfig.json` is not part of the build: four wrong calls of `bridge.ts` were found only by lane V. Add it to the gate |
 | Air, high tier | One recorded run with fire (900 s, Katoomba with its escarpment) matches on 1 and 4 threads. The recording is not committed: `node dotnet/ts-export/run.mjs export katoomba3-high --to 900 --dir p-katoomba3-high-900 --keep 60,300,600,900 --out <folder>`, then `FS_SIM_REC=<folder>` |
 | Solver tests | Without `FS_FIRE_REC`, `FS_SIM_REC` and `FIX` the run comparisons are inconclusive, not failed: a gate must set them |
-| Explanations | Every engine that the app makes sets `SimulationOptions.ExplainFactory = InsightEngine.Create`, else no card appears |
 | Time zones | Times on cards and days of data were compared on Linux only. On Windows and Android, check that the zone "Australia/Sydney" is found: without it the cards are one hour off in summer (`Text.cs` of `Fs.Explain`, `Time.cs` and `Datasets.LocalDay`) |
 | Solver tests | The replay of the explanations needs `FS_EXPLAIN_REC` (how to record: `dotnet/ts-export/explain`) |
 | Desktop link | Each shell registers its `DesktopShell`. Port `desktop-real` and `host-browser` (e2e) once the host runs the real engine. The owner's phone check of the link comes before any change of its behaviour |
@@ -38,4 +37,4 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Air tools, layers, wind panels | Browser specs not carried over: `air-slice`, `airslice-panel`, `air-view`, `air-curtain-gpu`, `wind-detail*`, `wind-felt`, `wind-glyphs`, `wind-map`, `wind-motion`, and most of `layers`, `air-tool`, `wind-direction`: they need the real screen with calculated air |
 | Map | `SceneView.JsMap` (U5) and `SceneView.Handle` (U3) are the same: keep one |
 | Simulation screen | `IRunReport.CurrentWorkingMemory` is not given (no memory card): `MemoryModel` is in `Fs.Scenario`, which `Fs.App` does not reference |
-| Simulation screen, real builder | The aerial photo is asked for only when `Services.ScenarioSource` is "real" (`SimImagery.Site`). `bridge.ts` must get it, and `SCREENS.md` pictures with the photo and its credit are not taken yet |
+| Simulation screen | Look at the aerial photo and its credit in a real run, for a demo area, for one's own place, and for a historic day |

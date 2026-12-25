@@ -17,7 +17,7 @@ public sealed class HostTests
         Port = port,
         Code = "ABCD2345",
         Name = "test",
-        Engines = WorkerEngines.Create(_ => new NotPortedEngineCore()),
+        Engines = WorkerEngines.Create(SimEngineCore.Create()),
         Log = _ => { },
     };
 
