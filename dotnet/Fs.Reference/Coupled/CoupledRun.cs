@@ -177,22 +177,7 @@ public sealed class CoupledRun
         }
     }
 
-    /// <summary>Arrival at the corner between the cells i - 1 and i, j - 1 and j: from the cubic through 16 cells, or the mean of four next to the first burning area and to ground that is not reached.</summary>
-    double ArrivalBetween(int i, int j)
-    {
-        double wide = 0, near = 0; bool all = i > 1 && j > 1 && i + 1 < front.Nx && j + 1 < front.Ny;
-        for (int q = -2; q < 2; q++)
-            for (int p = -2; p < 2; p++)
-            {
-                bool middle = p is -1 or 0 && q is -1 or 0;
-                if (!middle && !all) continue;
-                double a = front.Arrival(i + p, j + q);
-                if (middle) near += 0.25 * a;
-                all &= a > 0 && double.IsFinite(a);
-                wide += (p is -1 or 0 ? 9 : -1) * (q is -1 or 0 ? 9 : -1) / 256.0 * a;
-            }
-        return all ? wide : near;
-    }
+    double ArrivalBetween(int i, int j) => Arrivals.Corner(front.Arrival, front.Nx, front.Ny, i, j);
 
     LevelResult Result()
     {

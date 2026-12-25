@@ -86,4 +86,24 @@ public class CoupledTests
         // Assert
         CollectionAssert.AreEqual(arrival, read);
     }
+
+    /// <summary>
+    /// What:  the arrival at a corner between cells when some cells near it burnt from the start.
+    /// Why:   a mean with their zeros gave errors of 25 s, which looked like an error of the front.
+    /// ELI18: Some ground burns at time 0. The fire then goes out from it. The program must read the time near this ground from the later cells only.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Coupled run")]
+    public void Corner_NextToFirstBurningArea_IsOnTheSurfaceOfTheLaterCells()
+    {
+        // Arrange
+        static double Time(double x, double y) => 40 * x + 3 * y + 2 * x * x;
+        static double Cells(int i, int j) => i < 4 ? 0 : Time(i - 4 + 0.75, j + 0.5);
+
+        // Act
+        double arrival = Arrivals.Corner((i, j) => i == 4 && j == 4 ? 0 : Cells(Math.Max(i, 4), j), 10, 10, 5, 5);
+
+        // Assert
+        Assert.AreEqual(Time(1.25, 5), arrival, 1e-9);
+    }
 }

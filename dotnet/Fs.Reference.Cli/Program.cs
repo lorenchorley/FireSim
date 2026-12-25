@@ -129,7 +129,7 @@ if (args.Length > 0 && args[0] == "rest")
 }
 if (args.Length > 0 && args[0] == "arrival")
 {
-    // arrival [none|application|all] [minutes]: what sets the error of the arrival times. From the first level, one thing is refined at a time
+    // arrival [none|application|all] [minutes] [fire step levels air]: what sets the error of the arrival times. From the first level, one thing is refined at a time
     var rule = args.Length > 1 ? args[1] switch { "none" => WindRule.WithoutFire, "all" => WindRule.All, _ => WindRule.AsApplication } : WindRule.AsApplication;
     double minutes = args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 2;
     var site = Cases.GrassFire(false, minutes) with { SpinUp = 60, Rule = rule };
@@ -140,7 +140,8 @@ if (args.Length > 0 && args[0] == "arrival")
         ("levels 16, 32, 64", n => first with { Levels = first.Levels << n, Lowest = first.Lowest / (1 << n) }), ("air cells 200, 100, 50 m", n => first with { OuterCell = first.OuterCell / (1 << n) }),
     };
     var start = new CoupledRun(site, first, first).Finish();
-    foreach (var (name, at) in parts)
+    // names after the minutes choose the parts: fire, step, levels, air
+    foreach (var (name, at) in parts.Where(p => args.Length < 4 || args.Skip(3).Any(p.Name.StartsWith)))
     {
         var runs = new List<LevelResult> { start };
         for (int n = 1; n < 3; n++) runs.Add(new CoupledRun(site, at(n), first).Finish());
