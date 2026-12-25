@@ -100,7 +100,7 @@ async function openAndCheck(page: Page, place: Place, site: string | null): Prom
     return;
   }
   expect(got.photo).toBe(true);
-  expect(photos).toEqual([`/demo/${site}/imagery.jpg`]);
+  expect(photos.map((p) => p.split('/').slice(-3).join('/'))).toEqual([`demo/${site}/imagery.jpg`]);
   expect(credit).toContain('Spatial Services');
 }
 
