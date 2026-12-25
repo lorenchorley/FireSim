@@ -54,6 +54,7 @@ interface Hook {
 }
 
 async function setup(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('firesim.settings', JSON.stringify({ pictureQuality: 'low' }))); // as wind-detail.spec.ts does: the ground is the same
   await page.goto('/?debug=1&theme=light');
   await page.getByTestId('accept-notice').click();
   const online = page.getByTestId('online').getByRole('switch');
