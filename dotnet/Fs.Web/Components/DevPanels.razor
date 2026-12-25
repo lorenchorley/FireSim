@@ -108,7 +108,7 @@
     private async Task<SlicePoint?> CrossHair()
     {
         var js = await Js.InvokeAsync<IJSObjectReference>("import", Fs.Map.SceneView.Module);
-        var map = _view!.JsMap;
+        var map = _view!.Handle;
         var at = await map.InvokeAsync<double[]?>("pickCentre", _host);
         await js.DisposeAsync();
         return SlicePoint.From(at);

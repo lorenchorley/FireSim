@@ -10,6 +10,7 @@
 @inject EventLog Events
 @inject RunReports Reports
 @inject DesktopSlot LinkSlot
+@inject Prefs Prefs
 
 <div class="screen sim-screen hand-right" data-testid="sim" data-tool="@ToolWord(U.Tool)" @ref="_root">
     <div class="scene-host" data-testid="scene" @ref="_host"></div>
@@ -26,9 +27,7 @@
     @if (_ctx is { } ctx)
     {
         <CascadingValue Value="ctx" IsFixed="true">
-            <SimTopBar @ref="_topBar" OnHelp="OpenHelp" OnExit="Exit" OnViews="OpenViews">
-                @* SLOT U5 "wind-detail" (the sheet): a TransportSheet with Id "wind-detail". *@
-            </SimTopBar>
+            <SimTopBar @ref="_topBar" OnHelp="OpenHelp" OnExit="Exit" OnViews="OpenViews" />
             @if (!_onDesktop && (Host.Services.SimSource == "mock" || _view!.Kind == "2d"))
             {
                 <p class="mock-banner">@(Host.Services.SimSource == "mock" ? "Demo engine" : "2-D map")</p>
@@ -50,10 +49,8 @@
             </div>
             <MapMenu Id="MenuId.Tools" Label="Tools" Text="Tools" Dial="true" TestId="tools-menu" CurrentIcon="@ToolNow.Icon" CurrentLabel="@ToolNow.Label" Pressed="@ToolWord(U.Tool)" Items="_toolItems"
                      Focus="FocusToolsMenu" />
-            @* SLOT U5 "map-legend": the legend card (.map-legend), a direct child of .sim-screen. *@
-            <SimSlot Name="map-legend" />
-            @* SLOT U5 "wind-detail": the Wind detail chip (data-testid="wind-detail"), a direct child of .sim-screen. *@
-            <SimSlot Name="wind-detail" />
+            <MapLegend Context="_panels!.Context" OnOpenLayers="() => SelectTool(ToolId.Layers)" />
+            <WindDetailChip @ref="_windDetail" Context="_panels.Context" />
             <button type="button" class="map-credit tap" data-testid="map-credit" hidden="@(_credit.Length == 0)" title="@_credit" aria-label="@CreditLabel"
                     @onclick="() => Host.OpenDatasets()"><span class="map-credit-text">@_credit</span></button>
             <div class="panel-host">
@@ -69,10 +66,9 @@
                         case ToolId.Fire: <FirePanel OnClose="ClosePanel" /> break;
                         case ToolId.Fuel: <FuelPanel OnClose="ClosePanel" /> break;
                         case ToolId.WhatIf: <WhatIfPanel OnClose="ClosePanel" /> break;
-                        @* SLOT U5 "layers-panel", "wind-panel", "air-panel": the body of the tool panel. *@
-                        case ToolId.Layers: <SimSlot Name="layers-panel" /> break;
-                        case ToolId.Wind: <SimSlot Name="wind-panel" /> break;
-                        case ToolId.Air: <SimSlot Name="air-panel" /> break;
+                        case ToolId.Layers: <LayersPanel Context="_panels.Context" OnClose="ClosePanel" /> break;
+                        case ToolId.Wind: <WindPanel Context="_panels.Context" OnClose="ClosePanel" /> break;
+                        case ToolId.Air: <AirPanel Context="_panels.Context" OnClose="ClosePanel" /> break;
                     }
                 }
             </div>
@@ -112,6 +108,8 @@
     private DesktopSessionRestart? _restart;
     private bool _onDesktop;
     private SimContext? _ctx;
+    private SimPanels? _panels;
+    private WindDetailChip? _windDetail;
     private Popovers? _popovers;
     private SimTopBar? _topBar;
     private Scrubber? _scrubber;
@@ -135,7 +133,7 @@
     private (ToolId Id, string Label, string Icon) ToolNow => Tools.First(t => t.Id == U.Tool);
     private (string Mode, string Label, string Icon) ViewModeNow => ViewModes.First(m => m.Mode == U.ViewMode);
 
-    private bool WantsCrosshair => U.PanelOpen && ((U.Tool == ToolId.Fire && U.FireInput == FireInput.Point) || (U.Tool == ToolId.Fuel && !U.Drawing));
+    private bool WantsCrosshair => U.PanelOpen && ((U.Tool == ToolId.Fire && U.FireInput == FireInput.Point) || (U.Tool == ToolId.Fuel && !U.Drawing)) || _panels?.WantsCrosshair == true;
 
     private static string ToolWord(ToolId t) => t.ToString().ToLowerInvariant();
 
@@ -234,11 +232,13 @@
             User = _user,
             Focus = FocusOn,
         };
+        _panels = SimPanels.For(_ctx, Prefs, () => _ = InvokeAsync(StateHasChanged));
         _report = new SimRunReport(_session, view, SettingsModel.PictureQualityAsk(settings.PictureQuality, settings.Performance), LinkSlot);
         Reports.Current = _report;
         Watch(_session);
         Credit();
         StateHasChanged();
+        _ = _panels.Restore();
         await _session.Start();
     }
 
@@ -563,7 +563,9 @@
             case ToolId.Fuel:
                 if (!s.Drawing) _ui.Set(x => x with { Pending = new Pending(PendingKind.Brush, [p], x.BrushRadius) });
                 break;
-            // Lane U5: the Air slices tool places its line here (slice tapCandidate).
+            case ToolId.Air:
+                _panels?.Context.TapWhilePlacing(p.X, p.Y);
+                break;
         }
     });
 
@@ -676,6 +678,7 @@
     /// <summary>Close the top-most open layer (Back / Escape); false when nothing was open.</summary>
     public bool Back()
     {
+        if (_windDetail?.TryBack() == true) return true; // a popover: the top-most layer
         var u = U;
         var menu = u.Menu;
         var layer = LayoutModel.BackLayer(new ChromeState(_popovers?.OpenId, u.Menu, u.PanelOpen, u.Pending is not null, u.Sheet));
@@ -685,8 +688,11 @@
             _ui.Set(s => s with { Menu = LayoutModel.ReduceMenu(s.Menu, MenuEventType.Escape) });
             _ = FocusOn($"[data-menu=\"{Layers.Word(menu!.Value)}\"] .menu-fab");
         }
-        // Lane U5: a placement under way in the Air slices tool is dropped first (backFromAirTool).
-        else if (layer == ChromeLayer.Panel) ClosePanel();
+        // A placement under way in the Air slices tool is dropped first, and that is the press.
+        else if (layer == ChromeLayer.Panel)
+        {
+            if (_panels?.Back() != true) ClosePanel();
+        }
         else if (layer == ChromeLayer.Sheet) _ui.Set(s => s with { Sheet = SheetDetent.Closed });
         return layer is not null;
     }
@@ -730,6 +736,7 @@
         // A new screen may have taken the place already.
         if (ReferenceEquals(Reports.Current, _report)) Reports.Current = null;
         _report?.Close();
+        _panels?.Dispose();
         _session?.Dispose();
         try
         {
