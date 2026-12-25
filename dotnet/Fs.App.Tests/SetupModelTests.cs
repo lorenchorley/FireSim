@@ -488,7 +488,7 @@ public sealed class SetupModelTests
         var historic = SetupModel.DefaultSetup(NOW) with { Weather = WeatherChoice.Replay };
 
         // Act
-        foreach (var site in DemoSiteList.DEMO_SITES)
+        foreach (var site in Fs.Scenario.Data.DemoSites.All)
         foreach (var s in new[] { SetupModel.WithSite(historic, site.Id), Historic(site.Id) })
         {
             var hasDay = Content.REPLAYS.Any(r => r.SiteId == site.Id);

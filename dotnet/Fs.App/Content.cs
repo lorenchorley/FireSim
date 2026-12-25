@@ -1,6 +1,10 @@
 // Fixed texts of the screens. From src/ui/content.ts: the safety notice, the weather presets and historic replays of Setup,
-// the data attributions and the research references of Settings. The presets and replays are copied from src/scenario until
-// Fs.Scenario is referenced by this project. Help and glossary come with their screens.
+// the data attributions and the research references of Settings. The presets and replays are those of Fs.Scenario. Help and glossary come with their screens.
+using Fs.Solver;
+using Fs.Solver.Fire.Models;
+using Presets = Fs.Scenario.Presets;
+using Replays = Fs.Scenario.Replays;
+
 namespace Fs.App;
 
 public sealed record SafetyNoticeText(string Title, string Lead, IReadOnlyList<string> Points, string Accept);
@@ -32,35 +36,11 @@ public static class Content
         ],
         "I understand — training use only");
 
-    public static readonly IReadOnlyList<PresetOption> WEATHER_PRESETS =
-    [
-        new("hot-nw-sw-change", "Hot NW wind ahead of a SW change",
-            "36 °C, 12 % RH, NW 35–45 km/h; a gusty south-westerly change arrives mid-afternoon (15:00).", 11, 12, 20, "Extreme"),
-        new("calm-night-katabatic", "Calm night – katabatic drainage",
-            "Clear, still night: cold air drains down slopes and valleys, a thermal belt forms mid-slope.", 19, 3, 15, "No rating"),
-        new("mild-spring-hr", "Mild spring hazard-reduction day",
-            "20 °C, 45 % RH, light SE breeze: typical prescribed-burn weather.", 10, 10, 15, "Moderate"),
-        new("catastrophic-black-summer", "Catastrophic Black-Summer-like day",
-            "42 °C, 6 % RH, NW 50–60 km/h in long drought (DF 10): mass spotting, pyroconvection and a late SW change.", 10, 12, 30, "Catastrophic"),
-    ];
+    public static readonly IReadOnlyList<PresetOption> WEATHER_PRESETS = Presets.PresetIds.Select(id => Presets.WeatherPresets[id])
+        .Select(p => new PresetOption(p.Id, p.Name, p.Description, p.Canonical.StartLmst, p.Canonical.Month, p.Canonical.Day, Wire<RatingName>.Name(p.Chip.Rating)))
+        .ToList();
 
-    public static readonly IReadOnlyList<ReplayOption> REPLAYS =
-    [
-        new("katoomba-2013-10-16", "katoomba", "2013-10-16", "Blue Mountains fires, Oct 2013",
-            "Hot, dry westerlies the day before the State Mine and Mount York Road fires ran through the upper Blue Mountains."),
-        new("grose-2019-12-19", "grose", "2019-12-19", "Grose Valley, Dec 2019",
-            "Black Summer: the Gospers Mountain fire approaching the Grose Valley and Blackheath on a catastrophic-rated week."),
-        new("gospers-2019-12-19", "gospers", "2019-12-19", "Gospers Mountain, Dec 2019",
-            "The mega-fire’s run through remote Wollemi sandstone country: 42 °C, 11 % RH, gusts to 90 km/h."),
-        new("kanangra-2019-12-17", "kanangra", "2019-12-17", "Kanangra-Boyd, Dec 2019",
-            "Green Wattle Creek and Kowmung River fires spreading through the dissected plateau country."),
-        new("budawangs-2019-12-30", "budawangs", "2019-12-30", "Currowan fire, 30 Dec 2019",
-            "Eve of the New Year’s Eve run to the coast: hot NW flow down the escarpment ahead of a southerly."),
-        new("thredbo-2020-01-02", "thredbo", "2020-01-02", "Snowy Mountains, Jan 2020",
-            "Dunns Road and Pilot Lookout fire weather in the alpine valleys: very dry air, strong winds on the ranges."),
-        new("warrumbungles-2013-01-12", "warrumbungles", "2013-01-12", "Wambelong fire, Jan 2013",
-            "The day the Wambelong fire started: record heat, then the run through the park and Siding Spring."),
-    ];
+    public static readonly IReadOnlyList<ReplayOption> REPLAYS = Replays.All.Select(r => new ReplayOption(r.Id, r.Site, r.Date, r.Name, r.Story)).ToList();
 
     public static readonly IReadOnlyList<Attribution> ATTRIBUTIONS =
     [

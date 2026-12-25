@@ -7,13 +7,9 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Host | Port `linkMeasure.ts` and `measureSession.ts` (they need the simulation) |
 | Screens | Delete the stand-ins `Core/Units.cs`, `Core/Grids.cs`, `WeatherSeries.cs`, `MockWindDirection` once no lane uses them (the demo engine, the simulation screen, the air views and the desktop link still do); move `ScenarioRequest` and `BuildProgress` to `Fs.Scenario` (`LocalEngine.cs` translates them until then) |
 | Shells | Call `Assets.SetNodePublicDir` with the folder of the bundled data and `Cache.SetCacheFolder` before the first build (`Fs.Web/Program.cs`). The aerial photos ship with `Fs.Map` |
-| Setup | Register `ISetupData` (data plan, storage rows) and `ISetupDesktop` (desktop rows). Until then Setup says "The data plan is not available right now." |
-| Setup | Replace the copies: demo sites, presets, replays, provider addresses, fire-cell rule, `formatBytes`, `isoDate`, haversine |
-| Setup | Scripted `IShortLinkTransport` in `Fs.Web`, then switch on the 9 short-link browser tests; the shells register `NativeShortLinkTransport` |
-| Setup | Browser tests still marked `fixme`: picture quality (4), data plan and saved areas, pasted place in a run |
-| Data sets | A shell registers `IPhoneStorage` (storage report) with the `ISetupData` of Setup: one implementation should serve both |
+| Shells | Register `NativeShortLinkTransport` as `IShortLinkTransport`: without it Setup says that a short link needs the application |
+| Setup | Browser tests still marked `fixme`: picture quality (4) |
 | Mock | Port `mockDatasets.ts` (`Mock/MockDatasets.cs`) once the data-set statistics and the memory model are in C#; then the demo engine has an inventory and `/dev/u4` needs no recorded one |
-| Shell | `FireSimApp.Open` awaits between "is it open?" and "add it": two quick taps add two overlays (`dotnet/e2e/model-card.spec.ts`, `fixme`). TypeScript opens one |
 | Desktop | `ModelInfo` holds a copy of `modelCardWords` of `desktopDetail.ts`; `DebugStats` takes the desktop's words as text |
 | Solver tests | The two Katoomba terrain cases, the Gospers replay and the determinism cases need the demo data loader; so do `katoomba.test.ts` and `replay.test.ts` of the moisture |
 | All | A trimmed or AOT build (MAUI, WebAssembly) must keep the data types of `Fs.Solver`: the codec uses reflection |
