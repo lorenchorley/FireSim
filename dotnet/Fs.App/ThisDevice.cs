@@ -4,4 +4,5 @@ namespace Fs.App;
 public static class ThisDevice
 {
     public static string Noun { get; set; } = "phone";
+    public static string Title => $"{char.ToUpperInvariant(Noun[0])}{Noun[1..]}";
 }

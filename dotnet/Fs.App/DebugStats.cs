@@ -702,7 +702,7 @@ public static partial class DebugStats
             R("touch", "Touch points", d.TouchPoints is { } touch ? N(touch) : "Not reported"),
             R("battery", "Battery", l is not null ? (l.Battery is { } bat ? $"{N(Round(bat.Level * 100))}{NB}%, {(bat.Charging ? "charging" : "not charging")}" : NA_PHONE) : READING, live: true),
         ];
-        return G("hardware", "Phone: hardware", rows, $"{(id.Model is not null ? model : id.ModelFrom == "hidden" ? "Model hidden by the WebView" : "Model not reported")}; {PhoneClass(d)}");
+        return G("hardware", $"{ThisDevice.Title}: hardware", rows, $"{(id.Model is not null ? model : id.ModelFrom == "hidden" ? "Model hidden by the WebView" : "Model not reported")}; {PhoneClass(d)}");
     }
 
     private static StatGroup SoftwareGroup(DebugStatsInput i)
@@ -736,7 +736,7 @@ public static partial class DebugStats
         static string Media(bool? v, string yes, string no) => v is null ? "not reported" : v.Value ? yes : no;
         rows.Add(R("preferences", "Reduced motion, contrast, colour scheme",
             $"{Media(d.ReducedMotion, "reduced motion asked for", "no motion preference")}; {Media(d.MoreContrast, "more contrast asked for", "no contrast preference")}; {Media(d.DarkScheme, "dark", "light")} scheme"));
-        return G("software", "Phone: software and graphics", [.. rows], $"{browser}{(l is not null ? $"; {(l.Gl.Ok ? $"WebGL2, {l.Gl.Renderer ?? "GPU name hidden"}" : "no WebGL2")}" : "")}");
+        return G("software", $"{ThisDevice.Title}: software and graphics", [.. rows], $"{browser}{(l is not null ? $"; {(l.Gl.Ok ? $"WebGL2, {l.Gl.Renderer ?? "GPU name hidden"}" : "no WebGL2")}" : "")}");
     }
 
     private static StatGroup CanDoGroup(DebugStatsInput i)
