@@ -41,7 +41,7 @@ public sealed class StartStudy
         // Arrange
         StudyOut.Folder();
         var (_, fuel, wind, hours) = Fuels.Single(f => f.Name == name);
-        (string Name, bool Round, double Cell, double DtA, double Reinit)[] variants =
+        (string Name, bool Round, double Cell, double DtA, int Reinit)[] variants =
             [("as is", true, 30, 12, 10), ("not round", false, 30, 12, 10), ("not round, step 3 s", false, 30, 3, 10), ("not round, 15 m cells", false, 15, 12, 10), ("not round, distances renewed 5 times as often", false, 30, 12, 2)];
         List<string> lines = ["case,width_m,rule,variant,sector,cells,early,largest_share,largest_s,at_arrival_s"];
 
