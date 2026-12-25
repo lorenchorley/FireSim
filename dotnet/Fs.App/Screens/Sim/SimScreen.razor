@@ -116,6 +116,8 @@
     private IJSObjectReference? _module;
     private IJSObjectReference? _page;
     private DotNetObjectReference<SimScreen>? _self;
+    private SpecHook? _spec;
+    private DotNetObjectReference<SpecHook>? _specRef;
     private string _sent = "";
     private string _credit = "";
     private string _fuelKey = "";
@@ -325,7 +327,9 @@
                 while (_publishAgain && !_disposed && _session is not null && _page is not null)
                 {
                     _publishAgain = false;
-                    await _page.InvokeVoidAsync("publish", HookState(_session.State.Get()));
+                    _spec ??= new SpecHook(_session, t => _ = ShowLayer(t));
+                    _specRef ??= DotNetObjectReference.Create(_spec);
+                    await _page.InvokeVoidAsync("publish", HookState(_session.State.Get()), Frames.Encode(_spec.Records()), _specRef);
                     await Task.Delay(50);
                 }
             }
@@ -755,5 +759,6 @@
         }
 
         _self?.Dispose();
+        _specRef?.Dispose();
     }
 }
