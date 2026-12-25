@@ -15,6 +15,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>FireSim</AssemblyName>
     <RootNamespace>Fs.Desktop</RootNamespace>
+    <ApplicationIcon>FireSim.ico</ApplicationIcon>
     <Product>FireSim</Product>
     <AssemblyTitle>FireSim</AssemblyTitle>
     <!-- Windows Forms makes a culture for the keyboard layout of the user; invariant globalization refuses that unless this is off. -->

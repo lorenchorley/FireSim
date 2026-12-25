@@ -1,8 +1,8 @@
 // The data plan, the saved areas and the storage report of this device, from Fs.Scenario. One object serves Setup (ISetupData)
 // and the Data sets screen (IPhoneStorage). A shell registers it, after Assets.SetNodePublicDir and Cache.SetCacheFolder.
-using Fs.Scenario;
 using Fs.Scenario.Data;
 using Fs.Solver;
+using Build = Fs.Scenario;
 
 namespace Fs.App;
 
@@ -11,13 +11,13 @@ public sealed class LocalData : ISetupData, IPhoneStorage
     public async Task<IReadOnlyList<DatasetRecord>> Estimate(ScenarioRequest request, CancellationToken cancel = default)
     {
         var asked = ScenarioBuilder.ToBuild(request);
-        return await Task.Run(() => Scenario.Estimate.EstimateScenarioData(asked, new EstimateOptions { Signal = cancel }), cancel);
+        return await Task.Run(() => Build.Estimate.EstimateScenarioData(asked, new Build.EstimateOptions { Signal = cancel }), cancel);
     }
 
     public async Task<SavedArea> DownloadAreaPack(AreaWanted wanted, Action<double, string> onProgress, CancellationToken cancel = default)
     {
-        var made = await Task.Run(() => AreaPacks.DownloadAreaPack(
-            new AreaPackRequest { Name = wanted.Name, Centre = wanted.Centre, Extent = wanted.Extent, DemoSiteId = wanted.DemoSiteId },
+        var made = await Task.Run(() => Build.AreaPacks.DownloadAreaPack(
+            new Build.AreaPackRequest { Name = wanted.Name, Centre = wanted.Centre, Extent = wanted.Extent, DemoSiteId = wanted.DemoSiteId },
             p => onProgress(p.Fraction, p.Message), cancel), cancel);
         return new SavedArea(made.Meta.Name, made.Meta.Bytes, made.Warnings.Count);
     }
