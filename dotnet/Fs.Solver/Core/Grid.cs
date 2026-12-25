@@ -40,7 +40,7 @@ public static class Grid
 
     /// <summary>Bilinear sample of a field at a local point (clamped to the grid edge).</summary>
     public static double SampleBilinear(GridSpec g, float[] f, double x, double y) =>
-        Stencil(g, x, y, out int k, out double tx, out double ty) ? Mix(f[k], f[k + 1], f[k + g.Nx], f[k + g.Nx + 1], tx, ty) : double.NaN;
+        Stencil(g, x, y, out int k, out double tx, out double ty) ? Mix(FsConv.D(f[k]), FsConv.D(f[k + 1]), FsConv.D(f[k + g.Nx]), FsConv.D(f[k + g.Nx + 1]), tx, ty) : double.NaN;
 
     public static double SampleBilinear(GridSpec g, double[] f, double x, double y) =>
         Stencil(g, x, y, out int k, out double tx, out double ty) ? Mix(f[k], f[k + 1], f[k + g.Nx], f[k + g.Nx + 1], tx, ty) : double.NaN;
@@ -167,11 +167,11 @@ public static class Grid
         for (int i = 0; i < nx; i++)
         {
             double acc = 0;
-            for (int t = -r; t <= r; t++) acc += tmp[Math.Min(ny - 1, Math.Max(0, t)) * nx + i];
+            for (int t = -r; t <= r; t++) acc += FsConv.D(tmp[Math.Min(ny - 1, Math.Max(0, t)) * nx + i]);
             for (int j = 0; j < ny; j++)
             {
                 @out[j * nx + i] = (float)(acc / w);
-                acc += (double)tmp[Math.Min(ny - 1, j + r + 1) * nx + i] - tmp[Math.Max(0, j - r) * nx + i];
+                acc += FsConv.D(tmp[Math.Min(ny - 1, j + r + 1) * nx + i]) - FsConv.D(tmp[Math.Max(0, j - r) * nx + i]);
             }
         }
         return @out;

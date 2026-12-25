@@ -73,7 +73,14 @@ public sealed class ClientTests
     public async Task LocalSimController_RunThenRewind_StreamsEachPictureOnce()
     {
         // Arrange
-        using var c = new LocalSimController(new SimHostOptions { ChunkMs = 15, Simulation = Options(0) });
+        // While the gate is shut the engine answers messages but makes no step: the order below does not depend on the machine.
+        using var steps = new ManualResetEventSlim(true);
+        using var c = new LocalSimController(new SimHostOptions
+        {
+            ChunkMs = 15,
+            Simulation = Options(0),
+            Schedule = step => ThreadPool.QueueUserWorkItem(_ => { steps.Wait(60_000); step(); }),
+        });
         var heard = new Heard(c);
         await c.Init(Fire(300));
         await heard.Until(() => heard.Snaps.Count >= 1);
@@ -86,11 +93,17 @@ public sealed class ClientTests
         CellExplanation ex = await c.Explain(-250, 0);
         string[] skip = ["stats.msPerSimMinute", "insights"];
         var first = heard.Read(() => heard.Snaps.ToDictionary(s => s.Time, s => (Hash: Hash.SnapshotHash(s, skip), s.Insights)));
+        bool ran = heard.Read(() => heard.Status.Any(s => s.Running));
         heard.Clear(heard.Snaps);
+        steps.Reset();
         c.Rewind(1000);
         await heard.Until(() => heard.Rewound.Count > 0);
         double[] rewound = heard.Read(() => heard.Rewound.ToArray());
+        // The run is asked for before the silent replay ends: a replay that ends first gives a picture of its own (next test).
+        heard.Clear(heard.Status);
         c.Run(1500);
+        await heard.Until(() => heard.Status.Any(s => s.Running));
+        steps.Set();
         await heard.Until(() => heard.Snaps.Any(s => s.Time == 1500));
         SimSnapshot[] again = heard.Read(() => heard.Snaps.ToArray());
         // An ignition in the past rewinds by itself.
@@ -102,7 +115,7 @@ public sealed class ClientTests
 
         // Assert
         CollectionAssert.AreEqual(new double[] { 0, 300, 600, 900, 1200, 1500 }, firstTimes);
-        Assert.IsTrue(heard.Read(() => heard.Status.Any(s => s.Running)));
+        Assert.IsTrue(ran);
         Assert.IsNotEmpty(ex.Narrative);
         CollectionAssert.AreEqual(new double[] { 1000 }, rewound);
         CollectionAssert.AreEqual(new double[] { 1200, 1500 }, again.Select(s => s.Time).ToArray());
@@ -112,6 +125,32 @@ public sealed class ClientTests
             CollectionAssert.AreEqual(first[s.Time].Insights.Where(i => i.Time > 1000).Select(i => i.Id).ToArray(), s.Insights.Select(i => i.Id).ToArray());
         }
         CollectionAssert.AreEqual(new double[] { 900 }, heard.Read(() => heard.Rewound.ToArray()));
+        Assert.IsEmpty(heard.Errors);
+    }
+
+    /// <summary>
+    /// What:  a rewind to a time between two pictures, with no run after it, ends with one picture of exactly that time.
+    /// Why:   the screen that jumps back stays on an older picture than the time it shows.
+    /// ELI18: You move the time back and you do not press Play. The engine sends one picture of the time that you chose.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Sim")]
+    public async Task LocalSimController_RewindWithoutRun_EndsWithThePictureOfThatTime()
+    {
+        // Arrange
+        using var c = new LocalSimController(new SimHostOptions { ChunkMs = 15, Simulation = Options(0) });
+        var heard = new Heard(c);
+        await c.Init(Fire(300));
+        c.Run(600);
+        await heard.Until(() => heard.Snaps.Any(s => s.Time == 600) && heard.Status.Count > 0 && !heard.Status[^1].Running);
+        heard.Clear(heard.Snaps);
+
+        // Act
+        c.Rewind(400);
+        await heard.Until(() => heard.Snaps.Count > 0);
+
+        // Assert
+        CollectionAssert.AreEqual(new double[] { 400 }, heard.Read(() => heard.Snaps.Select(s => s.Time).ToArray()));
         Assert.IsEmpty(heard.Errors);
     }
 

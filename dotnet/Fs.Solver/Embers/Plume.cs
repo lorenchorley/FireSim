@@ -99,8 +99,8 @@ public sealed class PlumeField
                 if (y < ymin) ymin = y;
                 if (y > ymax) ymax = y;
                 wind(x, y, l * dz, @out);
-                x += (@out[0] / w0) * dz;
-                y += (@out[1] / w0) * dz;
+                x += (FsConv.D(@out[0]) / w0) * dz;
+                y += (FsConv.D(@out[1]) / w0) * dz;
             }
             double z0 = src.Z0[s];
             if (z0 < zmin) zmin = z0;
@@ -165,7 +165,7 @@ public sealed class PlumeField
                         if (phi <= 0) continue;
                         double v = wl * phi;
                         int idx = lev * nxy + j * _nx + i;
-                        if (v > _w[idx])
+                        if (v > FsConv.D(_w[idx]))
                         {
                             _w[idx] = (float)v;
                             _a[idx] = (float)alpha;
@@ -196,11 +196,11 @@ public sealed class PlumeField
         int nxy = nx * _ny;
         int k = l * nxy + j * nx + i;
         var w = _w;
-        double c00 = w[k] + ((double)w[k + 1] - w[k]) * tx;
-        double c10 = w[k + nx] + ((double)w[k + nx + 1] - w[k + nx]) * tx;
+        double c00 = FsConv.D(w[k]) + (FsConv.D(w[k + 1]) - FsConv.D(w[k])) * tx;
+        double c10 = FsConv.D(w[k + nx]) + (FsConv.D(w[k + nx + 1]) - FsConv.D(w[k + nx])) * tx;
         int k1 = k + nxy;
-        double c01 = w[k1] + ((double)w[k1 + 1] - w[k1]) * tx;
-        double c11 = w[k1 + nx] + ((double)w[k1 + nx + 1] - w[k1 + nx]) * tx;
+        double c01 = FsConv.D(w[k1]) + (FsConv.D(w[k1 + 1]) - FsConv.D(w[k1])) * tx;
+        double c11 = FsConv.D(w[k1 + nx]) + (FsConv.D(w[k1 + nx + 1]) - FsConv.D(w[k1 + nx])) * tx;
         double c0 = c00 + (c10 - c00) * ty;
         double c1 = c01 + (c11 - c01) * ty;
         double v = c0 + (c1 - c0) * tz;
