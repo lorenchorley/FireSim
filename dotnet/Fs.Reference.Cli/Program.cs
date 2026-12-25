@@ -9,6 +9,7 @@ using Fs.Reference.Fire;
 //   filters              stability and errors for several strengths of the filters of DESIGN.md 2.4
 //   run CASE [options]   a fire and its air on three levels of detail, with the error (DESIGN.md section 4 to 6)
 //   arrival [none|application|all] [minutes]   what sets the error of the arrival times: one thing refined at a time
+//   explain FOLDER CASE [options of run]   from the level files of a finished run: how much of the change between levels the wind without the fire explains
 //   front                what sets the error of the front, on the circle
 //   rest [turbulence]    what sets the false wind of A2
 //   steps                order of the steps with and without the filters of DESIGN.md 2.4
@@ -91,6 +92,40 @@ if (args.Length > 0 && args[0] == "run")
         return 0;
     }
     catch (OperationCanceledException) { Console.Error.WriteLine("stopped" + (folder == null ? "" : "; the same command goes on from here")); return 3; }
+}
+if (args.Length > 2 && args[0] == "explain")
+{
+    // explain FOLDER CASE [--minutes m] [--spinup s] [--rule r]
+    string? Given(string name) { int n = Array.IndexOf(args, name); return n >= 0 && n + 1 < args.Length ? args[n + 1] : null; }
+    var site = Cases.ByName(args[2]); var inv = System.Globalization.CultureInfo.InvariantCulture;
+    if (Given("--minutes") is { } m) site = site with { Duration = 60 * double.Parse(m, inv) };
+    if (Given("--spinup") is { } sp) site = site with { SpinUp = double.Parse(sp, inv) };
+    if (Given("--rule") is { } ru) site = site with { Rule = ru switch { "none" => WindRule.WithoutFire, "all" => WindRule.All, _ => WindRule.AsApplication } };
+    var level = Cases.FirstLevel; var arrivals = new List<double[]>(); var alone = new List<double[]>(); var fuel = Cases.Grass(8); int nx = 0; double size = 0;
+    for (int n = 0; n < 3; n++, level = level.Finer())
+    {
+        var run = new CoupledRun(site, level, Cases.FirstLevel); run.Load(Path.Combine(args[1], $"level{level.Number}.restart"));
+        var r = run.Finish(); arrivals.Add(r.Arrival); nx = r.Nx; size = r.Cell;
+        var g = run.AirWithoutFire.Inner.G; int i = g.Nx / 2, j = g.Ny / 2, o = j * g.Nx + i;
+        var u = new double[g.Nx * g.Ny]; var v = new double[u.Length]; var uf = new double[u.Length]; var vf = new double[u.Length];
+        run.AirWithoutFire.WindAt(site.WindHeight, u, v); run.Air.WindAt(site.WindHeight, uf, vf);
+        double made = u.Zip(uf).Max(p => Math.Abs(p.First - p.Second));
+        Console.WriteLine($"level {level.Number}: wind without fire at {site.WindHeight} m {u[o]:F4} (least {u.Min():F4}, most {u.Max():F4}) m/s; made by the fire at most {made:F2} m/s; strongest wind up {r.History[^1].StrongestUpdraught:F2} m/s; "
+            + "centres " + string.Join(" ", Enumerable.Range(0, 5).Select(k => $"{g.CentreHeight(i, j, k) - g.FaceHeight(i, j, 0):F1} m {run.AirWithoutFire.Inner.U(i, j, k):F4}")));
+        // the same fire in this wind alone, steady, on one lattice
+        double ten = u[o] * Math.Log(10 / site.Roughness) / Math.Log(site.WindHeight / site.Roughness);
+        var front = new FrontSolver((int)(site.Width / 5), (int)(site.Height / 5), 5, 0, 0); front.Ignite(site.Ignition);
+        front.AdvanceTo(site.Duration, new SpeedFunction((_, _, _) => FireModel.SpeedOf(fuel, ten, 0, 0, 0, false), true));
+        alone.Add([.. Enumerable.Range(0, front.Nx * front.Ny).Select(k => double.IsFinite(front.Arrival(k % front.Nx, k / front.Nx)) ? front.Arrival(k % front.Nx, k / front.Nx) : double.NaN)]);
+    }
+    foreach (var (name, a) in new[] { ("run", arrivals), ("wind without fire only", alone) })
+        for (int n = 1; n < 3; n++)
+            foreach (var (where, test) in new (string, Func<double, double, bool>)[] { ("all", (_, _) => true), ("head", (x, y) => x > Math.Abs(y)), ("flank", (x, y) => Math.Abs(y) >= Math.Abs(x)), ("back", (x, y) => -x > Math.Abs(y)) })
+            {
+                var d = Enumerable.Range(0, a[0].Length).Where(k => a[n - 1][k] > 0 && a[n][k] > 0 && test((k % nx + 0.5) * size - 350, (k / nx + 0.5) * size - 600)).Select(k => a[n][k] - a[n - 1][k]).ToList();
+                if (d.Count > 0) Console.WriteLine($"{name}, level {n} to {n + 1}, {where}: mean {d.Average():F3} s, mean size {d.Average(Math.Abs):F3} s, {d.Count} places");
+            }
+    return 0;
 }
 if (args.Length > 0 && args[0] == "front")
 {

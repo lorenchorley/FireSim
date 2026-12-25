@@ -105,11 +105,13 @@ Same source strengths and fuel data as the application, own flight code (drag, t
 
 Three levels, everything halved each time: air (outer, inner), first level height, fire cell.
 
-| Level | Outer air | Inner air | Levels, lowest | Fire |
-|---|---|---|---|---|
-| 1 | 100 m | 50 m | 32, 20 m | 10 m |
-| 2 | 50 m | 25 m | 64, 10 m | 5 m |
-| 3 | 25 m | 12.5 m | 128, 5 m | 2.5 m |
+| Level | Outer air | Inner air | Levels, lowest | Fire | Step |
+|---|---|---|---|---|---|
+| 1 | 200 m | 100 m | 16, 60 m | 5 m | 2 s |
+| 2 | 100 m | 50 m | 32, 30 m | 2.5 m | 1 s |
+| 3 | 50 m | 25 m | 64, 15 m | 1.25 m | 0.5 s |
+
+These are the levels of the made-up cases, small enough for a shared machine. A real site can start at any level. Fire cells cost little and are small from the first level, because with 20 m they set the error of the arrival times (section 9). A step is cut into parts when advection or turbulence needs it.
 
 For each output: observed order `p = log2((f1-f2)/(f2-f3))` and error `1.25·|f3-f2|/(2^p-1)` (Roache 1994). If the three values do not converge evenly, the run says so and gives the spread of the three as the error instead. A turbulent plume does not converge point by point, so the outputs are burnt area, arrival times, and winds averaged over minutes.
 
@@ -210,6 +212,25 @@ All A checks in one run on commit 65ad804 (open sides, ground drag and the paire
 | **C6** | **fail** | from 4 s: order 1.26, mean changes 0.022 and 0.009 s |
 | **C6b** | **fail** | from 2 s: no order, mean changes 0.009 and 0.032 s |
 
-COUPLINGTEXT
+**C6 and C6b, the step of the coupling.** The wind rule of the application jumps: where the front runs at 0.8 of the head speed or more, the wind that the fire makes along the front's normal is left out. With this rule no order appears. With the two rules that do not jump it does (command `coupling`, arrival times of about 1,000 cells after 4 minutes, mean change):
 
-ARRIVALTEXT
+| Rule | 4 to 2 s | 2 to 1 s | 1 to 0.5 s | Order from 2 s |
+|---|---|---|---|---|
+| without the fire's wind | 0.0023 s | 0.0029 s | 0.0006 s | 2.2 |
+| all of the wind | 0.020 s | 0.025 s | 0.005 s | 2.2 |
+| as the application (C6, C6b) | 0.022 s | 0.009 s | 0.032 s | none |
+
+So order appears from a step of **2 s**, and the runs start there. With the application's rule the coupling step still moves the arrival by at most about 0.03 s, a small part of what the air cells do (next table).
+
+**What sets the error of the arrival times** (command `arrival`: flat grass, 2 minutes of fire, one thing refined at a time from the first level, 474 places 5 m apart, mean change and largest):
+
+| Refined | First halving | Second halving | Order |
+|---|---|---|---|
+| levels of the air, 16, 32, 64 | 1.35 s (6.0) | 0.39 s (1.9) | 1.8 |
+| cells of the air, 200, 100, 50 m | 0.89 s (4.5) | 0.37 s (1.9) | 1.3 |
+| fire cells, 5, 2.5, 1.25 m | 0.042 s (0.5) | 0.021 s (0.4) | 1.0 |
+| step, 2, 1, 0.5 s | 0.011 s (0.1) | 0.015 s (0.2) | none |
+
+The first small run did not converge for three reasons, now corrected. The fire cells of 20 m were too big for a first burning area of 60 m radius (changes of 1.1 and 0.9 s from this alone, also with a steady wind). Only 16 places were compared. And the arrival between cells was read as the mean of four, which is wrong beside the first burning area; the front now records the arrival at the compared places itself. The air is what is left to refine.
+
+SMALLRUNTEXT
