@@ -22,6 +22,18 @@ internal static class Repo
 
         throw new FileNotFoundException(relative);
     }
+
+    /// <summary>A folder of the repository, found the same way.</summary>
+    public static string Folder(string relative)
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            var path = Path.Combine(dir.FullName, relative);
+            if (Directory.Exists(path)) return path;
+        }
+
+        throw new DirectoryNotFoundException(relative);
+    }
 }
 
 internal sealed class FixedClock(DateTimeOffset now) : IClock

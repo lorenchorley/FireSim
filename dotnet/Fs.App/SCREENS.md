@@ -44,8 +44,8 @@ It is rebuilt when `bridge/`, `build-map.mjs` or `src/**/*.ts` change.
 
 The data and the engine interface are those of `Fs.Solver` (`Fs.Solver.Core`, `ISimController` of `Fs.Solver.Sim`);
 `Contracts/` adds what the solver has no part in (`IScenarioBuilder`, `ScenarioRequest`, `IServiceSource`, the device).
-`Core/Units.cs`, `Core/Rng.cs` and `Core/Grids.cs` stand in for solver code that is still a skeleton. Today `MockServiceSource` answers with and without `?mock=1`; wiring the real solver and builder
-means registering another `IServiceSource`.
+`Core/Units.cs` and `Core/Grids.cs` are the screens' own copies. `LocalServiceSource` (`LocalEngine.cs`) gives the real builder and
+solver, and the demo ones with `?mock=1`. A shell that has others registers its own `IServiceSource`.
 
 ## Every file of `src/ui`
 
@@ -72,7 +72,7 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 | `weatherCalc.ts` | `WeatherCalc.cs` | part: all but dead fuel moisture and plume regime |
 | `weatherSeries.ts` | `WeatherSeries.cs` | done |
 | `mockSim.ts`, `mockFire.ts`, `mockScenario.ts`, `mocks.ts` | `Mock/` | done on synthetic ground (no bundled elevation, no data-set list) |
-| `modules.ts` | `Contracts/Services.cs`, `Mock/MockServices.cs` | part: no real engine or builder yet |
+| `modules.ts` | `Contracts/Services.cs`, `LocalEngine.cs`, `Mock/MockServices.cs` | done |
 | `mockScene.ts` | map bundle | JS |
 | `imagery.ts` | map bundle | JS |
 | `screens/notice.ts` | `Screens/NoticeDialog.razor` | done |
@@ -105,10 +105,10 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 | `runController.ts`, `runEvents.ts` | `RunController.cs`, `RunEvents.cs` | `runController` comes with the desktop link (lane U6); `runEvents` done |
 | `paceModel.ts`, `paceSheetModel.ts`, `paceTypes.ts`, `recordingWords.ts`, `insightGroups.ts` | same names in PascalCase | done |
 | `showMe.ts`, `fuelPresets.ts`, `fuelDisplay.ts` | same names in PascalCase | done |
-| `legends.ts` | `Legends.cs` | lane U5 |
+| `legends.ts` | `Legends.cs` | done (U5), parity with the TypeScript checked from a golden |
 | `screens/sim/context.ts`, `dataSummary.ts`, `editPanels.ts`, `insightCard.ts`, `layoutModel.ts`, `mapCredits.ts`, `mapMenu.ts`, `markerWords.ts`, `paceSheet.ts`, `placeInfo.ts`, `scrubber.ts`, `sheet.ts`, `speedControl.ts`, `speedModel.ts`, `timePopover.ts`, `timelineModel.ts`, `topBar.ts`, `transportKit.ts`, `whyPanel.ts` | `Screens/Sim/` (`SimTopBar` for the top bar) | done |
-| `screens/sim/glyphWords.ts`, `layersModel.ts`, `layersPanel.ts`, `layersPrefs.ts`, `mapLegend.ts`, `viewPanels.ts`, `windDetailChip.ts`, `windDetailPips.ts`, `windDetailSheet.ts`, `windDetailState.ts`, `windDetailWords.ts`, `windGlyphControls.ts`, `windMapSwitch.ts`, `windMapWords.ts`, `windPanel.ts`, `windPanelModel.ts` | `Screens/Sim/` (components) and plain classes | lane U5 |
-| `screens/sim/slicePanel.ts`, `sliceTool.ts`, `sliceToolActions.ts`, `sliceToolLoad.ts`, `sliceToolModel.ts`, `sliceTypes.ts`, `slicePanelFixtures.ts` | components and models; the drawing stays in the bundle | to do |
+| `screens/sim/glyphWords.ts`, `layersModel.ts`, `layersPanel.ts`, `layersPrefs.ts`, `mapLegend.ts`, `viewPanels.ts`, `windDetailChip.ts`, `windDetailPips.ts`, `windDetailSheet.ts`, `windDetailState.ts`, `windDetailWords.ts`, `windGlyphControls.ts`, `windMapSwitch.ts`, `windMapWords.ts`, `windPanel.ts`, `windPanelModel.ts` | `Screens/Sim/` (components) and plain classes | done (U5) on the page `/dev/panels`, not yet in the `SimScreen` slots; of `viewPanels.ts`, What if is `WhatIfPanel.razor` |
+| `screens/sim/slicePanel.ts`, `sliceTool.ts`, `sliceToolActions.ts`, `sliceToolLoad.ts`, `sliceToolModel.ts`, `sliceTypes.ts`, `slicePanelFixtures.ts` | components and models; the drawing stays in the bundle | done (U5) on the page `/dev/panels`, not yet in the `SimScreen` slots; `slicePanelFixtures` not ported (fixtures of the TypeScript DOM tests) |
 | `screens/sim/sliceDraw.ts`, `slicePanelModel.ts`, `weatherChart.ts` | map bundle | JS (exported; no screen calls them yet) |
 | `desktop.ts`, `desktopAddress.ts`, `desktopDetail.ts`, `desktopDetailChoice.ts`, `desktopDetailRun.ts`, `desktopHost.ts`, `desktopKeep.ts`, `desktopRestart.ts`, `desktopSlot.ts`, `desktopTypes.ts`, `desktopWords.ts`, `screens/desktopBar.ts`, `screens/desktopDetailRow.ts`, `screens/engineRow.ts` | `Desktop*.cs` (the wiring of `desktop.ts` in `Desktop.cs`, the Setup seam in `DesktopSetup.cs`), `RunController.cs`, `Screens/EngineRow.razor`, `Screens/DesktopDetailRow.razor`, `Screens/DesktopBar.razor`, `Screens/DesktopContinueButton.razor`, `Screens/DesktopSimLink.razor`; test page `/dev/desktop` | done; `DesktopSimLink` and the session budget wait for the simulation screen to use them. Not carried: the warm-up and the site keeper's worker script (nothing is served to a program) |
 

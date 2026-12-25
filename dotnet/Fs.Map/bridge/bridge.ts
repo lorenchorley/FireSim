@@ -20,9 +20,11 @@ import { showTargets } from '../../../src/ui/screens/datasetsModel';
 import { availabilityContext } from '../../../src/render/layerCatalog';
 import * as sliceDraw from '../../../src/ui/screens/sim/sliceDraw';
 import * as slicePanelModel from '../../../src/ui/screens/sim/slicePanelModel';
+import { panelsApi } from './panels';
 
 export { sliceDraw, slicePanelModel, driverColour };
 export { modelLayers, siteNames } from './modelLayers';
+export * from './panels';
 
 /** A .NET object the bridge calls back (DotNetObjectReference). */
 interface DotNet {
@@ -91,14 +93,15 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   const offSlice = dotnet ? view.onSlice?.((u) => void dotnet.invokeMethodAsync('OnSlice', plain(u))) : undefined;
 
   return {
+    ...panelsApi(view, () => kind === '3d', () => scenario, () => snapshot),
     kind: () => kind,
 
-    /** frame: { scenario, demoSiteId? }. Returns the photo's attribution, or null without a photo. */
+    /** frame: { scenario, demoSiteId?, photo? }. photo: look for an aerial photo of the ground, whatever the site (the ground is the real one). Returns the photo's attribution, or null without a photo. */
     async setScenario(frame: Uint8Array): Promise<string | null> {
       const m = decodeValue(frame) as Any;
       scenario = m.scenario;
       snapshot = null;
-      const imagery = m.demoSiteId ? await loadScenarioImagery(scenario.terrain.grid, m.demoSiteId).catch(() => null) : null;
+      const imagery = m.photo || m.demoSiteId ? await loadScenarioImagery(scenario.terrain.grid, m.demoSiteId).catch(() => null) : null;
       if (disposed) return null;
       view.setStartTime?.(scenario.startTime);
       view.setScenario(scenario.terrain, scenario.fuel, { imagery, context: scenario.context ?? null, hiRes: scenario.terrainHiRes });

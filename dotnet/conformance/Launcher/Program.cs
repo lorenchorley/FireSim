@@ -1,9 +1,10 @@
 // The C# twin of conformance/node-host.mjs: options as JSON in, "READY {port, token}" and "LOG ..." lines out, "close" on
-// stdin. Its fake engine answers as fake-engine.mjs does.
+// stdin. Its fake engine answers as fake-engine.mjs does; "engine": "worker" is the real simulation.
 using System.Buffers.Binary;
 using System.Text;
 using System.Text.Json;
 using Fs.Host;
+using Fs.Solver.Sim;
 
 var options = JsonDocument.Parse(args[0]).RootElement;
 var output = new object();
@@ -21,6 +22,7 @@ double? maxSessionBytes = options.TryGetProperty("maxSessionBytes", out var max)
 var rate = options.TryGetProperty("rateLimit", out var r)
     ? new RateLimitOptions(r.TryGetProperty("max", out var m) ? m.GetInt32() : 5, r.TryGetProperty("blockMs", out var b) ? b.GetDouble() : 60_000)
     : null;
+var simulation = new SimulationOptions { Threads = (int)Number("threads", 0), MinSnapshotWallMs = options.TryGetProperty("minSnapshotWallMs", out var wall) ? wall.GetDouble() : null };
 var defaults = new HostOptions { DistDir = "", Code = "XXXXXXXX", Name = "", Engines = _ => throw new InvalidOperationException() };
 
 var host = await HostServer.StartAsync(defaults with
@@ -37,7 +39,7 @@ var host = await HostServer.StartAsync(defaults with
     RateLimit = rate,
     Log = Say,
     Engines = Text("engine", "fake") == "worker"
-        ? WorkerEngines.Create(_ => new StubCore(), new EngineOptions { MaxSessionBytes = maxSessionBytes })
+        ? WorkerEngines.Create(SimEngineCore.Create(simulation), new EngineOptions { MaxSessionBytes = maxSessionBytes })
         : events => new FakeEngine(events, Say),
     HelloTimeoutMs = (int)Number("helloTimeoutMs", defaults.HelloTimeoutMs),
     PingIntervalMs = (int)Number("pingIntervalMs", defaults.PingIntervalMs),
@@ -62,14 +64,6 @@ while (Console.ReadLine() is { } line)
     if (line == "close") break;
 }
 await host.CloseAsync();
-
-// The simulation is not ported yet: it takes what passes the guards and says nothing.
-sealed class StubCore : IEngineCore
-{
-    public bool IsReady => true;
-    public void Handle(string type, ReadOnlyMemory<byte> frame) { }
-    public void Dispose() { }
-}
 
 sealed class FakeEngine(IEngineEvents events, Action<string> say) : IEngineSession
 {

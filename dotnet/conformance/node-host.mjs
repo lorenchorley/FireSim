@@ -11,14 +11,15 @@ const { startHost } = await load('server');
 const { workerEngines } = await load('engine');
 const { OpenTokens } = await load('openToken');
 
-const { engine, maxSessionBytes, openToken, ...options } = JSON.parse(process.argv[2]);
+const { engine, maxSessionBytes, minSnapshotWallMs, openToken, ...options } = JSON.parse(process.argv[2]);
 const say = (line) => process.stdout.write(`LOG ${line}\n`);
 const openTokens = openToken ? new OpenTokens() : undefined;
+const worker = { ...(maxSessionBytes === undefined ? {} : { maxSessionBytes }), ...(minSnapshotWallMs === undefined ? {} : { simulation: { minSnapshotWallMs } }) };
 const host = await startHost({
   ...options,
   log: say,
   ...(openTokens ? { openTokens } : {}),
-  engines: engine === 'worker' ? workerEngines(pathToFileURL(join(OUT, 'engineWorker.mjs')), maxSessionBytes === undefined ? {} : { maxSessionBytes }) : fakeEngines(say),
+  engines: engine === 'worker' ? workerEngines(pathToFileURL(join(OUT, 'engineWorker.mjs')), worker) : fakeEngines(say),
 });
 process.stdout.write(`READY ${JSON.stringify({ port: host.port, token: openTokens?.issue() })}\n`);
 createInterface({ input: process.stdin }).on('line', async (line) => {
