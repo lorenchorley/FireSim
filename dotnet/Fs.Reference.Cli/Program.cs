@@ -18,7 +18,7 @@ var checks = new (string Id, Func<CheckResult> Run)[]
     ("A1", () => AirChecks.RestSteep()), ("A2", AirChecks.RestInversion), ("A2b", AirChecks.RestSmoothInversion), ("A3", () => AirChecks.Mass()), ("A4", AirChecks.Uniform), ("A5", AirChecks.Channel),
     ("A6", () => AirChecks.Bubble()), ("A6-10m", () => AirChecks.Bubble(10, 0.2)), ("A6-3m", () => AirChecks.Bubble(10.0 / 3, 0.2 / 3)), ("A7", () => AirChecks.Density()), ("A7b", () => AirChecks.DensityTheta()), ("A8", () => AirChecks.Hill(true)), ("A9", AirChecks.Turned), ("A10", AirChecks.Threads), ("A11", AirChecks.StepOrder), ("A12", AirChecks.Growth),
     ("F1", FireChecks.F1), ("F2", FireChecks.F2), ("F3", FireChecks.F3), ("F4", FireChecks.F4), ("F5", FireChecks.F5), ("F6", FireChecks.F6), ("F7", FireChecks.F7),
-    ("C1", CoupledChecks.C1), ("C2", CoupledChecks.C2), ("C3", CoupledChecks.C3), ("C4", CoupledChecks.C4), ("C5", CoupledChecks.C5), ("C6", CoupledChecks.C6),
+    ("C1", CoupledChecks.C1), ("C2", CoupledChecks.C2), ("C3", CoupledChecks.C3), ("C4", CoupledChecks.C4), ("C5", CoupledChecks.C5), ("C6", CoupledChecks.C6), ("C6b", CoupledChecks.C6b),
 };
 
 if (args.Length > 0 && args[0] == "check")
@@ -136,14 +136,14 @@ if (args.Length > 0 && args[0] == "arrival")
     var first = Cases.FirstLevel;
     var parts = new (string Name, Func<int, Level> At)[]
     {
-        ("fire cells 20, 10, 5, 2.5 m", n => first with { FireCell = first.FireCell / (1 << n) }), ("step 4, 2, 1, 0.5 s", n => first with { Step = first.Step / (1 << n) }),
-        ("levels 16, 32, 64, 128", n => first with { Levels = first.Levels << n, Lowest = first.Lowest / (1 << n) }), ("air cells 200, 100, 50 m", n => first with { OuterCell = first.OuterCell / (1 << n) }),
+        ("fire cells 5, 2.5, 1.25 m", n => first with { FireCell = first.FireCell / (1 << n) }), ("step 2, 1, 0.5 s", n => first with { Step = first.Step / (1 << n) }),
+        ("levels 16, 32, 64", n => first with { Levels = first.Levels << n, Lowest = first.Lowest / (1 << n) }), ("air cells 200, 100, 50 m", n => first with { OuterCell = first.OuterCell / (1 << n) }),
     };
     var start = new CoupledRun(site, first, first).Finish();
     foreach (var (name, at) in parts)
     {
         var runs = new List<LevelResult> { start };
-        for (int n = 1; n < (name.StartsWith("air") ? 3 : 4); n++) runs.Add(new CoupledRun(site, at(n), first).Finish());
+        for (int n = 1; n < 3; n++) runs.Add(new CoupledRun(site, at(n), first).Finish());
         Console.WriteLine($"{rule}, {name}: area " + string.Join("  ", runs.Select(r => $"{r.History[^1].Hectares:F4}")) + " ha; mean change of the arrival (largest) " + string.Join("  ", Enumerable.Range(1, runs.Count - 1).Select(n =>
         {
             var d = runs[n - 1].Arrival.Zip(runs[n].Arrival).Where(p => p.First > 0 && p.Second > 0).Select(p => Math.Abs(p.First - p.Second)).ToList();

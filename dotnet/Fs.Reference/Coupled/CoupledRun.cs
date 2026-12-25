@@ -14,7 +14,7 @@ public sealed record LevelResult(Level Level, int Nx, int Ny, double Cell, doubl
 /// </summary>
 public sealed class CoupledRun
 {
-    const string Magic = "FsReference restart 2";
+    const string Magic = "FsReference restart 3";
 
     readonly Case c;
     readonly Level level;
@@ -177,16 +177,33 @@ public sealed class CoupledRun
         }
     }
 
+    /// <summary>Arrival at the corner between the cells i - 1 and i, j - 1 and j: from the cubic through 16 cells, or the mean of four next to the first burning area and to ground that is not reached.</summary>
+    double ArrivalBetween(int i, int j)
+    {
+        double wide = 0, near = 0; bool all = i > 1 && j > 1 && i + 1 < front.Nx && j + 1 < front.Ny;
+        for (int q = -2; q < 2; q++)
+            for (int p = -2; p < 2; p++)
+            {
+                bool middle = p is -1 or 0 && q is -1 or 0;
+                if (!middle && !all) continue;
+                double a = front.Arrival(i + p, j + q);
+                if (middle) near += 0.25 * a;
+                all &= a > 0 && double.IsFinite(a);
+                wide += (p is -1 or 0 ? 9 : -1) * (q is -1 or 0 ? 9 : -1) / 256.0 * a;
+            }
+        return all ? wide : near;
+    }
+
     LevelResult Result()
     {
         int m = resultCell, nx = front.Nx / m, ny = front.Ny / m; var a = new double[nx * ny];
         for (int j = 0; j < ny; j++)
             for (int i = 0; i < nx; i++)
             {
-                // centre of the big cell: a cell centre when m = 1, else the corner of the four cells around it
+                // centre of the big cell: a cell centre when m = 1, else a corner
                 double s = 0;
                 if (m == 1) s = front.Arrival(i, j);
-                else for (int q = 0; q < 2; q++) for (int p = 0; p < 2; p++) s += 0.25 * front.Arrival(i * m + m / 2 - 1 + p, j * m + m / 2 - 1 + q);
+                else s = ArrivalBetween(i * m + m / 2, j * m + m / 2);
                 a[j * nx + i] = double.IsFinite(s) ? s : double.NaN;
             }
         var mu = new double[u.Length]; var mv = new double[u.Length];

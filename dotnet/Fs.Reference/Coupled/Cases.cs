@@ -43,6 +43,7 @@ public static class Cases
         _ => throw new ArgumentException($"no case named {name}: grass-flat, grass-hill"),
     };
 
-    /// <summary>First level for these small cases: 200 m and 100 m in the air, 20 m for the fire, 4 s. It is coarse so that all three levels run in under an hour.</summary>
-    public static readonly Level FirstLevel = new(1, 200, 16, 60, 20, 4);
+    /// <summary>First level for these small cases: 200 m and 100 m in the air, 5 m for the fire, 2 s. The air is coarse so that three levels run in about an hour; fire cells cost little,
+    /// and with 20 m they set the error of the arrival times (command arrival).</summary>
+    public static readonly Level FirstLevel = new(1, 200, 16, 60, 5, 2);
 }

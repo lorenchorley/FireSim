@@ -54,11 +54,14 @@ public sealed class AirBoxes
         public override double Theta(double z) => s.Theta(z + by);
     }
 
-    /// <summary>One step of the level, cut into equal parts when the advection needs it.</summary>
+    /// <summary>Equal parts of a step that advection and turbulence need. The rates are those of the step before, so the turbulence gets half of its limit.</summary>
+    int Parts(AirSolver air) => (int)Math.Ceiling(level.Step * Math.Max(air.LargestAdvectiveRate() / 0.9, air.LargestDiffusiveRate / 0.5));
+
+    /// <summary>One step of the level, cut into equal parts when the air needs it.</summary>
     public void Step()
     {
-        int parts = Math.Max(1, (int)Math.Ceiling(level.Step * Outer.LargestAdvectiveRate() / 0.9));
-        int inside = Math.Max(2, (int)Math.Ceiling(level.Step * Inner.LargestAdvectiveRate() / 0.9));
+        int parts = Math.Max(1, Parts(Outer));
+        int inside = Math.Max(2, Parts(Inner));
         var before = Inner.StripFrom(Outer, i0, j0);
         for (int n = 0; n < parts; n++) Outer.Step(level.Step / parts);
         var after = Inner.StripFrom(Outer, i0, j0);
