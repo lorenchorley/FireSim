@@ -17,7 +17,8 @@ public sealed class FireStats
 
 public static class Stats
 {
-    public static FireStats FireStats(FireField field, FireAux aux, double t)
+    /// <param name="speedNow">The speed with which the edge at a front cell goes on now (<see cref="HeadFire"/>). Null: as in the TypeScript.</param>
+    public static FireStats FireStats(FireField field, FireAux aux, double t, Func<int, double>? speedNow = null)
     {
         GridSpec g = field.Grid;
         int nx = g.Nx, ny = g.Ny;
@@ -65,6 +66,11 @@ public static class Stats
                 if (k < 0 || k >= n) continue;
                 if (pass == 0 && !(t - tArr[k] <= win)) continue;
                 double r = field.Ros[k];
+                if (r > headR && speedNow is not null && bs[k] != (byte)BurnState.Burning)
+                {
+                    r = Math.Min(r, speedNow(k));
+                    if (!(r > 0)) continue; // the fire has stopped here
+                }
                 if (r > headR)
                 {
                     headR = r;
@@ -112,7 +118,7 @@ public static class Stats
             MaxRos = maxRos,
             MaxIntensity = maxI,
             HeadDir = double.IsFinite(spread) ? spread : 0,
-            HeadRos = head >= 0 ? Math.Max(0, (double)field.Ros[head]) : 0,
+            HeadRos = head >= 0 ? Math.Max(0, headR) : 0,
             HeadIndex = head,
             ConvectiveNumber = ncMax,
             BurntCells = burnt,
