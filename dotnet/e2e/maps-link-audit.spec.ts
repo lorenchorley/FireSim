@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, animationsDone, armPopupWatch, popups, watchPopups } from '../../e2e/helpers';
-import { answerShortLinks, storedKeys, type ShortLinkAnswer } from './doors';
+import { APP, answerShortLinks, storedKeys, type ShortLinkAnswer } from './doors';
 
 const SHOTS = process.env.FS_SHOTS ?? 'test-results/shots';
 
@@ -12,7 +12,7 @@ const PLACE = (lat: number, lon: number, name = 'Place'): string => `https://www
 const GARDEN = PLACE(-33.5447, 150.4097, 'Mount+Tomah+Botanic+Garden');
 const GARDEN_LATLON = '33.5447° S, 150.4097° E';
 
-async function open(page: Page, query = 'mock=1&theme=light'): Promise<void> {
+async function open(page: Page, query = `${APP}&theme=light`): Promise<void> {
   await page.goto(`/?${query}`);
   await acceptNotice(page);
   await expect(page.getByTestId('manual-coords')).toBeVisible();
@@ -284,7 +284,7 @@ test('typing a pair key by key: the result row is rebuilt at most once per valid
 
 test('a pasted place is built: its name is the scenario name in the run, and nothing stored holds the link', async ({ page }) => {
   test.setTimeout(180_000);
-  await open(page, 'mock=1&debug=1&theme=light');
+  await open(page, `${APP}&theme=light`);
   await page.getByTestId('extent').getByRole('radio', { name: '3 km' }).check({ force: true });
   const link = `${GARDEN}?entry=ttu&g_ep=UNIQUEEPTOKEN`;
   await pasteInto(page, `حديقة تومة\n${link}`);

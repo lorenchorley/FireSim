@@ -2,6 +2,12 @@
 import type { Page } from '@playwright/test';
 import { expect } from '../../e2e/fixtures';
 
+/**
+ * How a test opens the application: the real builder and engine, on the 2-D map (without a graphics card the 3-D map takes a
+ * minute to draw). FS_MOCK=1: the demo engine, to see which of the two a failure is about.
+ */
+export const APP = process.env.FS_MOCK ? 'mock=1' : 'debug=1&scene=2d';
+
 export const AREA_ID = 'e2e-area';
 
 /** An answer for the addresses that start with `match`: a redirect to `location`, else a page. */
@@ -16,7 +22,7 @@ export interface ShortLinkAnswer {
 let made = 0;
 
 /** Gives the answers of Google for one page. Returns the query to open the application with. */
-export async function answerShortLinks(page: Page, answers: ShortLinkAnswer[], query = 'mock=1&theme=light'): Promise<string> {
+export async function answerShortLinks(page: Page, answers: ShortLinkAnswer[], query = `${APP}&theme=light`): Promise<string> {
   const id = `${process.pid}-${++made}`;
   expect((await page.request.post(`/test/links/${id}`, { data: answers })).ok()).toBe(true);
   return `${query}&links=${id}`;

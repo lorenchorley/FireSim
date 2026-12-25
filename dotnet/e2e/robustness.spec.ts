@@ -1,10 +1,10 @@
 /** The tests of e2e/robustness.spec.ts about Setup and its storage, on the .NET screens. */
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice } from '../../e2e/helpers';
-import { AREA_ID, areaStored, refuseDeletes, removeArea, saveArea } from './doors';
+import { APP, AREA_ID, areaStored, refuseDeletes, removeArea, saveArea } from './doors';
 
 test('a double tap on Build makes one simulation and does not cancel its own build', async ({ page }) => {
-  await page.goto('/?mock=1&debug=1&theme=light');
+  await page.goto(`/?${APP}&theme=light`);
   await acceptNotice(page);
   await page.getByTestId('build').dblclick();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 60_000 });
@@ -15,7 +15,7 @@ test('a double tap on Build makes one simulation and does not cancel its own bui
 });
 
 test('the Setup form and the accepted notice come back after a reload', async ({ page }) => {
-  await page.goto('/?mock=1&theme=light');
+  await page.goto(`/?${APP}&theme=light`);
   await acceptNotice(page);
   await page.getByTestId('site-grose').click();
   await page.getByTestId('extent').getByRole('radio', { name: '3 km' }).check({ force: true });
@@ -28,7 +28,7 @@ test('the Setup form and the accepted notice come back after a reload', async ({
 });
 
 test('Setup: typing coordinates re-plans the data: a place away from the demo sites needs a download and does not work offline', async ({ page }) => {
-  await page.goto('/?mock=1&theme=light');
+  await page.goto(`/?${APP}&theme=light`);
   await acceptNotice(page);
   const plan = page.getByTestId('plan-total');
   await page.getByTestId('site-katoomba').click();
@@ -45,7 +45,7 @@ test('Setup: typing coordinates re-plans the data: a place away from the demo si
 
 test('storage: deleting a saved area asks first (Cancel, Escape and Back keep it); Delete removes that area and its items and nothing else, in Setup and in the Data sets screen', async ({ page }) => {
   test.setTimeout(180_000);
-  await page.goto('/?mock=1&debug=1&theme=light');
+  await page.goto(`/?${APP}&theme=light`);
   await acceptNotice(page);
   await saveArea(page);
   expect(await areaStored(page)).toEqual({ meta: true, items: 7 });
@@ -90,7 +90,7 @@ test('storage: deleting a saved area asks first (Cancel, Escape and Back keep it
 
 test('storage: when the phone refuses to delete a saved area or a stored copy, Setup says so (it never reports a delete that did not happen)', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/?mock=1&debug=1&theme=light');
+  await page.goto(`/?${APP}&theme=light`);
   await acceptNotice(page);
   await saveArea(page);
   await page.reload();

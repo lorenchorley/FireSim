@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, animationsDone } from '../../e2e/helpers';
-import { answerShortLinks, shortLinkCalls, type ShortLinkAnswer } from './doors';
+import { APP, answerShortLinks, shortLinkCalls, type ShortLinkAnswer } from './doors';
 
 const SHOTS = process.env.FS_SHOTS ?? 'test-results/shots';
 
@@ -17,7 +17,7 @@ const SHORT_LINK = 'https://maps.app.goo.gl/TomahGarden1';
 const GARDEN_LATLON = '33.5447° S, 150.4097° E';
 const LABEL = 'Or paste a Google Maps link or coordinates';
 
-async function open(page: Page, query = 'mock=1&theme=light'): Promise<void> {
+async function open(page: Page, query = `${APP}&theme=light`): Promise<void> {
   await page.goto(`/?${query}`);
   await acceptNotice(page);
   await expect(page.getByTestId('manual-coords')).toBeVisible();
