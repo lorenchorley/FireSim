@@ -146,12 +146,21 @@ report.
    place until the step returns. **The simulation plugged in here must look at that token in its long steps.**
 10. New flag `--dist DIR` (default: `dist` next to the program). The usage text and "Build it first" name it.
 
+## A whole session with the real simulation
+
+`$NODE22 conformance/real-session.mjs [tier] [extent] [seconds] [threads]` plays the same session on both hosts through the
+socket: scenario of Katoomba, a fire, a run, a rewind to a third of it, a change of the wind direction, five more minutes, an
+explanation. Every message but the status ones is decoded and compared value by value, without `snapshot.engine` and
+`stats.msPerSimMinute` (they are clock times). Result on 2026-12-24, 6 km, 900 s: **equal** on the fast tier (1 thread, 24 messages, 14.1
+million values) and on the standard tier (3 threads on the C# side, 25 messages, 16.6 million values).
+Also equal on the high tier at 9 km, 600 s, with 1 and with 3 threads (20 messages, 28.3 million values each). There 600 s of fire took
+6.1 s on Node, 6.1 s in C# with 1 thread and 5.3 s with 3, one run each on a shared machine: not a benchmark. The host keeps 1 thread for a session.
+
+Node 22 is the reference. With Node 24 as the TypeScript host one value of the vertical wind differs in its last bit.
+
 ## Not ported
 
-- The simulation: `NotPortedEngineCore` throws `NotImplementedException`, so the command line starts, answers and pairs, and
-  a session ends with 1011 at its first frame. `Fs.Solver`'s `SimHost` goes behind `IEngineCore`.
 - `linkMeasure.ts` and `measureSession.ts` (both need the simulation). `throttle.ts` is ported (`Throttle.cs`).
-- The encode failure sentences of `engineWorker.ts`: they belong to the `IEngineCore` that encodes.
 
 ## Not tested
 

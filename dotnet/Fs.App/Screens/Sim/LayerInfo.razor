@@ -1,0 +1,43 @@
+@* What an (i) button of the Layers panel opens: the catalog's words for a row, what the map shows for the places rows, and
+   the data sets behind it (infoContent, layersPanel.ts). *@
+
+@if (_row is not null)
+{
+    <Kv Rows="@([.. LayersModel.InfoRows(_row).Select(r => new Kv.Row(r.Key, r.Value))])" Layout="stack" Label="@($"About {_row.Title}")" />
+    @if (_entries.Count > 0)
+    {
+        <div class="lp-legend-chips" role="list" aria-label="@($"{_row.Title}: what the map shows")">
+            @foreach (var e in _entries)
+            {
+                <span class="legend-chip" role="listitem"><span class="@Css("swatch", $"lp-swatch-{e.Swatch}")" style="@($"background:{e.Colour}{(e.Outline is null ? "" : $";border-color:{e.Outline}")}")"></span>@e.Label</span>
+            }
+        </div>
+    }
+    var sets = LayersModel.DatasetsForLayer(_row, Context.Scenario.Datasets);
+    @if (Context.OpenDatasets is { } open && sets.Count > 0)
+    {
+        <div class="lp-links">
+            @foreach (var d in sets.Take(2))
+            {
+                <Button Label="@($"Data set details: {d.Title}")" Icon="database" Variant="text" Size="sm" Class="lp-link"
+                        TestId="@($"layer-dataset-{_row.Id}{(sets.Count > 1 ? $"-{d.Id}" : "")}")" OnClick="() => open(d.Id)" />
+            }
+        </div>
+    }
+}
+
+@code {
+    private static readonly HashSet<string> Places = ["roads", "fireTrails", "homes", "zones", "placeNames"];
+
+    [Parameter, EditorRequired] public MapPanelContext Context { get; set; } = default!;
+    [Parameter, EditorRequired] public LayerRow Row { get; set; } = default!;
+
+    private LayerRow? _row;
+    private IReadOnlyList<PlacesLegendEntry> _entries = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_row?.Id != Row.Id) _entries = Places.Contains(Row.Id) ? await Context.Map.PlacesLegend(Row.Id) : [];
+        _row = Row;
+    }
+}

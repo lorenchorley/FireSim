@@ -6,6 +6,8 @@ namespace Fs.App.Screens.Sim;
 public sealed class SimContext
 {
     public required ScenarioData Scenario { get; init; }
+    /// <summary>A copy of an earlier run of this screen, kept for the comparison of two runs.</summary>
+    public KeptRun? Kept { get; set; }
     public required SimSession Session { get; init; }
     public required Fs.Map.SceneView View { get; init; }
     public required IFrameEncoder Frames { get; init; }

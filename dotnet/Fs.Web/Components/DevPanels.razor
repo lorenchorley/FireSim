@@ -1,0 +1,195 @@
+@* Lane U5's test page: the air slice, the layers panel, the wind panels and the legends over a real map and the demo
+   engine, until the simulation screen shows them. *@
+@page "/dev/panels"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using Microsoft.JSInterop
+@using Fs.App
+@using Fs.App.Contracts
+@using Fs.App.Mock
+@using Fs.App.Screens.Sim
+@using Fs.Solver.Core
+@using Fs.Solver.Sim
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject Page Page
+@inject IPreferenceStore Store
+@inject Prefs Prefs
+@inject SettingsStore Settings
+@inject IFrameEncoder Frames
+@inject IClock Clock
+
+<div class="screen sim-screen hand-right @(_tool is null ? "" : "panel-open")" data-testid="sim">
+    <div class="scene-host" data-testid="scene" @ref="_host"></div>
+    @if (_context is not null)
+    {
+        <MapLegend Context="_context" OnOpenLayers="@(() => _tool = "layers")" />
+        <WindDetailChip Context="_context" />
+        <div class="panel-host">
+            @if (_tool == "layers")
+            {
+                <LayersPanel Context="_context" OnClose="Close" />
+            }
+            else if (_tool == "wind")
+            {
+                <WindPanel Context="_context" OnClose="Close" />
+            }
+            else if (_tool == "air")
+            {
+                <AirPanel Context="_context" OnClose="Close" />
+            }
+        </div>
+        <div style="position: absolute; left: 8px; top: 8px; z-index: 30; display: flex; flex-wrap: wrap; gap: 4px; max-width: 60%">
+            <button type="button" class="btn btn-secondary" data-testid="dev-fire" @onclick="DemoFire">Demo fire</button>
+            <button type="button" class="btn btn-secondary" data-testid="dev-layers" @onclick="@(() => _tool = "layers")">Layers</button>
+            <button type="button" class="btn btn-secondary" data-testid="dev-wind" @onclick="@(() => _tool = "wind")">Wind</button>
+            <button type="button" class="btn btn-secondary" data-testid="tools-menu" @onclick="@(() => _tool = "air")">Air</button>
+            <output data-testid="dev-status">@_status</output>
+        </div>
+    }
+    <div class="sr-only" aria-live="polite" role="status" data-testid="dev-live">@_live</div>
+</div>
+
+@code {
+    /// <summary>"2d" shows the simple map, which draws fast in a test browser.</summary>
+    [SupplyParameterFromQuery(Name = "map")] private string? Kind { get; set; }
+    [SupplyParameterFromQuery(Name = "quality")] private string? Quality { get; set; }
+
+    private const string Tz = "Australia/Sydney";
+
+    private ElementReference _host;
+    private Fs.Map.SceneView? _view;
+    private ScenePanelMap? _map;
+    private MapPanelContext? _context;
+    private ISimController? _controller;
+    private ScenarioData _scenario = default!;
+    private DevSession? _session;
+    private readonly List<Action> _off = [];
+    private readonly List<Ignition> _ignitions = [];
+    private bool _sending;
+    private bool _gone;
+    private double _time;
+    private string? _tool;
+    private string _status = "Loading…";
+    private string _live = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        await Store.Load();
+        Settings.Init();
+        await Page.Invoke("booted");
+        _view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions { Kind = Kind ?? "3d", Quality = Quality });
+        _scenario = await new MockScenarioBuilder(Clock) { Pace = 0 }.BuildScenario(
+            new ScenarioRequest { Name = "Demo", Centre = new LatLon { Lat = -33.62, Lon = 150.3 }, Extent = 5000, Weather = new WeatherMode.Now(), Duration = 6 * 3600, Online = false }, _ => { });
+        await _view.SetScenario(Frames.Encode(new { scenario = _scenario }));
+        _controller = new MockControllerFactory().CreateController();
+        _session = new DevSession(_scenario, () => _time, Publish);
+        _map = new ScenePanelMap(_view, async () => await CrossHair());
+        _context = new MapPanelContext
+        {
+            Scenario = _scenario,
+            Tz = Tz,
+            Map = _map,
+            Layers = new Store<LayerState>(new LayerState()),
+            Run = new Store<PanelRun>(new PanelRun()),
+            Session = _session,
+            Settings = Settings,
+            Prefs = Prefs,
+            Announce = m => { _live = m; _ = InvokeAsync(StateHasChanged); },
+        };
+        _off.Add(_controller.OnSnapshot(OnSnapshot));
+        _view.Tapped += OnTapped;
+        await _controller.Init(_scenario);
+        await LayersRestore.Restore(_context);
+        _status = "Ready";
+        StateHasChanged();
+    }
+
+    private async Task<SlicePoint?> CrossHair()
+    {
+        var js = await Js.InvokeAsync<IJSObjectReference>("import", Fs.Map.SceneView.Module);
+        var map = _view!.JsMap;
+        var at = await map.InvokeAsync<double[]?>("pickCentre", _host);
+        await js.DisposeAsync();
+        return SlicePoint.From(at);
+    }
+
+    private void Close()
+    {
+        _tool = null;
+    }
+
+    private void OnTapped(Fs.Map.MapTap tap)
+    {
+        if (tap.Ground is { } at && _context!.TapWhilePlacing(at[0], at[1])) _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void DemoFire()
+    {
+        var ignition = new Ignition { Id = $"ign-{_ignitions.Count + 1}", Kind = IgnitionKind.Point, Points = [(-800, -600)], Time = _time, Origin = IgnitionOrigin.Observed, Radius = 60 };
+        _ignitions.Add(ignition);
+        _context!.Run.Set(r => r with { Ignitions = [.. _ignitions] });
+        _controller!.Ignite(ignition);
+        _controller.Run(_time + 1800);
+    }
+
+    private void Publish() => _context?.Run.Set(r => r with { Edits = [.. _session!.Edits] });
+
+    private void OnSnapshot(SimSnapshot snapshot) => _ = InvokeAsync(async () =>
+    {
+        if (_gone || _sending) return;
+        _sending = true;
+        _time = snapshot.Time;
+        await _view!.Update(Frames.Encode(snapshot));
+        _context!.Run.Set(r => r with { Snapshot = snapshot, ViewTime = snapshot.Time, HeadTime = snapshot.Time });
+        _status = $"t {snapshot.Time:F0} s";
+        _sending = false;
+        StateHasChanged();
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+        foreach (var off in _off) off();
+        _map?.Dispose();
+        _controller?.Dispose();
+        if (_view is not null) await _view.DisposeAsync();
+    }
+
+    private sealed class DevSession(ScenarioData scenario, Func<double> now, Action changed) : IPanelSession
+    {
+        public List<ScenarioEdit> Edits { get; } = [];
+
+        public double WindDirectionAt(double t)
+        {
+            var series = scenario.Weather;
+            var last = Edits.OfType<WindDirectionEdit>().Where(e => e.Time <= t).OrderBy(e => e.Time).LastOrDefault();
+            return last?.Dir ?? WeatherSeriesHelpers.WeatherAt(series, scenario.StartTime + t * 1000).WindDir10;
+        }
+
+        public WindDirectionEdit? SetWindDirection(string id, double dir, double time)
+        {
+            var edit = new WindDirectionEdit { Id = id, Dir = dir, Time = time, MadeAt = now() };
+            Edits.Add(edit);
+            changed();
+            return edit;
+        }
+
+        public void RemoveWindDirection(string id) => RemoveEdit(id);
+
+        public int BackToForecast()
+        {
+            var n = Edits.RemoveAll(e => e is WindDirectionEdit);
+            changed();
+            return n;
+        }
+
+        public void RemoveEdit(string id)
+        {
+            Edits.RemoveAll(e => e.Id == id);
+            changed();
+        }
+
+        public void Use3dAtmosphere() { }
+    }
+}

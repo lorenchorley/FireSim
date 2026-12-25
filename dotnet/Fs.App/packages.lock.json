@@ -104,6 +104,12 @@
         "resolved": "11.0.1",
         "contentHash": "5Qs/f+TsE2DksjIe/VUOq7d3tY4BwXvywPpNaZc7vx3zFB6HPeBR9dYnm2Vxa9Q/pGX7fTidLm7zqMCmAPpREg=="
       },
+      "fs.explain": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Solver": "[1.0.0, )"
+        }
+      },
       "fs.kernel": {
         "type": "Project"
       },
