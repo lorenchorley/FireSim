@@ -264,9 +264,10 @@ describe('the relief costs', () => {
     const sc = relieved();
     const bent = createDetailBuilder('high');
     const without = createDetailBuilder('high');
+    const noCrowns: DetailInput = { ...sc.input, crowns: undefined, now };
     // Act
     buildAll(bent, { ...sc.input, now });
-    buildAll(without, { ...sc.input, crowns: undefined, now });
+    buildAll(without, noCrowns);
     // Assert
     expect(bent.out.lines).toBeGreaterThan(300);
     expect(bent.out.lines, 'the crowns move seeds onto their rims and keep the lines').toBeGreaterThan(0.9 * without.out.lines);
