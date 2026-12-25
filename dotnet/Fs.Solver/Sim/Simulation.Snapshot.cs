@@ -427,7 +427,7 @@ public sealed partial class Simulation
                             int jj = 2 * j + dj;
                             if (ii < g.Nx && jj < g.Ny)
                             {
-                                s += f[jj * g.Nx + ii];
+                                s += FsConv.D(f[jj * g.Nx + ii]);
                                 c++;
                             }
                         }

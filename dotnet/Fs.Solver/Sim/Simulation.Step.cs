@@ -295,7 +295,7 @@ public sealed partial class Simulation
         {
             FireAux aux = _fire.Aux();
             int k = aux.HeadIndex >= 0 ? aux.HeadIndex : -1;
-            double z0 = k >= 0 ? _terrain.Elevation[k] : _terrain.MinElevation;
+            double z0 = k >= 0 ? FsConv.D(_terrain.Elevation[k]) : _terrain.MinElevation;
             double above = d.PlumeTopASL - z0;
             if (above > 0) return above;
         }
@@ -309,7 +309,7 @@ public sealed partial class Simulation
         float[] tArr = _fire.Field.ArrivalTime;
         byte[] bm = _burntMask;
         double lim = _t + Eps;
-        for (int k = 0; k < _n; k++) bm[k] = tArr[k] <= lim ? (byte)1 : (byte)0;
+        for (int k = 0; k < _n; k++) bm[k] = FsConv.D(tArr[k]) <= lim ? (byte)1 : (byte)0;
         int month = DateTime.UnixEpoch.AddMilliseconds(Math.Truncate(tMs + _lon / 15 * 3.6e6)).Month;
         bool useAirT = _tierNow != QualityTier.Fast && _atm.SpunUp && _opts.MountainPhenomena;
         return new MoistureContext
@@ -338,8 +338,8 @@ public sealed partial class Simulation
             float[] u10 = _u10;
             for (int k = 0; k < _n; k++)
             {
-                double a = bgU[k];
-                double b = bgV[k];
+                double a = FsConv.D(bgU[k]);
+                double b = FsConv.D(bgV[k]);
                 u10[k] = (float)Math.Sqrt(a * a + b * b);
             }
             _u10Valid = true;
@@ -378,14 +378,14 @@ public sealed partial class Simulation
         CellFuelParams p = FuelMapExt.FuelParamsInto(_fuel, k, _scratchFuel);
         FireField f = _fire.Field;
         float[] fd = _fire.Aux().FrontDist;
-        double d = fd[k];
+        double d = FsConv.D(fd[k]);
         // Unit vector from the nearest front to the landing point: the gradient of the distance map.
         int i = k % g.Nx;
         int j = (k - i) / g.Nx;
-        double dl = i > 0 ? fd[k - 1] : d;
-        double dr = i < g.Nx - 1 ? fd[k + 1] : d;
-        double ddn = j > 0 ? fd[k - g.Nx] : d;
-        double dup = j < g.Ny - 1 ? fd[k + g.Nx] : d;
+        double dl = i > 0 ? FsConv.D(fd[k - 1]) : d;
+        double dr = i < g.Nx - 1 ? FsConv.D(fd[k + 1]) : d;
+        double ddn = j > 0 ? FsConv.D(fd[k - g.Nx]) : d;
+        double dup = j < g.Ny - 1 ? FsConv.D(fd[k + g.Nx]) : d;
         double gx = double.IsFinite(dl) && double.IsFinite(dr) ? dr - dl : 0;
         double gy = double.IsFinite(ddn) && double.IsFinite(dup) ? dup - ddn : 0;
         double gn = FsMath.Hypot(gx, gy);
@@ -395,14 +395,14 @@ public sealed partial class Simulation
             gy /= gn;
         }
         double wrf = p.Wrf > 0 ? p.Wrf : 1;
-        double ub = FsMath.Hypot(_env.WindBgU[k], _env.WindBgV[k]);
+        double ub = FsMath.Hypot(FsConv.D(_env.WindBgU[k]), FsConv.D(_env.WindBgV[k]));
         return new LandingInfo
         {
-            Moisture = _moisture.Field[k],
+            Moisture = FsConv.D(_moisture.Field[k]),
             FuelType = p.Type,
             Burnable = p.Family != FuelFamily.None && f.BurnState[k] != (byte)BurnState.NonFlammable,
             Burnt = f.ArrivalTime[k] < float.PositiveInfinity,
-            FuelTempC = _moisture.FuelTemp[k],
+            FuelTempC = FsConv.D(_moisture.FuelTemp[k]),
             SurfaceHazard = p.FhsS,
             NearSurfaceHazard = p.FhsNs,
             Family = p.Family,
@@ -429,7 +429,7 @@ public sealed partial class Simulation
     {
         GridSpec g = _terrain.Grid;
         int k = Grid.CellAt(g, x, y);
-        double distance = k >= 0 ? _fire.Aux().FrontDist[k] : double.NaN;
+        double distance = k >= 0 ? FsConv.D(_fire.Aux().FrontDist[k]) : double.NaN;
         // Debris ignitions were already applied by the fire model; ember spots are ignited here.
         if (prov is not null && !_fire.IgniteAt(x, y, time, SpreadDriver.Spotting)) return;
         if (prov is null && k >= 0 && !(_fire.Field.ArrivalTime[k] < float.PositiveInfinity)) return;

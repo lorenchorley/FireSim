@@ -124,7 +124,7 @@ public sealed class RollingWindow
         Array.Clear(@out);
         for (int s = 0; s < Bins; s++)
             for (int b = 0; b < HistBins; b++)
-                if (b < @out.Length) @out[b] = (float)(@out[b] + Hist[s * HistBins + b]);
+                if (b < @out.Length) @out[b] = (float)(FsConv.D(@out[b]) + Hist[s * HistBins + b]);
         return @out;
     }
 
@@ -169,7 +169,7 @@ public sealed class DecayRaster
     public void Add(int k, double v, double t)
     {
         double dt = t - _last[k];
-        double old = Value[k];
+        double old = FsConv.D(Value[k]);
         Value[k] = (float)((old != 0 && dt > 0 ? old * FsMath.Exp(-dt / Tau) : old) + v);
         _last[k] = t;
     }
@@ -181,7 +181,7 @@ public sealed class DecayRaster
         var l = _last;
         for (int k = 0; k < v.Length; k++)
         {
-            double x = v[k];
+            double x = FsConv.D(v[k]);
             if (x != 0)
             {
                 double dt = t - l[k];
@@ -204,7 +204,7 @@ public sealed class DecayRaster
         var @out = new float[v.Length];
         for (int k = 0; k < v.Length; k++)
         {
-            double x = v[k];
+            double x = FsConv.D(v[k]);
             if (x == 0) continue;
             double dt = t - l[k];
             if (dt > 0)

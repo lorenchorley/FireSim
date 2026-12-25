@@ -21,4 +21,5 @@
   <Project Path="Fs.App/Fs.App.csproj" />
   <Project Path="Fs.App.Tests/Fs.App.Tests.csproj" />
   <Project Path="Fs.Web/Fs.Web.csproj" />
+  <Project Path="Fs.Perf/Fs.Perf.csproj" />
 </Solution>

@@ -62,8 +62,8 @@ public sealed partial class FireSpreadModel
         {
             return new SpreadFactors
             {
-                Base = _fBase[k], Wind = _fWind[k], Fuel = _fFuel[k], Moisture = _fMoist[k], Slope = _fSlope[k],
-                Terrain = _fTerrain[k], Build = _buildArr[k], FireWindShare = _fShare[k], Direction = _direction[k],
+                Base = FsConv.D(_fBase[k]), Wind = FsConv.D(_fWind[k]), Fuel = FsConv.D(_fFuel[k]), Moisture = FsConv.D(_fMoist[k]), Slope = FsConv.D(_fSlope[k]),
+                Terrain = FsConv.D(_fTerrain[k]), Build = _buildArr[k], FireWindShare = _fShare[k], Direction = _direction[k],
             };
         }
         if (_env is not null) return EvaluateCell(k, _env).Factors;
@@ -93,9 +93,9 @@ public sealed partial class FireSpreadModel
         }
         double ex = s.Hyb.Ex;
         double ey = s.Hyb.Ey;
-        double tt = ex * _ls.STx[k] + ey * _ls.STy[k];
+        double tt = ex * FsConv.D(_ls.STx[k]) + ey * FsConv.D(_ls.STy[k]);
         double vlsTerm = s.VlsR * Math.Abs(tt);
-        double ros = Math.Max(s.Ell.RH / 3600, vlsTerm) * _ls.SJun[k]; // VLS: absolute lateral rate (levelSet.ts)
+        double ros = Math.Max(s.Ell.RH / 3600, vlsTerm) * FsConv.D(_ls.SJun[k]); // VLS: absolute lateral rate (levelSet.ts)
         if (ros > _p.LevelSet.RosMaxMs) ros = _p.LevelSet.RosMaxMs;
         CellFuelParams p = _fc.Load(k, _pScratch);
         Models.Kernel.IntensityKernel(p, ros * 3600, s.Fa, _io, env.DroughtFactor, s.Rs);
@@ -109,7 +109,7 @@ public sealed partial class FireSpreadModel
         att.Seeded = false;
         att.VlsTerm = vlsTerm;
         att.Ros = ros;
-        att.Junction = _ls.SJun[k];
+        att.Junction = FsConv.D(_ls.SJun[k]);
         att.Gain = s.G;
         att.Direction = 1;
         att.FireWindShare = s.Fws;
@@ -123,7 +123,7 @@ public sealed partial class FireSpreadModel
             Ros = ros, RH = s.Ell.RH / 3600, RB = s.Ell.RB / 3600, RF = s.Ell.RF / 3600, HeadDir = s.Hyb.E, Lb = s.Ell.LbB,
             Intensity = _io.Intensity, FlameHeight = _io.FlameHeight, Phase = s.Phase, Factors = factors,
             Driver = Attribution.AttributeDriver(att, _p.Attribution),
-            Validated = IsValidated(s.Valid, s.Hyb.ThetaE, s.Ell.Capped, s.G, _ls.SJun[k], rEll > 0 ? vlsTerm / rEll : 0, s.A * s.E),
+            Validated = IsValidated(s.Valid, s.Hyb.ThetaE, s.Ell.Capped, s.G, FsConv.D(_ls.SJun[k]), rEll > 0 ? vlsTerm / rEll : 0, s.A * s.E),
         };
     }
 
