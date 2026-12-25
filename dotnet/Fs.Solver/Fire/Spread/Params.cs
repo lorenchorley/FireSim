@@ -68,6 +68,11 @@ public sealed class BuildParams
     /// width of what was lit and grows with a rate of the fuel. Off until the conditions of CONTRACT.md, section 8, are all met.
     /// </summary>
     public bool ByWidthAndFuel { get; set; }
+
+    /// <summary>
+    /// A young fire is rounder than a developed one, as in the TypeScript. False is for studies: the shape is then the same from the start.
+    /// </summary>
+    public bool RoundWhenYoung { get; set; } = true;
     public double GrassRate { get; set; } = 0.215;
     public double HeathRate { get; set; } = 0.115;
     public double PineRate { get; set; } = 0.115;

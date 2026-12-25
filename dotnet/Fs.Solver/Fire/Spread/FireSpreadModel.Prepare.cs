@@ -415,7 +415,7 @@ public sealed partial class FireSpreadModel
         double thetaSide = FsMath.Atan(gx * hyb.Ey - gy * hyb.Ex) * Rad;
         int fam = _fc.Family[k];
         double cap = fam == FuelCache.FamVesta2 || fam == FuelCache.FamPine ? P.ForestCapMh : double.PositiveInfinity;
-        SpreadMath.EllipseSpeeds(hyb.RHyb, s.G, s.Build, s.Rw, s.R0, hyb.ThetaE, thetaSide, lb, cap, s.Ell);
+        SpreadMath.EllipseSpeeds(hyb.RHyb, s.G, s.Build, s.Rw, s.R0, hyb.ThetaE, thetaSide, lb, cap, s.Ell, P.Build.RoundWhenYoung);
         if (P.RatesAlongGround)
         {
             // Exact when the head runs straight up, down or along the slope; between those the turn of the ellipse's axes is left out.

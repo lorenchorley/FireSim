@@ -144,10 +144,10 @@ public static class SpreadMath
     public static EllipseSpeedsOut CreateEllipseSpeedsOut() => new() { Lb = 1, LbB = 1, Cb = 1, H = 1 };
 
     /// <summary>The head, back and flank speeds of spec §7.4.</summary>
-    public static EllipseSpeedsOut EllipseSpeeds(double rHyb, double gain, double build, double rw, double r0, double thetaEDeg, double thetaSideDeg, double lb, double capMh, EllipseSpeedsOut @out)
+    public static EllipseSpeedsOut EllipseSpeeds(double rHyb, double gain, double build, double rw, double r0, double thetaEDeg, double thetaSideDeg, double lb, double capMh, EllipseSpeedsOut @out, bool roundWhenYoung = true)
     {
         double l = lb > 1 ? lb : 1;
-        double lbB = 1 + (l - 1) * build;
+        double lbB = roundWhenYoung ? 1 + (l - 1) * build : l;
         double cc = Math.Sqrt(1 - 1 / (lbB * lbB));
         double cb = (1 - cc) / (1 + cc);
         double f = (1 + cb) / 2;
