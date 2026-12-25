@@ -4,7 +4,6 @@
 using Fs.App;
 using Fs.Scenario.Data;
 using Fs.Web.Components;
-using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 var port = builder.Configuration.GetValue("port", 4180);
@@ -20,6 +19,5 @@ builder.Services.AddSingleton<Fs.Web.RunShelf>(); // the pages under /dev/
 var app = builder.Build();
 app.UseAntiforgery();
 app.MapStaticAssets();
-if (Directory.Exists(data)) app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(data) }); // the aerial photos the map asks for
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.Run();

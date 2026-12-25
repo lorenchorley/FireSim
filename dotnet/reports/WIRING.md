@@ -6,7 +6,7 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 |---|---|
 | Host | Port `linkMeasure.ts` and `measureSession.ts` (they need the simulation) |
 | Screens | Delete the stand-ins `Core/Units.cs`, `Core/Grids.cs`, `WeatherSeries.cs`, `MockWindDirection` once no lane uses them (the demo engine, the simulation screen, the air views and the desktop link still do); move `ScenarioRequest` and `BuildProgress` to `Fs.Scenario` (`LocalEngine.cs` translates them until then) |
-| Shells | Call `Assets.SetNodePublicDir` with the folder of the bundled data and `Cache.SetCacheFolder` before the first build, and serve `demo/<site>/imagery.*` to the page: `Fs.Web/Program.cs` shows how |
+| Shells | Call `Assets.SetNodePublicDir` with the folder of the bundled data and `Cache.SetCacheFolder` before the first build (`Fs.Web/Program.cs`). The aerial photos ship with `Fs.Map` |
 | Setup | Register `ISetupData` (data plan, storage rows) and `ISetupDesktop` (desktop rows). Until then Setup says "The data plan is not available right now." |
 | Setup | Replace the copies: demo sites, presets, replays, provider addresses, fire-cell rule, `formatBytes`, `isoDate`, haversine |
 | Setup | Scripted `IShortLinkTransport` in `Fs.Web`, then switch on the 9 short-link browser tests; the shells register `NativeShortLinkTransport` |
