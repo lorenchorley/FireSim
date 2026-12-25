@@ -1,11 +1,11 @@
 #!/bin/bash
 # Makes the Windows program: one folder with FireSim.exe, and the same folder as a .zip. Runs on Linux or Windows (Git Bash) with
 # the .NET 11 SDK, Node 22 and the repository's packages (npm ci at the root). Nothing is signed.
-#   dotnet/Fs.Desktop/package.sh OUTPUT_FOLDER
+#   dotnet/Fs.Desktop/package.sh OUTPUT_FOLDER [more arguments for dotnet publish]
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd); node=${NODE22:-node}
-[ $# = 1 ] || { echo "usage: package.sh OUTPUT_FOLDER"; exit 2; }
-mkdir -p "$1"; out=$(cd "$1" && pwd)
+[ $# -ge 1 ] || { echo "usage: package.sh OUTPUT_FOLDER [more arguments for dotnet publish]"; exit 2; }
+mkdir -p "$1"; out=$(cd "$1" && pwd); shift
 version=$("$node" -p "require('$repo/package.json').version")
 name=FireSim-$version-win-x64
 
@@ -13,7 +13,7 @@ name=FireSim-$version-win-x64
 "$node" "$repo/node_modules/vite/bin/vite.js" build "$repo" --outDir "$out/phone-page" --emptyOutDir --sourcemap false --logLevel warn
 
 rm -rf "${out:?}/$name" "$out/$name.zip"
-dotnet publish "$here/Fs.Desktop.csproj" -c Release -o "$out/$name" -p:PhonePage="$out/phone-page" -m:2
+dotnet publish "$here/Fs.Desktop.csproj" -c Release -o "$out/$name" -p:PhonePage="$out/phone-page" -m:2 "$@"
 rm -rf "$out/phone-page"
 [ -f "$out/$name/FireSim.exe" ] && [ -f "$out/$name/public/index.html" ] && [ -f "$out/$name/wwwroot/index.html" ] || { echo "The program is not complete."; exit 1; }
 

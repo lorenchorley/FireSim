@@ -1,5 +1,6 @@
 // Fs.Desktop.Check zones            civil times and days of Sydney as the program writes them: run it on Linux and on Windows, compare the texts
-// Fs.Desktop.Check run FOLDER [N]   a recorded run (dotnet/ts-export) calculated again on N threads (default 1), its hashes compared
+// Fs.Desktop.Check run FOLDER [N] [TIMES]   a recorded run (dotnet/ts-export) calculated again on N threads (default 1), its hashes compared;
+//                                  TIMES: that many runs in this process (the first one also compiles the code)
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
@@ -13,14 +14,14 @@ using Fs.Solver.Sim.Remote;
 return args switch
 {
     ["zones"] => Zones(),
-    ["run", var folder] => Run(folder, 1),
-    ["run", var folder, var n] => Run(folder, int.Parse(n, CultureInfo.InvariantCulture)),
+    ["run", var folder, .. var n] when n.Length <= 2 && n.All(x => int.TryParse(x, out var v) && v > 0) =>
+        Enumerable.Range(0, n.Length == 2 ? int.Parse(n[1], CultureInfo.InvariantCulture) : 1).Max(_ => Run(folder, n.Length > 0 ? int.Parse(n[0], CultureInfo.InvariantCulture) : 1)),
     _ => Usage(),
 };
 
 static int Usage()
 {
-    Console.Error.WriteLine("Fs.Desktop.Check zones | run FOLDER [threads]");
+    Console.Error.WriteLine("Fs.Desktop.Check zones | run FOLDER [threads] [times]");
     return 2;
 }
 
@@ -80,7 +81,7 @@ static int Run(string folder, int threads)
         var ok = expected.TryGetValue(key, out var want) && want == got;
         if (ok) same++;
         else different++;
-        Console.WriteLine($"t={key} recorded={want:x8} here={got:x8} {(ok ? "same" : "DIFFERENT: " + string.Join(' ', Hash.SnapshotPartHashes(s).Select(p => $"{p.Key}={p.Value:x8}")))}");
+        if (!ok) Console.WriteLine($"t={key} recorded={want:x8} here={got:x8} DIFFERENT: {string.Join(' ', Hash.SnapshotPartHashes(s).Select(p => $"{p.Key}={p.Value:x8}"))}");
     }
 
     var sim = new Simulation(init.Scenario, new SimulationOptions
@@ -97,7 +98,7 @@ static int Run(string folder, int threads)
     var bytes = File.ReadAllBytes(Path.Combine(folder, "arrival.f32"));
     var cells = arrival.Where((a, i) => BitConverter.SingleToInt32Bits(float.IsFinite(a) ? a : -1f) != BitConverter.ToInt32(bytes, i * 4)).Count();
     Console.WriteLine($"{(OperatingSystem.IsWindows() ? "Windows" : "Linux")}, {threads} threads: {same} pictures of {expected.Count} the same, {different} different; {cells} of {arrival.Length} arrival times different; "
-        + FormattableString.Invariant($"start {ready.TotalSeconds:0.00} s, {runTo} s of fire in {(end - ready).TotalSeconds:0.00} s; memory {Environment.WorkingSet / 1048576} MiB"));
+        + FormattableString.Invariant($"start {ready.TotalMilliseconds:0} ms, {runTo} s of fire in {(end - ready).TotalMilliseconds:0} ms; memory {Environment.WorkingSet / 1048576} MiB"));
     return same == expected.Count && different == 0 && cells == 0 ? 0 : 1;
 }
 
