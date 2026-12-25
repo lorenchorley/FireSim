@@ -16,6 +16,7 @@ export const build = () =>
       server: 'desktop/server.ts',
       engine: 'desktop/engine.ts',
       openToken: 'desktop/openToken.ts',
+      throttle: 'desktop/throttle.ts',
       codec: 'src/sim/remote/codec.ts',
       scenarios: 'src/sim/testing/scenarios.ts',
       builder: 'src/scenario/index.ts',
