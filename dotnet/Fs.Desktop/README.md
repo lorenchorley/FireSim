@@ -48,5 +48,5 @@ because Windows Forms makes a culture object when the user changes the keyboard 
 ## Checks on Windows
 
 `Fs.Desktop.Check` is a console program, published with `-r win-x64 --self-contained`:
-`zones` writes civil times and days of Sydney (compare the text with the one from Linux), and
+`zones` writes civil times and days of Sydney for 1916 to 2100 (the text must be the same on Linux and Windows), and
 `run FOLDER [THREADS]` calculates a recorded run again and compares its hashes.
