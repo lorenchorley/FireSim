@@ -227,7 +227,7 @@ public sealed class ScreenTests
         // Arrange
         using var s = await Ready(new Shell());
         await s.Run(false);
-        var file = s.Current ?? throw new AssertFailedException(s.Error);
+        var file = s.Current ?? throw new AssertFailedException(s.Error ?? "no surface");
 
         // Act
         var arrays = CliffArea.Arrays(file, s.Terrain);

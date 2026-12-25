@@ -309,9 +309,16 @@
     private async Task TapPhoto(MouseEventArgs e)
     {
         if (_session is not { Picking: Picking.PhotoPoint } s) return;
-        _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Fs.Cliffs.App/CliffPanel.razor.js");
-        var size = await _module.InvokeAsync<double[]>("sizeOf", _image);
-        if (size[0] > 0 && size[1] > 0) s.TapPhoto(e.OffsetX / size[0], e.OffsetY / size[1]);
+        try
+        {
+            _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Fs.Cliffs.App/CliffPanel.razor.js");
+            var size = await _module.InvokeAsync<double[]>("sizeOf", _image);
+            if (size[0] > 0 && size[1] > 0) s.TapPhoto(e.OffsetX / size[0], e.OffsetY / size[1]);
+        }
+        catch (Exception x) when (x is JSException or JSDisconnectedException)
+        {
+            // The page is going; the click is dropped.
+        }
     }
 
     private void Start(bool ask)
