@@ -1,5 +1,4 @@
 // What a shell adds to use FireSimApp. A shell that registered its own seam first keeps it (TryAdd).
-using Fs.App.Mock;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -22,7 +21,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<IFileSave, BrowserFileSave>();
         services.TryAddSingleton<IClock, SystemClock>();
         services.TryAddSingleton<IFrameEncoder, FrameEncoder>();
-        services.TryAddScoped<IServiceSource, MockServiceSource>();
+        services.TryAddScoped<IServiceSource, LocalServiceSource>();
         services.TryAddScoped<RunReports>();
         services.TryAddScoped<EventLog>();
         // The desktop engine (lane U6). A shell that knows more of itself registers its own DesktopShell first.

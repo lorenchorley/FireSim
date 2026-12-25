@@ -188,7 +188,7 @@
         }
 
         _view = view;
-        var attribution = await view.SetScenario(Frames.Encode(new { scenario = Scenario, demoSiteId = SimImagery.Site(Scenario.Id, Host.Services.ScenarioSource) }));
+        var attribution = await view.SetScenario(Frames.Encode(Host.Services.ScenarioSource == "real" ? new { scenario = Scenario, photo = true, demoSiteId = Host.DemoSiteId } : (object)new { scenario = Scenario }));
         _hasImagery = attribution is not null;
         var profile = SettingsModel.PerformanceProfileOf(settings.Performance);
         _layers.Set(l => l with { Smoke = profile.Smoke, Vegetation = profile.Vegetation, Imagery = _hasImagery });
