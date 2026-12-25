@@ -1,84 +1,118 @@
-// The seams of Setup and of the Data sets screen on the real store of this device (LocalData).
-using Fs.App.Contracts;
+// The data plan and the storage rows as the screens read them (LocalData.cs). Nothing here uses the network.
 using Fs.Scenario.Data;
-using Fs.Solver.Core;
 
 namespace Fs.App.Tests;
 
 [TestClass]
-[DoNotParallelize] // the store is shared by the whole program
 public sealed class LocalDataTests
 {
-    [TestInitialize]
-    public void OwnStore() => Cache.SetDefaultCache(Cache.CreateMemoryKV());
+    private static readonly double Now = new DateTimeOffset(2025, 12, 20, 3, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
 
-    [TestCleanup]
-    public void NoStore() => Cache.SetDefaultCache(null);
-
-    /// <summary>
-    /// What:  "Clear" with a kind that the report names removes the copies of that kind and leaves the others.
-    /// Why:   the names go to the screen and back as text: a wrong one would clear nothing, or the wrong copies.
-    /// ELI18: The person clears one kind of copy. Only that kind goes away.
-    /// </summary>
-    [TestMethod]
-    [TestCategory("Screens")]
-    public async Task ClearCache_KindOfTheReport_RemovesOnlyThatKind()
+    private static async Task<IKV> StoreWithOneSavedArea()
     {
-        // Arrange
-        await Cache.OpenCache().Put("terrarium/14/15000/9800", new byte[100]);
-        await Cache.OpenCache().Put("canopy/a", new byte[40]);
-        ISetupData data = new LocalData();
-        var tiles = (await data.Report()).Caches.Single(g => g.Title == "Terrain tiles");
-
-        // Act
-        await data.ClearCache(tiles.Kind);
-
-        // Assert
-        CollectionAssert.AreEqual(new[] { "Tree canopy" }, (await data.Report()).Caches.Select(g => g.Title).ToArray());
-    }
-
-    /// <summary>
-    /// What:  the Data sets screen and Setup get the same number of stored bytes.
-    /// Why:   two screens would tell the person two different sizes.
-    /// ELI18: Two screens show the size of the copies. The size is the same.
-    /// </summary>
-    [TestMethod]
-    [TestCategory("Screens")]
-    public async Task Report_StoredCopies_IsTheSameForBothScreens()
-    {
-        // Arrange
-        await Cache.OpenCache().Put("arcgis/a", new byte[1234]);
-        var data = new LocalData();
-
-        // Act
-        var datasets = await ((IPhoneStorage)data).Report();
-        var setup = await ((ISetupData)data).Report();
-
-        // Assert
-        Assert.AreEqual((setup.CacheBytes, setup.OnDeviceBytes), (datasets.CacheBytes, datasets.OnDeviceBytes));
-        Assert.IsGreaterThan(0, datasets.CacheBytes);
-    }
-
-    /// <summary>
-    /// What:  a demo area without the network gives a data plan with the bundled ground in it.
-    /// Why:   without the plan Setup says "The data plan is not available right now." for every area.
-    /// ELI18: The person chooses an area. The program lists the data that it will read.
-    /// </summary>
-    [TestMethod]
-    [TestCategory("Screens")]
-    public async Task Estimate_DemoAreaOffline_ListsTheTerrain()
-    {
-        // Arrange
-        var request = new ScenarioRequest
+        var kv = Cache.CreateMemoryKV();
+        await kv.Put("arcgis/roads", new byte[1000]);
+        await Cache.SaveAreaPack(new AreaPack
         {
-            Name = "Grose", Centre = new LatLon { Lat = -33.62, Lon = 150.33 }, Extent = 3000, DemoSiteId = "grose",
-            Weather = new WeatherMode.Preset("hot-nw-sw-change", Format.ZonedTime("2026-01-15", 11)), Duration = 3600, Online = false,
-        };
+            Id = "tomah", Name = "Mount Tomah", Centre = new LatLon { Lat = -33.53, Lon = 150.425 }, Extent = 6000, CreatedAt = Now,
+            Items = new Dictionary<string, object> { ["dem"] = new byte[500] },
+        }, kv);
+        return kv;
+    }
 
+    private static ScenarioRequest At(double lat, double lon, string? site) => new()
+    {
+        Name = "a place", Centre = new LatLon { Lat = lat, Lon = lon }, Extent = 6000, DemoSiteId = site,
+        Weather = new WeatherMode.Preset("hot-nw-sw-change", Now), Duration = 3600, Online = true, Options = SimOptions.Default(),
+    };
+
+    /// <summary>
+    /// What:  the data plan of a demo area, on a device without stored data.
+    /// Why:   Setup would announce a download for an area that ships with the application.
+    /// ELI18: The data of this area is in the program. The plan must not ask for a download.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Engine")]
+    public async Task Estimate_DemoArea_ReadsTheGroundFromTheApplication()
+    {
+        // Arrange
+        Assets.SetNodePublicDir(Path.GetDirectoryName(Repo.Folder(Path.Combine("public", "demo"))));
+        ISetupData data = new LocalData(Cache.CreateMemoryKV());
         // Act
-        var plan = await new LocalData().Estimate(request);
-
+        var plan = await data.Estimate(At(-33.715, 150.285, "katoomba"));
         // Assert
-        Assert.Contains(r => r.Role == DatasetRole.Terrain, plan);
+        Assert.IsTrue(plan.Any(r => r.Origin == DatasetOrigin.Bundled));
+    }
+
+    /// <summary>
+    /// What:  the data plan of a place far from every demo area.
+    /// Why:   Setup would say that the place works without a signal, and the run would then use made-up ground.
+    /// ELI18: The program has no data for this place. The plan must show that a download is necessary.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Engine")]
+    public async Task Estimate_PlaceAwayFromTheDemoAreas_NeedsADownload()
+    {
+        // Arrange
+        Assets.SetNodePublicDir(Path.GetDirectoryName(Repo.Folder(Path.Combine("public", "demo"))));
+        ISetupData data = new LocalData(Cache.CreateMemoryKV());
+        // Act
+        var plan = await data.Estimate(At(-34.75, 149.72, null));
+        // Assert
+        Assert.IsTrue(plan.Any(r => r.Plan is { NetworkBytes: > 0 }));
+    }
+
+    /// <summary>
+    /// What:  the storage rows of Setup and those of the Data sets screen, for one store.
+    /// Why:   the two screens would show different sizes for the same phone.
+    /// ELI18: Two screens show the stored data. The two screens must show the same numbers.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Engine")]
+    public async Task Report_SetupAndDataSets_GiveTheSameNumbers()
+    {
+        // Arrange
+        var data = new LocalData(await StoreWithOneSavedArea());
+        // Act
+        var setup = await ((ISetupData)data).Report();
+        var screen = await ((IPhoneStorage)data).Report();
+        // Assert
+        Assert.AreEqual((screen.CacheBytes, screen.PackBytes, screen.Packs.Single().Name), (setup.CacheBytes, setup.PackBytes, setup.Packs.Single().Name));
+    }
+
+    /// <summary>
+    /// What:  the saved areas after all the stored copies of one kind are cleared.
+    /// Why:   "Clear" would also delete the area that the user saved for a place without a signal.
+    /// ELI18: The user removes the downloaded copies. The area that the user saved must stay.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Engine")]
+    public async Task ClearCache_OneKind_KeepsTheSavedArea()
+    {
+        // Arrange
+        ISetupData data = new LocalData(await StoreWithOneSavedArea());
+        var kind = (await data.Report()).Caches.Single().Kind;
+        // Act
+        await data.ClearCache(kind);
+        // Assert
+        Assert.HasCount(1, (await data.Report()).Packs);
+    }
+
+    /// <summary>
+    /// What:  a second delete of the same saved area.
+    /// Why:   the screen would say "Deleted" for an area that was already gone.
+    /// ELI18: The user deletes an area two times. The second time, the program must say that the area was not there.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Engine")]
+    public async Task DeleteAreaPack_SecondTime_SaysItWasGone()
+    {
+        // Arrange
+        var data = new LocalData(await StoreWithOneSavedArea());
+        await data.DeleteAreaPack("tomah");
+        // Act
+        var again = await data.DeleteAreaPack("tomah");
+        // Assert
+        Assert.IsFalse(again);
     }
 }

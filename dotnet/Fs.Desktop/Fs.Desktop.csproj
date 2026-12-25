@@ -46,10 +46,10 @@
     </ItemGroup>
   </Target>
 
-  <!-- Settings of the type check of the map, of no use to the program. -->
-  <Target Name="NoTypeScriptFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+  <!-- Settings of the type check of the map and descriptions for programmers, of no use to the program. -->
+  <Target Name="NoProgrammerFiles" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'tsconfig.json'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'tsconfig.json' or ('%(Extension)' == '.xml' and $([System.String]::new('%(Filename)').StartsWith('Microsoft.')))" />
     </ItemGroup>
   </Target>
 
