@@ -1,0 +1,114 @@
+// Fs.Desktop.Check zones            civil times and days of Sydney as the program writes them: run it on Linux and on Windows, compare the texts
+// Fs.Desktop.Check run FOLDER [N]   a recorded run (dotnet/ts-export) calculated again on N threads (default 1), its hashes compared
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+using Fs.App;
+using Fs.Explain;
+using Fs.Solver;
+using Fs.Solver.Core;
+using Fs.Solver.Sim;
+using Fs.Solver.Sim.Remote;
+
+return args switch
+{
+    ["zones"] => Zones(),
+    ["run", var folder] => Run(folder, 1),
+    ["run", var folder, var n] => Run(folder, int.Parse(n, CultureInfo.InvariantCulture)),
+    _ => Usage(),
+};
+
+static int Usage()
+{
+    Console.Error.WriteLine("Fs.Desktop.Check zones | run FOLDER [threads]");
+    return 2;
+}
+
+static int Zones()
+{
+    // Winter, summer and the hours around the changes, now and in the years of the historic days.
+    foreach (var year in (int[])[1994, 1997, 2001, 2003, 2006, 2007, 2008, 2013, 2019, 2024, 2025, 2026, 2027])
+        foreach (var (month, day) in ((int, int)[])[(1, 15), (7, 15)])
+            Line(new DateTimeOffset(year, month, day, 13, 30, 0, TimeSpan.Zero).ToUnixTimeMilliseconds());
+    foreach (var utc in (string[])["2026-04-04T15:59:00Z", "2026-04-04T16:00:00Z", "2026-10-03T15:59:00Z", "2026-10-03T16:00:00Z"])
+        Line(DateTimeOffset.Parse(utc, CultureInfo.InvariantCulture).ToUnixTimeMilliseconds());
+    // Every hour of each year in one number: the first year that differs shows itself.
+    for (var year = 1990; year <= 2035; year++)
+    {
+        var hash = new Dictionary<string, HashCodeOf>();
+        var from = new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+        var to = new DateTimeOffset(year + 1, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+        for (double t = from; t < to; t += 3.6e6)
+            foreach (var (name, text) in Words(t))
+            {
+                if (!hash.TryGetValue(name, out var h)) hash.Add(name, h = new HashCodeOf());
+                h.Add(text);
+            }
+        Console.WriteLine($"{year} {string.Join(' ', hash.Select(h => $"{h.Key}={h.Value.Value:x8}"))}");
+    }
+
+    return 0;
+
+    static void Line(double t) =>
+        Console.WriteLine($"{DateTimeOffset.FromUnixTimeMilliseconds((long)t):yyyy-MM-dd'T'HH:mm'Z'} {string.Join(" | ", Words(t).Select(w => $"{w.Name}: {w.Text}"))}");
+}
+
+static (string Name, string Text)[] Words(double t) =>
+[
+    ("card", Text.Clock(t)),
+    ("scenario", $"{Fs.Scenario.Time.CivilDate(t)} {Fs.Scenario.Time.ZoneOffsetMs(t) / 60000}"),
+    ("data", Datasets.LocalDay(t)),
+    ("screen", Format.FormatDateTime(t)),
+];
+
+static int Run(string folder, int threads)
+{
+    var init = (ToWorker.Init)Codec.DecodeMessage(File.ReadAllBytes(Path.Combine(folder, "init.bin")));
+    using var meta = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "meta.json")));
+    var runTo = meta.RootElement.GetProperty("runToS").GetDouble();
+    var expected = JsonSerializer.Deserialize<Dictionary<string, uint>>(File.ReadAllText(Path.Combine(folder, "hashes.json")))!;
+    var (same, different) = (0, 0);
+    float[] arrival = [];
+    var clock = Stopwatch.StartNew();
+
+    void Compare(SimSnapshot s)
+    {
+        if (s.Time > runTo + 1e-6) return;
+        var key = s.Time.ToString("R", CultureInfo.InvariantCulture);
+        var got = Hash.SnapshotHash(s);
+        arrival = s.Fire.ArrivalTime;
+        var ok = expected.TryGetValue(key, out var want) && want == got;
+        if (ok) same++;
+        else different++;
+        Console.WriteLine($"t={key} recorded={want:x8} here={got:x8} {(ok ? "same" : "DIFFERENT: " + string.Join(' ', Hash.SnapshotPartHashes(s).Select(p => $"{p.Key}={p.Value:x8}")))}");
+    }
+
+    var sim = new Simulation(init.Scenario, new SimulationOptions
+    {
+        MinSnapshotWallMs = 0, Threads = threads, ExplainFactory = InsightEngine.Create, Hooks = new SimulationHooks { Snapshot = Compare },
+    });
+    Compare(sim.Snapshot());
+    sim.SpinUp();
+    var ready = clock.Elapsed;
+    sim.Advance(runTo);
+    sim.EmitRunEnd();
+    var end = clock.Elapsed;
+
+    var bytes = File.ReadAllBytes(Path.Combine(folder, "arrival.f32"));
+    var cells = arrival.Where((a, i) => BitConverter.SingleToInt32Bits(float.IsFinite(a) ? a : -1f) != BitConverter.ToInt32(bytes, i * 4)).Count();
+    Console.WriteLine($"{(OperatingSystem.IsWindows() ? "Windows" : "Linux")}, {threads} threads: {same} pictures of {expected.Count} the same, {different} different; {cells} of {arrival.Length} arrival times different; "
+        + FormattableString.Invariant($"start {ready.TotalSeconds:0.00} s, {runTo} s of fire in {(end - ready).TotalSeconds:0.00} s; memory {Environment.WorkingSet / 1048576} MiB"));
+    return same == expected.Count && different == 0 && cells == 0 ? 0 : 1;
+}
+
+/// <summary>FNV-1a over texts.</summary>
+sealed class HashCodeOf
+{
+    public uint Value { get; private set; } = 2166136261;
+
+    public void Add(string text)
+    {
+        foreach (var c in text) Value = (Value ^ c) * 16777619;
+        Value = (Value ^ 0xffff) * 16777619;
+    }
+}

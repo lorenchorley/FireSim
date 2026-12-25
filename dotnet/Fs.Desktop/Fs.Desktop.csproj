@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The Windows program: a Windows Forms window with the screens of Fs.App in WebView2, and the engine in the same process.
+       It builds and publishes on Linux. Windows Forms and not WPF: no XAML compiler, a smaller runtime, and WebView2 has a
+       real window of its own in both. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>FireSim</AssemblyName>
+    <RootNamespace>Fs.Desktop</RootNamespace>
+    <Product>FireSim</Product>
+    <AssemblyTitle>FireSim</AssemblyTitle>
+    <!-- Windows Forms makes a culture for the keyboard layout of the user; invariant globalization refuses that unless this is off. -->
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <CompressionEnabled>false</CompressionEnabled>
+    <!-- The codec of Fs.Solver finds its types by reflection. -->
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.WindowsForms" Version="11.0.20" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fs.App\Fs.App.csproj" />
+  </ItemGroup>
+
+  <!-- The demo areas and the historic days (Assets.cs reads them from "public" beside the program). -->
+  <ItemGroup>
+    <None Include="..\..\public\**" LinkBase="public" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

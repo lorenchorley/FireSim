@@ -1,0 +1,14 @@
+@* The screens, and the colour of the window's own title bar with the theme that the user chose. *@
+@implements IDisposable
+@inject SettingsStore Settings
+@inject MainWindow Window
+
+<FireSimApp />
+
+@code {
+    private Action? _stop;
+
+    protected override void OnInitialized() => _stop = Settings.Subscribe((s, _) => Window.ShowTheme(s), s => s.Theme, s => s.HighContrast);
+
+    public void Dispose() => _stop?.Invoke();
+}
