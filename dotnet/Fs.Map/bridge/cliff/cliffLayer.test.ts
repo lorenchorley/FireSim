@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { SceneViewApi } from '../../../../src/render/api';
 import { buildCliffDrawing } from '../../../../src/render/cliffDrawing';
-import { decimateGrid } from '../../../../src/render/fields';
+import { decimateGrid, lightTerrain } from '../../../../src/render/fields';
 import { TerrainLayer } from '../../../../src/render/terrainLayer';
 import { flatGrid, terrainOf } from '../../../../src/render/testing/cliffs';
 import { attachCliff, type CliffArrays } from './cliffLayer';
 
 const grid = flatGrid(60, 60);
-const terrain = terrainOf(grid, (i) => 600 - Math.min(150, Math.max(0, i - 20) * 25));
+const heights = terrainOf(grid, (i) => 600 - Math.min(150, Math.max(0, i - 20) * 25));
+const terrain = lightTerrain({ grid, elevation: heights, ratio: 1 }, 'test');
 
 const bytes = (a: Float32Array | Uint32Array): Uint8Array => new Uint8Array(a.buffer);
 
@@ -16,7 +17,7 @@ const bytes = (a: Float32Array | Uint32Array): Uint8Array => new Uint8Array(a.bu
 function square(): CliffArrays {
   const x = grid.x0 + 200;
   const y = grid.y0 + 300;
-  const z = (i: number): number => terrain.elevation[30 * 60 + i]!;
+  const z = (i: number): number => heights[30 * 60 + i]!;
   const positions = new Float32Array([x, y, z(20), x + 10, y, z(21), x + 10, y + 10, z(21), x, y + 10, z(20)]);
   return {
     grid: { nx: 60, ny: 60, cellSize: 10, x0: grid.x0, y0: grid.y0 },
@@ -35,9 +36,9 @@ function stage(withCliffDrawing: boolean) {
   const u: Record<string, THREE.IUniform> = { uVex: { value: 1 } };
   const scene = new THREE.Scene();
   const cover = { grid, canopyCover: new Float32Array(grid.nx * grid.ny) };
-  const cliff = withCliffDrawing ? buildCliffDrawing({ hi: { grid, elevation: terrain.elevation }, fuel: cover, meshN: 30, tier: 'high', source: 'test' }) : null;
+  const cliff = withCliffDrawing ? buildCliffDrawing({ hi: { grid, elevation: heights }, fuel: cover, meshN: 30, tier: 'high', source: 'test' }) : null;
   const layer = new TerrainLayer(
-    cliff ? cliff.mesh : decimateGrid(grid, terrain.elevation, 30),
+    cliff ? cliff.mesh : decimateGrid(grid, heights, 30),
     terrain,
     u,
     4,

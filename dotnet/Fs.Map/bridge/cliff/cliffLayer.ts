@@ -140,7 +140,7 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
     attrib.aRim.set(rim);
     attrib.aKind.set(a.kind);
     attrib.aSure.set(a.sure);
-    skirt.from.forEach((v, i) => {
+    skirt.from.forEach((_, i) => {
       // The skirt has the colour and the light of the ground at the rim above it.
       normal.set([0, 0, 1], (n + i) * 3);
       attrib.aRim[n + i] = 255;
