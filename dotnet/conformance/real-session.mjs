@@ -109,5 +109,5 @@ node.forEach((m, i) => {
 });
 const last = node.findLast((m) => m.type === 'snapshot').snapshot;
 assert.ok(last.stats.burntAreaHa > 0, 'the fire burns');
-console.log(`EQUAL: ${tier}, ${extent} m, ${node.length} messages, ${values} values; ${last.stats.burntAreaHa} ha burnt at the end`);
+console.log(`EQUAL: ${tier}, ${extent} m, ${node.length} messages, ${values} values; ${last.stats.burntAreaHa} ha burnt at the end; ground: ${scenario.terrain.source}`);
 process.exit(0);
