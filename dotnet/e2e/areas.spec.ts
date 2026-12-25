@@ -11,6 +11,7 @@ import { DEMO_SITES } from '../../src/data/demoSites';
 import { REPLAYS } from '../../src/scenario/replays';
 
 const shots = process.env.FS_SHOTS;
+test.use({ deviceScaleFactor: 1 }); // the ground is drawn without a graphics card here: seven times fewer pixels, the same checks
 
 interface Place {
   name: string;
