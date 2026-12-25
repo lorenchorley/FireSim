@@ -1,8 +1,8 @@
 // Fixed texts of the screens. From src/ui/content.ts: the safety notice, the weather presets and historic replays of Setup,
 // the data attributions and the research references of Settings. The presets and replays are those of Fs.Scenario. Help and glossary come with their screens.
 using Fs.Solver;
-using Fs.Solver.Fire.Models;
 using Presets = Fs.Scenario.Presets;
+using RatingName = Fs.Scenario.RatingName;
 using Replays = Fs.Scenario.Replays;
 
 namespace Fs.App;
