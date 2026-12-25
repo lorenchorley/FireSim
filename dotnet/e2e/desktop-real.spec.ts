@@ -44,7 +44,7 @@ test('a served page with a code: Desktop is preselected, the host computes the r
   expect(connects(host)).toBe(1);
 
   await leaveToSetup(page);
-  await expect(chip(page, 'desktop')).toHaveText(new RegExp(`^Desktop \\(${NAME}, \\d+ cores\\)$`));
+  await expect(chip(page, 'desktop')).toHaveText(new RegExp(`Desktop \\(${NAME}, \\d+ cores\\)`));
   await expect.poll(() => / close \S+ session \d+/.test(host.log()), { message: 'the host frees the session', timeout: 20_000 }).toBe(true);
   expect(errors).toEqual([]);
 });

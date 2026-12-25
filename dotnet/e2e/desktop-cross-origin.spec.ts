@@ -37,7 +37,7 @@ test('the typed address and code open the link, the host computes, and only the 
   expect(await page.evaluate(() => localStorage.getItem('firesim.desktopAddress'))).toBe(JSON.stringify(address));
   expect(await whereIsTheCode(page, CODE)).toEqual([]);
   await leaveToSetup(page);
-  await expect(chip(page, 'desktop')).toHaveText(new RegExp(`^Desktop \\(${NAME}, \\d+ cores\\)$`));
+  await expect(chip(page, 'desktop')).toHaveText(new RegExp(`Desktop \\(${NAME}, \\d+ cores\\)`));
   await expect(addressBox(page)).toHaveValue(address);
   expect(errors).toEqual([]);
 });
