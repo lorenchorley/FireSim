@@ -237,6 +237,8 @@ test('timeline: jump anywhere (forward beyond the computed range, back), cancel 
   await expect(page.getByTestId('play')).toHaveAttribute('aria-label', 'Pause'); // the button offers to stop it, too
   await cancel.click();
   await expect(page.getByTestId('seek-status')).toBeHidden();
+  // The page's copy of the run state comes from the server after the screen: wait for it.
+  await expect.poll(async () => (await session(page)).seekTarget).toBeNull();
   const cancelled = await session(page);
   expect(cancelled.seekTarget).toBeNull();
   expect(cancelled.playing).toBe(false);
