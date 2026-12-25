@@ -18,5 +18,6 @@ export const build = () =>
       openToken: 'desktop/openToken.ts',
       codec: 'src/sim/remote/codec.ts',
       scenarios: 'src/sim/testing/scenarios.ts',
+      builder: 'src/scenario/index.ts',
     },
   });
