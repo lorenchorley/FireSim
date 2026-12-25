@@ -54,7 +54,8 @@ public static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Console.Error.WriteLine($"The program ends: {e.ExceptionObject}");
         TaskScheduler.UnobservedTaskException += (_, e) => Console.Error.WriteLine($"A task failed: {e.Exception}");
 
-        Assets.SetNodePublicDir(Path.Combine(AppContext.BaseDirectory, "public"));
+        var bundled = Path.Combine(AppContext.BaseDirectory, "public"); // the demo areas, the historic days and the page for phones
+        Assets.SetNodePublicDir(bundled);
         Cache.SetCacheFolder(Path.Combine(options.DataFolder, "cache"));
 
         var preferences = new FilePreferences(Path.Combine(options.DataFolder, "preferences.json"));
@@ -74,9 +75,12 @@ public static class Program
         services.AddSingleton<ISetupData>(s => s.GetRequiredService<LocalData>());
         services.AddSingleton<IPhoneStorage>(s => s.GetRequiredService<LocalData>());
         services.AddSingleton<IShortLinkTransport>(_ => new NativeShortLinkTransport());
+        var link = new PhoneLink(bundled, options.PhoneBind, options.PhonePort);
+        services.AddSingleton<IPhoneLink>(link);
         services.AddFireSimApp();
         window.ShowScreens(services.BuildServiceProvider(), settings.Get());
         Application.Run(window);
+        Task.Run(link.TurnOff).Wait(6000); // tells the phones that this computer goes away
         return 0;
     }
 

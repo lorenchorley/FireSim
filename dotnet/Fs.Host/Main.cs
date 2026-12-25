@@ -43,7 +43,8 @@ public static class HostCommand
         }
     }
 
-    private static Dictionary<string, IReadOnlyList<NetworkAddress>> Interfaces()
+    /// <summary>The network addresses of this computer, by interface.</summary>
+    public static Dictionary<string, IReadOnlyList<NetworkAddress>> Interfaces()
     {
         var result = new Dictionary<string, IReadOnlyList<NetworkAddress>>(StringComparer.Ordinal);
         try
@@ -65,7 +66,8 @@ public static class HostCommand
         return result;
     }
 
-    private static string StartError(Exception e, int port, string bind)
+    /// <summary>Why the host could not listen, in words.</summary>
+    public static string StartError(Exception e, int port, string bind)
     {
         for (var x = e; x is not null; x = x.InnerException)
         {

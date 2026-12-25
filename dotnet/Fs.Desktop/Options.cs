@@ -1,4 +1,6 @@
 // The command line of the Windows program. Without arguments: the data folder of the user, the normal start page.
+using Fs.Host;
+
 namespace Fs.Desktop;
 
 public sealed record Options
@@ -10,12 +12,16 @@ public sealed record Options
                             (default: FireSim in the user's local application data)
           --query=TEXT      parameters of the start page, for example  theme=dark&debug=1
           --size=WxH        size of the window, in pixels of the screen (the size is then not remembered)
+          --phone-bind=IP   the phone link, when it is switched on, listens on this address only (default: every network)
+          --phone-port=N    the port of the phone link (default 4300)
           --help            this text
         """;
 
     public required string DataFolder { get; init; }
     public string Query { get; init; } = "";
     public Size? Size { get; init; }
+    public string PhoneBind { get; init; } = PhoneLink.AnyAddress;
+    public int PhonePort { get; init; } = Cli.DefaultPort;
     public bool Help { get; init; }
 
     /// <summary>Throws <see cref="ArgumentException"/> for an option that is not known.</summary>
@@ -31,8 +37,10 @@ public sealed record Options
                 "--data" when value.Length > 0 => o with { DataFolder = Path.GetFullPath(value) },
                 "--query" => o with { Query = value.TrimStart('?') },
                 "--size" => o with { Size = ParseSize(value) },
+                "--phone-bind" when Ip.IsIp(value) => o with { PhoneBind = value },
+                "--phone-port" when int.TryParse(value, out var port) && port is >= 0 and <= 65535 => o with { PhonePort = port },
                 "--help" or "-h" or "/?" => o with { Help = true },
-                _ => throw new ArgumentException($"Unknown option: {arg}"),
+                _ => throw new ArgumentException($"Unknown option, or a value that is not possible: {arg}"),
             };
         }
 

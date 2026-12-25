@@ -24,6 +24,10 @@
     <CompressionEnabled>false</CompressionEnabled>
     <!-- The codec of Fs.Solver finds its types by reflection. -->
     <PublishTrimmed>false</PublishTrimmed>
+    <!-- One FireSim.exe to double-click, beside the folders wwwroot and public. The native libraries stay files beside it:
+         packed in, they would be unpacked into the user's profile at the first start. -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <DebugType>embedded</DebugType>
   </PropertyGroup>
 
   <ItemGroup>
@@ -32,6 +36,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fs.App\Fs.App.csproj" />
+    <ProjectReference Include="..\Fs.Host\Fs.Host.csproj" />
   </ItemGroup>
 
   <!-- WebView2 also brings its control for WPF, which this program does not have. -->
@@ -41,8 +46,17 @@
     </ItemGroup>
   </Target>
 
-  <!-- The demo areas and the historic days (Assets.cs reads them from "public" beside the program). -->
+  <!-- Settings of the type check of the map, of no use to the program. -->
+  <Target Name="NoTypeScriptFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'tsconfig.json'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- "public" beside the program: the demo areas and the historic days (Assets.cs), and the page that the phone link serves when
+       PhonePage names a folder with the built web application (package.sh makes it). That build holds the same data: not twice. -->
   <ItemGroup>
+    <None Include="$(PhonePage)\**" Exclude="$(PhonePage)\demo\**;$(PhonePage)\replays\**" Condition="'$(PhonePage)' != ''" LinkBase="public" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\public\**" LinkBase="public" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
