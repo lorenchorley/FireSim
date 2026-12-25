@@ -8,6 +8,8 @@ using Fs.App.Mock;
 using Fs.App.Screens.Sim;
 using static Fs.App.Core.Units;
 
+using WindDirection = Fs.Solver.Scenario.WindDirection;
+
 namespace Fs.App;
 
 public sealed record WhatIfOptions(double Coupling, bool Embers, bool MountainPhenomena);
@@ -260,7 +262,7 @@ public sealed class SimSession : IDisposable
 
     public double Duration => Scenario.Duration;
 
-    private List<WindDirectionEdit> WindEdits(IReadOnlyList<EditAt> edits) => MockWindDirection.Edits(edits.Select(e => e.Edit));
+    private List<WindDirectionEdit> WindEdits(IReadOnlyList<EditAt> edits) => WindDirection.WindDirectionEdits(edits.Select(e => e.Edit)).ToList();
 
     /// <summary>The forecast with the user's wind direction changes applied; the forecast itself when there is none.</summary>
     public WeatherSeries WindWeather()
@@ -270,7 +272,7 @@ public sealed class SimSession : IDisposable
         if (_ww is null || key != _wwKey)
         {
             _wwKey = key;
-            _ww = list.Count > 0 ? MockWindDirection.Apply(Scenario.Weather, Scenario.StartTime, list) : Scenario.Weather;
+            _ww = list.Count > 0 ? WindDirection.ApplyWindDirection(Scenario.Weather, Scenario.StartTime, list) : Scenario.Weather;
         }
 
         return _ww;
@@ -582,7 +584,7 @@ public sealed class SimSession : IDisposable
     public WindDirectionEdit? SetWindDirection(string id, double dir, double? at = null)
     {
         var s = State.Get();
-        var time = MockWindDirection.Time(Math.Max(s.ViewTime, at is { } a && double.IsFinite(a) ? a : s.ViewTime), Duration);
+        var time = WindDirection.WindDirectionTime(Math.Max(s.ViewTime, at is { } a && double.IsFinite(a) ? a : s.ViewTime), Duration);
         if (time < s.ViewTime - 1e-6) return null;
         var madeAt = Math.Min(PrepareEditAt(), time); // the explanation counts the change from here, though it applies at time
         var edit = new WindDirectionEdit { Id = id, Dir = WrapDeg(JsRound(dir)), Time = time, MadeAt = madeAt };
@@ -597,16 +599,16 @@ public sealed class SimSession : IDisposable
     {
         CancelSeek();
         var found = WindEdits(State.Get().Edits).FirstOrDefault(e => e.Id == id);
-        if (found is not null) DropWindDirection([id], MockWindDirection.RerunFrom(found));
+        if (found is not null) DropWindDirection([id], WindDirection.WindRerunFrom(found));
     }
 
     /// <summary>Every wind direction change comes away, earliest first. Returns how many.</summary>
     public int BackToForecast()
     {
         CancelSeek();
-        var list = WindEdits(State.Get().Edits).OrderBy(MockWindDirection.RerunFrom).ToList();
+        var list = WindEdits(State.Get().Edits).OrderBy(WindDirection.WindRerunFrom).ToList();
         if (list.Count == 0) return 0;
-        DropWindDirection(list.Select(e => e.Id).ToList(), MockWindDirection.RerunFrom(list[0]));
+        DropWindDirection(list.Select(e => e.Id).ToList(), WindDirection.WindRerunFrom(list[0]));
         return list.Count;
     }
 

@@ -120,8 +120,8 @@
         _now = WeatherSeriesHelpers.SampleSeries(series, _abs, _abs, 2)[0];
 
         // A wind direction change replaces the forecast's later swings: they are neither announced nor marked.
-        var user = Fs.App.Mock.MockWindDirection.Edits(s.Edits.Select(e => e.Edit));
-        var kept = Fs.App.Mock.MockWindDirection.ForecastSwingsKept(_changes, start, user);
+        var user = Fs.Solver.Scenario.WindDirection.WindDirectionEdits(s.Edits.Select(e => e.Edit));
+        var kept = Fs.Solver.Scenario.WindDirection.ForecastSwingsKept(_changes, c => c.Time, start, user);
         _next = kept.FirstOrDefault(c => c.Time > _abs);
         _replaced = _next is null && !ReferenceEquals(kept, _changes) && _changes.Any(c => c.Time > _abs);
 
