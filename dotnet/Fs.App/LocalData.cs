@@ -1,26 +1,29 @@
-// The data plan, the saved areas and the storage report of this device, from Fs.Scenario. One object serves Setup (ISetupData)
-// and the Data sets screen (IPhoneStorage). A shell registers it, after Assets.SetNodePublicDir and Cache.SetCacheFolder.
+// The data plan and the storage of the device as the screens read them: Fs.Scenario behind ISetupData (Setup) and
+// IPhoneStorage (Data sets). Both screens read the same store. Downloads happen only in DownloadAreaPack.
 using Fs.Scenario.Data;
 using Fs.Solver;
 using Build = Fs.Scenario;
 
 namespace Fs.App;
 
-public sealed class LocalData : ISetupData, IPhoneStorage
+/// <param name="kv">The store; null: the application's own (Cache.SetCacheFolder).</param>
+public sealed class LocalData(IKV? kv = null) : ISetupData, IPhoneStorage
 {
     public async Task<IReadOnlyList<DatasetRecord>> Estimate(ScenarioRequest request, CancellationToken cancel = default)
     {
         var asked = ScenarioBuilder.ToBuild(request);
-        return await Task.Run(() => Build.Estimate.EstimateScenarioData(asked, new Build.EstimateOptions { Signal = cancel }), cancel);
+        return await Task.Run(() => Build.Estimate.EstimateScenarioData(asked, new Build.EstimateOptions { Kv = kv, Signal = cancel }), cancel);
     }
 
     public async Task<SavedArea> DownloadAreaPack(AreaWanted wanted, Action<double, string> onProgress, CancellationToken cancel = default)
     {
-        var made = await Task.Run(() => Build.AreaPacks.DownloadAreaPack(
-            new Build.AreaPackRequest { Name = wanted.Name, Centre = wanted.Centre, Extent = wanted.Extent, DemoSiteId = wanted.DemoSiteId },
-            p => onProgress(p.Fraction, p.Message), cancel), cancel);
-        return new SavedArea(made.Meta.Name, made.Meta.Bytes, made.Warnings.Count);
+        var asked = new Build.AreaPackRequest { Name = wanted.Name, Centre = wanted.Centre, Extent = wanted.Extent, DemoSiteId = wanted.DemoSiteId, Kv = kv };
+        var saved = await Task.Run(() => Build.AreaPacks.DownloadAreaPack(asked, p => onProgress(p.Fraction, p.Message), cancel), cancel);
+        return new SavedArea(saved.Meta.Name, saved.Meta.Bytes, saved.Warnings.Count);
     }
+
+    /// <summary>False: it was already gone.</summary>
+    public Task<bool> DeleteAreaPack(string id) => Task.Run(() => Storage.RemoveAreaPack(id, kv));
 
     async Task<StorageView> ISetupData.Report()
     {
@@ -29,9 +32,9 @@ public sealed class LocalData : ISetupData, IPhoneStorage
         {
             BundledAvailable = r.Bundled.Available,
             BundledBytes = r.Bundled.TotalBytes,
-            Caches = [.. r.Caches.Select(c => new StoredGroup(Wire<StorageKind>.Name(c.Kind), c.Title, c.Bytes))],
+            Caches = r.Caches.Select(g => new StoredGroup(Wire<StorageKind>.Name(g.Kind), g.Title, g.Bytes)).ToList(),
             CacheBytes = r.CacheBytes,
-            Packs = [.. r.Packs.Select(p => new StoredArea(p.Id, p.Name, p.ExtentM, p.CreatedAt, p.Bytes))],
+            Packs = r.Packs.Select(p => new StoredArea(p.Id, p.Name, p.ExtentM, p.CreatedAt, p.Bytes)).ToList(),
             PackBytes = r.PackBytes,
             OnDeviceBytes = r.OnDeviceBytes,
             Warnings = r.Warnings,
@@ -43,26 +46,23 @@ public sealed class LocalData : ISetupData, IPhoneStorage
         var r = await Read();
         return new PhoneStorage(
             r.OnDeviceBytes,
-            new BundledReport(r.Bundled.Available, r.Bundled.TotalBytes, r.Bundled.ReplaysBytes, [.. r.Bundled.Sites.Select(s => new BundledSiteReport(s.Id, s.Name, s.Bytes, s.CapturedOn))]),
-            [.. r.Caches.Select(c => new CacheReport(Wire<StorageKind>.Name(c.Kind), c.Title, c.What, c.Bytes, c.Entries, c.Oldest, c.Newest, [.. c.Places.Select(p => new PlaceBytes(p.Label, p.Bytes))]))],
+            new BundledReport(r.Bundled.Available, r.Bundled.TotalBytes, r.Bundled.ReplaysBytes,
+                r.Bundled.Sites.Select(s => new BundledSiteReport(s.Id, s.Name, s.Bytes, s.CapturedOn)).ToArray()),
+            r.Caches.Select(g => new CacheReport(Wire<StorageKind>.Name(g.Kind), g.Title, g.What, g.Bytes, g.Entries, g.Oldest, g.Newest,
+                g.Places.Select(p => new PlaceBytes(p.Label, p.Bytes)).ToArray())).ToArray(),
             r.CacheBytes,
-            [.. r.Packs.Select(p => new PackReport(p.Id, p.Name, p.Bytes, p.CreatedAt, p.Items.Count, p.ExtentM, p.Centre.Lat, p.Centre.Lon))],
+            r.Packs.Select(p => new PackReport(p.Id, p.Name, p.Bytes, p.CreatedAt, p.Items.Count, p.ExtentM, p.Centre.Lat, p.Centre.Lon)).ToArray(),
             r.PackBytes,
             r.BrowserEstimate is { } b ? (b.UsageBytes, b.QuotaBytes) : null,
-            [.. r.Warnings], [.. r.Notes]);
+            [.. r.Warnings],
+            [.. r.Notes]);
     }
-
-    public Task<bool> DeleteAreaPack(string id) => Task.Run(() => Storage.RemoveAreaPack(id));
 
     async Task<double> ISetupData.ClearCache(string kind) => (await Clear(kind)).Bytes;
 
     async Task<(double Removed, double Bytes)> IPhoneStorage.ClearCache(string kind) => await Clear(kind);
 
-    private static Task<StorageReport> Read() => Task.Run(() => Storage.StorageReport());
+    private Task<StorageReport> Read() => Task.Run(() => Storage.StorageReport(new StorageReportOptions { Kv = kv }));
 
-    private static Task<(int Removed, double Bytes)> Clear(string kind)
-    {
-        var asked = Wire<StorageKind>.Parse(kind);
-        return Task.Run(() => Storage.ClearCacheKind(asked));
-    }
+    private Task<(int Removed, double Bytes)> Clear(string kind) => Task.Run(() => Storage.ClearCacheKind(Wire<StorageKind>.Parse(kind), kv));
 }
