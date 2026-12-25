@@ -28,6 +28,7 @@ for (const { name, centre, demoSiteId, replayId } of JSON.parse(process.argv[2])
     source: s.terrain.source,
     cells: e.length,
     sha256: createHash('sha256').update(new Uint8Array(e.buffer, e.byteOffset, e.byteLength)).digest('hex'),
+    weatherKind: s.weather.kind,
     ...(replayId ? { startTime: s.startTime, weather: createHash('sha256').update(JSON.stringify(s.weather.hours.map((h) => [h.time, h.temperature, h.relativeHumidity, h.windSpeed10, h.windDir10]))).digest('hex') } : {}),
   };
 }

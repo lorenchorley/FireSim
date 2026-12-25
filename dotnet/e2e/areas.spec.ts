@@ -23,6 +23,7 @@ interface Reference {
   source: string;
   cells: number;
   sha256: string;
+  weatherKind: string;
   startTime?: number;
   weather?: string;
 }
@@ -104,7 +105,7 @@ async function openAndCheck(page: Page, place: Place, site: string | null): Prom
   if (site) expect(want.source).toContain(`'${site}'`);
   else for (const s of DEMO_SITES) expect(want.source).not.toContain(`'${s.id}'`);
   expect({ source: got.source, cells: got.cells, sha256: got.sha256 }).toEqual({ source: want.source, cells: want.cells, sha256: want.sha256 });
-  expect(got.weatherKind).toBe(place.replayId ? 'replay' : 'preset');
+  expect(got.weatherKind).toBe(want.weatherKind);
   if (place.replayId) expect({ startTime: got.startTime, weather: got.weather }).toEqual({ startTime: want.startTime, weather: want.weather });
   if (!site) {
     expect({ photo: got.photo, photos }).toEqual({ photo: false, photos: [] });
