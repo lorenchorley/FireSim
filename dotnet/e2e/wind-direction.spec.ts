@@ -143,7 +143,7 @@ test('the tool is called Wind direction and has no map placement: a dial, when, 
   expect(Math.abs(((opened - forecast + 540) % 360) - 180)).toBeLessThanOrEqual(3); // within 3 degrees of the forecast direction
   await dial.focus();
   await page.keyboard.press('PageUp');
-  expect(await dialValue(page)).toBe((opened + 45) % 360);
+  await expect.poll(() => dialValue(page)).toBe((opened + 45) % 360);
   await expect(dial).toHaveAttribute('aria-label', 'Wind comes from. Drag the arrow, or use the arrow keys.');
   const chosen = await dialValue(page);
   await expect(page.getByTestId('apply-wind')).toHaveText(`Turn wind to ${compassName(chosen)}`);
@@ -200,8 +200,10 @@ test('a change that is done says so, the top bar follows the wind the session re
   await pickTool(page, 'wind');
   const dial = page.getByTestId('wind-dial');
   await dial.focus();
+  const from = await dialValue(page);
   await page.keyboard.press('PageUp');
   await page.keyboard.press('PageUp'); // a quarter turn from where the wind is
+  await expect.poll(() => dialValue(page)).toBe((from + 90) % 360);
   const to = await dialValue(page);
   await choose(page, 'In 10 min');
   await page.getByTestId('apply-wind').click();
@@ -373,12 +375,13 @@ const readingIds = (page: Page): Promise<string[]> =>
 async function addReading(page: Page, id: string, dx = 0, dy = 0): Promise<void> {
   await page.evaluate(
     ([rid, ox, oy]) => {
-      const fs = (window as unknown as { __firesim: { scenario: { terrain: { grid: { x0: number; y0: number; nx: number; ny: number; cellSize: number } } }; session: { edit(e: unknown): void } } }).__firesim;
+      const fs = (window as unknown as { __firesim: { scenario: { terrain: { grid: { x0: number; y0: number; nx: number; ny: number; cellSize: number } } }; session: { edit(e: unknown): Promise<void> } } }).__firesim;
       const g = fs.scenario.terrain.grid;
-      fs.session.edit({ kind: 'wind', id: rid, x: g.x0 + ((g.nx - 1) * g.cellSize) / 2 + Number(ox), y: g.y0 + ((g.ny - 1) * g.cellSize) / 2 + Number(oy), radius: 1000, speed: 5, dir: 84, time: 0 });
+      return fs.session.edit({ kind: 'wind', id: rid, x: g.x0 + ((g.nx - 1) * g.cellSize) / 2 + Number(ox), y: g.y0 + ((g.ny - 1) * g.cellSize) / 2 + Number(oy), radius: 1000, speed: 5, dir: 84, time: 0 });
     },
     [id, dx, dy] as const,
   );
+  await expect.poll(() => readingIds(page)).toContain(id);
 }
 
 test('a local wind reading is listed in its own row with a Remove button that works, and a turn of the whole wind leaves it in place', async ({ page }) => {
