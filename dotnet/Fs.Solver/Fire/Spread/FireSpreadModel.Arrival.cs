@@ -21,23 +21,23 @@ public sealed partial class FireSpreadModel
         if (!ignition) _origin[k] = OriginEstimateAtArrival(k, tA);
         f.Ros[k] = (float)r;
         f.SpreadDir[k] = (float)SpreadMath.AzimuthOf(nX, nY);
-        double ex = ls.SEx[k];
-        double ey = ls.SEy[k];
-        double rH = _pRH[k];
-        double rEll = rH > 0 ? SpreadMath.OffsetEllipseSpeed(rH, _pRB[k], _pRF[k], nX * ex + nY * ey) : 0;
+        double ex = FsConv.D(ls.SEx[k]);
+        double ey = FsConv.D(ls.SEy[k]);
+        double rH = FsConv.D(_pRH[k]);
+        double rEll = rH > 0 ? SpreadMath.OffsetEllipseSpeed(rH, FsConv.D(_pRB[k]), FsConv.D(_pRF[k]), nX * ex + nY * ey) : 0;
         double dir = ignition ? 1 : rH > 0 ? rEll / rH : 1;
-        double tt = nX * ls.STx[k] + nY * ls.STy[k];
-        double vlsTerm = ls.SVls[k] * (tt < 0 ? -tt : tt);
-        double fa = _kFA[k];
+        double tt = nX * FsConv.D(ls.STx[k]) + nY * FsConv.D(ls.STy[k]);
+        double vlsTerm = FsConv.D(ls.SVls[k]) * (tt < 0 ? -tt : tt);
+        double fa = FsConv.D(_kFA[k]);
         CellFuelParams p = _fc.Load(k, _pScratch);
         IntensityOut IO = _io;
         double rMax = _p.LevelSet.RosMaxMs;
         if (r > rMax)
         {
-            Models.Kernel.IntensityKernel(p, rMax * 3600, !double.IsNaN(fa) ? fa : 0, IO, env.DroughtFactor, _kRs[k]);
+            Models.Kernel.IntensityKernel(p, rMax * 3600, !double.IsNaN(fa) ? fa : 0, IO, env.DroughtFactor, FsConv.D(_kRs[k]));
             _overCap[k] = new OverCapCell { K = k, Intensity = IO.Intensity, FlameHeight = IO.FlameHeight, Nc = 0 };
         }
-        Models.Kernel.IntensityKernel(p, r * 3600, !double.IsNaN(fa) ? fa : 0, IO, env.DroughtFactor, _kRs[k]);
+        Models.Kernel.IntensityKernel(p, r * 3600, !double.IsNaN(fa) ? fa : 0, IO, env.DroughtFactor, FsConv.D(_kRs[k]));
         f.Intensity[k] = (float)IO.Intensity;
         f.FlameHeight[k] = (float)IO.FlameHeight;
         f.Phase[k] = _kPhase[k];
@@ -46,8 +46,8 @@ public sealed partial class FireSpreadModel
         _cfb[k] = (float)IO.Cfb;
         _direction[k] = (float)dir;
         // Factor decomposition with the kernel's own U10/M/FA, of the rate as shown (the factors are only ever shown).
-        double kU = _kU[k];
-        FactorScratch? fx = !double.IsNaN(kU) ? FactorsFor(k, r > rMax ? rMax : r, dir, kU, _kM[k], fa, _kRw[k], _pRHyb[k], env.DroughtFactor) : null;
+        double kU = FsConv.D(_kU[k]);
+        FactorScratch? fx = !double.IsNaN(kU) ? FactorsFor(k, r > rMax ? rMax : r, dir, kU, FsConv.D(_kM[k]), fa, FsConv.D(_kRw[k]), FsConv.D(_pRHyb[k]), env.DroughtFactor) : null;
         if (fx is not null)
         {
             _fBase[k] = (float)fx.Base;
@@ -57,7 +57,7 @@ public sealed partial class FireSpreadModel
             _fSlope[k] = (float)fx.Slope;
             _fTerrain[k] = (float)fx.Terrain;
         }
-        double fws = _pFws[k];
+        double fws = FsConv.D(_pFws[k]);
         _fShare[k] = (float)fws;
         // Driver.
         if (driver >= 0) f.Driver[k] = (byte)driver;
@@ -67,8 +67,8 @@ public sealed partial class FireSpreadModel
             att.Seeded = false;
             att.VlsTerm = vlsTerm;
             att.Ros = r;
-            att.Junction = ls.SJun[k];
-            att.Gain = _pG[k];
+            att.Junction = FsConv.D(ls.SJun[k]);
+            att.Gain = FsConv.D(_pG[k]);
             att.Direction = dir;
             att.FireWindShare = fws;
             att.Wind = fx is not null ? fx.Wind : 1;
@@ -79,7 +79,7 @@ public sealed partial class FireSpreadModel
         }
         double rEllMs = rEll / 3600;
         _cValid[k] = (byte)(IsValidated(
-            _kValid[k], _pThetaE[k], (_pFlags[k] & FlagCapped) != 0, _pG[k], ls.SJun[k], rEllMs > 0 ? vlsTerm / rEllMs : 0, _attach[k]) ? 1 : 0);
+            _kValid[k], FsConv.D(_pThetaE[k]), (_pFlags[k] & FlagCapped) != 0, FsConv.D(_pG[k]), FsConv.D(ls.SJun[k]), rEllMs > 0 ? vlsTerm / rEllMs : 0, FsConv.D(_attach[k])) ? 1 : 0);
         // Bookkeeping: heat list, origin estimates ahead, domain edge.
         _active[_activeCount++] = k;
         _crownOut[k] = (float)IO.CrownShare;
@@ -105,7 +105,7 @@ public sealed partial class FireSpreadModel
                 int ii = i + di;
                 if ((di == 0 && dj == 0) || ii < 0 || ii >= nx) continue;
                 int q = jj * nx + ii;
-                if (tArr[q] <= tA && _origin[q] < o) o = _origin[q];
+                if (FsConv.D(tArr[q]) <= tA && _origin[q] < o) o = _origin[q];
             }
         }
         if (o < double.PositiveInfinity) return o;
@@ -196,7 +196,7 @@ public sealed partial class FireSpreadModel
             int k = cells[a];
             PrepareCell(k, env, t);
             LevelSetCore ls = _ls;
-            RecordArrival(k, _field.ArrivalTime[k], (double)_pRH[k] / 3600, ls.SEx[k], ls.SEy[k], env, true, drv[a]);
+            RecordArrival(k, FsConv.D(_field.ArrivalTime[k]), FsConv.D(_pRH[k]) / 3600, FsConv.D(ls.SEx[k]), FsConv.D(ls.SEy[k]), env, true, drv[a]);
         }
         UpdateFront(env);
     }
@@ -232,14 +232,14 @@ public sealed partial class FireSpreadModel
         for (int a = 0; a < _activeCount; a++)
         {
             int k = _active[a];
-            double tA = f.ArrivalTime[k];
-            double tauRaw = _fc.TauF[k];
+            double tA = FsConv.D(f.ArrivalTime[k]);
+            double tauRaw = FsConv.D(_fc.TauF[k]);
             double tau = tauRaw > HP.MinTauS ? tauRaw : HP.MinTauS;
             double end = tA + HP.CutoffTau * tau;
             double aa = t0 > tA ? t0 : tA;
             double bb = t1 < end ? t1 : end;
             double q = 0;
-            if (bb > aa && dt > 0) q = (Core.Physics.HeatYieldKjPerKg * (_wC[k] / 10.0) * (FsMath.Exp(-(aa - tA) / tau) - FsMath.Exp(-(bb - tA) / tau))) / dt;
+            if (bb > aa && dt > 0) q = (Core.Physics.HeatYieldKjPerKg * (FsConv.D(_wC[k]) / 10.0) * (FsMath.Exp(-(aa - tA) / tau) - FsMath.Exp(-(bb - tA) / tau))) / dt;
             _heat[k] = (float)q;
             power += q;
             f.BurnState[k] = (byte)(t1 - tA < HP.BurningTau * tau ? BurnState.Burning : BurnState.BurntOut);
@@ -298,22 +298,22 @@ public sealed partial class FireSpreadModel
             double cx = pr - pl;
             double cy = pu - pd;
             double cn = Math.Sqrt(cx * cx + cy * cy);
-            _frontNX[k] = (float)(cn > 0 ? cx / cn : ls.SEx[k]);
-            _frontNY[k] = (float)(cn > 0 ? cy / cn : ls.SEy[k]);
-            if (f.Ros[k] > headR)
+            _frontNX[k] = (float)(cn > 0 ? cx / cn : FsConv.D(ls.SEx[k]));
+            _frontNY[k] = (float)(cn > 0 ? cy / cn : FsConv.D(ls.SEy[k]));
+            if (FsConv.D(f.Ros[k]) > headR)
             {
-                headR = f.Ros[k];
+                headR = FsConv.D(f.Ros[k]);
                 head = k;
             }
             if (env is not null)
             {
-                double sd = f.SpreadDir[k];
-                double ux = !double.IsNaN(sd) ? FsMath.Sin(sd * Deg) : _frontNX[k];
-                double uy = !double.IsNaN(sd) ? FsMath.Cos(sd * Deg) : _frontNY[k];
-                double along = env.WindU[k] * ux + env.WindV[k] * uy;
-                double rho = env.AirRho[k] > 0 ? env.AirRho[k] : Core.Physics.RhoRef;
+                double sd = FsConv.D(f.SpreadDir[k]);
+                double ux = !double.IsNaN(sd) ? FsMath.Sin(sd * Deg) : FsConv.D(_frontNX[k]);
+                double uy = !double.IsNaN(sd) ? FsMath.Cos(sd * Deg) : FsConv.D(_frontNY[k]);
+                double along = FsConv.D(env.WindU[k]) * ux + FsConv.D(env.WindV[k]) * uy;
+                double rho = env.AirRho[k] > 0 ? FsConv.D(env.AirRho[k]) : Core.Physics.RhoRef;
                 double tc = !float.IsNaN(env.AirT[k]) ? env.AirT[k] : 20;
-                _nc[k] = (float)SpreadMath.ByramConvectiveNumber(f.Intensity[k], along, f.Ros[k], rho, tc, _p.Nc);
+                _nc[k] = (float)SpreadMath.ByramConvectiveNumber(FsConv.D(f.Intensity[k]), along, FsConv.D(f.Ros[k]), rho, tc, _p.Nc);
                 if (_overCap.Count > 0 && _overCap.TryGetValue(k, out OverCapCell? over))
                 {
                     over.Nc = SpreadMath.ByramConvectiveNumber(over.Intensity, along, _p.LevelSet.RosMaxMs, rho, tc, _p.Nc);
@@ -364,7 +364,7 @@ public sealed partial class FireSpreadModel
         for (int a = 0; a < _junCount; a++)
         {
             int k = _junList[a];
-            double v = 1 + (jun[k] - 1.0) * f;
+            double v = 1 + (FsConv.D(jun[k]) - 1.0) * f;
             if (v < 1.0005)
             {
                 jun[k] = 1;
@@ -411,8 +411,8 @@ public sealed partial class FireSpreadModel
                     if (ii < 0 || ii >= nx) continue;
                     int q = jj * nx + ii;
                     if (_isFront[q] != 1) continue;
-                    double fx = _frontNX[q];
-                    double fy = _frontNY[q];
+                    double fx = FsConv.D(_frontNX[q]);
+                    double fy = FsConv.D(_frontNY[q]);
                     // Only fronts advancing toward the candidate (it lies ahead of them).
                     if (fx * -di + fy * -dj <= 0) continue;
                     bx[m] = (float)fx;
@@ -426,7 +426,7 @@ public sealed partial class FireSpreadModel
             {
                 for (int v = u + 1; v < m; v++)
                 {
-                    double d = (double)bx[u] * bx[v] + (double)by[u] * by[v];
+                    double d = FsConv.D(bx[u]) * FsConv.D(bx[v]) + FsConv.D(by[u]) * FsConv.D(by[v]);
                     if (d < minDot) minDot = d;
                 }
             }
@@ -434,7 +434,7 @@ public sealed partial class FireSpreadModel
             double dPsi = FsMath.Acos(Math.Max(-1, Math.Min(1, minDot))) * Rad;
             double theta0 = 180 - dPsi;
             double boost = SpreadMath.JunctionBoost(theta0, JP);
-            if (boost > ls.SJun[k])
+            if (boost > FsConv.D(ls.SJun[k]))
             {
                 ls.SJun[k] = (float)boost;
                 if (_inJun[k] != 1)
@@ -464,10 +464,10 @@ public sealed partial class FireSpreadModel
         {
             int k = _active[a];
             if (bs[k] != (byte)BurnState.Burning) continue;
-            double th = _slope[k];
+            double th = FsConv.D(_slope[k]);
             if (th < DP.MinSlopeDeg) continue;
             bool heavy = (_fc.Flags[k] & (int)FuelFlag.HeavyFuel) != 0;
-            if (!heavy && !(_fc.BarkHazard[k] >= DP.MinBarkHazard)) continue;
+            if (!heavy && !(FsConv.D(_fc.BarkHazard[k]) >= DP.MinBarkHazard)) continue;
             double lambda = DP.LambdaPerMin * SpreadMath.LogisticS(th, DP.SCentreDeg, DP.SWidthDeg) * (heavy ? 1 : DP.NonHeavyFactor) * (dtS / 60);
             double nItems = _rng.Poisson(lambda);
             for (int it = 0; it < nItems; it++)
@@ -492,15 +492,15 @@ public sealed partial class FireSpreadModel
                     cur = nxt;
                     travel += len;
                     Push(cur);
-                    if (_slope[cur] < DP.StopSlopeDeg) break;
-                    double fh = _fc.FhsEl[cur] / 4.0;
+                    if (FsConv.D(_slope[cur]) < DP.StopSlopeDeg) break;
+                    double fh = FsConv.D(_fc.FhsEl[cur]) / 4.0;
                     double p = DP.StopBase + DP.StopFhsGain * (fh < 0 ? 0 : fh > 1 ? 1 : fh);
                     if (_rng.Next() < 1 - FsMath.Pow(1 - p, len / DP.StepM)) break;
                 }
                 _debrisList.Add(new DebrisPath { Path = [.. path], T = t });
                 if (cur != k && tA[cur] == float.PositiveInfinity && _canBurn[cur] == 1)
                 {
-                    double pIg = FuelPhysics.IgnitionProbability(env.FuelTempC[cur], M[cur]) * _fc.Receptivity[cur];
+                    double pIg = FuelPhysics.IgnitionProbability(FsConv.D(env.FuelTempC[cur]), FsConv.D(M[cur])) * FsConv.D(_fc.Receptivity[cur]);
                     if (_rng.Next() < pIg)
                     {
                         int i = cur % nx;
