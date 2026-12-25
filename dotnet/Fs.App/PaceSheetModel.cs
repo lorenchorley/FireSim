@@ -154,7 +154,7 @@ public static class PaceSheetModel
 
     private static (PaceLevel State, string Title, string Lead) LeadOf(PaceInfo? pace, bool desktop)
     {
-        var who = desktop ? "the desktop" : "this phone";
+        var who = desktop ? "the desktop" : $"this {ThisDevice.Noun}";
         if (pace is null || pace.Level == PaceLevel.Ok)
         {
             var asked = pace is null ? "" : $" You asked for {SpeedWord(pace.Wanted)}{(Known(pace.Capacity) ? $"; {who} is computing about {SpeedWord(pace.Capacity!.Value)} right now" : "")}.";
@@ -190,7 +190,7 @@ public static class PaceSheetModel
 
         if (EarlierSpeed(engine?.Perf?.History) is { } earlier && Known(pace.Capacity) && pace.Capacity < SLOWER_THAN_EARLIER * earlier)
         {
-            o.Add(($"Slower than before (about {SpeedWord(earlier)} earlier in this run). {(desktop ? "The desktop may be busy with other work." : "The phone may be warm or in battery saver.")}",
+            o.Add(($"Slower than before (about {SpeedWord(earlier)} earlier in this run). {(desktop ? "The desktop may be busy with other work." : $"The {ThisDevice.Noun} may be warm or in battery saver.")}",
                 $"slower than before (about {SpeedWord(earlier)} earlier in this run)"));
         }
 
@@ -266,8 +266,8 @@ public static class PaceSheetModel
             End = lagging ? EndLine(pace!, input.RemainingS) : null,
             Link = "All the numbers",
             Footnote = input.Desktop
-                ? "Measured by the desktop's own engine while it computes this run, over the last 10 seconds. No test of this phone is used."
-                : "Measured on this phone, over the last 10 seconds.",
+                ? $"Measured by the desktop's own engine while it computes this run, over the last 10 seconds. No test of this {ThisDevice.Noun} is used."
+                : $"Measured on this {ThisDevice.Noun}, over the last 10 seconds.",
         };
     }
 }

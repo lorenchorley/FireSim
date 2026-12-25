@@ -131,7 +131,7 @@ public static partial class DebugStats
     private const string NOT_YET = "Not measured yet";
     private const string NO_RUN = "No run yet";
     private const string NA = "Not available";
-    private const string NA_PHONE = "Not available on this phone";
+    private static string NA_PHONE => $"Not available on this {ThisDevice.Noun}";
     private const string READING = "Reading...";
     private const double MIB = 1024 * 1024;
     private const string NB = "\u00a0";
@@ -251,7 +251,7 @@ public static partial class DebugStats
         if (q.Source == "option") return ask == "set" ? "set by you" : ask == "detail" ? "asked for by the Detail profile" : "asked for by the app";
         var cores = Ok(q.Cores) ? $"{N(q.Cores!.Value)} cores" : "cores not reported (counted as 4)";
         var mem = Ok(q.MemoryGb) ? $"{N(q.MemoryGb!.Value)} GB" : "memory not reported (counted as 4 GB)";
-        return $"guessed from this phone: {cores}, {mem}";
+        return $"guessed from this {ThisDevice.Noun}: {cores}, {mem}";
     }
 
     private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
@@ -284,19 +284,19 @@ public static partial class DebugStats
         var e = i.Engine;
         var phone = PhoneClass(i.Device);
         string line;
-        if (i.MockEngine) line = $"The demo engine is running: nothing is simulated, so there are no engine numbers. This phone: {phone}.";
-        else if (e is null) line = $"{(i.Run is not null ? "The engine has not reported yet" : NO_RUN)}. This phone: {phone}.";
+        if (i.MockEngine) line = $"The demo engine is running: nothing is simulated, so there are no engine numbers. This {ThisDevice.Noun}: {phone}.";
+        else if (e is null) line = $"{(i.Run is not null ? "The engine has not reported yet" : NO_RUN)}. This {ThisDevice.Noun}: {phone}.";
         else
         {
             var s = e.Perf?.Speed.S10 ?? e.Run.SimSecondsPerWallSecond;
             var asked = i.Playback is { } p ? $" ({(double.IsFinite(p.Speed) ? SpeedX(p.Speed) : "as fast as possible")} asked for)" : "";
             var where = i.Desktop is { Restarted: false } d ? $"On the desktop ({d.Name}, {d.CoresWords}): " : "";
-            line = $"{where}{TierName(e.Tier)}, computing {(Ok(s) ? $"about {SpeedX(s)}" : "at a speed not measured yet")}{asked}; engine memory {(e.Memory is { } m ? Bytes(m.TotalBytes) : "not measured yet")}; this phone: {phone}.";
+            line = $"{where}{TierName(e.Tier)}, computing {(Ok(s) ? $"about {SpeedX(s)}" : "at a speed not measured yet")}{asked}; engine memory {(e.Memory is { } m ? Bytes(m.TotalBytes) : "not measured yet")}; this {ThisDevice.Noun}: {phone}.";
         }
 
         // A run made with a finer Desktop detail starts with the label, so a pasted headline cannot be taken for a standard run.
         var finer = i.Run?.Detail is { } det ? $"{det.Label}. " : "";
-        return G("summary", "Summary", [R("headline", "In one line", $"{finer}{line}", live: true)], "Tier, speed, memory and this phone in one line");
+        return G("summary", "Summary", [R("headline", "In one line", $"{finer}{line}", live: true)], $"Tier, speed, memory and this {ThisDevice.Noun} in one line");
     }
 
     private static StatGroup RunGroup(DebugStatsInput i)
@@ -311,7 +311,7 @@ public static partial class DebugStats
         };
         // Only a run that computes on the desktop has this row.
         if (i.Desktop is { } dk)
-            rows.Add(R("engine-where", "Engine runs on", dk.WhereText, dk.Restarted ? "This phone computes the run again, from the start; nothing of the desktop run is in it" : "The desktop computes the run and this phone draws it", true));
+            rows.Add(R("engine-where", "Engine runs on", dk.WhereText, dk.Restarted ? $"This {ThisDevice.Noun} computes the run again, from the start; nothing of the desktop run is in it" : $"The desktop computes the run and this {ThisDevice.Noun} draws it", true));
         var km = r is not null ? $"{Fix(r.ExtentM / 1000, r.ExtentM % 1000 != 0 ? 1 : 0)}{NB}km" : "";
         if (r is null)
         {
@@ -356,7 +356,7 @@ public static partial class DebugStats
         var c = e.Cadence;
         var requested = e.TierRequested switch
         {
-            TierRequest.Auto => $"Auto (decided when the run starts, from a short timing test on {(i.Desktop is { Restarted: false } ? "the desktop" : "this phone")})",
+            TierRequest.Auto => $"Auto (decided when the run starts, from a short timing test on {(i.Desktop is { Restarted: false } ? "the desktop" : $"this {ThisDevice.Noun}")})",
             TierRequest.Fast => TierName(QualityTier.Fast),
             TierRequest.Standard => TierName(QualityTier.Standard),
             _ => TierName(QualityTier.High),
@@ -617,7 +617,7 @@ public static partial class DebugStats
             R("checkpoints", "Checkpoints (rewind points)", e is not null ? $"{e.Run.Checkpoints} held, {Bytes(e.Run.CheckpointBytes)}" : NO_RUN, live: true),
             // The limits are the history budget's 48 and 160 MiB, said in the same (decimal) megabytes as the figure above them.
             R("history-budget", "History budget (the time scrubber)", b is not null ? Bytes(b.Bytes) : NOT_YET,
-                b is not null ? $"6 % of the {(b.MemoryGb is { } gb ? $"{N(gb)} GB memory class" : "memory class (3 GB assumed: this phone does not report it)")}, between {Bytes(48 * MIB)} and {Bytes(160 * MIB)}; older pictures are thinned beyond it, the fire front of any time is still rebuilt exactly" : null),
+                b is not null ? $"6 % of the {(b.MemoryGb is { } gb ? $"{N(gb)} GB memory class" : $"memory class (3 GB assumed: this {ThisDevice.Noun} does not report it)")}, between {Bytes(48 * MIB)} and {Bytes(160 * MIB)}; older pictures are thinned beyond it, the fire front of any time is still rebuilt exactly" : null),
         };
         if (s is not null)
         {
@@ -746,12 +746,12 @@ public static partial class DebugStats
         var a = e?.AutoTune;
         var test = a is not null ? Ms(a.StepMs) : "";
         var speed = e is null
-            ? i.MockEngine ? "The demo engine is running, so nothing was measured." : "No run has measured this phone yet. Start a run, or look here again during one."
+            ? i.MockEngine ? "The demo engine is running, so nothing was measured." : $"No run has measured this {ThisDevice.Noun} yet. Start a run, or look here again during one."
             : e.Atmosphere.Kind == AtmosphereEngineKind.ThreeD
-                ? $"On {(i.Desktop is { Restarted: false } ? "the desktop" : "this phone")} the 3-D air step takes about {Ms(AirStepMs(e))} on average{(a is not null && a.Chosen != QualityTier.Fast ? $" ({test} in the timing test)" : "")}, and the run computes at about {SpeedX(real)} real time."
+                ? $"On {(i.Desktop is { Restarted: false } ? "the desktop" : $"this {ThisDevice.Noun}")} the 3-D air step takes about {Ms(AirStepMs(e))} on average{(a is not null && a.Chosen != QualityTier.Fast ? $" ({test} in the timing test)" : "")}, and the run computes at about {SpeedX(real)} real time."
                 : $"The fast model has computed this run at about {SpeedX(real)} real time{(a is not null && a.Chosen == QualityTier.Fast ? $"; the 3-D air step took about {test} in the timing test" : "")}.";
         var mem = e?.Memory is { } m
-            ? $"The engine holds {Bytes(m.TotalBytes)}; {(heap?.LimitBytes is { } limit ? $"the screen thread's JavaScript heap is {Bytes(heap.UsedBytes)} of a {Bytes(limit)} limit (the engine's own memory is not in that heap)." : "this phone does not report the screen thread's heap limit.")}"
+            ? $"The engine holds {Bytes(m.TotalBytes)}; {(heap?.LimitBytes is { } limit ? $"the screen thread's JavaScript heap is {Bytes(heap.UsedBytes)} of a {Bytes(limit)} limit (the engine's own memory is not in that heap)." : $"this {ThisDevice.Noun} does not report the screen thread's heap limit.")}"
             : "Memory has not been measured yet.";
         var gfx = l is null
             ? "The graphics probe is still running."
@@ -765,7 +765,7 @@ public static partial class DebugStats
             rows.Add(i.Desktop is { Restarted: false }
                 ? R("speed-test-desktop", "Speed test", "Not used on a run that computes on the desktop. The speed above is what the desktop engine measured, step by step, while it computed this run.")
                 : R("speed-test", "Speed test", SpeedTestModel.SpeedTestRowValue(test4, i.Clock.TzOffsetMin)));
-        return G("canDo", "What this phone can do", [.. rows], "Three sentences from the measurements above");
+        return G("canDo", $"What this {ThisDevice.Noun} can do", [.. rows], "Three sentences from the measurements above");
     }
 
     private static string EventWords(EventKind k) => k switch

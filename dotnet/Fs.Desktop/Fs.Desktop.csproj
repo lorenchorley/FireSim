@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The Windows program: a Windows Forms window with the screens of Fs.App in WebView2, and the engine in the same process.
+       It builds and publishes on Linux. Windows Forms and not WPF: no XAML compiler, a smaller runtime, and WebView2 has a
+       real window of its own in both. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>FireSim</AssemblyName>
+    <RootNamespace>Fs.Desktop</RootNamespace>
+    <ApplicationIcon>FireSim.ico</ApplicationIcon>
+    <Product>FireSim</Product>
+    <AssemblyTitle>FireSim</AssemblyTitle>
+    <!-- Windows Forms makes a culture for the keyboard layout of the user; invariant globalization refuses that unless this is off. -->
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <CompressionEnabled>false</CompressionEnabled>
+    <!-- The codec of Fs.Solver finds its types by reflection. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <!-- One FireSim.exe to double-click, beside the folders wwwroot and public. The native libraries stay files beside it:
+         packed in, they would be unpacked into the user's profile at the first start. -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.WindowsForms" Version="11.0.20" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fs.App\Fs.App.csproj" />
+    <ProjectReference Include="..\Fs.Host\Fs.Host.csproj" />
+  </ItemGroup>
+
+  <!-- WebView2 also brings its control for WPF, which this program does not have. -->
+  <Target Name="NoWpfControl" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Settings of the type check of the map, of no use to the program. -->
+  <Target Name="NoTypeScriptFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'tsconfig.json'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- "public" beside the program: the demo areas and the historic days (Assets.cs), and the page that the phone link serves when
+       PhonePage names a folder with the built web application (package.sh makes it). That build holds the same data: not twice. -->
+  <ItemGroup>
+    <None Include="$(PhonePage)\**" Exclude="$(PhonePage)\demo\**;$(PhonePage)\replays\**" Condition="'$(PhonePage)' != ''" LinkBase="public" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\public\**" LinkBase="public" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
