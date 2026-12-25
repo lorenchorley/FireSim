@@ -122,7 +122,10 @@ describe('packWind and unpackWind', () => {
     expect(u[0]).toBe(field(n, 9, 21)[0]);
   });
 
-  it('is cheap: a 45 x 45 x 20 volume packs once per keyframe and restores once per stretch of air, in milliseconds', () => {
+  /** What:  the mean time to pack and to restore one volume of air, against 40 ms each.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test packs and unpacks the air. The times must stay below the limits. */
+  it('is cheap: a 45 x 45 x 20 volume packs once per keyframe and restores once per stretch of air, in milliseconds', { tags: ['speed'] }, () => {
     const n = 45 * 45 * 20;
     const [u, v, w] = [field(n, 12, 31), field(n, 12, 32), field(n, 2, 33)];
     packWind(u, v, w); // warm up

@@ -130,7 +130,10 @@ describe('dead-man zone sweep (spec §10.5)', () => {
     expect(e).toBeLessThan(760);
   });
 
-  it('≤ 100 ms on a 90 000-cell fire grid (spec §10.5 budget)', () => {
+  /** What:  the median time of the danger zone on a 9 km grid, against 100 ms.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test measures the time to find the danger zone. The time must stay below 100 ms. */
+  it('≤ 100 ms on a 90 000-cell fire grid (spec §10.5 budget)', { tags: ['speed'] }, () => {
     const w = hotWorld(9030);
     expect(w.N).toBeGreaterThanOrEqual(90000);
     const ctx = standaloneContext(w.view);

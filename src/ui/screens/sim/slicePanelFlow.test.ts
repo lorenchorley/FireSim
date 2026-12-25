@@ -110,7 +110,10 @@ describe('the doubled streaks (0.6.0)', () => {
     expect(drawn).toBeLessThanOrEqual(moved);
   });
 
-  it('cost a small part of a frame: stepFlow and drawStreaks for the most particles, in the 41 ms between two streak frames', () => {
+  /** What:  the median time to move and draw the most streaks, against 4 ms.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test moves and draws many lines. The time must be a small part of one picture. */
+  it('cost a small part of a frame: stepFlow and drawStreaks for the most particles, in the 41 ms between two streak frames', { tags: ['speed'] }, () => {
     const l = plotLayout({ width: 460, height: 330, length: data.line.length, zMin: data.zMin, zMax: data.zMax, exaggeration: 1, smallPx: 12 });
     const f = createFlow(flowCount(l), 3);
     seedFlow(f, data);

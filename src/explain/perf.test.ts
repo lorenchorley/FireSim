@@ -54,14 +54,17 @@ function timeEngine(w: TestWorld, cycles: number): { ctorMs: number; ms: number[
   return { ctorMs, ms: ms.slice(5), all };
 }
 
-describe('detector cost (spec §13, §10.1)', () => {
+describe('detector cost (spec §13, §10.1)', { tags: ['speed'] }, () => {
+  /** What:  the cards of a typical fire end with the safety sentence, and one update takes at most 5 ms.
+   *  Why:   the explanations could take the time of the solver unseen.
+   *  ELI18: The test makes the cards of a fire 40 times. It checks the safety text and the time. */
   it('typical 9 km scenario (≈ 3 km wide fire): median update ≤ 5 ms on Node (≤ 10 ms phone budget; measured ≈ 2–3 ms)', () => {
     const w = mountainWorld();
     w.igniteDisc(-500, 0, 1500, { ros: 0.3, intensity: 6000, flameHeight: 7 });
     const r = timeEngine(w, 40);
-    expect(median(r.ms)).toBeLessThan(5);
-    expect(r.ctorMs).toBeLessThan(1500);
     for (const i of r.all) expect(i.safety!.endsWith(DOCTRINE)).toBe(true);
+    expect(median(r.ms)).toBeLessThan(5); // the clock last: a slow machine must not hide the result above
+    expect(r.ctorMs).toBeLessThan(1500);
     console.log(`explain 301² typical: ctor ${r.ctorMs.toFixed(0)} ms, update median ${median(r.ms).toFixed(2)} ms, max ${Math.max(...r.ms).toFixed(2)} ms, ${r.all.length} insights`);
   });
 
@@ -99,7 +102,7 @@ describe('Katoomba LiDAR DEM (bundled)', async () => {
   const grid = makeGridSpec(centre, 6000, 30);
   const el = await loadDemoElevation(grid, ['katoomba']);
   const hi = await loadDemoDem('katoomba');
-  it.skipIf(!el || !hi)('the detectors run on real escarpment terrain: plausible cards, no NaN text, explainAt everywhere', () => {
+  const run = () => {
     const terrain = buildTerrain(grid, el!.elevation, el!.source);
     const derived = terrainDerived(terrain);
     const features = computeTerrainFeatures(terrain, derived, { grid: hi!.grid, elevation: hi!.elevation });
@@ -122,6 +125,16 @@ describe('Katoomba LiDAR DEM (bundled)', async () => {
       all.push(...eng.update(w.view));
       if (c >= 5) ms.push(performance.now() - a);
     }
+    return { w, eng, all, ms, ctorMs };
+  };
+
+  /** What:  the cards and the explanations on the real Katoomba ground: the kinds, the safety sentence, no broken text. The time is only logged.
+   *  Why:   a card with NaN or no safety sentence on real ground would reach the user.
+   *  ELI18: The test makes cards for a real cliff area. Each card must have correct text and the safety sentence. */
+  it.skipIf(!el || !hi)('the detectors run on real escarpment terrain: plausible cards, no NaN text, explainAt everywhere', () => {
+    // Arrange, Act
+    const { w, eng, all, ms, ctorMs } = run();
+    // Assert
     const kinds = new Set(all.map((i) => i.kind));
     // A hot NW day on the Blue Mountains escarpment: slope and crown/heavy fuel cards appear.
     expect(kinds.has('upslope-run') || kinds.has('downslope-backing')).toBe(true);
@@ -136,8 +149,16 @@ describe('Katoomba LiDAR DEM (bundled)', async () => {
       expect(e.narrative.length).toBeLessThanOrEqual(5);
       for (const l of e.narrative) expect(l).not.toMatch(/NaN|undefined/);
     }
-    // Measured ≈ 1.5 ms alone; the gate leaves room for CPU contention when the whole suite runs in parallel.
-    expect(median(ms)).toBeLessThan(10);
     console.log(`explain Katoomba 200²: ctor ${ctorMs.toFixed(0)} ms, update median ${median(ms).toFixed(2)} ms; kinds ${[...kinds].join(', ')}`);
+  });
+
+  /** What:  the median time of one update of the cards on the real Katoomba ground, against 10 ms.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test measures the time to make the cards for a real cliff area. The time must stay below the limit. */
+  it.skipIf(!el || !hi)('Katoomba 200 x 200: the median update under 10 ms', { tags: ['speed'] }, () => {
+    // Arrange, Act
+    const { ms } = run();
+    // Assert
+    expect(median(ms)).toBeLessThan(10); // measured ≈ 1.5 ms alone
   });
 });

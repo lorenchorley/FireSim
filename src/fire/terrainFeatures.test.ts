@@ -267,6 +267,9 @@ describe('Katoomba LiDAR DEM (bundled 10 m DTM)', async () => {
   const grid = makeGridSpec(centre, 6000, 30);
   const el = await loadDemoElevation(grid, ['katoomba']);
   const hi = await loadDemoDem('katoomba');
+  /** What:  the drainage, trenches, cliffs, drops and crests found on the real Katoomba ground are in sensible shares. The times are only logged.
+   *  Why:   the terrain cards could rest on features that the real ground does not show.
+   *  ELI18: The test looks for gullies and cliffs on a real map. The quantity of each must be correct. */
   it.skipIf(!el || !hi)('realistic drainage, trenches, cliffs, valley drops and crests; < 150 ms', () => {
     const t = buildTerrain(grid, el!.elevation, el!.source);
     const d = terrainDerived(t);
@@ -304,21 +307,38 @@ describe('Katoomba LiDAR DEM (bundled 10 m DTM)', async () => {
     expect(maxDrop).toBeGreaterThan(200); // plateau → Megalong / Jamison valley floors
     expect(maxDrop).toBeLessThan(900);
     expect(maxRise).toBeGreaterThan(200);
-    expect(ms).toBeLessThan(400); // includes the 10 m sub-cell pass (810k cells)
     // Westerly: lee (east-facing) slopes below the escarpment find a crest within 600 m for some cells.
     const sec = f.crestSector(270);
     let withCrest = 0;
     for (let k = 0; k < n; k++) if (sec.kCrest[k]! >= 0) withCrest++;
     expect(withCrest / n).toBeGreaterThan(0.02);
+  });
+
+  /** What:  the time to find the features of the Katoomba ground, against 400 ms with the 10 m pass and 150 ms without.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test measures the time to look for gullies and cliffs. The times must stay below the limits. */
+  it.skipIf(!el || !hi)('Katoomba 200 x 200: under 400 ms with the 10 m pass, under 150 ms without it', { tags: ['speed'] }, () => {
+    // Arrange
+    const t = buildTerrain(grid, el!.elevation, el!.source);
+    const d = terrainDerived(t);
+    // Act
+    const t0 = performance.now();
+    computeTerrainFeatures(t, d, { grid: hi!.grid, elevation: hi!.elevation });
+    const ms = performance.now() - t0;
     // Timing of the fire-grid part alone (no 10 m pass) against the §13 budget.
     const t1 = performance.now();
     computeTerrainFeatures(t, d);
     const ms2 = performance.now() - t1;
     console.log(`Katoomba 200×200 without the 10 m pass: ${ms2.toFixed(0)} ms`);
+    // Assert
+    expect(ms).toBeLessThan(400); // includes the 10 m sub-cell pass (810k cells)
     expect(ms2).toBeLessThan(150);
   });
 
-  it.skipIf(!hi)('full 9 km demo extent at 30 m (300 × 300): timing', async () => {
+  /** What:  the time to find the features of the 9 km Katoomba ground, against 400 ms.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test measures the time for a large map. The time must stay below the limit. */
+  it.skipIf(!hi)('full 9 km demo extent at 30 m (300 × 300): timing', { tags: ['speed'] }, async () => {
     const g9 = makeGridSpec(centre, 9000, 30);
     const e9 = await loadDemoElevation(g9, ['katoomba']);
     if (!e9) return;

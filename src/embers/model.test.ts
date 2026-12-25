@@ -181,7 +181,7 @@ describe('render packing and robustness', () => {
   });
 });
 
-describe('performance (§9.7, §13)', () => {
+describe('performance (§9.7, §13)', { tags: ['speed'] }, () => {
   it('transport ≤ 300 ns per particle-step on a phone (x86 gate 450 ns; measured ≈ 150–180 ns)', () => {
     const g = grid(20000, 30);
     const m = new EmberModel(flatTerrain(g), uniformFuel(g), { maxEmbers: 4000, tier: 'standard' }, new Rng(7));
