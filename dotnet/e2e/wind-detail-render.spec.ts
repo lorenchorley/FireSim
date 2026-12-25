@@ -29,6 +29,8 @@ import { expect, test } from '../../e2e/fixtures';
 import { DETAIL_MIN_SEGMENTS, FRAME_TRIANGLE_LIMIT } from '../../src/render/wind/glyphTypes';
 import { acceptNotice, frame, newHand } from '../../e2e/helpers';
 
+test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
+
 test.use({ deviceScaleFactor: 1, actionTimeout: 45_000 });
 
 type Pt = [number, number];

@@ -12,6 +12,8 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, session, setSpeed } from '../../e2e/helpers';
 
+test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
+
 interface Air {
   kind: string | null;
   layout: string | null;

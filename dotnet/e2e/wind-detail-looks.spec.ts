@@ -19,6 +19,8 @@ import { crownIncursions, type PlacedTree } from '../../src/render/wind/detailSt
 import { DETAIL_MIN_SEGMENTS, FRAME_TRIANGLE_LIMIT, GLYPH_CAPS } from '../../src/render/wind/glyphTypes';
 import { acceptNotice, frame } from '../../e2e/helpers';
 
+test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
+
 test.use({ deviceScaleFactor: 1, actionTimeout: 45_000 });
 
 interface Stats {

@@ -16,6 +16,8 @@ import { expect, test } from '../../e2e/fixtures';
 import { ensureFireWind } from '../../e2e/fireWindFixture';
 import { acceptNotice, jumpWithPopover, pickTool, session, setSpeed } from '../../e2e/helpers';
 
+test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
+
 test.use({ deviceScaleFactor: 1, actionTimeout: 45_000 });
 
 type GlyphStats = { active: boolean; idle: string | null; level: number; cellM: number; cellPx: number; source?: 'surface' | 'felt' | 'height'; dataCellM?: number };

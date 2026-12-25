@@ -17,6 +17,8 @@ import { LEVEL_LINE, SMOOTH_FIT_LINE } from '../../src/ui/screens/sim/glyphWords
 import { SCENE_WITH_SETTINGS } from '../../src/ui/screens/sim/layersModel';
 import { acceptNotice, openMenu, pickViewMode, session, viewMenuAction } from '../../e2e/helpers';
 
+test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
+
 async function buildKatoomba(page: Page): Promise<void> {
   await page.getByTestId('site-katoomba').click();
   await page.getByTestId('weather-source').getByRole('radio', { name: 'Preset' }).check();

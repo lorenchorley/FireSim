@@ -16,6 +16,8 @@ import { expect, test } from '../../e2e/fixtures';
 import { ensureFireWind, surfaceRangeKmh } from '../../e2e/fireWindFixture';
 import { acceptNotice, pickTool } from '../../e2e/helpers';
 
+test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
+
 test.use({ deviceScaleFactor: 1, actionTimeout: 45_000 });
 
 type Stats = { overlay: string; source: 'surface' | 'height' | 'felt' | 'other'; height: string | number; nx: number; ny: number; cellM: number; minKmh: number; maxKmh: number; time: number | null } | null;

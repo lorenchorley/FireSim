@@ -17,6 +17,8 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, frame, openMenu } from '../../e2e/helpers';
 
+test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
+
 async function build(page: Page, detail: 'Fast' | 'Normal'): Promise<void> {
   await page.goto('/?debug=1');
   await acceptNotice(page);

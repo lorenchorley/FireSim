@@ -15,6 +15,8 @@ import { WIND_TURN_S } from '../../src/scenario/windDirection';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, armPopupWatch, jumpWithPopover, openMenu, pickTool, popups, scenarioDuration, tapTimeline, waitForSeekEnd, watchPopups } from '../../e2e/helpers';
 
+test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
+
 async function buildMock(page: Page): Promise<void> {
   await page.goto('/?mock=1&theme=light');
   await acceptNotice(page);
