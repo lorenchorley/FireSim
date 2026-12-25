@@ -1,0 +1,581 @@
+@* The Layers panel: map type, map details, heat maps, trees, wind and air. Built from the layer catalog, so a new catalog row
+   shows up by itself. From src/ui/screens/sim/layersPanel.ts; where the rows go and their words are in LayersModel.cs.
+   Choices are remembered for the next run. Nothing here pauses or steers the simulation. *@
+@using M = Fs.App.Screens.Sim.LayersModel
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+<section class="tool-panel layers-panel" data-testid="layers-panel" aria-label="Layers">
+    <header class="panel-head">
+        <h2 class="panel-title"><Icon Name="layers" />Layers</h2>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Close" @onclick="OnClose"><Icon Name="close" /></button>
+    </header>
+    <div class="panel-body layers-body" @ref="_body">
+        @if (_ready)
+        {
+            var s = Layers;
+            <section class="lp-section" aria-label="Map type">
+                <div class="lp-head">
+                    <SectionHeader Text="Map type" />
+                    <LayerInfoButton Label="the map types" Controls="@_mapInfoId" TestId="layer-info-btn-maptype" Open="_mapInfo" OnClick="() => _mapInfo = !_mapInfo" />
+                </div>
+                <div class="tile-grid lp-maptypes" style="--cols:3" role="radiogroup" aria-label="Map type">
+                    @{ var current = M.MapTypeOf(s.Imagery, _plain, _hasImagery); }
+                    @foreach (var m in M.MAP_TYPES.Where(m => m.Id != "plain" || CanPlain))
+                    {
+                        var photo = m.Id == "photo" ? _plan.MapType : null;
+                        var ok = m.Id != "photo" || (photo?.Ok ?? _hasImagery);
+                        var on = m.Id == current;
+                        <button type="button" class="@Css("tile", on ? "is-selected" : null)" disabled="@(!ok)" role="radio" aria-checked="@(on ? "true" : "false")"
+                                data-testid="@($"maptype-{m.Id}")" data-maptype="@m.Id" data-layer="@photo?.Id" @onclick="() => ChooseMapType(m.Id)" @key="m.Id">
+                            <span class="tile-thumb"><Icon Name="@MapTypeIcons[m.Id]" /></span>
+                            <span class="tile-label">@m.Label</span>
+                            <span class="tile-cap">@(ok ? m.Caption : photo?.Reason ?? "Not available here")</span>
+                        </button>
+                    }
+                </div>
+                <div class="lp-info" id="@_mapInfoId" hidden="@(!_mapInfo)" data-testid="layer-info-maptype">
+                    @if (_mapInfo)
+                    {
+                        if (_plan.MapType is { } photoRow)
+                        {
+                            <LayerInfo Context="Context" Row="photoRow" />
+                        }
+
+                        <Kv Rows="WithoutPhoto" Layout="stack" Label="Without the photo" />
+                    }
+                </div>
+                @if (M.NightRow(_nightLook) is { } night)
+                {
+                    <Segmented TValue="string" Label="@night.Label" Options="@([.. night.Options.Select(o => new Option<string>(o.Value, o.Label))])" Value="night.Value"
+                               TestId="night-look" ValueChanged="ChooseNightLook" />
+                    <p class="hint lp-hint">@night.Hint</p>
+                }
+            </section>
+
+            <section class="lp-section" aria-label="Map details">
+                <SectionHeader Text="Map details" />
+                <div class="lp-tiles" role="group" aria-label="Map details" @ref="_tiles">
+                    @foreach (var row in _plan.Tiles)
+                    {
+                        var on = M.SceneLayerOn(s, row.Scene!) && row.Ok;
+                        var cap = $"{_tileInfoId}-{row.Id}";
+                        <div class="@Css("lp-tile", on ? "is-on" : null, row.Ok ? null : "is-unavailable")" data-layer="@row.Id" data-kind="@row.Kind" @key="row.Id">
+                            @* A greyed-out tile stays operable (a tap explains why it cannot be shown); its status line says so to everyone. *@
+                            <button type="button" class="lp-tile-main" aria-pressed="@(on ? "true" : "false")" aria-describedby="@cap" data-testid="@($"layer-{row.Id}")" @onclick="() => TapTile(row)">
+                                <span class="lp-thumb" aria-hidden="true"><Icon Name="@IconOf(row.Id)" /></span>
+                                <span class="lp-tile-text"><span class="lp-tile-label">@row.Title</span><span class="lp-tile-cap" id="@cap">@M.TileCaption(M.SceneLayerOn(s, row.Scene!), row)</span></span>
+                            </button>
+                            <LayerInfoButton Label="@row.Title" Controls="@_tileInfoId" TestId="@($"layer-info-btn-{row.Id}")" Open="@(_tileInfo == row.Id)" OnClick="() => ToggleTileInfo(row.Id)" />
+                        </div>
+                    }
+                </div>
+                <div class="lp-info" id="@_tileInfoId" hidden="@(_tileInfo is null)" data-testid="layer-info-tiles" data-layer="@_tileInfo">
+                    @if (_plan.Tiles.FirstOrDefault(r => r.Id == _tileInfo) is { } open)
+                    {
+                        <h4 class="lp-info-title">@open.Title</h4>
+                        <LayerInfo Context="Context" Row="open" @key="open.Id" />
+                    }
+                </div>
+            </section>
+
+            <section class="lp-section" aria-label="Heat maps">
+                <SectionHeader Text="Heat maps" />
+                <p class="hint lp-hint">Colour the ground with one data set at a time. Tap a map to show it, tap it again to turn it off.</p>
+                @foreach (var g in _plan.Heat)
+                {
+                    var shown = g.Rows.FirstOrDefault(r => r.Heat!.Overlay == s.OverlayWord);
+                    var usable = g.Rows.Count(r => r.Ok);
+                    var opened = _openGroups.Contains(g.Group);
+                    var groupId = $"{_groupId}-{Slug(g.Group)}";
+                    <div class="lp-group" data-group="@g.Group" @key="g.Group">
+                        <button type="button" class="lp-group-head" aria-expanded="@(opened ? "true" : "false")" aria-controls="@groupId" data-testid="@($"layer-group-{Slug(g.Group)}")" @onclick="() => ToggleGroup(g.Group)">
+                            <span class="lp-group-text">
+                                <span class="lp-group-title">@g.Group</span>
+                                <span class="lp-group-count">@(shown is not null ? $"Showing: {shown.Title}" : usable == g.Rows.Count ? $"{g.Rows.Count} maps" : $"{usable} of {g.Rows.Count} maps available")</span>
+                            </span>
+                            <Icon Name="chevron-down" Class="lp-group-chev" />
+                        </button>
+                        <div class="lp-group-body" id="@groupId" hidden="@(!opened)">
+                            <p class="lp-group-blurb">@_catalog.Blurbs.GetValueOrDefault(g.Group)</p>
+                            <ul class="list lp-heat-list">
+                                @foreach (var row in g.Rows)
+                                {
+                                    var overlay = row.Heat!.Overlay;
+                                    var on = overlay == s.OverlayWord;
+                                    var both = row.Kind == "both" && row.Scene is not null;
+                                    var infoId = $"{_heatInfoId}-{row.Id}";
+                                    var info = _heatInfo.Contains(row.Id);
+                                    <li class="@Css("lp-heat", on ? "is-on" : null, row.Ok ? null : "is-unavailable")" data-layer="@row.Id" data-kind="@row.Kind" @key="row.Id" @ref="_rows[row.Id]">
+                                        <div class="lp-heat-row">
+                                            @if (both)
+                                            {
+                                                <div class="lp-heat-main is-static">
+                                                    <span class="lp-swatch" style="@SwatchStyle(overlay)" aria-hidden="true"></span>
+                                                    <span class="lp-heat-text"><span class="lp-heat-title">@row.Title</span><span class="lp-heat-sub">@Subline(row)</span></span>
+                                                </div>
+                                                var show = M.SceneLayerOn(s, row.Scene!) && row.Ok;
+                                                <span class="lp-both">
+                                                    <button type="button" class="@Css("chip", show ? "is-selected" : null)" disabled="@(!row.Ok)" aria-pressed="@(show ? "true" : "false")"
+                                                            aria-label="@($"Show {row.Title} on the map")" data-testid="@($"layer-{row.Id}-show")" @onclick="() => TapShow(row)"><Icon Name="check" Class="chip-check" />Show</button>
+                                                    <button type="button" class="@Css("chip", on ? "is-selected" : null)" disabled="@(!row.Ok)" aria-pressed="@(on ? "true" : "false")"
+                                                            aria-label="@($"{row.Title} as a heat map")" data-testid="@($"overlay-{overlay}")" data-overlay="@overlay" @onclick="() => TapHeat(row)"><Icon Name="check" Class="chip-check" />Heat map</button>
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="lp-heat-main" aria-pressed="@(on ? "true" : "false")" data-testid="@($"overlay-{overlay}")" data-overlay="@overlay" @onclick="() => TapHeat(row)">
+                                                    <span class="lp-swatch" style="@SwatchStyle(overlay)" aria-hidden="true"></span>
+                                                    <span class="lp-heat-text"><span class="lp-heat-title">@row.Title</span><span class="lp-heat-sub">@Subline(row)</span></span>
+                                                    <span class="lp-heat-check" aria-hidden="true"><Icon Name="check" /></span>
+                                                </button>
+                                            }
+                                            <LayerInfoButton Label="@row.Title" Controls="@infoId" TestId="@($"heat-info-btn-{row.Id}")" Open="info" OnClick="() => ToggleHeatInfo(row.Id)" />
+                                        </div>
+                                        <div class="lp-active" hidden="@(!on)" @ref="_active[row.Id]">
+                                            @if (on)
+                                            {
+                                                @ActiveControls(s)
+                                            }
+                                        </div>
+                                        <div class="lp-info" id="@infoId" hidden="@(!info)" data-testid="@($"heat-info-{row.Id}")">
+                                            @if (info)
+                                            {
+                                                <LayerInfo Context="Context" Row="row" />
+                                            }
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                }
+            </section>
+
+            <section class="lp-section" aria-label="Trees">
+                <SectionHeader Text="Trees" />
+                <p class="hint" hidden="@s.Vegetation">The 3-D trees are switched off: turn on “3-D canopy” in Map details to see these choices.</p>
+                <Segmented TValue="string" Label="How the trees are drawn" Options="CanopyStyles" Value="s.CanopyStyle" TestId="canopy-style" ValueChanged="v => Set(new LayerChange { CanopyStyle = v })" />
+                <div class="lp-code" hidden="@(s.CanopyStyle != "coded")">
+                    <ChipChoice TValue="string" Label="Colour the trees by" Options="CanopyCodes" Value="s.CanopyCode" TestId="canopy-code" ValueChanged="v => Set(new LayerChange { CanopyCode = v })" />
+                    <div class="lp-code-legend">
+                        @if (_treeLegend is not null)
+                        {
+                            <LegendElement Legend="_treeLegend" TestId="canopy-legend" />
+                        }
+                    </div>
+                </div>
+                <Toggle Label="Trees sway in the wind" Description="Keeps the picture moving, which uses more battery" Value="s.WindSway" TestId="wind-sway" ValueChanged="v => Set(new LayerChange { WindSway = v })" />
+            </section>
+
+            <section class="lp-section" aria-label="Wind and air">
+                <SectionHeader Text="Wind and air" />
+                <Segmented TValue="string" Label="Wind streaks" Options="Streaks" Value="s.WindWord" TestId="wind-layer" ValueChanged="v => Set(new LayerChange { Wind = v })" />
+                <Use3dCallout Context="Context" Words="_words" TestId="need-3d" ButtonTestId="use-3d" Text="@_words.DiagnosedStreaks" Show="NeedStreaks3d" />
+                @foreach (var row in _plan.Switches)
+                {
+                    var infoId = $"{_switchInfoId}-{row.Id}";
+                    var info = _switchInfo.Contains(row.Id);
+                    <div class="lp-switch" data-layer="@row.Id" data-kind="@row.Kind" @key="row.Id">
+                        <div class="lp-switch-row">
+                            @if (row.Scene == "crossSection")
+                            {
+                                <Toggle Label="@row.Title" Description="@M.AirSliceNote" Value="s.CrossSection.Enabled" TestId="cross-section" ValueChanged="SwitchSection" />
+                            }
+                            else
+                            {
+                                <WindGlyphSwitch Model="_glyphs!" />
+                            }
+                            <LayerInfoButton Label="@row.Title" Controls="@infoId" TestId="@($"layer-info-btn-{row.Id}")" Open="info" OnClick="() => Flip(_switchInfo, row.Id)" />
+                        </div>
+                        <div class="lp-info" id="@infoId" hidden="@(!info)" data-testid="@($"layer-info-{row.Id}")">
+                            @if (info)
+                            {
+                                <LayerInfo Context="Context" Row="row" />
+                            }
+                        </div>
+                        @if (row.Scene == "windGlyphs")
+                        {
+                            <WindGlyphBox Context="Context" Model="_glyphs!" />
+                        }
+                    </div>
+                }
+                <div class="cs-box" hidden="@(!s.CrossSection.Enabled)">
+                    @if (_section is { } cs)
+                    {
+                        <p class="field-label">Colour the slice by</p>
+                        <div class="chips" role="group" aria-label="Colour the slice by" data-testid="slice-field">
+                            @foreach (var f in _words.Fields)
+                            {
+                                var st = cs.Fields.GetValueOrDefault(f.Id);
+                                var ok = st?.Ok ?? false;
+                                var chosen = f.Id == cs.Field;
+                                @* A chip that cannot be tapped says why to a screen reader (and in a tooltip). *@
+                                <button type="button" class="@Css("chip", chosen ? "is-selected" : null)" disabled="@(!ok)" aria-pressed="@(chosen ? "true" : "false")"
+                                        aria-label="@(ok ? null : $"{f.Label}. {st?.Reason}")" title="@(ok ? null : st?.Reason)" data-testid="@($"slice-field-{f.Id}")"
+                                        @onclick="() => PickField(f.Id)" @key="f.Id"><Icon Name="check" Class="chip-check" />@f.Label</button>
+                            }
+                        </div>
+                        <Use3dCallout Context="Context" Words="_words" TestId="slice-diagnosed" ButtonTestId="use-3d-slice" Text="@_words.DiagnosedSection" Show="@(s.CrossSection.Enabled && cs.Diagnosed)" />
+                        <p class="hint" hidden="@(!Placed(s.CrossSection))" data-testid="slice-line-hint">The slice follows the line you placed with Air slices, and the compass shows its direction. Turning the compass swings the line about its middle, out to the edges of the model area. Centre on the fire moves it to the fire. Turning the compass or Centre on the fire starts a new line, so its recording is dropped.</p>
+                        <CompassRose Label="Slice direction" From="false" Value="cs.Azimuth" Size="170" ValueChanged="TurnSection" />
+                        <div class="row-actions">
+                            <Button Label="Centre on the fire" Icon="target" Variant="secondary" OnClick="CentreOnFire" />
+                            @if (_facts.CanViewSection)
+                            {
+                                <Button Label="View from the side" Icon="eye" Variant="secondary" TestId="cs-view" OnClick="ViewSection" />
+                            }
+                        </div>
+                    }
+                </div>
+                <Slider Label="Vertical exaggeration" Min="1" Max="3" Step="0.25" Value="s.VerticalExaggeration" Format="Times" TestId="vertical-exaggeration"
+                        Hint="Heights are stretched to make the terrain easier to read. Slope numbers and fire speeds always use the true slope."
+                        ValueChanged="v => Set(new LayerChange { VerticalExaggeration = v })" />
+            </section>
+
+            <div class="lp-foot"><Button Label="Reset layers" Icon="undo" Variant="text" TestId="layers-reset" OnClick="Reset" /></div>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public MapPanelContext Context { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Icon of a catalog row in the panel (decoration only; unknown ids get the layers icon).</summary>
+    private static readonly Dictionary<string, string> LayerIcons = new()
+    {
+        ["imagery"] = "satellite", ["elevation"] = "terrain", ["slope"] = "terrain", ["aspect"] = "compass", ["landform"] = "terrain", ["insolation"] = "sun",
+        ["canopy3d"] = "tree", ["canopyHeight"] = "tree", ["canopyCover"] = "tree", ["understorey"] = "leaf", ["elevatedHazard"] = "leaf", ["surfaceHazard"] = "leaf",
+        ["nearSurfaceHazard"] = "leaf", ["barkHazard"] = "ember", ["grassCuring"] = "sun", ["fuelType"] = "leaf", ["fuelLoad"] = "bar-chart", ["timeSinceFire"] = "history",
+        ["fireHistoryKind"] = "calendar", ["arrival"] = "clock", ["ros"] = "speed", ["intensity"] = "flame", ["driver"] = "why", ["moisture"] = "droplet",
+        ["windSpeed"] = "wind", ["landing"] = "ember", ["trench"] = "terrain", ["attach"] = "flame", ["vls"] = "wind", ["dmz"] = "danger", ["roads"] = "road",
+        ["fireTrails"] = "route", ["homes"] = "home", ["zones"] = "polygon", ["placeNames"] = "text", ["flames"] = "flame", ["smoke"] = "cloud", ["embers"] = "ember",
+        ["wind"] = "wind", ["windGlyphs"] = "wind", ["crossSection"] = "chart", ["insightMarkers"] = "info",
+    };
+
+    private static readonly Dictionary<string, string> MapTypeIcons = new() { ["photo"] = "satellite", ["terrain"] = "terrain", ["plain"] = "map" };
+
+    private static readonly IReadOnlyList<Option<string>> CanopyStyles =
+        [new("natural", "Natural", "Real shapes and bark"), new("simple", "Simple", "Clean shapes"), new("coded", "Coded", "Coloured by a measure")];
+    private static readonly IReadOnlyList<Option<string>> CanopyCodes =
+        [new("height", "Height"), new("cover", "Cover"), new("bark", "Bark hazard"), new("understorey", "Shrub hazard")];
+    private static readonly IReadOnlyList<Option<string>> Streaks = [new("off", "Off"), new("surface", "Near the ground"), new("volume", "Through the plume")];
+    private static readonly IReadOnlyList<Option<string>> Isochrones = [new("0", "Off"), new("15", "15 min"), new("30", "30 min"), new("60", "1 h")];
+
+    private readonly string _mapInfoId = UniqueId("lp-info");
+    private readonly string _tileInfoId = UniqueId("lp-info");
+    private readonly string _heatInfoId = UniqueId("lp-info");
+    private readonly string _switchInfoId = UniqueId("lp-info");
+    private readonly string _groupId = UniqueId("lp-grp");
+    private readonly List<Action> _off = [];
+    private readonly Dictionary<string, ElementReference> _rows = [];
+    private readonly Dictionary<string, ElementReference> _active = [];
+    private readonly Dictionary<string, string?> _swatches = [];
+    private readonly HashSet<string> _heatInfo = [];
+    private readonly HashSet<string> _switchInfo = [];
+    private bool _ready;
+    private bool _gone;
+    private PanelFacts _facts = new();
+    private SliceWords _words = new();
+    private CatalogReader _reader = default!;
+    private Refresher _refresher = default!;
+    private LayerCatalogData _catalog = LayerCatalogData.Empty;
+    private PanelPlan _plan = default!;
+    private HashSet<string> _openGroups = [];
+    private bool _hasImagery;
+    private bool _plain;
+    private string? _nightLook;
+    private bool _mapInfo;
+    private string? _tileInfo;
+    private Legend? _legend;
+    private Legend? _treeLegend;
+    private SectionState? _section;
+    private bool _csBuilt;
+    private WindGlyphModel? _glyphs;
+    private IJSObjectReference? _js;
+    private IJSObjectReference? _fit;
+    private ElementReference _body;
+    private ElementReference _tiles;
+    private Func<ValueTask>? _after;
+
+    private LayerState Layers => Context.Layers.Get();
+    private bool CanPlain => _facts.PlainGround is not null;
+    private bool NeedStreaks3d => Layers.Wind == WindParticles.Volume && Context.Run.Get().Snapshot is { } snap && AirFacts.Kind(snap.Atmosphere) != AirKind.Prognostic;
+    private static bool Placed(CrossSection cs) => cs.Preset is not null || cs is { A: not null, B: not null };
+    private static string IconOf(string id) => LayerIcons.GetValueOrDefault(id, "layers");
+    private static string Slug(string group) => System.Text.RegularExpressions.Regex.Replace(group.ToLowerInvariant(), "[^a-z]+", "-");
+    private static string Times(double v) => "×" + v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private IReadOnlyList<Kv.Row> WithoutPhoto =>
+    [
+        new("Terrain colours", "The ground painted by vegetation type from the vegetation map, with the relief shading of the 3-D ground."),
+        .. CanPlain ? [new Kv.Row("Plain", "Grey relief only: the shape of the land with nothing painted on it. The clearest base for a heat map.")] : Array.Empty<Kv.Row>(),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _reader = new CatalogReader(Context);
+        _refresher = new Refresher(Refresh);
+        _facts = await Context.Map.Facts();
+        _words = await Context.Map.SliceWords();
+        _hasImagery = LayersRestore.HasImagery(Context, _facts);
+        _plain = _facts.PlainGround ?? false;
+        _nightLook = _facts.NightLook;
+        await ReadCatalog();
+        _openGroups = M.DefaultOpenGroups(_plan.Heat, CatalogReader.FireMarked(Context.Run.Get()), Layers.OverlayWord, Context.LayerPrefs.Load().Groups);
+        _glyphs = new WindGlyphModel(Context);
+        foreach (var row in _plan.Heat.SelectMany(g => g.Rows))
+        {
+            var overlay = row.Heat!.Overlay;
+            _swatches[overlay] = Swatch(await MapLegendModel.Overlay(Context, overlay) ?? Legends.LegendFor(overlay));
+        }
+
+        await Read();
+        _ready = true;
+        _off.Add(Context.Layers.Subscribe((_, _) => Ask()));
+        _off.Add(Context.Run.Subscribe((_, _) => Ask(), r => r.Snapshot, r => r.Ignitions, r => r.ViewTime));
+        Context.Map.SliceChanged += Ask;
+    }
+
+    private void Ask() => _ = InvokeAsync(() => _refresher.Run());
+
+    private async Task ReadCatalog()
+    {
+        _catalog = await _reader.Read(_reader.Facts(_hasImagery));
+        _plan = M.Plan(_catalog.Rows, _catalog.Groups);
+    }
+
+    /// <summary>What the map says about the layers as they are now.</summary>
+    private async Task Read()
+    {
+        var s = Layers;
+        // The group of the map on show is opened, so its legend and controls are never hidden.
+        if (_plan.Heat.FirstOrDefault(g => g.Rows.Any(r => r.Heat!.Overlay == s.OverlayWord)) is { } shown) _openGroups.Add(shown.Group);
+        _legend = await MapLegendModel.Overlay(Context, s.OverlayWord);
+        // What colours the trees: the 3-D view's own legend when it has one, else the same code table it uses.
+        _treeLegend = s.CanopyStyle == "coded" ? Legends.FromExternalLegend(await Context.Map.TreeLegend(s.CanopyCode), null) : null;
+        _csBuilt |= s.CrossSection.Enabled;
+        // The scene's own answer for the section: which chips the air can give and where the line points.
+        _section = _csBuilt ? await Context.Map.SectionState(s.CrossSection) : null;
+    }
+
+    private async Task Refresh()
+    {
+        if (_gone) return;
+        await ReadCatalog();
+        await Read();
+        if (!_gone) StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) _js = await Js.InvokeAsync<IJSObjectReference>("import", Fs.Map.SceneView.Module);
+        if (_js is null || !_ready || _gone) return;
+        _fit ??= await _js.InvokeAsync<IJSObjectReference>("fitTiles", _tiles);
+        if (_after is { } after)
+        {
+            _after = null;
+            await after();
+        }
+    }
+
+    /// <summary>The map first (the coded trees' legend comes from it), then the store, and remembered as the user's choice.</summary>
+    private async Task Set(LayerChange patch)
+    {
+        await Context.ApplyLayers(patch);
+        Context.LayerPrefs.Remember(patch);
+    }
+
+    private async Task ChooseMapType(string type)
+    {
+        if (type == "photo" && !_hasImagery) return;
+        var (patch, plain) = M.MapTypePatch(type);
+        _plain = plain;
+        if (CanPlain) await Context.Map.SetPlainGround(plain);
+        await Set(patch);
+        Context.LayerPrefs.Remember(plainGround: plain);
+    }
+
+    private async Task ChooseNightLook(string look)
+    {
+        _nightLook = look;
+        await Context.Map.SetNightLook(look);
+        Context.LayerPrefs.Remember(nightLook: look);
+    }
+
+    private async Task TapTile(LayerRow row)
+    {
+        if (!row.Ok)
+        {
+            // A greyed-out tile explains itself instead of switching.
+            if (_tileInfo != row.Id) ToggleTileInfo(row.Id);
+            return;
+        }
+
+        await Set(M.ScenePatch(Layers, row.Scene!));
+    }
+
+    private void ToggleTileInfo(string id) => _tileInfo = _tileInfo == id ? null : id;
+
+    private static void Flip(HashSet<string> open, string id)
+    {
+        if (!open.Remove(id)) open.Add(id);
+    }
+
+    private void ToggleHeatInfo(string id) => Flip(_heatInfo, id);
+
+    private void ToggleGroup(string group)
+    {
+        var open = !_openGroups.Remove(group);
+        if (open) _openGroups.Add(group);
+        Context.LayerPrefs.Remember(groups: new Dictionary<string, bool> { [group] = open });
+    }
+
+    private async Task TapHeat(LayerRow row)
+    {
+        if (!row.Ok)
+        {
+            _heatInfo.Add(row.Id);
+            return;
+        }
+
+        // The row stays where it is on screen while the list above it changes; then its legend and controls come into view.
+        var li = _rows[row.Id];
+        var before = await _js!.InvokeAsync<double>("anchor", li);
+        await Set(M.HeatPatch(Layers.OverlayWord, row.Heat!.Overlay));
+        await Read();
+        _after = async () =>
+        {
+            await _js!.InvokeVoidAsync("keep", li, _body, before);
+            if (Layers.OverlayWord == row.Heat.Overlay) await _js!.InvokeVoidAsync("intoView", _active[row.Id], true);
+        };
+    }
+
+    private async Task TapShow(LayerRow row)
+    {
+        if (row.Ok) await Set(M.ScenePatch(Layers, row.Scene!));
+    }
+
+    private string SwatchStyle(string overlay) => _swatches.GetValueOrDefault(overlay) is { } background ? $"background:{background}" : "";
+
+    /// <summary>CSS background of a heat map's swatch: its ramp, or its first class colours side by side.</summary>
+    private static string? Swatch(Legend? legend)
+    {
+        if (legend is RampLegend ramp) return ramp.Gradient ?? Legends.RampGradient(ramp.Stops);
+        if (legend is not ClassesLegend classes) return null;
+        var colours = classes.Classes.Take(6).ToList();
+        if (colours.Count == 0) return null;
+        var w = 100.0 / colours.Count;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        return $"linear-gradient(to right, {string.Join(", ", colours.Select((c, i) => string.Create(inv, $"{c.Colour} {i * w:F1}% {(i + 1) * w:F1}%")))})";
+    }
+
+    /// <summary>Second line of a heat-map row. A row with both forms says what its heat map shows.</summary>
+    private string Subline(LayerRow row)
+    {
+        var line = M.HeatSubline(row);
+        if (row.Kind == "both" && row.Scene is not null && row.Ok && Legends.LegendFor(row.Heat!.Overlay) is { } legend)
+            return $"Heat map: {legend.Title}, {(line.Length > 0 ? char.ToLowerInvariant(line[0]) + line[1..] : "")}";
+        return row.Id == "windSpeed" && row.Ok ? WindMapWords.Subline(line, WindMapWords.HeightNow(Layers, Context.Run.Get().Snapshot)) : line;
+    }
+
+    private RenderFragment ActiveControls(LayerState s) => __builder =>
+    {
+        var missing = Legends.SNAPSHOT_LAYER_OVERLAYS.Contains(s.OverlayWord) && !(Context.Run.Get().Snapshot?.Layers?.ContainsKey(s.OverlayWord) ?? false);
+        if (_legend is not null)
+        {
+            <LegendElement Legend="_legend" />
+        }
+
+        if (missing)
+        {
+            <p class="callout callout-info"><Icon Name="info" /><span>The simulation computes this map as the fire runs; it appears once there is fire and the engine provides it (not in the demo engine).</span></p>
+        }
+
+        <Toggle Label="Show on its own" Description="Hides the aerial photo and the 3-D trees so the colours stand alone on plain ground" Value="s.SoloHeat" TestId="solo-heat" ValueChanged="v => Set(new LayerChange { SoloHeat = v })" />
+        <Slider Label="Heat map strength" Min="0.2" Max="1" Step="0.05" Value="s.OverlayOpacity" Format="Percent" TestId="overlay-opacity" ValueChanged="v => Set(new LayerChange { OverlayOpacity = v })" />
+        if (s.Overlay == OverlayKind.Arrival)
+        {
+            <Segmented TValue="string" Label="Arrival-time lines" Options="Isochrones" Value="@s.IsochroneMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture)" TestId="isochrones"
+                       ValueChanged="v => Set(new LayerChange { IsochroneMinutes = int.Parse(v, System.Globalization.CultureInfo.InvariantCulture) })" />
+        }
+    };
+
+    private static string Percent(double v) => Core.Units.JsRound(v * 100).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+    // ───────────── the air section ─────────────
+
+    private (double X, double Y) FireCentre()
+    {
+        var ignitions = Context.Run.Get().Ignitions;
+        if (ignitions.Count == 0) return (0, 0);
+        var p = ignitions[^1].Points[0];
+        return (p.X, p.Y);
+    }
+
+    /// <summary>The line by its centre and azimuth: any placed line is dropped.</summary>
+    private static CrossSection ByCentre(CrossSection cs) => cs with { A = null, B = null, Preset = null };
+
+    private async Task SwitchSection(bool on)
+    {
+        var cs = Layers.CrossSection with { Enabled = on };
+        // Switching on centres the default section on the fire; a line placed with Air slices stays as it is.
+        if (on && !Placed(cs)) cs = ByCentre(cs) with { Centre = FireCentre() };
+        await Set(new LayerChange { CrossSection = cs });
+    }
+
+    private Task PickField(string field) => Set(new LayerChange { CrossSection = Layers.CrossSection with { Field = field } });
+
+    /// <summary>Turned: a new line through the middle of the one that is there.</summary>
+    private Task TurnSection(double azimuth) => Set(new LayerChange { CrossSection = ByCentre(Layers.CrossSection) with { Azimuth = azimuth, Centre = (_section!.Centre[0], _section.Centre[1]) } });
+
+    private Task CentreOnFire() => Set(new LayerChange { CrossSection = ByCentre(Layers.CrossSection) with { Azimuth = _section!.Azimuth, Centre = FireCentre() } });
+
+    private async Task ViewSection()
+    {
+        Context.SetViewMode("orbit");
+        await Context.Map.ViewSection();
+        Context.Announce("Looking at the slice from the side.");
+    }
+
+    private async Task Reset()
+    {
+        var d = LayersPrefs.Defaults(Context.Settings.Get().Performance, _facts.RenderQuality, _hasImagery);
+        await Context.ApplyLayers(LayerChange.Of(d with { CrossSection = Layers.CrossSection with { Enabled = false } }));
+        _plain = false;
+        if (CanPlain) await Context.Map.SetPlainGround(false);
+        if (_nightLook is not null)
+        {
+            _nightLook = "realistic";
+            await Context.Map.SetNightLook("realistic");
+        }
+
+        Context.LayerPrefs.Forget();
+        Context.Announce("Layers reset to the defaults for this device.");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_gone) return;
+        _gone = true;
+        _refresher?.Dispose();
+        foreach (var off in _off) off();
+        Context.Map.SliceChanged -= Ask;
+        _glyphs?.Dispose();
+        try
+        {
+            if (_fit is not null)
+            {
+                await _fit.InvokeVoidAsync("dispose");
+                await _fit.DisposeAsync();
+            }
+
+            if (_js is not null) await _js.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+    }
+}

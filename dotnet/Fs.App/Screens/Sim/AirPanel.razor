@@ -1,0 +1,547 @@
+@* The Air slice tool: the placement controls and, under Side view, the side-view picture, which stays TypeScript in the map
+   bundle (bridge/panels.ts mountAirSlice takes these controls into itself). From src/ui/screens/sim/sliceTool.ts and
+   sliceToolLoad.ts; the decisions are in SliceToolModel.cs, the writes in SliceToolActions.cs. *@
+@using M = Fs.App.Screens.Sim.SliceToolModel
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+<section class="tool-panel slice-tool" data-testid="air-panel" aria-label="@M.AirPanelTitle" @ref="_root">
+    <header class="panel-head">
+        <div class="slice-head-main">
+            <h2 class="panel-title"><Icon Name="line" />@M.AirPanelTitle</h2>
+            @if (_facts is { Has3d: true })
+            {
+                <div class="segmented slice-tabs" role="tablist" aria-label="@M.TabsLabel" data-testid="slice-tabs" @ref="_tabs" @onkeydown="TabKey">
+                    <div class="segmented-options">
+                        @for (var i = 0; i < Tabs.Length; i++)
+                        {
+                            var t = Tabs[i];
+                            var n = i;
+                            var on = State.Tab == t;
+                            <button type="button" class="segmented-option slice-tab" id="@TabId(t)" role="tab" aria-controls="@_bodyId" data-testid="@($"slice-tab-{Name(t)}")" data-value="@Name(t)"
+                                    aria-selected="@(on ? "true" : "false")" tabindex="@(on ? 0 : -1)" @onclick="() => ShowTab(t)" @ref="_tabButtons[n]">
+                                <span class="segmented-face"><Icon Name="check" Class="segmented-check" Size="18" /><span class="segmented-text"><span class="segmented-main">@M.TabLabel(t)</span></span></span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Close tool" data-testid="air-close" @onclick="OnClose"><Icon Name="close" /></button>
+    </header>
+    @if (Context.ResultLabel is { } label)
+    {
+        <p class="hint detail-note">@label</p>
+    }
+    <div class="panel-body slice-tool-body" id="@_bodyId" role="@(_facts is { Has3d: true } ? "tabpanel" : null)" aria-labelledby="@(_facts is { Has3d: true } ? TabId(State.Tab) : null)" @ref="_body">
+        @if (_facts is { Has3d: false })
+        {
+            <p class="hint" data-testid="slice-needs-3d">@M.NeedsThe3dView</p>
+        }
+        else if (_facts is not null)
+        {
+            var side = State.Tab == SliceTab.Side;
+            <p class="hint" data-testid="slice-loading" hidden="@(!side || _load != Load.Loading)">@M.LoadingLine</p>
+            <div class="row-actions" data-testid="slice-load-failed" hidden="@(!side || _load != Load.Failed)">
+                <p class="hint">@Failed.Line</p>
+                <button type="button" class="btn btn-secondary" data-testid="slice-load-retry" hidden="@(!Failed.Retry)" @onclick="Retry"><span class="btn-text">@M.RetryLabel</span></button>
+            </div>
+            @* The controls stand here until the side view takes them; nothing else may join them in this box. *@
+            <div hidden="@(!side)">
+                <div class="slice-tool-controls" data-testid="slice-controls" @ref="_controls">
+                    @{ var v = _view!; var open = _presetsOpen && v.Placing is null; }
+                    <div class="row-actions slice-row" hidden="@(v.Placing is not null)">
+                        <button type="button" class="@Css("btn", "btn-secondary", v.Next == SliceEnd.A ? "btn-tonal" : null)" data-testid="slice-set-a" @onclick="() => StartPlacing(SliceEnd.A)" @ref="_setA"><span class="btn-text">@M.SetLabel(SliceEnd.A)</span></button>
+                        <button type="button" class="@Css("btn", "btn-secondary", v.Next == SliceEnd.B ? "btn-tonal" : null)" data-testid="slice-set-b" @onclick="() => StartPlacing(SliceEnd.B)" @ref="_setB"><span class="btn-text">@M.SetLabel(SliceEnd.B)</span></button>
+                        <button type="button" class="btn btn-secondary" data-testid="slice-swap" disabled="@v.SwapDisabled" @onclick="Swap"><span class="btn-text">@M.SwapLabel</span></button>
+                        <button type="button" class="btn btn-secondary" data-testid="slice-presets-toggle" aria-expanded="@(open ? "true" : "false")" aria-controls="@_presetsId" @onclick="() => _presetsOpen = !_presetsOpen" @ref="_presetsToggle"><span class="btn-text">@M.PresetsLabel</span><Icon Name="@(open ? "chevron-up" : "chevron-down")" /></button>
+                    </div>
+                    <div class="slice-presets" id="@_presetsId" hidden="@(!open)">
+                        @foreach (var p in v.Presets)
+                        {
+                            var why = $"{_presetsId}-{p.Id}";
+                            <div class="slice-preset" @key="p.Id">
+                                <button type="button" class="@Css("btn", "btn-secondary", p.Active ? "btn-tonal" : null)" data-testid="@($"slice-preset-{p.Id}")" aria-describedby="@why" aria-pressed="@(p.Active ? "true" : "false")" disabled="@p.Disabled" @onclick="() => Preset(p.Id)"><span class="btn-text">@p.Label</span></button>
+                                <p class="hint slice-why" id="@why" hidden="@(p.Reason is null)">@p.Reason</p>
+                            </div>
+                        }
+                    </div>
+                    <div class="row-actions slice-row" hidden="@(v.Placing is null)" @ref="_placingRow">
+                        <button type="button" class="btn btn-primary btn-lg" data-testid="slice-place" disabled="@v.Place.Disabled" @onclick="PlaceHere" @ref="_place"><span class="btn-text">@v.Place.Label</span></button>
+                        <button type="button" class="btn btn-secondary" data-testid="slice-cancel" @onclick="CancelPlacing" @ref="_cancel"><span class="btn-text">@M.CancelLabel</span></button>
+                    </div>
+                    <p class="hint slice-note" data-testid="slice-note" hidden="@(string.IsNullOrEmpty(v.Hint))">@v.Hint</p>
+                    <div class="row-actions slice-row" hidden="@(!v.Keep && !v.Clear)">
+                        <button type="button" class="btn btn-secondary" data-testid="slice-keep" hidden="@(!v.Keep)" @onclick="Keep"><span class="btn-text">@M.KeepLabel</span></button>
+                        <button type="button" class="btn btn-secondary" data-testid="slice-recording-clear" hidden="@(!v.Clear)" @onclick="ClearRecording"><span class="btn-text">@M.ClearRecordingLabel</span></button>
+                    </div>
+                    <AirPanelOff Off="v.Off" Clears="v.Clear" OnClick="TurnOff" />
+                </div>
+            </div>
+            @* In the page only while its tab is shown, as in the TypeScript: its "Turn off" button is a second one. *@
+            @if (_glyphs is not null && !side)
+            {
+                <div class="slice-controls slice-map" data-testid="slice-map-tab">
+                    <WindGlyphSwitch @ref="_switch" Model="_glyphs" />
+                    <WindGlyphBox Context="Context" Model="_glyphs" />
+                    <AirPanelOff Off="_view!.Off" Clears="_view.Clear" OnClick="TurnOff" />
+                </div>
+            }
+        }
+    </div>
+</section>
+
+@code {
+    private enum Load { Loading, Ready, Failed }
+
+    private static readonly SliceTab[] Tabs = [SliceTab.Side, SliceTab.Map];
+    /// <summary>The cross moves when the map is panned, and nothing tells us: while placing, look again this often (ms).</summary>
+    private const int PlacingPollMs = 150;
+
+    [Parameter, EditorRequired] public MapPanelContext Context { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly string _bodyId = UniqueId("slice-body");
+    private readonly string _presetsId = UniqueId("slice-presets");
+    private readonly string _tabIds = UniqueId("slice-tab");
+    private readonly List<Action> _off = [];
+    private readonly ElementReference[] _tabButtons = new ElementReference[2];
+    private SliceToolActions _actions = default!;
+    private PanelFacts? _facts;
+    private SliceWords _words = new();
+    private ControlsView? _view;
+    private SliceUpdateInfo? _update;
+    private SliceRecordingStatus? _recording;
+    private bool _hasFire;
+    private SlicePoint? _cross;
+    private bool _presetsOpen;
+    private bool _switching3d;
+    private Load _load = Load.Loading;
+    private int _failures;
+    private WindGlyphModel? _glyphs;
+    private WindGlyphSwitch? _switch;
+    private IJSObjectReference? _js;
+    private IJSObjectReference? _panel;
+    private IJSObjectReference? _marks;
+    private DotNetObjectReference<AirPanel>? _self;
+    private CancellationTokenSource? _poll;
+    private Refresher? _refresher;
+    private SliceEnd? _wasPlacing;
+    /// <summary>What the side view was last told, so its own events are not echoed back to it.</summary>
+    private SliceProbePos? _toldProbe;
+    private bool _toldCells;
+    private Func<ValueTask>? _focus;
+    private bool _mounting;
+    private bool _gone;
+    private ElementReference _root, _body, _controls, _tabs, _setA, _setB, _presetsToggle, _placingRow, _place, _cancel;
+    private bool _tabKeysSet;
+
+    private SliceToolState State => _actions.State();
+    private (string Line, bool Retry) Failed => _failures == 0 ? ("", true) : M.LoadFailedView(_failures);
+    private static string Name(SliceTab t) => t == SliceTab.Side ? "side" : "map";
+    private string TabId(SliceTab t) => $"{_tabIds}-{Name(t)}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _refresher = new Refresher(Refresh);
+        _actions = new SliceToolActions(new SliceToolHost
+        {
+            Ui = Context.Slice,
+            Layers = Context.Layers,
+            SetViewLayers = p => _ = Context.Map.SetLayers(p).AsTask(),
+            Update = () => _update,
+            Recording = () => _recording,
+            ClearRecording = () => _ = Context.Map.ClearRecording().AsTask(),
+            Grid = () => Context.Run.Get().Snapshot?.Atmosphere?.Grid ?? Context.Scenario.Terrain.Grid,
+            Crosshair = () => _cross,
+            User = Context.User,
+            HasFire = () => _hasFire,
+            Announce = Context.Announce,
+        });
+        var facts = await Context.Map.Facts();
+        if (!facts.Has3d)
+        {
+            // The 2-D map has no air and no slice: one line, nothing to place.
+            _facts = facts;
+            return;
+        }
+
+        _words = await Context.Map.SliceWords();
+        await ReadMap();
+        _actions.Open();
+        _toldProbe = State.Probe;
+        _toldCells = State.ShowCells;
+        _view = _actions.Controls(_switching3d);
+        _facts = facts;
+
+        _off.Add(Context.Slice.Subscribe((s, prev) => _ = InvokeAsync(() => SliceStoreChanged(s.Slice)), s => s.Slice));
+        _off.Add(Context.Layers.Subscribe((_, _) => _ = InvokeAsync(LayersChanged), l => l.CrossSection, l => l.VerticalExaggeration));
+        _off.Add(Context.Settings.Subscribe((_, _) => _ = InvokeAsync(() => Tell("setUnits", Units).AsTask()), s => s.Units));
+        Context.Map.SliceChanged += OnMapSlice;
+    }
+
+    private string Units => Context.Settings.Get().Units == SpeedUnit.Ms ? "ms" : "kmh";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _js = await Js.InvokeAsync<IJSObjectReference>("import", Fs.Map.SceneView.Module);
+            _self = DotNetObjectReference.Create(this);
+        }
+
+        if (_js is null || _facts is not { Has3d: true } || _gone) return;
+        if (!_tabKeysSet)
+        {
+            _tabKeysSet = true;
+            await _js.InvokeVoidAsync("tabKeys", _tabs);
+        }
+
+        if (_marks is null && !_mounting)
+        {
+            await Mount();
+        }
+
+        if (_focus is { } focus)
+        {
+            _focus = null;
+            await focus();
+        }
+
+        await Settle();
+    }
+
+    private async Task Mount()
+    {
+        _mounting = true;
+        _marks ??= await Context.Map.SliceMarkLayer(_root);
+        await ShowMarks();
+        try
+        {
+            _panel = await Context.Map.MountAirSlice(_root, _body, _controls, new AirSliceOptions
+            {
+                StartMs = Context.Scenario.StartTime,
+                Tz = Context.Tz,
+                Units = Units,
+                Field = _actions.Field(),
+                ShowCells = State.ShowCells,
+                Probe = State.Probe,
+                Exaggeration = Context.Layers.Get().VerticalExaggeration,
+                Side = State.Tab == SliceTab.Side,
+            }, _self!);
+            _load = Load.Ready;
+        }
+        catch (JSException)
+        {
+            // A panel that fails while it is being made leaves the controls, with Try again.
+            _failures++;
+            _load = Load.Failed;
+        }
+
+        _mounting = false;
+        StateHasChanged();
+    }
+
+    private async Task Retry()
+    {
+        _load = Load.Loading;
+        await Mount();
+        if (_load == Load.Failed && !Failed.Retry) Focus(_setA); // the button the person pressed is put away
+    }
+
+    // ───────────── the map's answers ─────────────
+
+    private async Task ReadMap()
+    {
+        _update = await Context.Map.Slice();
+        _recording = await Context.Map.Recording() ?? _update?.Recording;
+        _hasFire = await Context.Map.HasFire();
+        if (_actions.State().Placing is not null) _cross = await Context.Map.Crosshair();
+    }
+
+    private async Task Refresh()
+    {
+        if (_gone) return;
+        await ReadMap();
+        if (_gone) return;
+        await Draw();
+    }
+
+    /// <summary>The controls as the model has them now, and the marks on the map with them.</summary>
+    private async Task Draw()
+    {
+        _view = _actions.Controls(_switching3d);
+        await ShowMarks();
+        StateHasChanged();
+    }
+
+    private async ValueTask ShowMarks()
+    {
+        if (_marks is null) return;
+        var facts = M.LineFactsOf(_update?.Resolved, Context.Layers.Get().CrossSection, null);
+        object[] marks = [.. M.SliceMarks(Context.Slice.Get().Slice, facts).Select(m => m switch
+        {
+            SliceMark.End e => (object)new { kind = e.Which == SliceEnd.A ? "sliceA" : "sliceB", at = e.At.ToArray(), pending = e.Pending },
+            SliceMark.Line l => new { kind = "slice", from = l.From.ToArray(), to = l.To.ToArray() },
+            SliceMark.Probe p => new { kind = "probe", at = p.At.ToArray() },
+            _ => throw new InvalidOperationException("Unknown mark"),
+        })];
+        await _marks.InvokeVoidAsync("set", (object)marks);
+    }
+
+    private ValueTask Tell(string method, object? arg) => _panel is null || _gone ? ValueTask.CompletedTask : _panel.InvokeVoidAsync(method, arg);
+
+    private void OnMapSlice()
+    {
+        if (_switching3d && AirFacts.Kind(Context.Run.Get().Snapshot?.Atmosphere) == AirKind.Prognostic) _switching3d = false;
+        _ = InvokeAsync(() => _refresher!.Run());
+    }
+
+    private async Task SliceStoreChanged(SliceToolState? s)
+    {
+        if (_gone || s is null) return;
+        if (s.Probe != _toldProbe) await Tell("setProbe", s.Probe);
+        if (s.ShowCells != _toldCells) await Tell("setShowCells", s.ShowCells);
+        (_toldProbe, _toldCells) = (s.Probe, s.ShowCells);
+        // A placement ended from outside the buttons (Back, Escape): the keyboard focus was on a button that is now put away.
+        if (s.Placing is null && _wasPlacing is { } end && _js is not null && await _js.InvokeAsync<bool>("holdsFocus", _placingRow)) Focus(end == SliceEnd.A ? _setA : _setB);
+        await Draw();
+    }
+
+    private async Task LayersChanged()
+    {
+        await Tell("setField", _actions.Field());
+        await Tell("setExaggeration", Context.Layers.Get().VerticalExaggeration);
+        await _refresher!.Run();
+    }
+
+    /// <summary>After a render: the placement poll runs exactly while placing.</summary>
+    private Task Settle()
+    {
+        _wasPlacing = State.Placing;
+        if (_wasPlacing is not null && _poll is null)
+        {
+            _poll = new CancellationTokenSource();
+            _ = Poll(_poll.Token);
+        }
+        else if (_wasPlacing is null && _poll is not null)
+        {
+            _poll.Cancel();
+            _poll = null;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task Poll(CancellationToken stop)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(PlacingPollMs));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stop))
+            {
+                await InvokeAsync(async () =>
+                {
+                    if (stop.IsCancellationRequested) return;
+                    _cross = await Context.Map.Crosshair();
+                    var next = _actions.Controls(_switching3d);
+                    if (next.Place == _view!.Place && next.Hint == _view.Hint) return;
+                    _view = next;
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The placement ended.
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+    }
+
+    // ───────────── the person's actions ─────────────
+
+    private void Focus(ElementReference el) => _focus = () => _js!.InvokeVoidAsync("focus", el);
+
+    private async Task StartPlacing(SliceEnd end)
+    {
+        _presetsOpen = false;
+        // Placing is set before the first wait: a tap on the map that comes at once must find it.
+        _actions.StartPlacing(end);
+        _cross = await Context.Map.Crosshair();
+        await Draw();
+        Focus(_view!.Place.Disabled ? _cancel : _place);
+    }
+
+    private async Task CancelPlacing()
+    {
+        var end = State.Placing;
+        _wasPlacing = null; // the focus is given here
+        _actions.CancelPlacing();
+        await Draw();
+        if (end is { } e) Focus(e == SliceEnd.A ? _setA : _setB);
+    }
+
+    private async Task PlaceHere()
+    {
+        var end = State.Placing;
+        _cross = await Context.Map.Crosshair();
+        _wasPlacing = null;
+        var outcome = _actions.PlaceHere();
+        await Draw();
+        if (end is null || !outcome.Verdict.Ok) return; // refused: the quiet line says why and the placement stays open
+        var s = State;
+        if (outcome.FirstLine && _panel is not null) await FocusPicture();
+        else
+        {
+            var next = outcome.Wrote ? end.Value : s.Draft.A is not null && s.Draft.B is null ? SliceEnd.B : SliceEnd.A;
+            Focus(next == SliceEnd.A ? _setA : _setB);
+        }
+    }
+
+    private async ValueTask FocusPicture()
+    {
+        if (_panel is null) return;
+        await _panel.InvokeVoidAsync("focus");
+        await _panel.InvokeVoidAsync("showPicture");
+    }
+
+    private async Task Preset(string id)
+    {
+        _actions.Preset(id);
+        _presetsOpen = false;
+        await Draw();
+        if (_panel is not null) await FocusPicture();
+        else Focus(_presetsToggle);
+    }
+
+    private async Task Swap()
+    {
+        _actions.Swap();
+        await Draw();
+    }
+
+    private async Task Keep()
+    {
+        _actions.Keep();
+        await _refresher!.Run();
+        AfterRecordingButton(); // the button that was pressed is put away: a kept line is no longer a preset
+    }
+
+    private async Task ClearRecording()
+    {
+        _actions.ClearRecording();
+        await _refresher!.Run();
+        AfterRecordingButton();
+    }
+
+    /// <summary>The focus goes to the recording's status line, which says what happened, else to the first button.</summary>
+    private void AfterRecordingButton() => _focus = async () =>
+    {
+        if (_panel is null || !await _panel.InvokeAsync<bool>("focusRecording")) await _js!.InvokeVoidAsync("focus", _setA);
+    };
+
+    /// <summary>The button that was pressed is put away, so focus goes to what is next on the tab.</summary>
+    private async Task TurnOff()
+    {
+        var onMap = State.Tab == SliceTab.Map;
+        _actions.TurnOff();
+        await _refresher!.Run();
+        if (onMap)
+        {
+            _focus = () => _switch?.Focus() ?? ValueTask.CompletedTask;
+            return;
+        }
+
+        _focus = async () =>
+        {
+            await _js!.InvokeVoidAsync("focus", _setA);
+            if (_panel is not null) await _panel.InvokeVoidAsync("showPicture"); // the empty state says what to do next
+        };
+    }
+
+    private async Task ShowTab(SliceTab t)
+    {
+        if (t == State.Tab) return;
+        if (t == SliceTab.Map) _glyphs ??= new WindGlyphModel(Context, GlyphWords.SwitchLabel, intro: true); // built the first time it is shown
+        _wasPlacing = null;
+        _actions.SetTab(t); // a placement under way is dropped: no crosshair is left on the map
+        await Tell("setTab", t == SliceTab.Side);
+        if (t == SliceTab.Side) await _refresher!.Run();
+        else await Draw();
+    }
+
+    private async Task TabKey(KeyboardEventArgs e)
+    {
+        // Only the chosen tab is in the tab order, so the focused tab is the chosen one.
+        if (M.TabKeyTarget(e.Key, Array.IndexOf(Tabs, State.Tab), Tabs.Length) is not { } n) return;
+        Focus(_tabButtons[n]);
+        await ShowTab(Tabs[n]);
+    }
+
+    // ───────────── the side view's events ─────────────
+
+    [JSInvokable] public Task OnSliceAnnounce(string message) => InvokeAsync(() => Context.Announce(message));
+    [JSInvokable] public Task OnSliceField(string field) => InvokeAsync(() => _actions.SetField(field));
+
+    [JSInvokable]
+    public Task OnSliceProbe(SliceProbePos? pos) => InvokeAsync(() =>
+    {
+        _toldProbe = pos;
+        _actions.SetProbe(pos);
+    });
+
+    [JSInvokable]
+    public Task OnSliceCells(bool on) => InvokeAsync(() =>
+    {
+        _toldCells = on;
+        _actions.SetShowCells(on);
+    });
+
+    /// <summary>The same action as the Layers panel's button: compute again from the last checkpoint with the 3-D air.</summary>
+    [JSInvokable]
+    public Task OnSliceUse3d() => InvokeAsync(async () =>
+    {
+        Context.Session.Use3dAtmosphere();
+        _switching3d = true;
+        Context.Announce(_words.SwitchingAnnouncement);
+        await Draw();
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_gone) return;
+        _gone = true;
+        _poll?.Cancel();
+        _refresher?.Dispose();
+        foreach (var off in _off) off();
+        Context.Map.SliceChanged -= OnMapSlice;
+        _glyphs?.Dispose();
+        if (_facts is { Has3d: true }) _actions.Close();
+        try
+        {
+            if (_panel is not null)
+            {
+                await _panel.InvokeVoidAsync("dispose");
+                await _panel.DisposeAsync();
+            }
+            else if (_js is not null && _facts is { Has3d: true }) await _js.InvokeVoidAsync("focusTools");
+
+            if (_marks is not null)
+            {
+                await _marks.InvokeVoidAsync("dispose");
+                await _marks.DisposeAsync();
+            }
+
+            if (_js is not null) await _js.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+
+        _self?.Dispose();
+    }
+}

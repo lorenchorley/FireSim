@@ -8,6 +8,8 @@ public interface IAppHost
     Services Services { get; }
     /// <summary>The scenario of the current run; null on Setup.</summary>
     ScenarioData? Scenario { get; }
+    /// <summary>The demo site the run was asked for: the map looks for its aerial photo first. Null for another place.</summary>
+    string? DemoSiteId => null;
 
     void OpenSettings();
     void OpenDatasets(string? datasetId = null);

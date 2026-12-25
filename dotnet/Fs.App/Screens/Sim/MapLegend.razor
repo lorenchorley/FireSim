@@ -1,0 +1,124 @@
+@* The legend on the map: a small card at the bottom of the visible map that collapses to a chip. From src/ui/screens/sim/mapLegend.ts.
+   The screen places it (.map-legend is a direct child of .sim-screen). *@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+<div class="map-legend" hidden="@(_legend is null)" data-testid="map-legend" data-state="@(_collapsed ? "chip" : "card")" @ref="_el">
+    @if (_legend is { } l)
+    {
+        @if (_collapsed)
+        {
+            <button type="button" class="chip chip-float ml-chip" aria-label="@($"Legend: {l.Title}. Show the legend.")" aria-expanded="false" @onclick="() => Collapse(false)">
+                @if (l is RampLegend r)
+                {
+                    <span class="ml-chip-ramp" style="background:@(r.Gradient ?? Legends.RampGradient(r.Stops))"></span>
+                }
+                else if (l is ClassesLegend c)
+                {
+                    <span class="ml-chip-swatches">@foreach (var x in c.Classes.Take(3)) {<span class="swatch" style="background:@x.Colour"></span>}</span>
+                }
+                <span class="ml-chip-title">@l.Title</span><Icon Name="chevron-up" />
+            </button>
+        }
+        else
+        {
+            <button type="button" class="ml-open" aria-label="@($"Legend: {l.Title}. Open layers.")" @onclick="OnOpenLayers">
+                <span class="ml-title">@l.Title@if (l.Unit.Length > 0) {<span class="ml-unit"> (@l.Unit)</span>}</span>
+                @if (l is RampLegend ramp)
+                {
+                    var first = ramp.Stops.FirstOrDefault();
+                    var last = ramp.Stops.LastOrDefault();
+                    var fw = first is null ? "" : Legends.StopWords(first);
+                    var lw = last is null ? "" : Legends.StopWords(last);
+                    <span class="ml-ramp" style="background:@(ramp.Gradient ?? Legends.RampGradient(ramp.Stops))"></span>
+                    <span class="ml-ends"><span>@(first?.Label)</span><span>@(last?.Label)</span></span>
+                    @if (fw.Length > 0 || lw.Length > 0)
+                    {
+                        <span class="ml-words"><span>@fw</span><span>@lw</span></span>
+                    }
+                }
+                else if (l is ClassesLegend classes)
+                {
+                    <span class="ml-classes">
+                        @foreach (var x in classes.Classes.Take(MapLegendModel.MaxClasses))
+                        {
+                            var words = Legends.StopWords(x);
+                            <span class="ml-class"><span class="swatch" style="background:@x.Colour"></span><span class="ml-class-label">@x.Label</span>@if (words.Length > 0 && words != x.Label) {<span class="ml-class-words">@words</span>}</span>
+                        }
+                    </span>
+                    @if (classes.Classes.Count > MapLegendModel.MaxClasses)
+                    {
+                        <span class="ml-more">+@(classes.Classes.Count - MapLegendModel.MaxClasses) more in Layers</span>
+                    }
+                }
+            </button>
+            <button type="button" class="icon-btn ml-collapse" aria-label="Make the legend smaller" aria-expanded="true" @onclick="() => Collapse(true)"><Icon Name="chevron-down" /></button>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MapPanelContext Context { get; set; } = default!;
+    [Parameter] public EventCallback OnOpenLayers { get; set; }
+
+    private readonly List<Action> _off = [];
+    private Refresher? _refresher;
+    private IJSObjectReference? _js;
+    private ElementReference _el;
+    private Legend? _legend;
+    private string _key = "";
+    private bool _collapsed;
+    private bool _focus;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus && _js is not null)
+        {
+            // The button that was pressed is replaced: the keyboard stays on the legend.
+            _focus = false;
+            await _js.InvokeAsync<bool>("focusFirst", _el, "button");
+        }
+
+        if (!firstRender) return;
+        _js = await Js.InvokeAsync<IJSObjectReference>("import", Fs.Map.SceneView.Module);
+        _refresher = new Refresher(Refresh);
+        _off.Add(Context.Layers.Subscribe((_, _) => Ask(), l => l.Overlay, l => l.IsochroneMinutes, l => l.CrossSection, l => l.Wind,
+            l => l.WindGlyphs, l => l.WindHeight, l => l.Vegetation, l => l.CanopyStyle, l => l.CanopyCode));
+        _off.Add(Context.Run.Subscribe((_, _) => Ask(), r => r.ViewTime, r => r.Snapshot, r => r.ViewMode));
+        await _refresher.Run();
+    }
+
+    private void Ask() => _ = InvokeAsync(() => _refresher!.Run());
+
+    private async Task Refresh()
+    {
+        var s = Context.Layers.Get();
+        var section = s.CrossSection.Enabled ? await Context.Map.SectionColour(s.CrossSection.Field) : null;
+        var key = MapLegendModel.Key(s, Context.Run.Get(), section);
+        if (key == _key) return;
+        _key = key;
+        _legend = await MapLegendModel.Current(Context);
+        StateHasChanged();
+    }
+
+    private void Collapse(bool on)
+    {
+        _collapsed = on;
+        _focus = true;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _refresher?.Dispose();
+        foreach (var off in _off) off();
+        if (_js is null) return;
+        try
+        {
+            await _js.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+    }
+}

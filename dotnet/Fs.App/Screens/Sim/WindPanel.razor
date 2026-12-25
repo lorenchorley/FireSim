@@ -1,0 +1,245 @@
+@* The Wind direction tool's panel: where the wind comes from, when the turn starts, what that will do and the changes made
+   so far. From src/ui/screens/sim/windPanel.ts; words and sums in WindPanelModel.cs. *@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+<section class="tool-panel wind-panel" data-testid="wind-panel" aria-label="Wind direction">
+    <header class="panel-head">
+        <h2 class="panel-title"><Icon Name="wind" />Wind direction</h2>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Close tool" @onclick="OnClose"><Icon Name="close" /></button>
+    </header>
+    <div class="panel-body" @ref="_body">
+        <div class="wind-controls">
+            <p class="hint wind-hint">@WindPanelModel.WindHint</p>
+            <CompassRose Label="@WindPanelModel.DialLabel" Value="_dir" Size="_dialSize" TestId="wind-dial" ValueChanged="d => _dir = d" />
+        </div>
+        <Segmented TValue="string" Label="@WindPanelModel.WhenLabel" Options="Choices" Value="ChoiceValue(_when.Choice)" Columns="3" TestId="wind-when" ValueChanged="v => Choose(WindPanelModel.WhenOptions.First(o => ChoiceValue(o.Value) == v).Value)" />
+        <div class="wind-time-field" hidden="@(_when.Choice != WhenChoice.At)" @ref="_timeField">
+            <label class="field-label" for="@_timeId">@WindPanelModel.TimeFieldLabel<span class="sr-only">. @WindPanelModel.TimeFieldSpoken</span></label>
+            <input type="time" id="@_timeId" class="input wind-time" step="60" value="@_when.Clock" aria-describedby="@_msgId" aria-invalid="@Invalid" data-testid="wind-time"
+                   @oninput="Typed" @onkeydown="Key" />
+        </div>
+        <p class="field-error wind-time-msg" id="@_msgId" hidden="@(View.Message.Length == 0)" role="status" data-testid="wind-time-msg" @ref="_message">@View.Message</p>
+        <div class="wind-status" data-testid="wind-status">
+            <p class="wind-status-line">@View.Lines.ElementAtOrDefault(0)</p>
+            <p class="wind-status-line" hidden="@(View.Lines.Count < 2)">@View.Lines.ElementAtOrDefault(1)</p>
+        </div>
+        <p class="hint wind-reviewing" hidden="@(!Run.Reviewing)" data-testid="wind-reviewing">@(Run.Reviewing ? WindPanelModel.ReviewingText(Run.ViewTime, _env) : "")</p>
+        <div class="edit-list" data-testid="wind-list" @ref="_list">
+            @{
+                var changes = WindPanelModel.WindList(WindChanges.DirectionEdits(Run.Edits), Run.ViewTime, _env);
+                var readings = WindPanelModel.Readings(WindPanelModel.ReadingEdits(Run.Edits), Run.ViewTime, _env);
+            }
+            @if (changes.Count > 0)
+            {
+                <h3 class="sub-title">@WindPanelModel.ListTitle</h3>
+                <ul class="plain-list">
+                    @foreach (var i in changes)
+                    {
+                        <li class="edit-item" @key="i.Id">
+                            <span>@i.Text</span>
+                            <Button Label="@i.RemoveLabel" Icon="trash" Variant="ghost" IconOnly="true" TestId="remove-wind-direction" OnClick="() => Remove(i.Id)" />
+                        </li>
+                    }
+                </ul>
+                <Button Label="@WindPanelModel.BackToForecastLabel" Icon="undo" Variant="secondary" Class="wind-back" TestId="wind-back-to-forecast" OnClick="BackToForecast" />
+                <p class="hint wind-back-note">@WindPanelModel.BackToForecastHint</p>
+            }
+            @if (readings.Count > 0)
+            {
+                <h3 class="sub-title">@WindPanelModel.ReadingsTitle</h3>
+                <ul class="plain-list" data-testid="wind-readings">
+                    @foreach (var i in readings)
+                    {
+                        <li class="edit-item" data-testid="wind-readings-row" @key="i.Id">
+                            <span>@i.Text</span>
+                            <Button Label="@i.RemoveLabel" Icon="trash" Variant="ghost" IconOnly="true" TestId="remove-wind-reading" OnClick="() => RemoveReading(i.Id)" />
+                        </li>
+                    }
+                </ul>
+                <p class="hint wind-readings-note">@WindPanelModel.ReadingsNote</p>
+            }
+        </div>
+    </div>
+    @* The foot is not a live region here: the button stays, and its words follow the dial. *@
+    <div class="panel-foot pending-box">
+        <p class="wind-plan" hidden="@(View.Plan.Length == 0)" data-testid="wind-plan">@View.Plan</p>
+        <Button Label="@View.Label" Icon="check" Variant="primary" Size="lg" TestId="apply-wind" Disabled="@(!View.CanApply)" OnClick="Apply" />
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public MapPanelContext Context { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private static readonly IReadOnlyList<Option<string>> Choices = [.. WindPanelModel.WhenOptions.Select(o => new Option<string>(ChoiceValue(o.Value), o.Label))];
+
+    private static string ChoiceValue(WhenChoice c) => c switch { WhenChoice.Now => "now", WhenChoice.In10 => "10", WhenChoice.In30 => "30", WhenChoice.In60 => "60", _ => "at" };
+
+    private readonly string _timeId = UniqueId("wind-time");
+    private readonly string _msgId = UniqueId("wind-time-msg");
+    private WindEnv _env = default!;
+    private WhenState _when = new(WhenChoice.Now, "");
+    /// <summary>Until the person types in the time field, it follows the clock when "At a time" is chosen.</summary>
+    private bool _clockEdited;
+    private double _dir;
+    private int _dialSize = 148;
+    private string _shownMessage = "";
+    private Action? _off;
+    private IJSObjectReference? _js;
+    private IJSObjectReference? _height;
+    private DotNetObjectReference<WindPanel>? _self;
+    private ElementReference _body;
+    private ElementReference _timeField;
+    private ElementReference _message;
+    private ElementReference _list;
+    private bool _showTimeField;
+    private bool _keepFocus;
+    private bool _focusDial;
+
+    private PanelRun Run => Context.Run.Get();
+    private WindView View => WindPanelModel.View(_when, Run.ViewTime, _env, _dir, Context.Session.WindDirectionAt);
+    private string Invalid => _when.Choice == WhenChoice.At && !View.When.Ok && View.Message.Length > 0 ? "true" : "false";
+
+    protected override void OnInitialized()
+    {
+        var g = Context.Scenario.Terrain.Grid;
+        _env = new WindEnv(Context.Scenario.StartTime, Context.Tz, Context.Scenario.Duration, (g.X0 + (g.Nx - 1) * g.CellSize / 2, g.Y0 + (g.Ny - 1) * g.CellSize / 2));
+        // The dial opens at the direction the wind has now, so it is never a turn away until the person drags it.
+        _dir = WindPanelModel.DialStart(Context.Session.WindDirectionAt(Run.ViewTime));
+        _when = new(WhenChoice.Now, WindPanelModel.DefaultClock(Run.ViewTime, _env));
+        _off = Context.Run.Subscribe((_, _) => _ = InvokeAsync(StateHasChanged), r => r.Edits, r => r.ViewTime, r => r.Reviewing);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _js = await Js.InvokeAsync<IJSObjectReference>("import", Fs.Map.SceneView.Module);
+            _self = DotNetObjectReference.Create(this);
+            _height = await _js.InvokeAsync<IJSObjectReference>("windowHeight", _self);
+        }
+
+        if (_js is null) return;
+        // The panel is short on a small phone: the field, then the reason Apply is off, must not be left under the fold.
+        if (_showTimeField)
+        {
+            _showTimeField = false;
+            await _js.InvokeVoidAsync("intoView", _timeField);
+        }
+
+        var message = View.Message;
+        if (message != _shownMessage)
+        {
+            _shownMessage = message;
+            if (message.Length > 0) await _js.InvokeVoidAsync("intoView", _message);
+        }
+
+        // The button that had the focus is gone after a removal: the keyboard stays in the panel.
+        if (_keepFocus)
+        {
+            _keepFocus = false;
+            if (!await _js.InvokeAsync<bool>("focusFirst", _list, "button")) await _js.InvokeAsync<bool>("focusFirst", _body, ".rose");
+        }
+
+        if (_focusDial)
+        {
+            _focusDial = false;
+            await _js.InvokeAsync<bool>("focusFirst", _body, ".rose");
+        }
+    }
+
+    [JSInvokable]
+    public Task OnHeight(double innerHeight) => InvokeAsync(() =>
+    {
+        _dialSize = WindPanelModel.DialSize(innerHeight);
+        StateHasChanged();
+    });
+
+    private void Choose(WhenChoice choice)
+    {
+        _when = _when with { Choice = choice };
+        if (choice == WhenChoice.At)
+        {
+            if (!_clockEdited) _when = _when with { Clock = WindPanelModel.DefaultClock(Run.ViewTime, _env) };
+            _showTimeField = true;
+        }
+    }
+
+    private void Typed(ChangeEventArgs e)
+    {
+        _clockEdited = true;
+        _when = _when with { Clock = e.Value as string ?? "" };
+    }
+
+    private void Key(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") Apply();
+    }
+
+    private void Apply()
+    {
+        var w = WindPanelModel.ResolveWhen(_when, Run.ViewTime, _env);
+        if (!w.Ok) return;
+        var holds = WindPanelModel.HoldsDirection(_dir, Context.Session.WindDirectionAt(w.Time)); // before: after it the wind there is the new one
+        var edit = Context.Session.SetWindDirection(UniqueId("winddir"), _dir, w.Time);
+        Context.Announce(edit is not null
+            ? WindPanelModel.ApplyAnnouncement(edit.Dir, edit.Time, _env, holds)
+            : WindPanelModel.ProblemText(WhenProblem.Late, _when.Choice, Run.ViewTime, _env));
+    }
+
+    private async Task<bool> ListHoldsFocus() => _js is not null && await _js.InvokeAsync<bool>("holdsFocus", _list);
+
+    private async Task Remove(string id)
+    {
+        var run = Run;
+        if (WindChanges.DirectionEdits(run.Edits).FirstOrDefault(e => e.Id == id) is not { } edit) return;
+        var hadFocus = await ListHoldsFocus();
+        Context.Session.RemoveWindDirection(id);
+        Context.Announce(WindPanelModel.RemoveAnnouncement(edit, run.HeadTime, _env));
+        _keepFocus = hadFocus;
+    }
+
+    private async Task BackToForecast()
+    {
+        var run = Run;
+        var list = WindChanges.DirectionEdits(run.Edits);
+        if (list.Count == 0) return;
+        var from = list.Min(WindChanges.RerunFrom); // where the run starts again, as the session cuts
+        var hadFocus = await ListHoldsFocus();
+        var removed = Context.Session.BackToForecast();
+        if (removed > 0) Context.Announce(WindPanelModel.BackToForecastAnnouncement(removed, from, run.HeadTime, _env));
+        // To the dial, not to a reading's Remove.
+        _focusDial = hadFocus;
+    }
+
+    private async Task RemoveReading(string id)
+    {
+        if (!WindPanelModel.ReadingEdits(Run.Edits).Any(e => e.Id == id)) return;
+        var hadFocus = await ListHoldsFocus();
+        Context.Session.RemoveEdit(id);
+        Context.Announce(WindPanelModel.RemoveReadingAnnouncement);
+        _keepFocus = hadFocus;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _off?.Invoke();
+        try
+        {
+            if (_height is not null)
+            {
+                await _height.InvokeVoidAsync("dispose");
+                await _height.DisposeAsync();
+            }
+
+            if (_js is not null) await _js.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+
+        _self?.Dispose();
+    }
+}

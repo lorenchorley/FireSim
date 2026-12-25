@@ -241,9 +241,25 @@
       "fs.app": {
         "type": "Project",
         "dependencies": {
+          "Fs.Explain": "[1.0.0, )",
           "Fs.Map": "[1.0.0, )",
+          "Fs.Scenario": "[1.0.0, )",
           "Fs.Solver": "[1.0.0, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
+        }
+      },
+      "fs.explain": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Solver": "[1.0.0, )"
+        }
+      },
+      "fs.host": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Explain": "[1.0.0, )",
+          "Fs.Scenario": "[1.0.0, )",
+          "Fs.Solver": "[1.0.0, )"
         }
       },
       "fs.kernel": {
@@ -253,6 +269,12 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
+        }
+      },
+      "fs.scenario": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Solver": "[1.0.0, )"
         }
       },
       "fs.solver": {

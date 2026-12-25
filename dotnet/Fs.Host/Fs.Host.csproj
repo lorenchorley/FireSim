@@ -13,6 +13,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Fs.Explain\Fs.Explain.csproj" />
+    <ProjectReference Include="..\Fs.Scenario\Fs.Scenario.csproj" />
+    <ProjectReference Include="..\Fs.Solver\Fs.Solver.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Fs.Host.Tests" />
   </ItemGroup>
 

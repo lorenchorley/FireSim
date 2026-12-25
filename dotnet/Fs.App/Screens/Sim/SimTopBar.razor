@@ -1,0 +1,207 @@
+@* The floating pill [menu] [clock] [play] [speed], the read-out chips under it, and the popovers they open (topBar.ts).
+   Nothing here pops up by itself and nothing stops the simulation. *@
+@implements IDisposable
+
+<header class="@Css("sim-topbar", Open is null ? null : "has-popover")">
+    <div class="@Css("tb-scrim", Open == "menu" ? "is-dim" : null)" hidden="@(Open is null)" aria-hidden="true" @onclick="() => Ctx.Popovers.CloseAll()"></div>
+    <div class="search-bar tb-pill">
+        <button type="button" class="icon-btn tb-menu" data-testid="menu" aria-label="Menu" aria-haspopup="menu" aria-expanded="@Expanded("menu")" @onclick="@(() => Ctx.Popovers.Toggle("menu"))"><Icon Name="menu" /></button>
+        <button type="button" class="@Css("tb-clock", _state == "busy" ? "is-busy" : null)" data-testid="time-btn" aria-haspopup="dialog" aria-expanded="@Expanded("time")"
+                aria-label="@($"Simulation time {_clock}, {_elapsed} after the start. Jump to another time.")" @onclick="@(() => Ctx.Popovers.Toggle("time"))">
+            <span class="clock-time" data-testid="clock">@_clock</span>
+            <span class="tb-sub">
+                <span class="clock-elapsed">@_elapsed</span>
+                <span class="tb-state" aria-live="polite">
+                    @if (_state == "past")
+                    {
+                        <span class="badge badge-info tb-chip-past"><Icon Name="history" />Replay</span>
+                    }
+                    else if (_state == "busy")
+                    {
+                        <span class="badge tb-chip-busy"><span class="spinner spinner-sm" aria-hidden="true"></span>Computing</span>
+                    }
+                </span>
+            </span>
+        </button>
+        @* The name changes with the action, so the button is not also a pressed toggle: the state is for the style sheet. *@
+        <button type="button" class="icon-btn icon-btn-filled tb-play" data-testid="play" data-state="@_play"
+                aria-label="@(_play == "pause" ? "Pause" : _play == "again" ? "Play again from the start" : "Play")" @onclick="Play">
+            <Icon Name="@(_play == "pause" ? "pause" : _play == "again" ? "replay" : "play")" />
+        </button>
+        <button type="button" class="chip tb-speed" data-testid="speed" aria-haspopup="dialog" aria-expanded="@Expanded("speed")"
+                aria-label="@($"Playback speed {Format.FormatPlaybackSpeed(Speed)}, {Format.FormatSpeedHint(Speed)}")" @onclick="@(() => Ctx.Popovers.Toggle("speed"))">
+            <Icon Name="speed" /><span class="tb-speed-label">@Format.FormatPlaybackSpeed(Speed)</span>
+        </button>
+    </div>
+
+    <div class="tb-wx" data-testid="weather-chip" role="img" aria-label="@($"{_wxLabel}. {_ratingLabel}")">
+        <span class="chip chip-float wx-chip"><span>@_temp</span></span>
+        <span class="chip chip-float wx-chip"><Icon Name="droplet" Class="wx-icon" /><span>@_rh</span></span>
+        <span class="chip chip-float wx-chip wx-wind"><WindArrow DirFrom="_arrow" Size="18" /><span class="wx-dir">@_dir</span><span class="wx-speed">@_wind</span></span>
+        <span class="@($"rating-pill wx-rating rating-{_ratingKey}")">@_rating</span>
+    </div>
+
+    <div class="sim-drawer" role="dialog" tabindex="-1" aria-label="Menu" hidden="@(Open != "menu")" data-popover="menu">
+        <div class="drawer-head">
+            <span class="drawer-mark" aria-hidden="true"><Icon Name="flame" /></span>
+            <div class="drawer-heading"><h2 class="drawer-title">FireSim</h2><p class="drawer-sub" dir="auto">@Ctx.Scenario.Name</p></div>
+            <button type="button" class="icon-btn" aria-label="Close menu" @onclick="() => Ctx.Popovers.CloseAll()"><Icon Name="close" /></button>
+        </div>
+        <ul class="list drawer-list" role="menu" aria-label="Learn">
+            @Row("database", "Data sets", "Size, source and date of every data set used", "menu-datasets", () => Ctx.Host.OpenDatasets())
+            @Row("cube", "How this simulation works", "What is 2-D, what is 3-D, and how fine the grids are", "menu-model", Ctx.Host.OpenModelCard)
+            @Row("wind", "Air and runs", "See the air move, replay the run, compare two runs", "menu-air-runs", () => _ = OnViews.InvokeAsync())
+            @Row("help", "Help and glossary", "How to use the screen, and the words firefighters use", "menu-help", () => _ = OnHelp.InvokeAsync())
+            @Row("warning", "Safety notice", null, "menu-notice", () => _ = Ctx.Host.ShowNotice(true))
+        </ul>
+        <hr class="divider" />
+        <ul class="list drawer-list" role="menu" aria-label="App">
+            @Row("settings", "Settings", null, "menu-settings", Ctx.Host.OpenSettings)
+            @Row("speed", "Simulation debug statistics", "Speed, memory and what this phone can do", "menu-debug-stats", Ctx.Host.OpenDebugStats)
+            @Row("plus", "New scenario", "Leave this simulation and set up another", "menu-new", () => _ = OnExit.InvokeAsync())
+        </ul>
+    </div>
+
+    <TimeSheet @ref="_time" Open="@(Open == "time")" OnClose="() => Ctx.Popovers.CloseAll()" />
+    <SpeedSheet Open="@(Open == "speed")" OnClose="() => Ctx.Popovers.CloseAll()" />
+    <PaceSheet @ref="_pace" Open="@(Open == "pace")" OnClose="() => Ctx.Popovers.CloseAll()" />
+    @* Lane U5: the Wind detail sheet, a TransportSheet with Id "wind-detail" (open while Ctx.Popovers.OpenId is that). *@
+    @ChildContent
+</header>
+
+@code {
+    /// <summary>The clock waits for the engine this long before "Computing" shows, so it does not flicker at the head.</summary>
+    private const double WaitBeforeBusyMs = 800;
+
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter] public EventCallback OnHelp { get; set; }
+    [Parameter] public EventCallback OnExit { get; set; }
+    [Parameter] public EventCallback OnViews { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private readonly List<Action> _off = [];
+    private TimeSheet? _time;
+    private PaceSheet? _pace;
+    private long _waitingSince;
+    private bool _disposed;
+    private string _clock = "--:--", _elapsed = "", _state = "", _play = "play";
+    private string _temp = "", _rh = "", _dir = "", _wind = "", _wxLabel = "";
+    private string _rating = "", _ratingKey = "none", _ratingLabel = "";
+    private double _arrow;
+    private string _shown = "";
+    private string? _focusPopover;
+
+    private string? Open => Ctx.Popovers.OpenId;
+    private double Speed => Ctx.Session.State.Get().Speed;
+    private string Expanded(string id) => Open == id ? "true" : "false";
+
+    protected override void OnInitialized()
+    {
+        _off.Add(Ctx.Session.State.Subscribe((_, _) => Refresh(), s => s.ViewTime, s => s.Playing, s => s.Speed, s => s.Computing,
+            s => s.HeadTime, s => s.Snapshot, s => s.Reviewing, s => s.SeekTarget, s => s.TimeStep, s => s.Pace, s => s.Edits));
+        _off.Add(Ctx.Settings.Subscribe((_, _) => Refresh(), s => s.Units));
+        _off.Add(SessionSettings.BindStepSettings(Ctx.Session, Ctx.Settings));
+        _off.Add(Ctx.Popovers.State.Subscribe((s, _) =>
+        {
+            if (s.Open == "time") _time?.Refresh();
+            if (s.Open == "pace") _pace?.Refresh();
+            _focusPopover = s.Open;
+            StateHasChanged();
+        }));
+        Compose();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Keyboard and screen-reader users continue inside the popover.
+        if (_focusPopover is not { } id) return;
+        _focusPopover = null;
+        await Ctx.Focus($"[data-popover=\"{id}\"]");
+    }
+
+    private void Refresh()
+    {
+        if (Compose()) StateHasChanged();
+    }
+
+    /// <summary>Work out what the bar shows; true when something on it changed (the view clock moves every frame).</summary>
+    private bool Compose()
+    {
+        var s = Ctx.Session.State.Get();
+        var abs = Ctx.AbsTime(s.ViewTime);
+        _clock = Format.FormatClock(abs, Ctx.Tz, TimelineModel.ClockShowsSeconds(s.TimeStep, s.Speed));
+        _elapsed = Format.FormatElapsedShort(s.ViewTime);
+
+        var seeking = s.SeekTarget is not null;
+        var waiting = s.Playing && s.ViewTime >= s.HeadTime - 1 && s.Computing;
+        var now = Environment.TickCount64;
+        if (!waiting) _waitingSince = 0;
+        else if (_waitingSince == 0)
+        {
+            _waitingSince = now;
+            _ = CheckLater();
+        }
+
+        // While the speed signal is on, the waiting is said once, there.
+        var paced = s.Pace is not null && s.Pace.Level != PaceLevel.Ok;
+        var busy = seeking || (waiting && !paced && now - _waitingSince >= WaitBeforeBusyMs);
+        _state = busy ? "busy" : !Ctx.Session.IsLive(s) ? "past" : "";
+
+        var shownPlaying = s.Playing || seeking;
+        var atEnd = !shownPlaying && s.ViewTime >= Ctx.Scenario.Duration - 1;
+        _play = shownPlaying ? "pause" : atEnd ? "again" : "play";
+
+        var w = WeatherSeriesHelpers.WeatherAt(Ctx.Session.WindWeather(), abs);
+        var unit = Ctx.Settings.Get().Units;
+        _temp = Format.FormatTemp(w.Temperature);
+        _rh = Format.FormatRH(w.RelativeHumidity);
+        _dir = Units.CompassName(w.WindDir10);
+        _wind = Format.FormatWind(w.WindSpeed10, unit);
+        _arrow = Units.JsRound(w.WindDir10 / 5) * 5;
+        _wxLabel = $"Weather now: {_temp}, humidity {_rh}, wind from {_dir} at {_wind}";
+
+        var st = s.Snapshot?.Stats;
+        var df = Ctx.Scenario.Weather.DroughtFactor ?? 8;
+        var fi = st is not null && Math.Abs(st.Time - s.ViewTime) < 900 ? st.Ffdi : WeatherCalc.Ffdi(w.Temperature, w.RelativeHumidity, Units.MsToKmh(w.WindSpeed10), df);
+        var style = !string.IsNullOrEmpty(st?.FireDangerRating) ? WeatherCalc.RatingStyleOf(st.FireDangerRating) : WeatherCalc.RatingFromIndex(fi);
+        var r = style.Key == "none" ? WeatherCalc.RatingFromIndex(fi) : style;
+        var rounded = Units.JsRound(fi);
+        _ratingKey = r.Key;
+        // FFDI = the Forest Fire Danger Index; the rating word is the plain-English version of it.
+        _rating = r.Key == "none" ? $"FFDI {rounded}" : r.Label;
+        _ratingLabel = $"Fire danger {r.Label}, Forest Fire Danger Index about {rounded}";
+
+        var key = string.Join('|', _clock, _elapsed, _state, _play, _temp, _rh, _dir, _wind, _arrow, _rating, _ratingLabel, s.Speed);
+        if (key == _shown) return false;
+        _shown = key;
+        return true;
+    }
+
+    private async Task CheckLater()
+    {
+        await Task.Delay((int)WaitBeforeBusyMs + 20);
+        if (!_disposed) await InvokeAsync(Refresh);
+    }
+
+    private void Play()
+    {
+        var s = Ctx.Session.State.Get();
+        // At the end of the scenario Play starts it again from the beginning.
+        if (!s.Playing && s.SeekTarget is null && s.ViewTime >= Ctx.Scenario.Duration - 1) Ctx.Session.Seek(0, resume: true);
+        else Ctx.Session.Toggle();
+    }
+
+    private RenderFragment Row(string icon, string title, string? sub, string testId, Action act) => @<li role="none">
+        <button type="button" class="@Css("list-row", "drawer-row", sub is null ? null : "two-line")" role="menuitem" data-testid="@testId"
+                @onclick="() => { Ctx.Popovers.CloseAll(); act(); }">
+            <span class="list-lead"><Icon Name="@icon" /></span>
+            <span class="list-body"><span class="list-title">@title</span>@if (sub is not null) {<span class="list-sub">@sub</span>}</span>
+        </button>
+    </li>;
+
+    public void Dispose()
+    {
+        _disposed = true;
+        foreach (var off in _off) off();
+    }
+}
