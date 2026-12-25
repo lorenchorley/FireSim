@@ -291,6 +291,7 @@ public class SimPanelsTests
         // Arrange
         var (e, s) = await Start();
         e.History(600);
+        s.Seek(300);
         var run = new Store<PanelRun>(new PanelRun());
         var stop = PanelRunFeed.Start(s, _ui, run);
 
@@ -299,7 +300,7 @@ public class SimPanelsTests
         s.Seek(120);
 
         // Assert
-        Assert.AreEqual(600, run.Get().ViewTime);
+        Assert.AreEqual(300, run.Get().ViewTime);
     }
 
     /// <summary>
