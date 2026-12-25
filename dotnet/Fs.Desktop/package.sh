@@ -10,7 +10,7 @@ version=$("$node" -p "require('$repo/package.json').version")
 name=FireSim-$version-win-x64
 
 # The page that the phone link serves: the web application, as `npm run build` makes it.
-"$node" "$repo/node_modules/vite/bin/vite.js" build "$repo" --outDir "$out/phone-page" --emptyOutDir --logLevel warn
+"$node" "$repo/node_modules/vite/bin/vite.js" build "$repo" --outDir "$out/phone-page" --emptyOutDir --sourcemap false --logLevel warn
 
 rm -rf "${out:?}/$name" "$out/$name.zip"
 dotnet publish "$here/Fs.Desktop.csproj" -c Release -o "$out/$name" -p:PhonePage="$out/phone-page" -m:2
