@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Times whole recorded runs of Fs.Solver against the TypeScript in Node (perf.mjs). Not a solver project and not in the
+       solution: build it by its own path. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fs.Solver\Fs.Solver.csproj" />
+    <ProjectReference Include="..\Fs.Explain\Fs.Explain.csproj" />
+  </ItemGroup>
+
+</Project>

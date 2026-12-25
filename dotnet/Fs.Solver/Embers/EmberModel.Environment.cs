@@ -24,10 +24,10 @@ public sealed partial class EmberModel
         double ty = fy - j;
         var e = _terrain.Elevation;
         int k = j * nx + i;
-        double a = e[k];
-        double b = e[k + 1];
-        double c = e[k + nx];
-        double d = e[k + nx + 1];
+        double a = FsConv.D(e[k]);
+        double b = FsConv.D(e[k + 1]);
+        double c = FsConv.D(e[k + nx]);
+        double d = FsConv.D(e[k + nx + 1]);
         return (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty;
     }
 
@@ -45,10 +45,10 @@ public sealed partial class EmberModel
             int r = Math.Max(1, FsConv.ToInt32(FsConv.Round(Params.Mountain.ReliefRadius / _h)));
             var (min, max) = Analysis.SlidingMinMax(_terrain.Grid, _terrain.Elevation, r);
             var rel = new float[_nCells];
-            for (int q = 0; q < _nCells; q++) rel[q] = (float)((double)max[q] - min[q]);
+            for (int q = 0; q < _nCells; q++) rel[q] = (float)(FsConv.D(max[q]) - FsConv.D(min[q]));
             _reliefField = rel;
         }
-        return _reliefField[k];
+        return FsConv.D(_reliefField[k]);
     }
 
     // Air density (kg/m3) at z ASL (ISA pressure, surface temperature with a 6.5 K/km lapse) or the constant override.
@@ -150,15 +150,15 @@ public sealed partial class EmberModel
         if (!(z > 0))
         {
             ProfileAt(1, _tOut);
-            return FsMath.Hypot(_tOut[0], _tOut[1]);
+            return FsMath.Hypot(FsConv.D(_tOut[0]), FsConv.D(_tOut[1]));
         }
         double su = 0;
         double sv = 0;
         for (int q = 0; q < 16; q++)
         {
             ProfileAt(((q + 0.5) / 16) * z, _tOut);
-            su += _tOut[0];
-            sv += _tOut[1];
+            su += FsConv.D(_tOut[0]);
+            sv += FsConv.D(_tOut[1]);
         }
         return FsMath.Hypot(su / 16, sv / 16);
     }

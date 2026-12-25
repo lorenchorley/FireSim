@@ -34,9 +34,9 @@ public static class Dynamics
                 int col = j * nx;
                 for (int i = 0; i < nx; i++)
                 {
-                    double a = 0.5 * ((double)u[fu + i] + u[fu + i + 1]);
-                    double b = 0.5 * ((double)v[fv + i] + v[fv + i + nx]);
-                    double c = 0.5 * ((double)w[o + i] + w[o + plane + i]);
+                    double a = 0.5 * (FsConv.D(u[fu + i]) + FsConv.D(u[fu + i + 1]));
+                    double b = 0.5 * (FsConv.D(v[fv + i]) + FsConv.D(v[fv + i + nx]));
+                    double c = 0.5 * (FsConv.D(w[o + i]) + FsConv.D(w[o + plane + i]));
                     uc[o + i] = (float)a;
                     vc[o + i] = (float)b;
                     wc[o + i] = (float)c;
@@ -85,9 +85,9 @@ public static class Dynamics
                 for (int i = 0; i < nx; i++)
                 {
                     int o = row + i;
-                    double xm = i - hdt * Ui[o];
-                    double ym = j - hdt * Vi[o];
-                    double zm = k - hdt * Wi[o];
+                    double xm = i - hdt * FsConv.D(Ui[o]);
+                    double ym = j - hdt * FsConv.D(Vi[o]);
+                    double zm = k - hdt * FsConv.D(Wi[o]);
                     double fx = xm < 0 ? 0 : xm > nxm ? nxm : xm;
                     double fy = ym < 0 ? 0 : ym > nym ? nym : ym;
                     double fz = zm < 0 ? 0 : zm > nzm ? nzm : zm;
@@ -115,9 +115,9 @@ public static class Dynamics
                     double w10 = tx * sy;
                     double w01 = sx * ty;
                     double w11 = tx * ty;
-                    double vx = sz * (w00 * Ui[q] + w10 * Ui[a] + w01 * Ui[b] + w11 * Ui[c]) + tz * (w00 * Ui[d] + w10 * Ui[e] + w01 * Ui[f] + w11 * Ui[h]);
-                    double vy = sz * (w00 * Vi[q] + w10 * Vi[a] + w01 * Vi[b] + w11 * Vi[c]) + tz * (w00 * Vi[d] + w10 * Vi[e] + w01 * Vi[f] + w11 * Vi[h]);
-                    double vz = sz * (w00 * Wi[q] + w10 * Wi[a] + w01 * Wi[b] + w11 * Wi[c]) + tz * (w00 * Wi[d] + w10 * Wi[e] + w01 * Wi[f] + w11 * Wi[h]);
+                    double vx = sz * (w00 * FsConv.D(Ui[q]) + w10 * FsConv.D(Ui[a]) + w01 * FsConv.D(Ui[b]) + w11 * FsConv.D(Ui[c])) + tz * (w00 * FsConv.D(Ui[d]) + w10 * FsConv.D(Ui[e]) + w01 * FsConv.D(Ui[f]) + w11 * FsConv.D(Ui[h]));
+                    double vy = sz * (w00 * FsConv.D(Vi[q]) + w10 * FsConv.D(Vi[a]) + w01 * FsConv.D(Vi[b]) + w11 * FsConv.D(Vi[c])) + tz * (w00 * FsConv.D(Vi[d]) + w10 * FsConv.D(Vi[e]) + w01 * FsConv.D(Vi[f]) + w11 * FsConv.D(Vi[h]));
+                    double vz = sz * (w00 * FsConv.D(Wi[q]) + w10 * FsConv.D(Wi[a]) + w01 * FsConv.D(Wi[b]) + w11 * FsConv.D(Wi[c])) + tz * (w00 * FsConv.D(Wi[d]) + w10 * FsConv.D(Wi[e]) + w01 * FsConv.D(Wi[f]) + w11 * FsConv.D(Wi[h]));
                     Dx[o] = (float)(dt * vx);
                     Dy[o] = (float)(dt * vy);
                     Dz[o] = (float)(dt * vz);
@@ -169,21 +169,21 @@ public static class Dynamics
                     double hxs = invdx / Math.Max(1, iu - id);
                     double hys = invdx / Math.Max(1, ju - jd);
                     double dzs = 1 / (J * Math.Max(1e-6, g.ZetaC[ku] - g.ZetaC[kd]));
-                    double ux = ((double)u[fu + i + 1] - u[fu + i]) * invdx;
-                    double vy = ((double)v[fv + i + nx] - v[fv + i]) * invdx;
-                    double wz = ((double)w[o + plane] - w[o]) / dz;
+                    double ux = (FsConv.D(u[fu + i + 1]) - FsConv.D(u[fu + i])) * invdx;
+                    double vy = (FsConv.D(v[fv + i + nx]) - FsConv.D(v[fv + i])) * invdx;
+                    double wz = (FsConv.D(w[o + plane]) - FsConv.D(w[o])) / dz;
                     int rj = k * plane;
-                    double uy = ((double)uc[rj + ju * nx + i] - uc[rj + jd * nx + i]) * hys;
-                    double vx = ((double)vc[rj + j * nx + iu] - vc[rj + j * nx + id]) * hxs;
-                    double uz = ((double)uc[ku * plane + col] - uc[kd * plane + col]) * dzs;
-                    double vz = ((double)vc[ku * plane + col] - vc[kd * plane + col]) * dzs;
-                    double wx = ((double)wc[rj + j * nx + iu] - wc[rj + j * nx + id]) * hxs;
-                    double wy = ((double)wc[rj + ju * nx + i] - wc[rj + jd * nx + i]) * hys;
+                    double uy = (FsConv.D(uc[rj + ju * nx + i]) - FsConv.D(uc[rj + jd * nx + i])) * hys;
+                    double vx = (FsConv.D(vc[rj + j * nx + iu]) - FsConv.D(vc[rj + j * nx + id])) * hxs;
+                    double uz = (FsConv.D(uc[ku * plane + col]) - FsConv.D(uc[kd * plane + col])) * dzs;
+                    double vz = (FsConv.D(vc[ku * plane + col]) - FsConv.D(vc[kd * plane + col])) * dzs;
+                    double wx = (FsConv.D(wc[rj + j * nx + iu]) - FsConv.D(wc[rj + j * nx + id])) * hxs;
+                    double wy = (FsConv.D(wc[rj + ju * nx + i]) - FsConv.D(wc[rj + jd * nx + i])) * hys;
                     double uyvx = uy + vx;
                     double uzwx = uz + wx;
                     double vzwy = vz + wy;
                     double d2 = 2 * (ux * ux + vy * vy + wz * wz) + uyvx * uyvx + uzwx * uzwx + vzwy * vzwy;
-                    double n2 = gth[o] * (dth[o] + ((double)th[ku * plane + col] - th[kd * plane + col]) * dzs);
+                    double n2 = FsConv.D(gth[o]) * (FsConv.D(dth[o]) + (FsConv.D(th[ku * plane + col]) - FsConv.D(th[kd * plane + col])) * dzs);
                     double s = d2 - n2 * invPr;
                     double r = s > 0 ? Math.Sqrt(s) : 0;
                     double limV = (AtmosParams.SmagLimit * dz * dz) / dt;
@@ -193,9 +193,9 @@ public static class Dynamics
                     kmh[o] = (float)(a > limH ? limH : a);
                     a = cs2v * r;
                     kmv[o] = (float)(a > limV ? limV : a);
-                    a = kmh[o] * invPr;
-                    khh[o] = (float)((a > limH ? limH : a) * slopeLim[o]);
-                    a = kmv[o] * invPr;
+                    a = FsConv.D(kmh[o]) * invPr;
+                    khh[o] = (float)((a > limH ? limH : a) * FsConv.D(slopeLim[o]));
+                    a = FsConv.D(kmv[o]) * invPr;
                     khv[o] = (float)(a > limV ? limV : a);
                 }
             }
@@ -221,14 +221,14 @@ public static class Dynamics
                 {
                     int ic0 = Math.Min(nx - 1, Math.Max(0, iF - (ox > 0 ? 1 : 0)));
                     int ic1 = Math.Min(nx - 1, iF);
-                    double Kf = 0.5 * ((double)K[kc0 * plane + jc0 * nx + ic0] + K[kc1 * plane + jc1 * nx + ic1]);
+                    double Kf = 0.5 * (FsConv.D(K[kc0 * plane + jc0 * nx + ic0]) + FsConv.D(K[kc1 * plane + jc1 * nx + ic1]));
                     int q = row + iF;
-                    double s0 = src[q];
+                    double s0 = FsConv.D(src[q]);
                     double lap = 0;
-                    if (iF > 0) lap += src[q - 1] - s0;
-                    if (iF < nxF - 1) lap += src[q + 1] - s0;
-                    if (jF > 0) lap += src[q - nxF] - s0;
-                    if (jF < nyF - 1) lap += src[q + nxF] - s0;
+                    if (iF > 0) lap += FsConv.D(src[q - 1]) - s0;
+                    if (iF < nxF - 1) lap += FsConv.D(src[q + 1]) - s0;
+                    if (jF > 0) lap += FsConv.D(src[q - nxF]) - s0;
+                    if (jF < nyF - 1) lap += FsConv.D(src[q + nxF]) - s0;
                     dst[q] = (float)(s0 + c * Kf * lap);
                 }
             }
@@ -284,7 +284,7 @@ public static class Dynamics
                 double ij2 = invJ2[q];
                 double a = fa * kw[q] * ij2;
                 double ku = 0;
-                if (hasU) ku = 0.25 * ((double)K[ok + a0] + K[ok + a1] + K[ok1 + a0] + K[ok1 + a1]);
+                if (hasU) ku = 0.25 * (FsConv.D(K[ok + a0]) + FsConv.D(K[ok + a1]) + FsConv.D(K[ok1 + a0]) + FsConv.D(K[ok1 + a1]));
                 kw[q] = ku;
                 double cc = fc * ku * ij2;
                 int idx = o + q;
@@ -292,13 +292,13 @@ public static class Dynamics
                 {
                     double den = 1 + cc;
                     cp[idx] = cc / den;
-                    f[idx] = (float)(f[idx] / den);
+                    f[idx] = (float)(FsConv.D(f[idx]) / den);
                 }
                 else
                 {
                     double den = 1 + a + cc - a * cp[idx - planeF];
                     cp[idx] = cc / den;
-                    f[idx] = (float)((f[idx] + a * f[idx - planeF]) / den);
+                    f[idx] = (float)((FsConv.D(f[idx]) + a * FsConv.D(f[idx - planeF])) / den);
                 }
             }
         }
@@ -308,7 +308,7 @@ public static class Dynamics
             for (int q = 0; q < planeF; q++)
             {
                 int idx = o + q;
-                f[idx] = (float)(f[idx] + cp[idx] * f[idx + planeF]);
+                f[idx] = (float)(FsConv.D(f[idx]) + cp[idx] * FsConv.D(f[idx + planeF]));
             }
         }
     }
@@ -329,16 +329,16 @@ public static class Dynamics
             for (int c = 0; c < plane; c++)
             {
                 double ij2 = invJ2[c];
-                double a = fa * K[o - plane + c] * ij2;
-                double cc = fc * K[o + c] * ij2;
+                double a = fa * FsConv.D(K[o - plane + c]) * ij2;
+                double cc = fc * FsConv.D(K[o + c]) * ij2;
                 int idx = o + c;
-                double rhs = w[idx];
-                if (first) rhs += a * w[c];
-                if (last) rhs += cc * w[o + plane + c];
+                double rhs = FsConv.D(w[idx]);
+                if (first) rhs += a * FsConv.D(w[c]);
+                if (last) rhs += cc * FsConv.D(w[o + plane + c]);
                 double aa = first ? 0 : a;
                 double den = 1 + a + cc - aa * (first ? 0 : cp[idx - plane]);
                 cp[idx] = last ? 0 : cc / den;
-                w[idx] = (float)((rhs + (first ? 0 : aa * w[idx - plane])) / den);
+                w[idx] = (float)((rhs + (first ? 0 : aa * FsConv.D(w[idx - plane]))) / den);
             }
         }
         for (int m = nz - 2; m >= 1; m--)
@@ -347,7 +347,7 @@ public static class Dynamics
             for (int c = 0; c < plane; c++)
             {
                 int idx = o + c;
-                w[idx] = (float)(w[idx] + cp[idx] * w[idx + plane]);
+                w[idx] = (float)(FsConv.D(w[idx]) + cp[idx] * FsConv.D(w[idx + plane]));
             }
         }
     }

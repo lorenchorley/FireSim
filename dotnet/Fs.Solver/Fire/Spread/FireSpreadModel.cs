@@ -361,10 +361,10 @@ public sealed partial class FireSpreadModel
         double minSteep = Math.Min(_p.Vls.SlopeLoDeg, _p.Sep.SlopeLoDeg);
         int ns = 0;
         float[] s30 = features.Slope30;
-        for (int k = 0; k < n; k++) if (s30[k] >= minSteep) ns++;
+        for (int k = 0; k < n; k++) if (FsConv.D(s30[k]) >= minSteep) ns++;
         _steep = new int[ns];
         ns = 0;
-        for (int k = 0; k < n; k++) if (s30[k] >= minSteep) _steep[ns++] = k;
+        for (int k = 0; k < n; k++) if (FsConv.D(s30[k]) >= minSteep) _steep[ns++] = k;
         _steepCount = ns;
         _cD = new float[ns];
         _cZ = new float[ns];
@@ -468,7 +468,7 @@ public sealed partial class FireSpreadModel
         _burnFrontBuf = new int[n];
         _junList = new int[n];
         _dtf = new DistanceTransform(_nx, _ny);
-        _vlsZoneMask = k => _vls[k] >= _p.Vls.ZoneMin;
+        _vlsZoneMask = k => FsConv.D(_vls[k]) >= _p.Vls.ZoneMin;
         _fireSource = k => _isFront[k] == 1 || _field.BurnState[k] == (byte)BurnState.Burning;
 
         _auxObj = new FireAux
@@ -510,7 +510,7 @@ public sealed partial class FireSpreadModel
         double h = _h;
         for (int k = 0; k < n; k++)
         {
-            bool flat = double.IsNaN(terrain.AspectDeg[k]);
+            bool flat = double.IsNaN(FsConv.D(terrain.AspectDeg[k]));
             double gx = flat ? 0 : terrain.Dzdx[k];
             double gy = flat ? 0 : terrain.Dzdy[k];
             double tn = Math.Sqrt(gx * gx + gy * gy);
@@ -543,7 +543,7 @@ public sealed partial class FireSpreadModel
                             int jj = j + dj;
                             if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
                             int m = jj * nx + ii;
-                            double s = ((double)z[k] - z[m]) / (h * FsMath.Hypot(di, dj));
+                            double s = (FsConv.D(z[k]) - FsConv.D(z[m])) / (h * FsMath.Hypot(di, dj));
                             if (s > bestS)
                             {
                                 bestS = s;
@@ -590,7 +590,7 @@ public sealed partial class FireSpreadModel
                     int jj = j + dj;
                     if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
                     if (FsMath.Hypot(di, dj) * h > P.TreeRadiusM + 1e-6) continue;
-                    if (cov[jj * nx + ii] >= P.TreeCover)
+                    if (FsConv.D(cov[jj * nx + ii]) >= P.TreeCover)
                     {
                         trees = 1;
                         break;
@@ -799,7 +799,7 @@ public sealed partial class FireSpreadModel
     public int[] FrontCells() => Exact(ref _burnFrontOut, _burnFrontBuf, _burnFrontCount);
 
     /// <summary>Fine fuel consumed in the flaming front at cell k (t/ha), 0 if unburnt.</summary>
-    public double FuelConsumed(int k) => _wC[k];
+    public double FuelConsumed(int k) => FsConv.D(_wC[k]);
 
     /// <summary>Whether the arrival record of cell k is inside every model's validated range (unburnt cells: true).</summary>
     public bool ValidatedAt(int k) => _cValid[k] == 1;
@@ -827,10 +827,10 @@ public sealed partial class FireSpreadModel
             int k = band[a];
             double p = phi[k];
             if (!(p > 0 && p <= prepH)) continue;
-            double rH = _pRH[k];
+            double rH = FsConv.D(_pRH[k]);
             if (!(rH > 0)) continue;
-            double ex = ls.SEx[k];
-            double ey = ls.SEy[k];
+            double ex = FsConv.D(ls.SEx[k]);
+            double ey = FsConv.D(ls.SEy[k]);
             int i = k % nx;
             int j = (k - i) / nx;
             double nX = ex;
@@ -846,7 +846,7 @@ public sealed partial class FireSpreadModel
                     nY = cy / cn;
                 }
             }
-            if (SpreadMath.OffsetEllipseSpeed(rH, _pRB[k], _pRF[k], nX * ex + nY * ey) >= minDirection * rH)
+            if (SpreadMath.OffsetEllipseSpeed(rH, FsConv.D(_pRB[k]), FsConv.D(_pRF[k]), nX * ex + nY * ey) >= minDirection * rH)
             {
                 mask[k] = 1;
                 dirX[k] = (float)nX;
@@ -896,8 +896,8 @@ public sealed partial class FireSpreadModel
         double sv = 0;
         for (int k = 0; k < _n; k += 7)
         {
-            su += env.WindBgU[k];
-            sv += env.WindBgV[k];
+            su += FsConv.D(env.WindBgU[k]);
+            sv += FsConv.D(env.WindBgV[k]);
         }
         return SpreadMath.AzimuthOf(-su, -sv);
     }
