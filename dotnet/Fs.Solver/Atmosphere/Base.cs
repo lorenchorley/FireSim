@@ -179,8 +179,8 @@ public abstract class AtmosBase : IAtmosphereLike
         {
             int type = fuel.Type[k];
             Albedo[k] = (float)(type < AtmosParams.Albedo.Length ? AtmosParams.Albedo[type] : AtmosParams.AlbedoDefault);
-            CosSlope[k] = (float)Math.Max(AtmosParams.MinCosSlope, FsMath.Cos(terrain.SlopeDeg[k] * Units.Deg));
-            double asp = terrain.AspectDeg[k];
+            CosSlope[k] = (float)Math.Max(AtmosParams.MinCosSlope, FsMath.Cos(FsConv.D(terrain.SlopeDeg[k]) * Units.Deg));
+            double asp = FsConv.D(terrain.AspectDeg[k]);
             if (double.IsFinite(asp))
             {
                 DownX[k] = (float)FsMath.Sin(asp * Units.Deg);
@@ -189,7 +189,7 @@ public abstract class AtmosBase : IAtmosphereLike
         }
         var vc = new List<int>();
         for (int c = 0; c < g.Plane; c++)
-            if (g.Zs[c] - g.ZFloor[c] < AtmosParams.ValleyColumnMaxHav) vc.Add(c);
+            if (g.Zs[c] - FsConv.D(g.ZFloor[c]) < AtmosParams.ValleyColumnMaxHav) vc.Add(c);
         ValleyCols = [.. vc];
         FireInfluence = new float[nf];
         SlopeFlow = new float[nf];
@@ -199,7 +199,7 @@ public abstract class AtmosBase : IAtmosphereLike
         AirTScratch = new float[nf];
         PRatio = new float[nf];
         double pgp = Physics.PressureIsa(series.SourceElevation ?? g.ZMin);
-        for (int k = 0; k < nf; k++) PRatio[k] = (float)(Physics.PressureIsa((double)terrain.Elevation[k] + 2) / pgp);
+        for (int k = 0; k < nf; k++) PRatio[k] = (float)(Physics.PressureIsa(FsConv.D(terrain.Elevation[k]) + 2) / pgp);
     }
 
     // Configuration extras (not in IAtmosphereLike).
@@ -321,13 +321,13 @@ public abstract class AtmosBase : IAtmosphereLike
         KappaTable tab = st.Kappa;
         for (int k = 0; k < nf; k++)
         {
-            double z = ZRef[k];
+            double z = FsConv.D(ZRef[k]);
             double re = Profile.KappaLookup(tab.Re, z);
             double im = Profile.KappaLookup(tab.Im, z);
             kr[k] = (float)re;
             ki[k] = (float)im;
-            double u = fu[k];
-            double v = fv[k];
+            double u = FsConv.D(fu[k]);
+            double v = FsConv.D(fv[k]);
             fu[k] = (float)(re * u - im * v);
             fv[k] = (float)(re * v + im * u);
         }
@@ -397,7 +397,7 @@ public abstract class AtmosBase : IAtmosphereLike
                 double z1 = g.ZetaC[0] * Jb;
                 double zRef = Math.Max(Math.Max(AtmosParams.ZRefMin, hO + AtmosParams.ZRefCanopyAdd), g.ZetaF[1] * Jb);
                 ZRef[k] = (float)zRef;
-                zAslOut[k] = Math.Max(Terrain.Elevation[k] + zRef, zsA + z1);
+                zAslOut[k] = Math.Max(FsConv.D(Terrain.Elevation[k]) + zRef, zsA + z1);
             }
         }
         return zAslOut;
@@ -415,7 +415,7 @@ public abstract class AtmosBase : IAtmosphereLike
             for (int q = 0; q < 4; q++)
             {
                 int c = StC[4 * k + q];
-                double w = StW[4 * k + q];
+                double w = FsConv.D(StW[4 * k + q]);
                 double kf = AtmosGrid.LevelFrac(g, c, zAsl[k] - g.Zs[c]);
                 int k0 = g.Nz > 1 ? FsConv.ToInt32(Math.Min(Math.Floor(kf), g.Nz - 2)) : 0;
                 double t = g.Nz > 1 ? kf - k0 : 0;
@@ -431,7 +431,7 @@ public abstract class AtmosBase : IAtmosphereLike
     protected (int[] C, float[] W) VerticalStencil(float[] zAsl)
     {
         var z = new double[zAsl.Length];
-        for (int k = 0; k < z.Length; k++) z[k] = zAsl[k];
+        for (int k = 0; k < z.Length; k++) z[k] = FsConv.D(zAsl[k]);
         return VerticalStencil(z);
     }
 
@@ -444,16 +444,16 @@ public abstract class AtmosBase : IAtmosphereLike
         for (int k = 0; k < nf; k++)
         {
             int b = 8 * k;
-            double w = w8[b];
+            double w = FsConv.D(w8[b]);
             int o = o8[b];
-            double su = w * fu[o];
-            double sv = w * fv[o];
+            double su = w * FsConv.D(fu[o]);
+            double sv = w * FsConv.D(fv[o]);
             for (int q = 1; q < 8; q++)
             {
-                w = w8[b + q];
+                w = FsConv.D(w8[b + q]);
                 o = o8[b + q];
-                su += w * fu[o];
-                sv += w * fv[o];
+                su += w * FsConv.D(fu[o]);
+                sv += w * FsConv.D(fv[o]);
             }
             outU[k] = (float)su;
             outV[k] = (float)sv;
@@ -468,14 +468,14 @@ public abstract class AtmosBase : IAtmosphereLike
         {
             int b = 8 * k;
             @out[k] = (float)(
-                (double)w8[b] * f[o8[b]] +
-                (double)w8[b + 1] * f[o8[b + 1]] +
-                (double)w8[b + 2] * f[o8[b + 2]] +
-                (double)w8[b + 3] * f[o8[b + 3]] +
-                (double)w8[b + 4] * f[o8[b + 4]] +
-                (double)w8[b + 5] * f[o8[b + 5]] +
-                (double)w8[b + 6] * f[o8[b + 6]] +
-                (double)w8[b + 7] * f[o8[b + 7]]);
+                FsConv.D(w8[b]) * FsConv.D(f[o8[b]]) +
+                FsConv.D(w8[b + 1]) * FsConv.D(f[o8[b + 1]]) +
+                FsConv.D(w8[b + 2]) * FsConv.D(f[o8[b + 2]]) +
+                FsConv.D(w8[b + 3]) * FsConv.D(f[o8[b + 3]]) +
+                FsConv.D(w8[b + 4]) * FsConv.D(f[o8[b + 4]]) +
+                FsConv.D(w8[b + 5]) * FsConv.D(f[o8[b + 5]]) +
+                FsConv.D(w8[b + 6]) * FsConv.D(f[o8[b + 6]]) +
+                FsConv.D(w8[b + 7]) * FsConv.D(f[o8[b + 7]]));
         }
     }
 
@@ -499,10 +499,10 @@ public abstract class AtmosBase : IAtmosphereLike
         Array.Clear(QhCol);
         for (int k = 0; k < nf; k++)
         {
-            double sw = qsw[k];
-            double q = Surface.SensibleHeatFlux(sw > 0 ? sw : 0, Albedo[k], airT[k] + 273.15, Cloud, double.IsFinite(kbdi) ? kbdi : 0);
+            double sw = FsConv.D(qsw[k]);
+            double q = Surface.SensibleHeatFlux(sw > 0 ? sw : 0, FsConv.D(Albedo[k]), FsConv.D(airT[k]) + 273.15, Cloud, double.IsFinite(kbdi) ? kbdi : 0);
             QhFire[k] = (float)q;
-            QhCol[g.ColOfFire[k]] += q / CosSlope[k];
+            QhCol[g.ColOfFire[k]] += q / FsConv.D(CosSlope[k]);
         }
         for (int c = 0; c < g.Plane; c++) QhCol[c] = g.FireCount[c] > 0 ? QhCol[c] / g.FireCount[c] : 0;
         UpdateSlopeFlowSpeeds(airT);
@@ -520,18 +520,18 @@ public abstract class AtmosBase : IAtmosphereLike
         double pSfc = Seq.Count > 0 ? StampA.Profile.PSfc : Physics.PressureIsa(Series.SourceElevation ?? Grid.ZMin);
         for (int k = 0; k < Nf; k++)
         {
-            double qh = QhFire[k];
+            double qh = FsConv.D(QhFire[k]);
             double S = 0;
             if (qh != 0 && (DownX[k] != 0 || DownY[k] != 0))
             {
-                double tK = airT[k] + 273.15;
-                double rho = Physics.AirDensity(airT[k], pSfc * PRatio[k]);
-                if (qh > 0) S = Surface.AnabaticSpeed(qh, f.ValleyDrop[k], rho, tK);
+                double tK = FsConv.D(airT[k]) + 273.15;
+                double rho = Physics.AirDensity(FsConv.D(airT[k]), pSfc * FsConv.D(PRatio[k]));
+                if (qh > 0) S = Surface.AnabaticSpeed(qh, FsConv.D(f.ValleyDrop[k]), rho, tK);
                 else
                 {
-                    double dzd = f.CrestRise[k];
-                    double L = f.CrestDist[k];
-                    double sinA = Math.Min(L > 0 ? dzd / L : 0, FsMath.Sin(slope[k] * Units.Deg));
+                    double dzd = FsConv.D(f.CrestRise[k]);
+                    double L = FsConv.D(f.CrestDist[k]);
+                    double sinA = Math.Min(L > 0 ? dzd / L : 0, FsMath.Sin(FsConv.D(slope[k]) * Units.Deg));
                     S = -Surface.KatabaticSpeed(qh, dzd, L, sinA, rho, tK);
                 }
             }
@@ -566,13 +566,13 @@ public abstract class AtmosBase : IAtmosphereLike
         double sn = Math.Min(1, Math.Max(0, dTh) / Physics.StableNightParams.SnScaleK);
         for (int k = 0; k < Nf; k++)
         {
-            double h = Math.Max(0, (double)hav[k]);
+            double h = Math.Max(0, FsConv.D(hav[k]));
             if (dTh > 0 && h < hInv)
             {
-                double zq = z[k] + sn * (hInv - h);
+                double zq = FsConv.D(z[k]) + sn * (hInv - h);
                 @out[k] = (float)(Ts - (gamma * (zq - zs)) / 1000 - dTh * (1 - h / hInv));
             }
-            else @out[k] = (float)(Ts - (gamma * (z[k] - zs)) / 1000);
+            else @out[k] = (float)(Ts - (gamma * (FsConv.D(z[k]) - zs)) / 1000);
         }
     }
 
@@ -584,7 +584,7 @@ public abstract class AtmosBase : IAtmosphereLike
         AddAirAnomaly(outT);
         double c = (StampA.Profile.PSfc * 100) / Physics.RD;
         float[] pr = PRatio;
-        for (int k = 0; k < Nf; k++) outRho[k] = (float)((c * pr[k]) / (outT[k] + 273.15));
+        for (int k = 0; k < Nf; k++) outRho[k] = (float)((c * FsConv.D(pr[k])) / (FsConv.D(outT[k]) + 273.15));
     }
 
     /// <summary>The 3-D tiers add the resolved anomaly (deg C, in place).</summary>
@@ -606,8 +606,8 @@ public abstract class AtmosBase : IAtmosphereLike
         float[] au = A.FireBgU!, av = A.FireBgV!, bu = B.FireBgU!, bv = B.FireBgV!;
         for (int k = 0; k < Nf; k++)
         {
-            outU[k] = (float)(au[k] + ((double)bu[k] - au[k]) * a);
-            outV[k] = (float)(av[k] + ((double)bv[k] - av[k]) * a);
+            outU[k] = (float)(FsConv.D(au[k]) + (FsConv.D(bu[k]) - FsConv.D(au[k])) * a);
+            outV[k] = (float)(FsConv.D(av[k]) + (FsConv.D(bv[k]) - FsConv.D(av[k])) * a);
         }
     }
 
@@ -660,15 +660,15 @@ public abstract class AtmosBase : IAtmosphereLike
             int kc = crest[k];
             if (kc >= 0)
             {
-                double a = outBgU[kc];
-                double b = outBgV[kc];
+                double a = FsConv.D(outBgU[kc]);
+                double b = FsConv.D(outBgV[kc]);
                 outRidge[k] = (float)Math.Sqrt(a * a + b * b);
             }
             else outRidge[k] = nan;
             if (ridge[k] != 0)
             {
-                double a = outBgU[k];
-                double b = outBgV[k];
+                double a = FsConv.D(outBgU[k]);
+                double b = FsConv.D(outBgV[k]);
                 ridgeSp[nr++] = (float)Math.Sqrt(a * a + b * b);
             }
         }
@@ -676,8 +676,8 @@ public abstract class AtmosBase : IAtmosphereLike
         {
             for (int k = 0; k < nf; k++)
             {
-                double a = outBgU[k];
-                double b = outBgV[k];
+                double a = FsConv.D(outBgU[k]);
+                double b = FsConv.D(outBgV[k]);
                 ridgeSp[nr++] = (float)Math.Sqrt(a * a + b * b);
             }
         }
@@ -694,7 +694,7 @@ public abstract class AtmosBase : IAtmosphereLike
             double inv = 1 / mfScale;
             for (int k = 0; k < nf; k++)
             {
-                double m = 1 - fd[k] * inv; // NaN or infinite distance gives 0
+                double m = 1 - FsConv.D(fd[k]) * inv; // NaN or infinite distance gives 0
                 mfA[k] = (float)(m > 0 ? (m < 1 ? m : 1) : 0);
             }
         }
@@ -711,24 +711,24 @@ public abstract class AtmosBase : IAtmosphereLike
         for (int k = 0; k < nf; k++)
         {
             double sTop = 0;
-            double sk = S[k];
+            double sk = FsConv.D(S[k]);
             if (fade > 0 && sk != 0)
             {
                 bool up = sk > 0;
                 double sgn = up ? -1 : 1; // flow direction along the downslope vector
-                double ex = sgn * dxA[k];
-                double ey = sgn * dyA[k];
-                double along = ru != null ? ru[k] * ex + rv![k] * ey : 0;
+                double ex = sgn * FsConv.D(dxA[k]);
+                double ey = sgn * FsConv.D(dyA[k]);
+                double along = ru != null ? FsConv.D(ru[k]) * ex + FsConv.D(rv![k]) * ey : 0;
                 sTop = Math.Min(cap, Math.Max(0, (up ? sk : -sk) - along)) * fade;
                 double add = up ? Math.Max(0, sTop - off) : sTop;
                 if (add > 0)
                 {
                     double du = ex * add;
                     double dv = ey * add;
-                    outU[k] = (float)(outU[k] + du);
-                    outV[k] = (float)(outV[k] + dv);
-                    outBgU[k] = (float)(outBgU[k] + du);
-                    outBgV[k] = (float)(outBgV[k] + dv);
+                    outU[k] = (float)(FsConv.D(outU[k]) + du);
+                    outV[k] = (float)(FsConv.D(outV[k]) + dv);
+                    outBgU[k] = (float)(FsConv.D(outBgU[k]) + du);
+                    outBgV[k] = (float)(FsConv.D(outBgV[k]) + dv);
                 }
             }
             sf[k] = (float)sTop;
@@ -739,13 +739,13 @@ public abstract class AtmosBase : IAtmosphereLike
         {
             for (int k = 0; k < nf; k++)
             {
-                double s = sep[k];
+                double s = FsConv.D(sep[k]);
                 if (!(s > 0)) continue;
-                double ur = outRidge[k];
+                double ur = FsConv.D(outRidge[k]);
                 if (!double.IsFinite(ur) || (dxA[k] == 0 && dyA[k] == 0)) continue;
                 double e = AtmosParams.LeeEddyFraction * ur;
-                outU[k] = (float)((1 - s) * outU[k] - s * dxA[k] * e);
-                outV[k] = (float)((1 - s) * outV[k] - s * dyA[k] * e);
+                outU[k] = (float)((1 - s) * FsConv.D(outU[k]) - s * FsConv.D(dxA[k]) * e);
+                outV[k] = (float)((1 - s) * FsConv.D(outV[k]) - s * FsConv.D(dyA[k]) * e);
             }
         }
     }
@@ -758,7 +758,7 @@ public abstract class AtmosBase : IAtmosphereLike
         double hiV = Select(a, n, n >> 1);
         double loV = double.NegativeInfinity;
         for (int q = 0; q < n >> 1; q++)
-            if (a[q] > loV) loV = a[q];
+            if (FsConv.D(a[q]) > loV) loV = FsConv.D(a[q]);
         return 0.5 * (loV + hiV);
     }
 
@@ -784,9 +784,9 @@ public abstract class AtmosBase : IAtmosphereLike
             }
             if (kth <= j) hi = j;
             else if (kth >= i) lo = i;
-            else return a[kth];
+            else return FsConv.D(a[kth]);
         }
-        return a[kth];
+        return FsConv.D(a[kth]);
     }
 
     // Fire heat bookkeeping.
@@ -803,7 +803,7 @@ public abstract class AtmosBase : IAtmosphereLike
         double sz = 0;
         for (int k = 0; k < Nf; k++)
         {
-            double q = heatKwM2[k];
+            double q = FsConv.D(heatKwM2[k]);
             if (!(q > 0)) continue;
             int i = k % fg.Nx;
             int j = (k - i) / fg.Nx;
@@ -812,7 +812,7 @@ public abstract class AtmosBase : IAtmosphereLike
             A += a;
             sx += wq * (fg.X0 + i * fg.CellSize);
             sy += wq * (fg.Y0 + j * fg.CellSize);
-            sz += wq * Terrain.Elevation[k];
+            sz += wq * FsConv.D(Terrain.Elevation[k]);
         }
         FirePowerW = P;
         BurningArea = A;
@@ -840,11 +840,11 @@ public abstract class AtmosBase : IAtmosphereLike
         double tK = w.Temperature + 273.15;
         const double rho = AtmosParams.RhoRef;
         double wStar = qh > 0 ? FsMath.Cbrt(((Physics.G / tK) * (qh / (rho * Physics.CP))) * zi) : 0;
-        double z0 = g.Z0[c];
-        double d = g.Disp[c];
+        double z0 = FsConv.D(g.Z0[c]);
+        double d = FsConv.D(g.Disp[c]);
         double zr = Math.Max(AtmosParams.ZRefMin, d + 10 * z0);
         WindAt(x, y, zr, _turbTmp);
-        double U = FsMath.Hypot(_turbTmp[0], _turbTmp[1]);
+        double U = FsMath.Hypot(FsConv.D(_turbTmp[0]), FsConv.D(_turbTmp[1]));
         double uStar = (Physics.KappaVk * U) / FsMath.Log(Math.Max(1.01, (zr - d) / z0));
         @out[0] = (float)zi;
         @out[1] = (float)wStar;
@@ -922,7 +922,7 @@ public abstract class AtmosBase : IAtmosphereLike
         for (int q = 0; q < ValleyCols.Length; q++)
         {
             int c = ValleyCols[q];
-            double zf = Grid.ZFloor[c];
+            double zf = FsConv.D(Grid.ZFloor[c]);
             double d = ThetaAt(c, zf + 300) - ThetaAt(c, zf + 10);
             if (d > dThetaMax)
             {
@@ -940,7 +940,7 @@ public abstract class AtmosBase : IAtmosphereLike
             for (int q = 0; q < ValleyCols.Length; q++)
             {
                 int c = ValleyCols[q];
-                double zf = Grid.ZFloor[c];
+                double zf = FsConv.D(Grid.ZFloor[c]);
                 double top = zf + Math.Max(Night.HInv, AtmosParams.BreakMinDepth);
                 double thTop = ThetaAt(c, top);
                 double s = 0;

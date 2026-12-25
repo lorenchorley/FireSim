@@ -291,7 +291,7 @@ public sealed partial class Atmosphere : AtmosBase
                 double dz = J * g.Dzeta[k];
                 double sl = FsMath.Hypot(g.Zsx[c], g.Zsy[c]) * (1 - g.ZetaC[k] / g.Hp);
                 slopeLim[o] = (float)(sl > 0 ? Math.Min(1, (AtmosParams.ThetaDiffSlopeLimit * dz) / (sl * g.Dx)) : 1);
-                bin[o] = FsConv.ToUint16(Math.Min(nBins - 1, Math.Max(0, Math.Floor((zAslC[o] - g.ZMin) / AtmosParams.MeanThetaBandM))));
+                bin[o] = FsConv.ToUint16(Math.Min(nBins - 1, Math.Max(0, Math.Floor((FsConv.D(zAslC[o]) - g.ZMin) / AtmosParams.MeanThetaBandM))));
                 binCnt[bin[o]] += 1;
                 if (k == 0) lowest = Math.Min(lowest, dz);
             }
@@ -303,7 +303,7 @@ public sealed partial class Atmosphere : AtmosBase
         var z2 = new double[nf];
         for (int k = 0; k < nf; k++)
         {
-            z2[k] = (double)terrain.Elevation[k] + 2;
+            z2[k] = FsConv.D(terrain.Elevation[k]) + 2;
             piFire[k] = (float)Physics.Exner(Physics.PressureIsa(z2[k]));
         }
         (st2O, st2W) = VerticalStencil(z2);
@@ -334,7 +334,7 @@ public sealed partial class Atmosphere : AtmosBase
             for (int c = 0; c < plane; c++)
             {
                 int o = k * plane + c;
-                double z = zAslC[o];
+                double z = FsConv.D(zAslC[o]);
                 double thE = Profile.ThetaEnv(p, z);
                 sGth[o] = (float)(Physics.G / thE);
                 sDth[o] = (float)Profile.DThetaEnvDz(p, z);
@@ -366,7 +366,7 @@ public sealed partial class Atmosphere : AtmosBase
         {
             double wDay = AtmosParams.NudgeDayBase + (1 - AtmosParams.NudgeDayBase) * Units.Smoothstep(AtmosParams.NudgeDayRamp0, AtmosParams.NudgeDayRamp1, agl);
             if (sn <= 0) return wDay;
-            double zLow = Math.Min(g.ZP90, g.ZFloor[c] + hInv);
+            double zLow = Math.Min(g.ZP90, FsConv.D(g.ZFloor[c]) + hInv);
             double wNight = Units.Smoothstep(zLow, zLow + AtmosParams.NudgeNightDepth, asl);
             return (1 - sn) * wDay + sn * wNight;
         }
@@ -375,7 +375,7 @@ public sealed partial class Atmosphere : AtmosBase
         {
             if (sn <= 0) return 1;
             double d = AtmosParams.NudgeNightDepth;
-            double zLow = Math.Min(g.ZP90 - d, g.ZFloor[c] + hInv);
+            double zLow = Math.Min(g.ZP90 - d, FsConv.D(g.ZFloor[c]) + hInv);
             return 1 - sn + sn * Units.Smoothstep(zLow, zLow + d, asl);
         }
         for (int k = 0; k < nz; k++)
@@ -386,8 +386,8 @@ public sealed partial class Atmosphere : AtmosBase
                 {
                     int f = (k * ny + j) * nx1 + iu;
                     int c = j * nx + Math.Min(nx - 1, iu);
-                    nuU[f] = (float)(Wn(zAglU[f], zAslU[f], c) * inv);
-                    cmpU[f] = (float)Cmp(zAslU[f], c);
+                    nuU[f] = (float)(Wn(FsConv.D(zAglU[f]), FsConv.D(zAslU[f]), c) * inv);
+                    cmpU[f] = (float)Cmp(FsConv.D(zAslU[f]), c);
                 }
             }
             for (int jv = 0; jv <= ny; jv++)
@@ -396,8 +396,8 @@ public sealed partial class Atmosphere : AtmosBase
                 {
                     int f = (k * (ny + 1) + jv) * nx + i;
                     int c = Math.Min(ny - 1, jv) * nx + i;
-                    nuV[f] = (float)(Wn(zAglV[f], zAslV[f], c) * inv);
-                    cmpV[f] = (float)Cmp(zAslV[f], c);
+                    nuV[f] = (float)(Wn(FsConv.D(zAglV[f]), FsConv.D(zAslV[f]), c) * inv);
+                    cmpV[f] = (float)Cmp(FsConv.D(zAslV[f]), c);
                 }
             }
         }
@@ -406,8 +406,8 @@ public sealed partial class Atmosphere : AtmosBase
             for (int c = 0; c < plane; c++)
             {
                 int f = m * plane + c;
-                nuW[f] = (float)(Wn(zAglW[f], zAslW[f], c) * inv);
-                cmpW[f] = (float)Cmp(zAslW[f], c);
+                nuW[f] = (float)(Wn(FsConv.D(zAglW[f]), FsConv.D(zAslW[f]), c) * inv);
+                cmpW[f] = (float)Cmp(FsConv.D(zAslW[f]), c);
             }
         }
         blendKey = null;
@@ -416,7 +416,7 @@ public sealed partial class Atmosphere : AtmosBase
             for (int c = 0; c < plane; c++)
             {
                 int o = k * plane + c;
-                double hav = (double)zAslC[o] - g.ZFloor[c];
+                double hav = FsConv.D(zAslC[o]) - FsConv.D(g.ZFloor[c]);
                 cpT[o] = (float)(dTh > 0 && hav < hInv ? -dTh * (1 - Math.Max(0, hav) / hInv) : 0);
             }
         }
@@ -435,7 +435,7 @@ public sealed partial class Atmosphere : AtmosBase
         var bb = B.Bg!;
         static void LerpInto(float[] @out, float[] x, float[] y, double a)
         {
-            for (int q = 0; q < @out.Length; q++) @out[q] = (float)(x[q] + ((double)y[q] - x[q]) * a);
+            for (int q = 0; q < @out.Length; q++) @out[q] = (float)(FsConv.D(x[q]) + (FsConv.D(y[q]) - FsConv.D(x[q])) * a);
         }
         LerpInto(bgU, ba.U, bb.U, a);
         LerpInto(bgV, ba.V, bb.V, a);
@@ -513,17 +513,17 @@ public sealed partial class Atmosphere : AtmosBase
         Array.Clear(fireColMark);
         for (int k = 0; k < Nf; k++)
         {
-            double q = heatKwM2[k];
+            double q = FsConv.D(heatKwM2[k]);
             if (!(q > 0)) continue;
             int c = g.ColOfFire[k];
-            double csRaw = crownShare[k];
+            double csRaw = FsConv.D(crownShare[k]);
             double cs = csRaw > 0 ? (csRaw < 1 ? csRaw : 1) : 0; // NaN → 0
             qfS[c] += scale * q * (1 - cs);
             if (cs > 0)
             {
                 double qc = scale * q * cs;
                 qfC[c] += qc;
-                hC[c] += qc * (float.IsFinite(hEff[k]) ? hEff[k] : AtmosParams.CrownHeightDefault);
+                hC[c] += qc * (float.IsFinite(hEff[k]) ? FsConv.D(hEff[k]) : AtmosParams.CrownHeightDefault);
             }
             fireColMark[c] = true;
         }
@@ -630,19 +630,19 @@ public sealed partial class Atmosphere : AtmosBase
             if (bandAnom)
             {
                 for (int c = 0; c < plane; c++)
-                    w_[o + c] = (float)(w_[o + c] + dt * 0.5 * (gthA[ob + c] * (th_[ob + c] - bm[bins[ob + c]]) + gthA[o + c] * (th_[o + c] - bm[bins[o + c]])));
+                    w_[o + c] = (float)(FsConv.D(w_[o + c]) + dt * 0.5 * (FsConv.D(gthA[ob + c]) * (FsConv.D(th_[ob + c]) - bm[bins[ob + c]]) + FsConv.D(gthA[o + c]) * (FsConv.D(th_[o + c]) - bm[bins[o + c]])));
             }
             else
             {
                 for (int c = 0; c < plane; c++)
-                    w_[o + c] = (float)(w_[o + c] + dt * 0.5 * ((double)gthA[ob + c] * th_[ob + c] + (double)gthA[o + c] * th_[o + c]));
+                    w_[o + c] = (float)(FsConv.D(w_[o + c]) + dt * 0.5 * (FsConv.D(gthA[ob + c]) * FsConv.D(th_[ob + c]) + FsConv.D(gthA[o + c]) * FsConv.D(th_[o + c])));
             }
         }
         var dthA = dth;
         for (int k = 0; k < nz; k++)
         {
             int o = k * plane;
-            for (int c = 0; c < plane; c++) th_[o + c] = (float)(th_[o + c] - dt * 0.5 * ((double)w_[o + c] + w_[o + plane + c]) * dthA[o + c]);
+            for (int c = 0; c < plane; c++) th_[o + c] = (float)(FsConv.D(th_[o + c]) - dt * 0.5 * (FsConv.D(w_[o + c]) + FsConv.D(w_[o + plane + c])) * FsConv.D(dthA[o + c]));
         }
 
         // 4 heat sources
@@ -655,7 +655,7 @@ public sealed partial class Atmosphere : AtmosBase
                 for (int c = 0; c < plane; c++)
                 {
                     double q = QhCol[c];
-                    if (q != 0) th_[o + c] = (float)(th_[o + c] + dt * q * fS[o + c] * hcA[o + c]);
+                    if (q != 0) th_[o + c] = (float)(FsConv.D(th_[o + c]) + dt * q * FsConv.D(fS[o + c]) * FsConv.D(hcA[o + c]));
                 }
             }
         }
@@ -672,15 +672,15 @@ public sealed partial class Atmosphere : AtmosBase
                 for (int k = 0; k < nz; k++)
                 {
                     int o = k * plane + c;
-                    double dq = qs * fF[o];
+                    double dq = qs * FsConv.D(fF[o]);
                     if (qc > 0) dq += qc * Surface.CrownLayerFraction(g.ZetaF[k] * J, g.ZetaF[k + 1] * J, H);
                     if (dq <= 0)
                     {
                         if (g.ZetaF[k] * J > AtmosParams.FireHeatTopAGL) break;
                         continue;
                     }
-                    th_[o] = (float)(th_[o] + dt * dq * hcA[o]);
-                    sm_[o] = (float)(sm_[o] + (dt * dq * smk) / (J * g.Dzeta[k]));
+                    th_[o] = (float)(FsConv.D(th_[o]) + dt * dq * FsConv.D(hcA[o]));
+                    sm_[o] = (float)(FsConv.D(sm_[o]) + (dt * dq * smk) / (J * g.Dzeta[k]));
                 }
             }
             Array.Clear(qfS);
@@ -688,7 +688,7 @@ public sealed partial class Atmosphere : AtmosBase
             fireColCount = 0;
         }
         for (int o = 0; o < n; o++)
-            if (th_[o] > AtmosParams.ThetaCap) th_[o] = (float)AtmosParams.ThetaCap;
+            if (FsConv.D(th_[o]) > AtmosParams.ThetaCap) th_[o] = (float)AtmosParams.ThetaCap;
 
         // 5 drag (lowest level), nudging, sponge. The drag acts on the departure from u_bg.
         var cbu = cbU;
@@ -700,15 +700,15 @@ public sealed partial class Atmosphere : AtmosBase
                 int f = j * nx1 + iu;
                 int il = Math.Max(0, iu - 1);
                 int ir = Math.Min(nx - 1, iu);
-                double cd = 0.5 * ((double)g.Cd[j * nx + il] + g.Cd[j * nx + ir]);
-                double vb = 0.25 * ((double)v_[j * nx + il] + v_[(j + 1) * nx + il] + v_[j * nx + ir] + v_[(j + 1) * nx + ir]);
-                double vbb = 0.25 * ((double)bgV[j * nx + il] + bgV[(j + 1) * nx + il] + bgV[j * nx + ir] + bgV[(j + 1) * nx + ir]);
+                double cd = 0.5 * (FsConv.D(g.Cd[j * nx + il]) + FsConv.D(g.Cd[j * nx + ir]));
+                double vb = 0.25 * (FsConv.D(v_[j * nx + il]) + FsConv.D(v_[(j + 1) * nx + il]) + FsConv.D(v_[j * nx + ir]) + FsConv.D(v_[(j + 1) * nx + ir]));
+                double vbb = 0.25 * (FsConv.D(bgV[j * nx + il]) + FsConv.D(bgV[(j + 1) * nx + il]) + FsConv.D(bgV[j * nx + ir]) + FsConv.D(bgV[(j + 1) * nx + ir]));
                 double a = (dt * cd) / (g.Dzeta[0] * g.Ju[f]);
-                double uf = u_[f];
-                double ub0 = bgU[f];
+                double uf = FsConv.D(u_[f]);
+                double ub0 = FsConv.D(bgU[f]);
                 double sp = Math.Sqrt(uf * uf + vb * vb);
                 double spb = Math.Sqrt(ub0 * ub0 + vbb * vbb);
-                u_[f] = (float)((u_[f] + a * spb * cbu[f]) / (1 + a * sp));
+                u_[f] = (float)((FsConv.D(u_[f]) + a * spb * FsConv.D(cbu[f])) / (1 + a * sp));
             }
         }
         for (int jv = 0; jv <= ny; jv++)
@@ -718,15 +718,15 @@ public sealed partial class Atmosphere : AtmosBase
             for (int i = 0; i < nx; i++)
             {
                 int f = jv * nx + i;
-                double cd = 0.5 * ((double)g.Cd[jl * nx + i] + g.Cd[jr * nx + i]);
-                double ub = 0.25 * ((double)u_[jl * nx1 + i] + u_[jl * nx1 + i + 1] + u_[jr * nx1 + i] + u_[jr * nx1 + i + 1]);
-                double ubb = 0.25 * ((double)bgU[jl * nx1 + i] + bgU[jl * nx1 + i + 1] + bgU[jr * nx1 + i] + bgU[jr * nx1 + i + 1]);
+                double cd = 0.5 * (FsConv.D(g.Cd[jl * nx + i]) + FsConv.D(g.Cd[jr * nx + i]));
+                double ub = 0.25 * (FsConv.D(u_[jl * nx1 + i]) + FsConv.D(u_[jl * nx1 + i + 1]) + FsConv.D(u_[jr * nx1 + i]) + FsConv.D(u_[jr * nx1 + i + 1]));
+                double ubb = 0.25 * (FsConv.D(bgU[jl * nx1 + i]) + FsConv.D(bgU[jl * nx1 + i + 1]) + FsConv.D(bgU[jr * nx1 + i]) + FsConv.D(bgU[jr * nx1 + i + 1]));
                 double a = (dt * cd) / (g.Dzeta[0] * g.Jv[f]);
-                double vf = v_[f];
-                double vb0 = bgV[f];
+                double vf = FsConv.D(v_[f]);
+                double vb0 = FsConv.D(bgV[f]);
                 double sp = Math.Sqrt(vf * vf + ub * ub);
                 double spb = Math.Sqrt(vb0 * vb0 + ubb * ubb);
-                v_[f] = (float)((v_[f] + a * spb * cbv[f]) / (1 + a * sp));
+                v_[f] = (float)((FsConv.D(v_[f]) + a * spb * FsConv.D(cbv[f])) / (1 + a * sp));
             }
         }
         Nudge(u_, bgU, nuU, dt);
@@ -778,7 +778,7 @@ public sealed partial class Atmosphere : AtmosBase
         {
             double f = FsMath.Exp(-dt / AtmosParams.SmokeTauS);
             var s = sm;
-            for (int o = 0; o < n; o++) s[o] = (float)(s[o] * f);
+            for (int o = 0; o < n; o++) s[o] = (float)(FsConv.D(s[o]) * f);
         }
 
         // Collocated fields for sampling, index rates for the next step's advection, CFL stats (cell-centred maxima).
@@ -797,23 +797,23 @@ public sealed partial class Atmosphere : AtmosBase
         int nx1 = nx + 1;
         for (int m = 0; m <= nz; m++)
         {
-            double s = spongeW[m];
+            double s = FsConv.D(spongeW[m]);
             if (s <= 0) continue;
             double f = 1 / (1 + dt * AtmosParams.SpongeGammaW * s);
-            for (int c = 0; c < plane; c++) w[m * plane + c] = (float)(w[m * plane + c] * f);
+            for (int c = 0; c < plane; c++) w[m * plane + c] = (float)(FsConv.D(w[m * plane + c]) * f);
         }
         for (int k = 0; k < nz; k++)
         {
-            double s = spongeC[k];
+            double s = FsConv.D(spongeC[k]);
             if (s <= 0) continue;
             double r = dt * AtmosParams.SpongeRelax * s;
             double f = 1 / (1 + r);
-            for (int q = k * ny * nx1; q < (k + 1) * ny * nx1; q++) u[q] = (float)((u[q] + r * bgU[q]) * f);
-            for (int q = k * (ny + 1) * nx; q < (k + 1) * (ny + 1) * nx; q++) v[q] = (float)((v[q] + r * bgV[q]) * f);
+            for (int q = k * ny * nx1; q < (k + 1) * ny * nx1; q++) u[q] = (float)((FsConv.D(u[q]) + r * FsConv.D(bgU[q])) * f);
+            for (int q = k * (ny + 1) * nx; q < (k + 1) * (ny + 1) * nx; q++) v[q] = (float)((FsConv.D(v[q]) + r * FsConv.D(bgV[q])) * f);
             for (int c = 0; c < plane; c++)
             {
                 int o = k * plane + c;
-                th[o] = (float)((th[o] + r * cpT[o]) * f);
+                th[o] = (float)((FsConv.D(th[o]) + r * FsConv.D(cpT[o])) * f);
             }
         }
     }
@@ -891,27 +891,27 @@ public sealed partial class Atmosphere : AtmosBase
             {
                 int q = zu[p];
                 int f = ou + q;
-                double lam = (double)dvU[q] * nuU[f] * tau;
-                u[f] = (float)(u[f] - lam * ((double)u[f] - bgU[f]));
+                double lam = FsConv.D(dvU[q]) * FsConv.D(nuU[f]) * tau;
+                u[f] = (float)(FsConv.D(u[f]) - lam * (FsConv.D(u[f]) - FsConv.D(bgU[f])));
             }
             int ov = k * (ny + 1) * nx;
             for (int p = 0; p < zv.Length; p++)
             {
                 int q = zv[p];
                 int f = ov + q;
-                double lam = (double)dvV[q] * nuV[f] * tau;
-                v[f] = (float)(v[f] - lam * ((double)v[f] - bgV[f]));
+                double lam = FsConv.D(dvV[q]) * FsConv.D(nuV[f]) * tau;
+                v[f] = (float)(FsConv.D(v[f]) - lam * (FsConv.D(v[f]) - FsConv.D(bgV[f])));
             }
             int oc = k * plane;
             for (int p = 0; p < zc.Length; p++)
             {
                 int c = zc[p];
-                double d = dvC[c];
+                double d = FsConv.D(dvC[c]);
                 int o = oc + c;
-                double target = cpT[o] + binSum[bin[o]];
-                th[o] = (float)(th[o] - d * (th[o] - target));
-                if (smokeActive) sm[o] = (float)(sm[o] * (1 - d));
-                if (k > 0) w[o] = (float)(w[o] - d * ((double)w[o] - bgW[o]));
+                double target = FsConv.D(cpT[o]) + binSum[bin[o]];
+                th[o] = (float)(FsConv.D(th[o]) - d * (FsConv.D(th[o]) - target));
+                if (smokeActive) sm[o] = (float)(FsConv.D(sm[o]) * (1 - d));
+                if (k > 0) w[o] = (float)(FsConv.D(w[o]) - d * (FsConv.D(w[o]) - FsConv.D(bgW[o])));
             }
         }
     }
@@ -922,7 +922,7 @@ public sealed partial class Atmosphere : AtmosBase
         var sum = binSum;
         Array.Clear(sum);
         int n = th.Length;
-        for (int o = 0; o < n; o++) sum[bin[o]] += (double)th[o] - cpT[o];
+        for (int o = 0; o < n; o++) sum[bin[o]] += FsConv.D(th[o]) - FsConv.D(cpT[o]);
         for (int b = 0; b < sum.Length; b++) sum[b] = binCnt[b] > 0 ? sum[b] / binCnt[b] : 0;
     }
 
@@ -934,7 +934,7 @@ public sealed partial class Atmosphere : AtmosBase
         double f = 1 - FsMath.Exp(-dt / tau);
         var sum = binSum;
         int n = th.Length;
-        for (int o = 0; o < n; o++) th[o] = (float)(th[o] - f * sum[bin[o]]);
+        for (int o = 0; o < n; o++) th[o] = (float)(FsConv.D(th[o]) - f * sum[bin[o]]);
     }
 
     // Fire wind (§8.8, 3-D tiers)
@@ -961,19 +961,19 @@ public sealed partial class Atmosphere : AtmosBase
         var hy = ctx.HeadDirY;
         for (int k = 0; k < Nf; k++)
         {
-            double re = ar[k] + ((double)br[k] - ar[k]) * a;
-            double im = ai[k] + ((double)bi[k] - ai[k]) * a;
-            double pu = du[k];
-            double pv = dv[k];
+            double re = FsConv.D(ar[k]) + (FsConv.D(br[k]) - FsConv.D(ar[k])) * a;
+            double im = FsConv.D(ai[k]) + (FsConv.D(bi[k]) - FsConv.D(ai[k])) * a;
+            double pu = FsConv.D(du[k]);
+            double pv = FsConv.D(dv[k]);
             double dyU = re * pu - im * pv;
             double dyV = re * pv + im * pu;
             du[k] = (float)dyU;
             dv[k] = (float)dyV;
             if (coupled)
             {
-                double bu = outBgU[k];
-                double bv = outBgV[k];
-                double mf = mfA[k];
+                double bu = FsConv.D(outBgU[k]);
+                double bv = FsConv.D(outBgV[k]);
+                double mf = FsConv.D(mfA[k]);
                 double f = 1 - mf + cf * mf;
                 double g = cf * mf;
                 double iu = g * (dyU - bu);
@@ -982,8 +982,8 @@ public sealed partial class Atmosphere : AtmosBase
                 double wv = bv + (dyV - bv) * f;
                 if (hm != null && hm[k] == 1)
                 {
-                    double nX = hx![k];
-                    double nY = hy![k];
+                    double nX = FsConv.D(hx![k]);
+                    double nY = FsConv.D(hy![k]);
                     double d = iu * nX + iv * nY;
                     iu -= d * nX;
                     iv -= d * nY;
@@ -1016,11 +1016,11 @@ public sealed partial class Atmosphere : AtmosBase
         var A = thA;
         // Only the lowest levels, which the 2 m stencil can reach, are needed.
         int top = st2Top;
-        for (int o = 0; o < top; o++) A[o] = (float)((double)th[o] - cpT[o]);
+        for (int o = 0; o < top; o++) A[o] = (float)(FsConv.D(th[o]) - FsConv.D(cpT[o]));
         var tmp = ScratchA;
         SampleFire1(A, tmp, st2O, st2W);
         var pi = piFire;
-        for (int k = 0; k < Nf; k++) outT[k] = (float)(outT[k] + (double)tmp[k] * pi[k]);
+        for (int k = 0; k < Nf; k++) outT[k] = (float)(FsConv.D(outT[k]) + FsConv.D(tmp[k]) * FsConv.D(pi[k]));
     }
 
     // Sampling and view
@@ -1058,9 +1058,9 @@ public sealed partial class Atmosphere : AtmosBase
             int k0 = double.IsNaN(kf) ? 0 : FsConv.ToInt32(Math.Min(Math.Floor(kf), g.Nz - 2));
             double t = kf - k0;
             int o = k0 * plane + c;
-            a += wq * (f1[o] + ((double)f1[o + plane] - f1[o]) * t);
-            b += wq * (f2[o] + ((double)f2[o + plane] - f2[o]) * t);
-            c3 += wq * (f3[o] + ((double)f3[o + plane] - f3[o]) * t);
+            a += wq * (FsConv.D(f1[o]) + (FsConv.D(f1[o + plane]) - FsConv.D(f1[o])) * t);
+            b += wq * (FsConv.D(f2[o]) + (FsConv.D(f2[o + plane]) - FsConv.D(f2[o])) * t);
+            c3 += wq * (FsConv.D(f3[o]) + (FsConv.D(f3[o + plane]) - FsConv.D(f3[o])) * t);
         }
         @out[0] = (float)a;
         @out[1] = (float)b;
@@ -1111,8 +1111,8 @@ public sealed partial class Atmosphere : AtmosBase
             double z1 = g.ZetaC[0] * J;
             double re = (1 - a) * Profile.KappaLookup(A.Kappa!.Re, z1) + a * Profile.KappaLookup(B.Kappa!.Re, z1);
             double im = (1 - a) * Profile.KappaLookup(A.Kappa!.Im, z1) + a * Profile.KappaLookup(B.Kappa!.Im, z1);
-            double uu = uc[c];
-            double vv = vc[c];
+            double uu = FsConv.D(uc[c]);
+            double vv = FsConv.D(vc[c]);
             surfaceU[c] = (float)(re * uu - im * vv);
             surfaceV[c] = (float)(re * vv + im * uu);
         }
@@ -1144,7 +1144,7 @@ public sealed partial class Atmosphere : AtmosBase
         double @base = Profile.ThetaRaw(StampA.Profile, zAsl);
         if (!initialised)
         {
-            double hav = zAsl - g.ZFloor[c];
+            double hav = zAsl - FsConv.D(g.ZFloor[c]);
             double hInv = Math.Max(1, Night.HInv);
             return hav < hInv ? @base - Night.DTheta * (1 - Math.Max(0, hav) / hInv) : @base;
         }
@@ -1153,7 +1153,7 @@ public sealed partial class Atmosphere : AtmosBase
         int k0 = FsConv.ToInt32(Math.Min(Math.Floor(kf), g.Nz - 2));
         double t = kf - k0;
         int o = k0 * g.Plane + c;
-        return @base + th[o] + ((double)th[o + g.Plane] - th[o]) * t;
+        return @base + FsConv.D(th[o]) + (FsConv.D(th[o + g.Plane]) - FsConv.D(th[o])) * t;
     }
 
     public override AtmosDiagnostics Diagnostics()
@@ -1161,7 +1161,7 @@ public sealed partial class Atmosphere : AtmosBase
         double up = 0;
         if (initialised)
             for (int q = 0; q < wc.Length; q++)
-                if (wc[q] > up) up = wc[q];
+                if (FsConv.D(wc[q]) > up) up = FsConv.D(wc[q]);
         return CommonDiagnostics(up);
     }
 
@@ -1172,7 +1172,7 @@ public sealed partial class Atmosphere : AtmosBase
         proj.Divergence(u, v, w, rhs);
         double worst = 0;
         double umax = 1e-6;
-        for (int q = 0; q < uc.Length; q++) umax = Math.Max(umax, FsMath.Hypot(uc[q], vc[q]));
+        for (int q = 0; q < uc.Length; q++) umax = Math.Max(umax, FsMath.Hypot(FsConv.D(uc[q]), FsConv.D(vc[q])));
         for (int k = 0; k < g.Nz; k++)
         {
             for (int c = 0; c < g.Plane; c++)
@@ -1244,17 +1244,17 @@ public sealed partial class Atmosphere : AtmosBase
 
     private static void MulInto(float[] @out, float[] a, float[] b)
     {
-        for (int q = 0; q < @out.Length; q++) @out[q] = (float)((double)a[q] * b[q]);
+        for (int q = 0; q < @out.Length; q++) @out[q] = (float)(FsConv.D(a[q]) * FsConv.D(b[q]));
     }
 
     private static void SubInPlace(float[] a, float[] b)
     {
-        for (int q = 0; q < a.Length; q++) a[q] = (float)((double)a[q] - b[q]);
+        for (int q = 0; q < a.Length; q++) a[q] = (float)(FsConv.D(a[q]) - FsConv.D(b[q]));
     }
 
     private static void AddInPlace(float[] a, float[] b)
     {
-        for (int q = 0; q < a.Length; q++) a[q] = (float)((double)a[q] + b[q]);
+        for (int q = 0; q < a.Length; q++) a[q] = (float)(FsConv.D(a[q]) + FsConv.D(b[q]));
     }
 
     /// <summary>Implicit relaxation u ← (u + Δt·ν·u_bg)/(1 + Δt·ν).</summary>
@@ -1262,8 +1262,8 @@ public sealed partial class Atmosphere : AtmosBase
     {
         for (int q = 0; q < f.Length; q++)
         {
-            double r = dt * nu[q];
-            f[q] = (float)((f[q] + r * bg[q]) / (1 + r));
+            double r = dt * FsConv.D(nu[q]);
+            f[q] = (float)((FsConv.D(f[q]) + r * FsConv.D(bg[q])) / (1 + r));
         }
     }
 }

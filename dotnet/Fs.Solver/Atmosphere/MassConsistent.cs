@@ -49,8 +49,8 @@ public static class MassConsistent
             for (int i = 0; i < nx; i++)
             {
                 int c = j * nx + i;
-                double uc = 0.5 * ((double)u[j * nx1 + i] + u[j * nx1 + i + 1]);
-                double vc = 0.5 * ((double)v[j * nx + i] + v[(j + 1) * nx + i]);
+                double uc = 0.5 * (FsConv.D(u[j * nx1 + i]) + FsConv.D(u[j * nx1 + i + 1]));
+                double vc = 0.5 * (FsConv.D(v[j * nx + i]) + FsConv.D(v[(j + 1) * nx + i]));
                 w[c] = (float)(uc * g.Zsx[c] + vc * g.Zsy[c]);
             }
         }
@@ -70,9 +70,9 @@ public static class MassConsistent
                 int o = k * plane + j * nx;
                 for (int i = 0; i < nx; i++)
                 {
-                    uc[o + i] = (float)(0.5 * ((double)u[fu + i] + u[fu + i + 1]));
-                    vc[o + i] = (float)(0.5 * ((double)v[fv + i] + v[fv + i + nx]));
-                    wc[o + i] = (float)(0.5 * ((double)w[o + i] + w[o + plane + i]));
+                    uc[o + i] = (float)(0.5 * (FsConv.D(u[fu + i]) + FsConv.D(u[fu + i + 1])));
+                    vc[o + i] = (float)(0.5 * (FsConv.D(v[fv + i]) + FsConv.D(v[fv + i + nx])));
+                    wc[o + i] = (float)(0.5 * (FsConv.D(w[o + i]) + FsConv.D(w[o + plane + i])));
                 }
             }
         }
@@ -173,7 +173,7 @@ public sealed class MassConsistentSolver
                 for (int iu = 0; iu <= nx; iu++)
                 {
                     int f = (k * ny + j) * nx1 + iu;
-                    u[f] = (float)Blend(_uAgl[f], _uAsl[f], 0, g.Grid.X0 + (iu - 0.5) * dx, y);
+                    u[f] = (float)Blend(FsConv.D(_uAgl[f]), FsConv.D(_uAsl[f]), 0, g.Grid.X0 + (iu - 0.5) * dx, y);
                 }
             }
             for (int jv = 0; jv <= ny; jv++)
@@ -182,7 +182,7 @@ public sealed class MassConsistentSolver
                 for (int i = 0; i < nx; i++)
                 {
                     int f = (k * (ny + 1) + jv) * nx + i;
-                    v[f] = (float)Blend(_vAgl[f], _vAsl[f], 1, g.Grid.X0 + i * dx, y);
+                    v[f] = (float)Blend(FsConv.D(_vAgl[f]), FsConv.D(_vAsl[f]), 1, g.Grid.X0 + i * dx, y);
                 }
             }
         }
