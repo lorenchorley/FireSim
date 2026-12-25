@@ -5,7 +5,7 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | From | To connect |
 |---|---|
 | Host | Port `linkMeasure.ts` and `measureSession.ts` (they need the simulation) |
-| Screens | Delete the stand-ins `Core/Units.cs`, `Core/Grids.cs` and `WeatherSeries.cs` once no lane uses them; move `ScenarioRequest` and `BuildProgress` to `Fs.Scenario` (`LocalEngine.cs` translates them until then) |
+| Screens | Delete the stand-ins `Core/Units.cs`, `Core/Grids.cs`, `WeatherSeries.cs`, `MockWindDirection` once no lane uses them (the demo engine, the simulation screen, the air views and the desktop link still do); move `ScenarioRequest` and `BuildProgress` to `Fs.Scenario` (`LocalEngine.cs` translates them until then) |
 | Shells | Call `Assets.SetNodePublicDir` with the folder of the bundled data and `Cache.SetCacheFolder` before the first build, and serve `demo/<site>/imagery.*` to the page: `Fs.Web/Program.cs` shows how |
 | Setup | Register `ISetupData` (data plan, storage rows) and `ISetupDesktop` (desktop rows). Until then Setup says "The data plan is not available right now." |
 | Setup | Replace the copies: demo sites, presets, replays, provider addresses, fire-cell rule, `formatBytes`, `isoDate`, haversine |
@@ -35,3 +35,4 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Air tools, layers, wind panels | On `/dev/panels` only. To show them in `SimScreen`: one `MapPanelContext`, an `IPanelSession` over `SimSession`, the `Run` store fed from `SimSession.State`, the slots `map-legend`, `wind-detail`, `layers-panel`, `wind-panel`, `air-panel`, the map tap while a line is placed, Back and Escape |
 | Air tools, layers, wind panels | Browser specs not carried over: `air-slice`, `airslice-panel`, `air-view`, `air-curtain-gpu`, `wind-detail*`, `wind-felt`, `wind-glyphs`, `wind-map`, `wind-motion`, and most of `layers`, `air-tool`, `wind-direction`: they need the real screen with calculated air |
 | Map | `SceneView.JsMap` (U5) and `SceneView.Handle` (U3) are the same: keep one |
+| Simulation screen | Look at the aerial photo and its credit in a real run, for a demo area, for one's own place, and for a historic day |
