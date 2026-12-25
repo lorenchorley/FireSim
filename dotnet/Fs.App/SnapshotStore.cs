@@ -191,6 +191,22 @@ public sealed class SnapshotStore
 
     public double Quantum => Math.Min(_step, MaxQuantumS);
 
+    /// <summary>
+    /// The picture for time t on fire arrays of its own, for a reader that is not the screen (the replay of the air views): the
+    /// arrays and the cache behind the screen's picture stay as they are.
+    /// </summary>
+    public SimSnapshot? Detached(double t)
+    {
+        if (_frames.Count == 0) return null;
+        if (t >= _frames[^1].Time - Eps && _head is not null) return _head;
+        var (first, second, next, cache) = (_bufs[0], _bufs[1], _nextBuf, _cache);
+        _bufs[0] = _bufs[1] = null;
+        _cache = null;
+        var snap = Compose(Math.Max(_frames[0].Time, t), 0);
+        (_bufs[0], _bufs[1], _nextBuf, _cache) = (first, second, next, cache);
+        return snap;
+    }
+
     private SimSnapshot Compose(double t, double quantum)
     {
         var tq = quantum > 0 ? Math.Max(_frames[0].Time, Math.Floor(t / quantum + 1e-9) * quantum) : t;

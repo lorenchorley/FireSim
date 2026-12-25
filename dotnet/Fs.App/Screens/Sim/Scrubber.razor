@@ -146,8 +146,8 @@
         if (!ReferenceEquals(s.Edits, _editsSeen))
         {
             _editsSeen = s.Edits;
-            var own = Fs.App.Mock.MockWindDirection.Edits(s.Edits.Select(e => e.Edit));
-            _shownChanges = Fs.App.Mock.MockWindDirection.ForecastSwingsKept(_changes, startMs, own);
+            var own = Fs.Solver.Scenario.WindDirection.WindDirectionEdits(s.Edits.Select(e => e.Edit));
+            _shownChanges = Fs.Solver.Scenario.WindDirection.ForecastSwingsKept(_changes, c => c.Time, startMs, own);
             _ownChanges = own.Select(e => (e.Id, e.Time)).ToList();
         }
 

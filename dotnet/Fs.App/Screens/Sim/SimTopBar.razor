@@ -50,6 +50,7 @@
         <ul class="list drawer-list" role="menu" aria-label="Learn">
             @Row("database", "Data sets", "Size, source and date of every data set used", "menu-datasets", () => Ctx.Host.OpenDatasets())
             @Row("cube", "How this simulation works", "What is 2-D, what is 3-D, and how fine the grids are", "menu-model", Ctx.Host.OpenModelCard)
+            @Row("wind", "Air and runs", "See the air move, replay the run, compare two runs", "menu-air-runs", () => _ = OnViews.InvokeAsync())
             @Row("help", "Help and glossary", "How to use the screen, and the words firefighters use", "menu-help", () => _ = OnHelp.InvokeAsync())
             @Row("warning", "Safety notice", null, "menu-notice", () => _ = Ctx.Host.ShowNotice(true))
         </ul>
@@ -75,6 +76,7 @@
     [CascadingParameter] public SimContext Ctx { get; set; } = default!;
     [Parameter] public EventCallback OnHelp { get; set; }
     [Parameter] public EventCallback OnExit { get; set; }
+    [Parameter] public EventCallback OnViews { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private readonly List<Action> _off = [];
