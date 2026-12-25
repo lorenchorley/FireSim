@@ -10,6 +10,7 @@
 @inject EventLog Events
 @inject RunReports Reports
 @inject DesktopSlot LinkSlot
+@inject IServiceProvider Provided
 
 <div class="screen sim-screen hand-right" data-testid="sim" data-tool="@ToolWord(U.Tool)" @ref="_root">
     <div class="scene-host" data-testid="scene" @ref="_host"></div>
@@ -108,6 +109,7 @@
     private SessionView? _sessionView;
     private SimSession? _session;
     private RunWatch? _runWatch;
+    private ScreenAwake? _awake;
     private SimRunReport? _report;
     private DesktopSessionRestart? _restart;
     private bool _onDesktop;
@@ -207,6 +209,7 @@
             new SimSessionOptions { MaxBytes = budget, Post = a => _ = InvokeAsync(a), Hidden = () => _hidden });
         // The "Recent events" of the debug statistics: slow-run episodes, engine events, background and foreground.
         var run = _session;
+        _awake = new ScreenAwake(run.State, (Contracts.IScreenAwake?)Provided.GetService(typeof(Contracts.IScreenAwake)));
         _runWatch = RunEvents.WatchRun(run.State, () => (run.Snapshots.ThinnedCount, run.Snapshots.Spacing), Events, run.OnEngineEvents);
         _restart = new DesktopSessionRestart(_session);
         var forced = PaceModel.DebugPaceLevel(new Uri(Navigation.Uri).Query, Host.Params.Debug);
@@ -730,6 +733,7 @@
         // A new screen may have taken the place already.
         if (ReferenceEquals(Reports.Current, _report)) Reports.Current = null;
         _report?.Close();
+        _awake?.Dispose();
         _session?.Dispose();
         try
         {
