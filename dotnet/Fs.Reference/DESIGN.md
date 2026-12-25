@@ -172,29 +172,44 @@ Read for this design: Restelli and Giraldo 2009, Reddy et al., Clinco et al., Co
 
 ## 9. What the checks measured
 
-Marks are in section 7. No mark was changed after a run. A2b and A7b were added after A2 and A7 missed, each before its own first run.
+Marks are in section 7. No mark was changed after a run. A2b, A7b and C6b were added after A2, A7 and C6 missed, each before its own first run. A12 was added after the runs that showed what it guards.
+
+All A checks in one run on commit 65ad804 (open sides, ground drag and the paired slope force of 2.5 in the code). "Before" is the pressure force of the first version.
+
+| # | Result | Measured | Before |
+|---|---|---|---|
+| A1 | pass | 0 | 0 |
+| **A2** | **fail** | 0.134 m/s at 50 m (mark 0.05), ratio 2.00 (mark 3) | 1.28, 2.17 |
+| A2b | pass | 0.0052 m/s at 50 m, ratio 9.3 | 0.76, 2.14: fail |
+| A3 | pass | 2.2e-20 | 1.1e-21 |
+| A4 | pass | 0.44 %, order 1.98 | 0.43 % |
+| A5 | pass | order 2.00 (`w`), 2.02 (`θ'`) | the same |
+| **A6** | **fail, one of four** | at 5 m: `u` -4.4 %, lowest `w` -6.5 % (mark 5 %), highest `w` -0.8 %, `θ'` -3.0 % | -4.5, -6.6, -0.8, -3.1 % |
+| **A7** | **fail** | front at 15 462 m (mark 14 409 to 15 027) | 15 461 m |
+| A7b | pass | 14 771 m (mark 14 629 to 14 885) | 14 770 m |
+| A8 | pass | 5.1 % and 3.9 % | 5.5 and 4.0 % |
+| A9 | pass | 2.1e-13, 1.1e-13 | the same |
+| A10 | pass | 0 values differ | 0 |
+| **A11** | **fail** | order 1.77 for `w` (mark 1.8), 2.14 for `θ`; from half the step 1.86 and 2.01 | 1.77 |
+| A12 | pass | 1.17 (18 K/km), 1.71 (sharp inversion); the first version: 132 and 85 | |
+
+**What the four misses mean for use**
+- **A2.** The profile has two corners. A cell cannot know where in it a corner lies, so the error falls only with the first power of the cell. The day's own sounding may have corners without harm, because it is the subtracted state (A1). An inversion that the sounding does not know, for example one that the run itself makes, gives false winds of up to about 0.13 m/s at 50 m cells and 0.07 m/s at 25 m when it is sharp, and 0.005 m/s when it is smooth.
+- **A6.** All four values come closer to the published ones when the cells are halved (lowest `w` -9.4 % at 10 m, -6.5 % at 5 m). So this looks like too few cells for the thin rolls, not like a fault, but a run with smaller cells was not finished. Meaning: with 50 cells in the radius of a bubble the strongest winds are up to 7 % too weak.
+- **A7.** The published range mixes two starting states (15 K of temperature, 15 K of potential temperature). With the second one the front is inside its range (A7b).
+- **A11.** The cause was not found. From half the step the order is above the mark, so the longest step of the check is just outside the range where the order shows. The turbulence, which A11 leaves out, is applied once a step and is first order in time.
 
 | # | Result | Measured |
 |---|---|---|
-| A1 | pass | 0 |
-| **A2** | **fail** | 1.28 m/s at 50 m (mark 0.05), ratio 2.17 (mark 3). The truncation error of the pressure force over the slope turns the air when there is no friction |
-| **A2b** | **fail** | 0.76 m/s at 50 m, ratio 2.14. At 900 s: 0.85, 0.112, 0.016 m/s at 100, 50, 25 m |
-| A3 | pass | 1.1e-21 |
-| A4 | pass | 0.43 %, order 1.98 |
-| A5 | pass | order 2.00 (`w`) and 2.02 (temperature) |
-| **A6** | **fail, one of four** | lowest `w` -6.6 % at 5 m (mark 5 %); the others -4.5 %, -3.1 % and inside. The 3.33 m run was not finished |
-| **A7** | **fail** | front at 15 461 m (mark 14 409 to 15 027). The published values mix two starts |
-| A7b | pass | 14 770 m (mark 14 629 to 14 885) |
-| A8 | pass | 5.5 % and 4.0 % |
-| A9 | pass | 2.2e-13, 1.1e-13 |
-| A10 | pass | 0 values differ |
-| **A11** | **fail** | order 1.77 for `w` (mark 1.8), 2.13 for the temperature |
 | F1 to F7 | pass | F1 area 1.8e-4 at 10 m; F2 3.0e-4, F3 6.1e-4, F5 2.2e-5 at 5 m; F4 order 2.9; F6 0.19 %, order 1.06; F7 0 differ |
 | C1 | pass | 0 in both boxes |
-| C2 | pass | 3e-14, 6e-14 |
+| C2 | pass | 5e-14, 1.2e-13 |
 | C3 | pass | 0.007 (mark 0.5) |
-| C4 | pass | 1.3e-15 and 4.0e-14; -3.4e-6 over the whole burn. The first run had 360 s and failed by 2.1 %: first a loss to the step, which was corrected, then 2.2 % of the heat that was still to come |
+| C4 | pass | 1.3e-15 and 4.0e-14; over the whole burn -0.15 %, which is the heat still to come. The first run had 360 s and failed by 2.1 % |
 | C5 | pass | 0 values differ |
-| **C6** | **fail** | no order from 4, 2, 1 s: mean changes of the arrival 0.048 s then 0.058 s. The command `coupling` goes on to 0.5 s: 0.058 s then 0.016 s, order 1.85 |
+| **C6** | **fail** | from 4 s: order 1.26, mean changes 0.022 and 0.009 s |
+| **C6b** | **fail** | from 2 s: no order, mean changes 0.009 and 0.032 s |
 
-**First coupled run, small on purpose** (`run grass-flat --minutes 1 --spinup 20`: grass, flat ground, one minute of fire, outer air cells of 200, 100 and 50 m): burnt area 1.673, 1.699, 1.715 ha, order 0.78, error 0.027 ha (1.6 %). The arrival times do **not** come closer from level to level: mean change 1.63 s, then 1.90 s, over only 16 cells of 20 m. So this run shows that the program works, not that its answer is accurate. A longer fire and smaller cells are needed. Calculation: 12 s, 63 s and 817 s in a busy container; the third level was stopped at 62 % and continued from its file.
+COUPLINGTEXT
+
+ARRIVALTEXT

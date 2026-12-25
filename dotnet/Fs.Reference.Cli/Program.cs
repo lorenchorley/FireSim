@@ -156,7 +156,7 @@ if (args.Length > 0 && args[0] == "arrival")
 if (args.Length > 0 && args[0] == "coupling")
 {
     // where the error of the coupling step in C6 comes from: the same run with each wind rule
-    foreach (var rule in new[] { WindRule.WithoutFire, WindRule.All, WindRule.AsApplication })
+    foreach (var rule in new[] { WindRule.All, WindRule.WithoutFire, WindRule.AsApplication })
     {
         var site = Cases.GrassFire(false, 4) with { SpinUp = 120, Rule = rule };
         var runs = new[] { 4.0, 2, 1, 0.5 }.Select(step => { var l = Cases.FirstLevel with { Step = step }; return new CoupledRun(site, l, l).Finish(); }).ToArray();
