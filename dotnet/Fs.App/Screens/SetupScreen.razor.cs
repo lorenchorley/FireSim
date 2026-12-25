@@ -131,7 +131,7 @@ public partial class SetupScreen : IAsyncDisposable
 
     private void Update(Func<SetupState, SetupState> change)
     {
-        _s = change(_s);
+        _s = SetupModel.DayOfPlace(change(_s)); // after every change, as the TypeScript form does
         Draft.Current = _s;
         _showErrors = false;
         Prefs.SetPref(PrefKeys.Setup, SetupModel.Persistable(_s));

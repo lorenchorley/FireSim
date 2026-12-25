@@ -222,7 +222,11 @@ public static partial class SetupModel
     /// <summary>The form with a historic day chosen: the place becomes the area where that fire was.</summary>
     public static SetupState WithReplay(SetupState s, ReplayOption replay) => s with { ReplayId = replay.Id, Where = WhereMode.Demo, DemoSiteId = replay.SiteId };
 
-    private static SetupState DayOfPlace(SetupState s)
+    /// <summary>
+    /// With historic weather in a demo area: the form with a day of that area, when it has one (else unchanged, and ValidateSetup refuses).
+    /// The screen applies it after every change, so the area shown is the area that is built.
+    /// </summary>
+    public static SetupState DayOfPlace(SetupState s)
     {
         if (s.Weather != WeatherChoice.Replay || s.Where != WhereMode.Demo || ReplayFitsPlace(s)) return s;
         var day = Content.REPLAYS.FirstOrDefault(r => r.SiteId == s.DemoSiteId);

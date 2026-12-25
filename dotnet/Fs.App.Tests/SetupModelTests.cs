@@ -542,6 +542,25 @@ public sealed class SetupModelTests
     }
 
     /// <summary>
+    /// What:  going back from own coordinates to a demo area gives a day of that area.
+    /// Why:   the form would show an area with the day of another one, and refuse to build it.
+    /// ELI18: You delete your own place. The program goes back to the stored place and takes a day of that place.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    public void DayOfPlace_BackFromOwnPlace_TakesADayOfTheArea()
+    {
+        // Arrange
+        var own = SetupModel.WithWeather(SetupModel.WithSite(SetupModel.DefaultSetup(NOW), "kanangra") with { Where = WhereMode.Manual }, WeatherChoice.Replay);
+
+        // Act
+        var s = SetupModel.DayOfPlace(own with { Where = WhereMode.Demo });
+
+        // Assert
+        Assert.AreEqual("kanangra", Content.REPLAYS.First(r => r.Id == s.ReplayId).SiteId);
+    }
+
+    /// <summary>
     /// What:  a saved form that holds an area with the day of another area comes back with a day of its own area.
     /// Why:   a person who comes from 0.9.0 would still open Katoomba.
     /// ELI18: An old saved choice can be wrong. The program repairs it when it starts.
