@@ -433,7 +433,7 @@ public static partial class SetupModel
     public static string WindHint(DetailCellInfo c)
     {
         if (c.TwoD) return "simple 2-D surface wind";
-        return c.WindAuto ? "a 3-D wind, or a simple 2-D surface wind if this phone is far too slow for it (decided when the run starts)" : "3-D wind";
+        return c.WindAuto ? $"a 3-D wind, or a simple 2-D surface wind if this {ThisDevice.Noun} is far too slow for it (decided when the run starts)" : "3-D wind";
     }
 
     /// <summary>Chip labels of the detail picker: each names the cell size that option really builds.</summary>
@@ -567,7 +567,7 @@ public static partial class SetupModel
         if (!online && substitutes.Count > 0) warnings.Add($"Offline: no data for {ListWords(substitutes)}; the app uses estimates instead. Save the area while you have a signal to use the real data.");
         if (online && needSignal.Count > 0) warnings.Add($"Needs a signal for {ListWords(needSignal)}. Save the area for offline use first if you will have no coverage.");
         var offline = online ? $"Works offline: {(offlineOk ? "yes" : "no")}" : substitutes.Count > 0 ? "Offline, with estimates" : "Works offline: yes";
-        return new PlanTotals(onDevice > 0 && net > 0 ? $"{download} · {FormatBytes(onDevice)} on the phone" : download, offline, offlineOk, warnings);
+        return new PlanTotals(onDevice > 0 && net > 0 ? $"{download} · {FormatBytes(onDevice)} on the {ThisDevice.Noun}" : download, offline, offlineOk, warnings);
     }
 
     private static string ListWords(IReadOnlyList<string> xs)

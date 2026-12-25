@@ -33,7 +33,7 @@ static int Zones()
     foreach (var utc in (string[])["2026-04-04T15:59:00Z", "2026-04-04T16:00:00Z", "2026-10-03T15:59:00Z", "2026-10-03T16:00:00Z"])
         Line(DateTimeOffset.Parse(utc, CultureInfo.InvariantCulture).ToUnixTimeMilliseconds());
     // Every hour of each year in one number: the first year that differs shows itself.
-    for (var year = 1990; year <= 2035; year++)
+    for (var year = 1916; year <= 2100; year++)
     {
         var hash = new Dictionary<string, HashCodeOf>();
         var from = new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();

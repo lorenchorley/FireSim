@@ -7,9 +7,9 @@
 {
     var s = link.State;
     <CardSection Title="Phone link" Icon="smartphone" Id="settings-phone" TestId="phone-link">
-        <p class="hint">A phone on the same network opens FireSim from this computer, and this computer calculates. Off each time the program starts. The connection is not encrypted: use it only on a network that you trust.</p>
+        <p class="hint">A phone on the same network opens FireSim from this computer, and this computer calculates. While the switch is on, this program listens on the network: other devices there can open its page, but only one that has the code can use the simulation. The connection is not encrypted: use it only on a network that you trust. The switch is off each time the program starts.</p>
         <div class="list card-list">
-            <Toggle @key="@($"on-{s.On}-{_turn}")" Label="Let a phone connect" Description="Windows may ask if FireSim may use the network: the phone reaches this computer only if you allow it."
+            <Toggle @key="@($"on-{s.On}-{_turn}")" Label="Let a phone connect" Description="Windows will then ask, once, if its firewall may let FireSim use the network. A phone can connect only if you allow it."
                     Value="s.On" ValueChanged="Switch" TestId="phone-link-switch" />
             <Toggle @key="@($"app-{s.AppAllowed}-{_turn}")" Label="Also the FireSim app of a phone" Description="Any app on a phone that knows the code can then connect, not only the page from this computer."
                     Value="_app" ValueChanged="SwitchApp" TestId="phone-link-app" />

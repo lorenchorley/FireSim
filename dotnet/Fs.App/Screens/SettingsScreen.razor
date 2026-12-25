@@ -12,7 +12,7 @@
         @{ var s = Settings.Get(); }
         <CardSection Title="Display" Icon="sun" Id="settings-display">
             <Segmented TValue="ThemeSetting" Label="Theme" Options="Themes" Value="s.Theme" ValueChanged="@(v => Set(x => x with { Theme = v }))" TestId="theme" />
-            <p class="hint">Light for daytime, Night (dark, dimmed map) for smoke and darkness. Auto follows the phone.</p>
+            <p class="hint">Light for daytime, Night (dark, dimmed map) for smoke and darkness. Auto follows the @(ThisDevice.Noun).</p>
             <div class="list card-list">
                 <Toggle Label="High contrast (bright sun)" Description="Bold outlines, darker text and solid colours for direct sunlight, in either theme. Shows at once."
                         Value="s.HighContrast" ValueChanged="@(v => Set(x => x with { HighContrast = v }))" Icon="contrast" TestId="high-contrast" />
@@ -46,9 +46,9 @@
 
         <CardSection Title="Data and transparency" Icon="info" Id="settings-transparency">
             <ul class="list card-list">
-                <li><ListRow Title="Data sets and storage" Sub="Every data set: size, origin, age, licence; what is on this phone" Icon="database" Chevron="true" TestId="settings-datasets" OnClick="() => Host.OpenDatasets()" /></li>
+                <li><ListRow Title="Data sets and storage" Sub="@($"Every data set: size, origin, age, licence; what is on this {ThisDevice.Noun}")" Icon="database" Chevron="true" TestId="settings-datasets" OnClick="() => Host.OpenDatasets()" /></li>
                 <li><ListRow Title="How this simulation works" Sub="What is 2-D and what is 3-D, grids, time steps and limits" Icon="help-circle" Chevron="true" TestId="settings-model-card" OnClick="Host.OpenModelCard" /></li>
-                <li><ListRow Title="Simulation debug statistics" Sub="Speed, memory, what this phone can do; copy as text" Icon="speed" Chevron="true" TestId="settings-debug-stats" OnClick="Host.OpenDebugStats" /></li>
+                <li><ListRow Title="Simulation debug statistics" Sub="@($"Speed, memory, what this {ThisDevice.Noun} can do; copy as text")" Icon="speed" Chevron="true" TestId="settings-debug-stats" OnClick="Host.OpenDebugStats" /></li>
             </ul>
         </CardSection>
 

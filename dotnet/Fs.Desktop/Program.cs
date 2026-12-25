@@ -62,6 +62,7 @@ public static class Program
         var settings = new SettingsStore(new Prefs(preferences));
         settings.Init();
 
+        ThisDevice.Noun = "computer"; // before any text is made
         using var window = new MainWindow(options);
         var services = new ServiceCollection();
         services.AddWindowsFormsBlazorWebView();

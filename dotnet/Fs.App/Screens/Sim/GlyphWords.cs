@@ -125,7 +125,7 @@ public static class GlyphWords
     public const string PausedStreaksLine = "Showing streaks with small eddies, paused to save battery. This is the most detailed level.";
     public const string EyeLevelLine = "Not drawn at eye level. Go back to the map view.";
     public const string NoWindLine = "Waiting for the wind picture.";
-    public const string BudgetLine = "Not drawn here: this view already uses all the phone can draw. Zoom out or switch a layer off.";
+    public static string BudgetLine => $"Not drawn here: this view already uses all the {ThisDevice.Noun} can draw. Zoom out or switch a layer off.";
 
     public static string GlyphLevelLine(GlyphStats? stats)
     {
