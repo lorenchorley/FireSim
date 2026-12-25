@@ -67,12 +67,13 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
 
   let scenario: Any = null;
   let snapshot: Any = null;
+  let ignitions: Any = [];
   let disposed = false;
   let air: AirViewHandle | null = null;
   const expose = (): void => {
     if (!opts.debug) return;
     const w = window as unknown as { __firesim?: Record<string, unknown> };
-    w.__firesim = { ...w.__firesim, view, scenario, snapshot };
+    w.__firesim = { ...w.__firesim, view, scenario, snapshot, ignitions };
   };
 
   const resizer = new ResizeObserver(() => view.resize());
@@ -105,7 +106,8 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       if (disposed) return null;
       view.setStartTime?.(scenario.startTime);
       view.setScenario(scenario.terrain, scenario.fuel, { imagery, context: scenario.context ?? null, hiRes: scenario.terrainHiRes });
-      view.setIgnitions(scenario.ignitions ?? [], []);
+      ignitions = scenario.ignitions ?? [];
+      view.setIgnitions(ignitions, []);
       expose();
       return imagery?.attribution ?? null;
     },
@@ -125,7 +127,9 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     /** frame: { ignitions, spots }. */
     setIgnitions(frame: Uint8Array): void {
       const m = decodeValue(frame) as Any;
+      ignitions = m.ignitions;
       view.setIgnitions(m.ignitions, m.spots);
+      expose();
     },
     /** frame: { insights }. */
     setInsights: (frame: Uint8Array) => view.setInsights((decodeValue(frame) as Any).insights),
