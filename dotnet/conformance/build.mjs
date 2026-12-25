@@ -19,5 +19,6 @@ export const build = () =>
       codec: 'src/sim/remote/codec.ts',
       scenarios: 'src/sim/testing/scenarios.ts',
       builder: 'src/scenario/index.ts',
+      assets: 'src/data/assets.ts',
     },
   });

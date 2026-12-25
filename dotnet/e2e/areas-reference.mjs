@@ -6,8 +6,9 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build, OUT, ROOT } from '../conformance/build.mjs';
 
-process.chdir(ROOT); // the bundled data is in public/
 await build();
+const { setNodePublicDir } = await import(pathToFileURL(join(OUT, 'assets.mjs')).href);
+setNodePublicDir(join(ROOT, 'public')); // a bundle looks for it beside itself, and without it the ground is made up
 const { buildScenario } = await import(pathToFileURL(join(OUT, 'builder.mjs')).href);
 
 const out = {};
