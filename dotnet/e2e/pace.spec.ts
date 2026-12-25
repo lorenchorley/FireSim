@@ -191,8 +191,6 @@ for (const [w, h, name] of [[412, 915, 'portrait'], [844, 390, 'landscape']] as 
     await page.getByTestId('site-katoomba').click();
     await page.getByTestId('build').click();
     await expect(page.getByTestId('sim')).toBeVisible({ timeout: 120_000 });
-    // The test hook arrives one server round trip after the screen.
-    await page.waitForFunction(() => { const f = (window as unknown as { __firesim?: { view?: unknown; scenario?: unknown; session?: unknown } }).__firesim; return !!(f?.view && f.scenario && f.session); }, undefined, { timeout: 60_000 });
     await armPopupWatch(page);
     // The test hook is published once the map is made, a moment after the screen shows.
     await page.waitForFunction(() => {
@@ -319,8 +317,6 @@ test('the debug hook does nothing without ?debug (and the mock page has no signa
   await page.getByTestId('site-katoomba').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 120_000 });
-  // The test hook arrives one server round trip after the screen.
-  await page.waitForFunction(() => { const f = (window as unknown as { __firesim?: { view?: unknown; scenario?: unknown; session?: unknown } }).__firesim; return !!(f?.view && f.scenario && f.session); }, undefined, { timeout: 60_000 });
   await expect(page.getByTestId('pace-btn')).toBeHidden();
   await expect(page.locator('.scrubber')).toHaveAttribute('data-pace', 'ok');
 });

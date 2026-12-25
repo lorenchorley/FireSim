@@ -50,7 +50,10 @@ const ESCARPMENT: [number, number] = [-2170, 900];
  * keep going by itself - no card, however dangerous, may stop it - so a stop before `t` fails the test.
  */
 async function playUntil(page: Page, t: number, duration: number, timeoutMs = 150_000): Promise<SessionView> {
-  if (!(await session(page)).playing) await page.getByTestId('play').click();
+  if (!(await session(page)).playing) {
+    await page.getByTestId('play').click();
+    await expect.poll(async () => (await session(page)).playing).toBe(true); // (the hook follows the click by a round trip)
+  }
   const end = Date.now() + timeoutMs;
   for (;;) {
     const s = await expectStillPlaying(page, duration);
@@ -142,6 +145,7 @@ test('real engine end to end: build → escarpment fire → play → insights �
   // ── Play as fast as possible: the fire grows, cards appear ──
   await setSpeed(page, Infinity);
   await page.getByTestId('play').click();
+  await expect.poll(async () => (await session(page)).playing).toBe(true);
   const at1h = await playUntil(page, 3600, D);
   const at2h = await playUntil(page, 7200, D);
   expect(at1h.area).toBeGreaterThan(5);
@@ -327,7 +331,7 @@ test('real engine end to end: build → escarpment fire → play → insights �
   await page.getByTestId('apply-fuel').click();
   await expect(page.getByTestId('fuel-panel')).toContainText('Your fuel changes');
   await page.getByTestId('fuel-panel').getByRole('button', { name: 'Close tool' }).click();
-  expect((await session(page)).fuelEdits).toBe(1);
+  await expect.poll(async () => (await session(page)).fuelEdits).toBe(1);
 
   // ── A spot fire ahead of the main fire ──
   await pickTool(page, 'fire');
@@ -337,7 +341,7 @@ test('real engine end to end: build → escarpment fire → play → insights �
   await page.getByTestId('confirm-fire').click();
   await expect(page.getByTestId('fire-panel')).toContainText('Spot fire ahead');
   await page.getByTestId('fire-panel').getByRole('button', { name: 'Close tool' }).click();
-  expect((await session(page)).ignitions).toEqual(['observed', 'spot']);
+  await expect.poll(async () => (await session(page)).ignitions).toEqual(['observed', 'spot']);
 
   // ── Play on from the edit: the re-run passes the old head and the fire keeps growing ──
   const after = await playUntil(page, 7800, D);
@@ -348,7 +352,7 @@ test('real engine end to end: build → escarpment fire → play → insights �
   await pickTool(page, 'fire');
   await page.getByTestId('fire-panel').getByTestId('remove-ignition').last().click();
   await expect(page.getByTestId('fire-panel')).not.toContainText('Spot fire ahead');
-  expect((await session(page)).ignitions).toEqual(['observed']);
+  await expect.poll(async () => (await session(page)).ignitions).toEqual(['observed']);
   await page.getByTestId('fire-panel').getByRole('button', { name: 'Close tool' }).click();
   await expect.poll(async () => (await session(page)).headTime, { timeout: 60_000 }).toBeGreaterThanOrEqual(7800);
 
@@ -364,6 +368,7 @@ test('real engine end to end: build → escarpment fire → play → insights �
   expect((await session(page)).playing).toBe(false); // the clock waits while the jump computes
   // Cancel it part-way: the view stays where the computation had got to, and the session is still fully usable.
   await page.getByTestId('seek-cancel').click();
+  await expect.poll(async () => (await session(page)).seekTarget).toBeNull();
   const stopped = await session(page);
   expect(stopped.seekTarget).toBeNull();
   expect(stopped.playing).toBe(false);
@@ -371,6 +376,7 @@ test('real engine end to end: build → escarpment fire → play → insights �
   expect(stopped.viewTime).toBeLessThan(D * 0.92);
   // Then an exact jump: 16:00 (4 h), typed. It lands precisely there.
   await jumpWithPopover(page, 4 * 3600);
+  await expect.poll(async () => (await session(page)).seekTarget !== null || (await session(page)).viewTime === 4 * 3600, { timeout: 10_000 }).toBe(true);
   const exact = await waitForSeekEnd(page, 150_000);
   expect(exact.viewTime).toBe(4 * 3600);
   expect(exact.playing).toBe(false);

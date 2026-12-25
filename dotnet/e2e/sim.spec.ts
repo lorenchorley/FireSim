@@ -81,6 +81,7 @@ test('real engine: Katoomba preset offline → build → fire → play → worke
   // (already computed up to `headBefore`, so the first part is instant; then the worker computes on)
   await expect.poll(async () => (await session(page)).viewTime, { timeout: 60_000 }).toBeGreaterThan(headBefore);
   await page.getByTestId('seek-cancel').click();
+  await expect.poll(async () => (await session(page)).seekTarget).toBeNull(); // (the hook follows the click by a round trip)
   const cancelled = await session(page);
   expect(cancelled.seekTarget).toBeNull();
   expect(cancelled.playing).toBe(false);
@@ -92,6 +93,7 @@ test('real engine: Katoomba preset offline → build → fire → play → worke
   // ── An exact jump, typed: 15:30 (3.5 h) - lands exactly on it ──
   const exact = 3.5 * 3600;
   await jumpWithPopover(page, exact);
+  await expect.poll(async () => (await session(page)).seekTarget !== null || (await session(page)).viewTime === exact, { timeout: 10_000 }).toBe(true);
   const landed = await waitForSeekEnd(page, 150_000);
   expect(landed.viewTime).toBe(exact);
   expect(landed.playing).toBe(false);
@@ -101,7 +103,7 @@ test('real engine: Katoomba preset offline → build → fire → play → worke
   await page.getByTestId('time-btn').click();
   await page.getByTestId('step-10').click();
   await page.keyboard.press('Escape');
-  expect((await session(page)).timeStep).toBe(10);
+  await expect.poll(async () => (await session(page)).timeStep).toBe(10);
   await page.getByTestId('scrub-next').click();
   await expect.poll(async () => (await session(page)).viewTime).toBe(exact + 10);
   await page.getByTestId('scrub-prev').click();
@@ -117,6 +119,7 @@ test('real engine: Katoomba preset offline → build → fire → play → worke
   await expect.poll(async () => (await session(page)).viewTime).toBe(0);
   await setSpeed(page, Infinity);
   await page.getByTestId('play').click();
+  await expect.poll(async () => (await session(page)).playing).toBe(true);
 
   // An insight about the fire appears in the Insights tab (dock), without pausing or popping up.
   await page.getByTestId('tab-insights').click();
