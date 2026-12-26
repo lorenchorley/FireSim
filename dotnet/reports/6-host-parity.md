@@ -281,6 +281,7 @@ The program itself, two hours of fire shown at 300×, Normal detail, one run eac
 On Setup before any run both hold 309. A start asks for the difference and 512 MiB more for the rest of the computer: 1.4 GB free for 20 m and 2.6 GB for 10 m over 6 km, 4.5 GB for 10 m
 over 9 km (this last figure from the number of cells; no such run was made). With less, Build starts nothing, the sentence names both figures, and one button goes on with the finest grid that fits.
 What the program still holds of the last run counts as free: the page gives it back within 15 s.
+The final package (11db652e), with 1.9 GB free: 10 m refused over 6 km, the button went on with 20 m, peak 460 + 765 MiB, no refusal on Setup right after leaving.
 
 ### The first picture
 
@@ -292,6 +293,7 @@ use and waits until it is linked. In a second simulation the driver has the prog
 |---|---|---|
 | 30 m, empty data folder and the profiler on both times | 2,533 / 466 ms | 417 / 317 ms |
 | 10 m (Fast before, Normal after) | 852 / 734 ms | 434 ms / not measured |
+| 20 m, Normal, the final package | not measured | 533 ms / not measured |
 
 What is left is the making of the ground and the trees (`setScenario`, 380 to 550 ms in the profile, in the frozen `src/render`). The sign stood for 3.3 s in a first simulation with
 10 m and 1.3 s in a second with 20 m; the page answers during that time.
