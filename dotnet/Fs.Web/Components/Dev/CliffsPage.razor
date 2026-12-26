@@ -10,7 +10,7 @@
 @inject IFrameEncoder Frames
 @inject IServiceSource Source
 <link rel="stylesheet" href="dev.css" />
-<div class="dev-air" data-testid="dev-cliffs" data-ready="@(_view is not null)" data-picking="@_picking">
+<div class="dev-air" data-testid="dev-cliffs" data-ready="@(_view is not null ? "yes" : "no")" data-picking="@(_picking ? "yes" : "no")">
     <div class="dev-map"><div class="scene-host" data-testid="scene" @ref="_host"></div></div>
     <div class="dev-bar">
         <button type="button" data-testid="dev-open" @onclick="() => _open = !_open">Panel</button>

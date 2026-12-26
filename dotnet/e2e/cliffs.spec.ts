@@ -113,10 +113,10 @@ test.describe('desktop light', () => {
     await page.getByTestId('cliff-file').setInputFiles(resolve(import.meta.dirname, '../../studies/cliff-from-photo/01-single-photo-depth/inputs/photo.jpg'));
     await expect(page.getByTestId('cliff-photo')).toBeVisible({ timeout: 120_000 });
     await page.getByTestId('cliff-pick-eye').click();
-    await expect(page.getByTestId('dev-cliffs')).toHaveAttribute('data-picking', 'True');
+    await expect(page.getByTestId('dev-cliffs')).toHaveAttribute('data-picking', 'yes');
     await page.getByTestId('scene').click({ position: { x: 300, y: 250 } });
     await expect(page.getByTestId('cliff-places')).toContainText('Taken: -33.');
-    await expect(page.getByTestId('dev-cliffs')).toHaveAttribute('data-picking', 'False');
+    await expect(page.getByTestId('dev-cliffs')).toHaveAttribute('data-picking', 'no');
     await page.getByTestId('cliff-pick-point').click();
     await page.getByTestId('cliff-photo').click({ position: { x: 100, y: 60 } });
     await expect(page.getByTestId('cliff-pick-help')).toContainText('same point on the map');
