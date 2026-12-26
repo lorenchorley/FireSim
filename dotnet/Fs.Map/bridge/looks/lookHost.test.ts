@@ -194,4 +194,47 @@ describe('LookHost', () => {
     // Assert
     expect(v.inside.u.uFogDensity!.value).toBe(0);
   });
+
+  /** What:  while the cost is measured, the map's own frames are not drawn.
+   *  Why:   each measured frame would also wait for the map's own frame, and the time would be twice too long.
+   *  ELI18: We measure the time of one picture. No other picture must be drawn at the same time. */
+  it('LookHost draws only the measured frames when the cost is measured', async () => {
+    // Arrange
+    const v = fakeView();
+    const host = new LookHost(v.inside);
+    const context = { ...v.inside.renderer.getContext(), readPixels: () => undefined };
+    v.inside.renderer.getContext = () => context as unknown as WebGL2RenderingContext;
+    let own = 0;
+    const loop = setInterval(() => {
+      const before = v.drawn.length;
+      v.frame();
+      own += v.drawn.length - before;
+    }, 0);
+    // Act
+    await host.measure(v.frame, 10, [[]]);
+    clearInterval(loop);
+    // Assert
+    expect(own).toBe(0);
+  });
+
+  /** What:  the smoke of a new snapshot is worked in after the frame that brings the flames.
+   *  Why:   all the work in one frame would hold the picture up each time that the simulation gives a new result.
+   *  ELI18: A new result has much data. The map takes it in small parts, one part for each picture. */
+  it('LookHost takes the smoke in a later frame than the flames when a snapshot arrives', async () => {
+    // Arrange
+    const v = fakeView();
+    const host = new LookHost(v.inside);
+    host.setLooks(['g4', 'g9']);
+    await untilDrawn(host, v.frame);
+    const snap = { time: 3600, fire: lineFire(), atmosphere: smokyAir() } as unknown as SimSnapshot;
+    Object.assign(v.inside, { snap, timeFrom: 3540, timeTo: 3600, measuring: true });
+    const seen: string[] = [];
+    // Act
+    for (let i = 0; i < 3; i++) {
+      v.frame();
+      seen.push(`${host.report().volume!.flameCells > 0} ${host.report().volume!.smoke}`);
+    }
+    // Assert
+    expect(seen).toEqual(['true none', 'true none', 'true simulated']);
+  });
 });

@@ -23,8 +23,10 @@ export class LookFields {
   flames = 0;
   /** The smoke now, or null. */
   smoke: SmokeField | null = null;
-  /** Time spent on the processor for the last snapshot (ms). */
+  /** The longest single piece of work on the processor for the last snapshot (ms): one frame waits that long. */
   dataMs = 0;
+  /** What is still to do for the last snapshot, one piece for each frame. */
+  private pieces: (() => void)[] = [];
   private readonly noise = new NoiseMaker();
   private noiseState: 'no' | 'yes' | 'done' = 'no';
   private readonly noiseTex: THREE.Data3DTexture;
@@ -50,7 +52,7 @@ export class LookFields {
     this.time = floats(new Float32Array(4), 1, 1, THREE.RGBAFormat);
     this.body = floats(new Float32Array(4), 1, 1, THREE.RGBAFormat);
     this.free = floats(new Float32Array([1e6]), 1, 1, THREE.RedFormat);
-    this.smokeGround = floats(new Float32Array(1), 1, 1, THREE.RedFormat);
+    this.smokeGround = floats(new Float32Array(4), 1, 1, THREE.RGBAFormat);
     this.smokeTex = bytes3d(new Uint8Array(4), 1, 1, 1);
     const v = (value: unknown): THREE.IUniform => ({ value });
     this.u = {
@@ -79,9 +81,28 @@ export class LookFields {
     } else setTimeout(() => this.makeNoise(), 0);
   }
 
-  /** A new snapshot, a new scenario, or other needs. */
+  /** A new snapshot, a new scenario, or other needs. The flames are there at once; call `next` once a frame for the rest while `busy`. */
   data(inside: SceneInside, snap: SimSnapshot, needs: ReadonlySet<FieldName>): void {
+    this.dataMs = 0;
+    this.pieces = [() => this.groundAndFlames(inside, snap, needs)];
+    if (needs.has('smoke')) {
+      let f: SmokeField | null = null;
+      this.pieces.push(() => (f = this.smokeOf(inside, snap, needs.has('smokeKinds'))), () => this.setSmoke(inside, f));
+    } else this.smoke = null;
+    this.next();
+  }
+
+  get busy(): boolean {
+    return this.pieces.length > 0;
+  }
+
+  next(): void {
     const t0 = performance.now();
+    this.pieces.shift()?.();
+    this.dataMs = Math.max(this.dataMs, performance.now() - t0);
+  }
+
+  private groundAndFlames(inside: SceneInside, snap: SimSnapshot, needs: ReadonlySet<FieldName>): void {
     if (inside.hf && this.groundOf !== inside.hf) {
       this.groundOf = inside.hf;
       this.ground?.dispose();
@@ -93,9 +114,6 @@ export class LookFields {
     }
     if (needs.has('flames')) this.setFlames(snap.fire, inside.fuel, inside.timeFrom, inside.timeTo);
     else this.flames = 0;
-    if (needs.has('smoke')) this.setSmoke(inside, snap);
-    else this.smoke = null;
-    this.dataMs = performance.now() - t0;
   }
 
   /** Before each drawn frame. */
@@ -126,9 +144,9 @@ export class LookFields {
     (this.u.uFlamePlace!.value as THREE.Vector4).set(...f.place);
   }
 
-  private setSmoke(inside: SceneInside, snap: SimSnapshot): void {
+  private smokeOf(inside: SceneInside, snap: SimSnapshot, kinds: boolean): SmokeField | null {
     const air = snap.atmosphere;
-    const sources = air && airHas(air, 'smoke') ? smokeSources(snap.fire, inside.fuel, snap.moisture, air, snap.time) : null;
+    const sources = kinds && air && airHas(air, 'smoke') ? smokeSources(snap.fire, inside.fuel, snap.moisture, air, snap.time) : null;
     let f = air ? smokeFromAir(air, inside.atmBase, sources && smokeTones(air, sources, TRACE * REFERENCE)) : null;
     if (!f && inside.hf && inside.sampler) {
       const c = fireCentroid(snap.fire, snap.time);
@@ -136,6 +154,10 @@ export class LookFields {
       const groundAt = (x: number, y: number): number => hf.heightAt(x, y);
       if (c) f = smokeFromPuffs(plumeColumn({ x: c.x, y: c.y, ground: hf.heightAt(c.x, c.y) }, c.maxIntensity, inside.sampler), groundAt);
     }
+    return f;
+  }
+
+  private setSmoke(inside: SceneInside, f: SmokeField | null): void {
     if (!f || f.nx === 0) {
       this.smoke = null;
       return;
@@ -147,7 +169,9 @@ export class LookFields {
     this.smokeTex.dispose();
     this.smokeTex = bytes3d(f.data, f.nx, f.ny, LEVELS);
     this.u.uSmoke!.value = this.smokeTex;
-    this.smokeGround = this.swap('uSmokeGround', this.smokeGround, f.ground, f.nx, f.ny, THREE.RedFormat);
+    const columns = new Float32Array(f.nx * f.ny * 4);
+    for (let c = 0; c < f.ground.length; c++) columns.set([f.ground[c]!, f.calm[c]!], c * 4);
+    this.smokeGround = this.swap('uSmokeGround', this.smokeGround, columns, f.nx, f.ny, THREE.RGBAFormat);
     (this.u.uSmokePlace!.value as THREE.Vector4).set(...f.place);
     this.u.uSmokeTop!.value = f.top;
     let low = Infinity;
