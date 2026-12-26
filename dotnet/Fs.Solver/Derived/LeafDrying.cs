@@ -98,7 +98,7 @@ public sealed class LeafDrying
     /// <summary>The heat of a step on the cells ahead of the front. Reads the fire, writes only <see cref="Lost"/>.</summary>
     public void Step(double dt, FireSpreadModel fire, SpreadEnvironment env)
     {
-        LevelSet ls = fire.LevelSet;
+        var ls = fire.LevelSet;
         FireField field = fire.Field;
         int[] band = ls.Band;
         double[] phi = ls.Phi;
