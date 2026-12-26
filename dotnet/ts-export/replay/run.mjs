@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // node dotnet/ts-export/replay/run.mjs FRAMES_DIR OUT_DIR : the TypeScript solver on the recorded messages, under Node (OUT_DIR/node) and in Chromium (OUT_DIR/chromium).
+// node dotnet/ts-export/replay/run.mjs diff FRAMES_A FRAMES_B : what the two sets of messages ask, value by value.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -9,9 +10,15 @@ import { chromium } from '@playwright/test';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../..');
-const [from, to] = process.argv.slice(2).map((p) => resolve(p));
+const diff = process.argv[2] === 'diff';
+const [from, to] = process.argv.slice(diff ? 3 : 2).map((p) => resolve(p));
 const out = join(root, 'dotnet/fixtures/.build-replay');
 const bundle = (dir, extra) => build({ root, configFile: false, publicDir: false, logLevel: 'warn', build: { outDir: join(out, dir), emptyOutDir: true, minify: false, target: 'es2022', reportCompressedSize: false, ...extra } });
+
+if (diff) {
+  await bundle('diff', { ssr: join(here, 'diff.ts'), rollupOptions: { output: { format: 'es', entryFileNames: 'diff.mjs', codeSplitting: false } } });
+  process.exit(spawnSync(process.execPath, [join(out, 'diff/diff.mjs'), from, to], { stdio: 'inherit' }).status ?? 1);
+}
 
 await bundle('node', { ssr: join(here, 'node.ts'), rollupOptions: { output: { format: 'es', entryFileNames: 'node.mjs', codeSplitting: false } } });
 await bundle('page', { lib: { entry: join(here, 'page.ts'), formats: ['iife'], name: 'replayPage', fileName: () => 'page.js' } });
