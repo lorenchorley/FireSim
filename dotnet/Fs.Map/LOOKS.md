@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G16 [burnt ground]** and **J12 [what the fire left]** can be drawn. H1, H4 and H6 are part of G4 and G9. The others of the plan are in the list as not built, so *Settings* does not show them.
+State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G16 [burnt ground]**, **J12 [what the fire left]** and **G5 [light from the fire]** can be drawn. H1, H4 and H6 are part of G4 and G9. The others of the plan are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -14,6 +14,8 @@ State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing e
   2. A look that needs its own smaller picture draws it (`march`).
   3. One pass puts everything on the screen, from the pieces of the looks (`compose`): `bend`, `surface`, `over`, `finish`.
   4. Embers, arrows, names and icons are drawn over it.
+- **Only plain looks on** (`plain` in `lookTypes.ts`: they change or add objects of the scene and never read the picture): the scene goes straight to the screen. Steps 1 and 3 are not paid for.
+- **A look that can never be prepared** (`broken`): today's look stays, and the host asks for no more frames for it.
 - **A look that is not ready yet:** today's look stays until the browser has prepared the new one. The first picture never waits.
 
 The private parts of the view that this needs are listed in one place, `bridge/air/sceneInside.ts`, which stops at once with a clear message when one is missing. The smallest hook that `src/render` could offer instead is a list of functions called in `SceneView.frame` in place of the one `renderer.render` call.
@@ -172,9 +174,22 @@ With J12 on, today's trees get the same state (bare, brown, half brown) in place
 
 With a coloured layer or the plain ground on, the burnt ground is today's and no thread of smoke is drawn: the colours of the layers must read as in their keys (rule 3). The trees keep the crown state of J12.
 
+**G5, light from the fire**
+
+| From the simulation | Decoration |
+|---|---|
+| Where the light comes from: only cells with flames now, put together into at most 48 straight pieces of the front | The colour, and how bright a flame is for the eye by night and by day (today's gain) |
+| How much: the area of the flames, simulated flame height times length of front. Behind the front a small rest | A slow, weak breath of the light, less than one change in a second. It stands still when the computer asks for less motion |
+| Shape of the land: slopes that face the fire are bright, the others dark, and a ridge keeps the light away | Rough ground takes a little light that only grazes it; leaves let some through from behind |
+| | Trees throw no shadow on the ground. The light changes to that of a new snapshot in about a second |
+
+It takes the place of today's glow around the fire, which has no direction. Everything that reads today's `uGlow` follows it: red has the same meaning, and green, blue and alpha say where the light comes from (east, north, up). The smoke near the flames is lit by G9 itself. With G5 on, the small fires of J9 are lamps here and have no light of their own.
+
 **How it is drawn.** `src/render` has one shader for the ground, with the coloured layers in it. `ground/groundGlsl.ts` puts the burnt ground into the text of that shader, before the layers, and the mesh gets this material while a look is on. A test and the first use check that the places in the text are still there. When one is missing, the map keeps today's ground and the browser's console says why. A look that also changes the ground (G17) must put its text into the same material: only one can be on the mesh.
 
-**Cost.** Both are cheap, for *Small extras*: no picture of their own, a few reads of noise in the pixels that show burnt ground, and thin ribbons. Not measured on a graphics card yet: the limit for all looks of the ground together (G16, J12, G5, H17, J13) is 4 ms at 0.78 million pixels on the owner's computer.
+**Cost of G5.** The light is worked out once for a snapshot, into a picture of 320 x 320, in 8 parts over 8 frames; after that the ground and the trees read one value. It keeps the switch of its own that the list gives it.
+
+**Cost of G16 and J12.** Both are cheap, for *Small extras*: no picture of their own, a few reads of noise in the pixels that show burnt ground, and thin ribbons. Measured on the owner's computer (4-hour run, 1024 x 576, time of a frame over today's, noise of 1 to 2 ms in it): G16 0.5 to 2 ms, J12 0.4 to 1.7 ms at detail 0. The limit for all looks of the ground together (G16, J12, G5, H17, J13) is 4 ms.
 
 ## How to add a look
 

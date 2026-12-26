@@ -57,7 +57,7 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'j12', name: 'What the fire left', built: true },
   { id: 'j13', name: 'Rain on the burnt ground', built: false },
   { id: 'j15', name: 'Green creeks', built: false },
-  { id: 'g5', name: 'Light from the fire', built: false },
+  { id: 'g5', name: 'Light from the fire', built: true },
   { id: 'g19', name: 'Real sky and storm cloud', built: false },
   { id: 'h8', name: 'Sunbeams through smoke', built: false },
   { id: 'h9', name: 'Day turned to night', built: false },

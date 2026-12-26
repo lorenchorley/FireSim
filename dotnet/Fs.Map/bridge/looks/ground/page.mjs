@@ -37,6 +37,13 @@ const extra = () => {
         const a = (num(q, 'from', 180) * Math.PI) / 180;
         place([x + size * Math.sin(a), y + size * Math.cos(a), high(x, y) + 0.85 * size], [x, y, high(x, y)]);
       },
+      // Over ground that does not burn yet, looking back at the strongest part of the front (off, up: metres away and above it).
+      ahead(q) {
+        const f = view.snap.fire, hot = cells().filter((c) => c.age < 90).sort((a, b) => b.i - a.i)[0] ?? cells()[0];
+        const a = ((f.spreadDir[hot.k] + num(q, 'turn', 35)) * Math.PI) / 180, off = num(q, 'off', 160);
+        const eye = [hot.x + off * Math.sin(a), hot.y + off * Math.cos(a)];
+        place([...eye, Math.max(high(...eye), high(hot.x, hot.y)) + num(q, 'up', 30)], [hot.x, hot.y, high(hot.x, hot.y) + 5]);
+      },
       // A person on ground that the fire passed some time ago (age, minutes), looking at the front.
       burnt(q) {
         const all = cells(), want = 60 * num(q, 'age', 12);
@@ -50,7 +57,7 @@ const extra = () => {
       },
     };
     const bar = document.getElementById('v-wide');
-    for (const [id, name] of [['burnt', 'On the burnt ground'], ['above', 'From above']]) {
+    for (const [id, name] of [['ahead', 'Before the front'], ['burnt', 'On the burnt ground'], ['above', 'From above']]) {
       const b = document.createElement('button');
       b.textContent = name;
       b.onclick = () => cams[id]();

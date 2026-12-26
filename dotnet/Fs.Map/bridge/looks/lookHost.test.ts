@@ -194,4 +194,37 @@ describe('LookHost', () => {
     // Assert
     expect(v.inside.u.uFogDensity!.value).toBe(0);
   });
+
+  /** What:  the scene goes straight to the screen when no look that is on needs the picture.
+   *  Why:   a cheap look would pay for a whole picture and a pass over the full screen.
+   *  ELI18: The look changes only the ground. Then the map draws once, as before. */
+  it('LookHost draws the scene straight to the screen when every look is plain', async () => {
+    // Arrange
+    const v = fakeView();
+    const host = new LookHost(v.inside);
+    host.add(plainLook({ ids: ['g19'], plain: true }));
+    (host as unknown as { on: Set<string> }).on = new Set(['g19']);
+    v.frame();
+    v.drawn.length = 0;
+    // Act
+    v.frame();
+    // Assert
+    expect(v.drawn.map((d) => d.target)).toEqual([null, null]);
+  });
+
+  /** What:  the host does not ask for more frames for a look that can never be prepared.
+   *  Why:   a map that stands still would draw 60 times a second for nothing.
+   *  ELI18: The look is broken. The map must not wait for it. */
+  it('LookHost asks for no frame when a look is broken', async () => {
+    // Arrange
+    const v = fakeView();
+    const host = new LookHost(v.inside);
+    host.add(plainLook({ ids: ['g19'], broken: true, prepare: () => false }));
+    (host as unknown as { on: Set<string> }).on = new Set(['g19']);
+    // Act
+    v.frame();
+    await new Promise((done) => setTimeout(done, 40));
+    // Assert
+    expect(v.inside.dirty).toBe(false);
+  });
 });

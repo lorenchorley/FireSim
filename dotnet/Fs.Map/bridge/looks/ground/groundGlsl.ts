@@ -1,8 +1,10 @@
 /**
- * The burnt ground of G16 and J12, put into the text of today's ground shader (src/render/terrainLayer.ts, frozen). It comes before
+ * The burnt ground of G16 and J12 and the light of G5, put into the text of today's ground shader (src/render/terrainLayer.ts, frozen). It comes before
  * the coloured layers, the isochrones and the marks, so these are drawn over it with their own colours, as today.
  * Lengths in metres. Every texture is read with an explicit level.
  */
+import { GROUND_LIGHT, GROUND_LIT, GROUND_LIT_NEW } from './fireLightGlsl';
+
 const PARTS = /* glsl */ `
 uniform sampler2D uBurn;   // brown crowns, green crowns, fuel gone, still burning (burnField.ts)
 uniform float uBurntOn;    // G16
@@ -49,13 +51,14 @@ vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, f
   c = mix(c, vec3(0.30, 0.29, 0.275) * (0.72 + 0.5 * n4), white * settled * soil * 0.85);
 
   float young = 1.0 - smoothstep(0.0, band, dt);
-  float ember = max(0.75 * burn.a, 0.55 * exp(-dt / 1500.0)); // the simulation says how long a cell burns; a few logs glow on after it
+  // The simulation says how long a cell burns; it glows less and less in that time, and a few logs glow on after it.
+  float ember = max(0.7 * burn.a * (0.25 + 0.75 * exp(-dt / 700.0)), 0.5 * exp(-dt / 800.0));
   float logHeat = 0.0;
   if (fine > 0.0) {
     // One fallen branch or log in some squares of 7 m, where a forest burnt: white ash beside it, black wood, glowing cracks.
     vec2 sq = floor(p / 7.0);
     float h = gbHash(sq + 3.0), a = 6.2832 * gbHash(sq + 11.0);
-    if (h < 0.55 && gone > 0.42 && soil > 0.6) {
+    if (h < 0.55 && gone > 0.42 && soil > 0.97) {
       vec2 way = vec2(cos(a), sin(a)), q = p - (sq + 0.5) * 7.0 - 1.3 * (vec2(gbHash(sq + 5.0), gbHash(sq + 17.0)) - 0.5);
       float half1 = 0.8 + 1.7 * gbHash(sq + 23.0), r = 0.08 + 0.13 * gbHash(sq + 29.0);
       float along = dot(q, way), across = dot(q, vec2(-way.y, way.x)) + 0.10 * (n2 - 0.5) * along;
@@ -85,7 +88,13 @@ vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, f
     crackHeat = fine * (1.0 - smoothstep(0.02, 0.15, v.y)) * smoothstep(0.50, 0.75, 0.5 * n1 + 0.6 * n2) * (0.35 * ember + 0.9 * young);
   }
   float spots = smoothstep(0.80 - 0.18 * ember, 0.93, gbNoise(p / 3.1 + 9.0)) * ember;
-  spots = mix(0.10 * ember * ember, spots, 1.0 - smoothstep(3.0, 9.0, pxm)) * (1.0 - 0.7 * fine);
+  spots = mix(0.10 * ember * ember, spots, 1.0 - smoothstep(3.0, 9.0, pxm)) * (1.0 - 0.55 * fine);
+  // Close by a spot is not one red patch: points and short lines of embers in dark char.
+  if (mid > 0.0) {
+    vec3 v = gbCells(p * 1.9 + 1.3 * n2);
+    float line = 1.0 - smoothstep(0.03, 0.20, v.y), point = smoothstep(0.60, 0.90, n3) * step(0.45, v.z);
+    spots *= mix(1.0, 1.9 * max(line * smoothstep(0.35, 0.65, n2), point), mid);
+  }
   float heat = (bed + crackHeat + 0.9 * logHeat * max(ember, young) + 0.8 * spots) * (0.15 + 0.85 * soil);
   glow = mix(vec3(0.85, 0.10, 0.012), vec3(1.25, 0.46, 0.075), clamp(young + 0.25 * heat, 0.0, 1.0)) * heat * breath * (0.55 + 0.9 * n4) * 1.5;
   return c;
@@ -117,7 +126,14 @@ const CALL = /* glsl */ `
         vec3 gbGlow = emit;
         if (uBurntOn > 0.5) {
           float gbSoil = (1.0 - smoothstep(0.9, 1.9, slope)) * (1.0 - 0.85 * rock);
-          vec3 gbC = gbGround(p, dt, gbBurn, gbPxm, uBurnBand, gbSun, gbSoil, gbGlow);
+          // On a steep face the pattern is laid on from the side, or it would run down in long streaks. The change from one side to another is uneven, so no line is seen.
+          vec2 gbP = p;
+          float gbEdge = gbNoise(p / 6.0) - 0.5;
+          if (slope > 1.0 + 0.3 * gbEdge) {
+            gbP = abs(grad.x) > abs(grad.y) * (1.0 + 0.5 * gbEdge) ? vec2(p.y, vZ) : vec2(p.x, vZ);
+            gbSun = vec2(0.0);
+          }
+          vec3 gbC = gbGround(gbP, dt, gbBurn, gbPxm, uBurnBand, gbSun, gbSoil, gbGlow);
           gbC = mix(gbC, gbNatural * 0.3, 0.7 * smoothstep(0.3, 0.9, rock)); // rock keeps its bands under the soot
           gbGlow *= 0.35 + 0.65 * fw;
           col = mix(gbBefore, gbC * (light * 0.95 + glowLight + 0.02) * 1.15, smoothstep(0.0, 45.0, dt));
@@ -142,9 +158,10 @@ const END = 'emit += vec3(0.8, 0.08, 0.01) * smoulder * smoothstep(0.68, 0.95, f
 /** Today's text of the ground shader with the burnt ground of this folder in it. */
 export function burntGroundText(today: string): string {
   const text = today.replace(/\r\n/g, '\n');
-  for (const place of [BEFORE_MAIN, NATURAL, START, END]) if (text.split(place).length !== 2) throw new Error(`The shader of the ground has changed: "${place.trim()}" is not there once.`);
+  for (const place of [BEFORE_MAIN, NATURAL, GROUND_LIT, START, END]) if (text.split(place).length !== 2) throw new Error(`The shader of the ground has changed: "${place.trim()}" is not there once.`);
   return text
-    .replace(BEFORE_MAIN, () => PARTS + BEFORE_MAIN)
+    .replace(BEFORE_MAIN, () => PARTS + GROUND_LIGHT + BEFORE_MAIN)
+    .replace(GROUND_LIT, () => GROUND_LIT_NEW)
     .replace(NATURAL, () => `vec3 gbNatural = base;\n  ${NATURAL}`)
     .replace(START, () => `${START}      vec3 gbBefore = col;\n`)
     .replace(END, () => END + CALL);
