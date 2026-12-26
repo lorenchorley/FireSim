@@ -12,7 +12,7 @@ namespace Fs.Solver.Tests.Studies;
 [DoNotParallelize]
 public sealed class ScenarioStudy
 {
-    private sealed record Result(float[] Arrival, double AreaHa, int Spots, double HeadKmh, uint Hash);
+    private sealed record Result(float[] Arrival, double AreaHa, int Spots, double HeadKmh, uint Hash, OrderedDictionary<string, uint> Parts);
 
     private static Result Burn(string folder, Action<SpreadParams>? change, double? rewindTo)
     {
@@ -29,7 +29,7 @@ public sealed class ScenarioStudy
         }
         SimStats st = sim.Stats();
         SimSnapshot last = sim.Snapshot();
-        return new Result([.. last.Fire.ArrivalTime], st.BurntAreaHa, sim.SpotFires.Length, st.HeadRos * 3.6, Hash.SnapshotHash(last, ["stats.msPerSimMinute"]));
+        return new Result([.. last.Fire.ArrivalTime], st.BurntAreaHa, sim.SpotFires.Length, st.HeadRos * 3.6, Hash.SnapshotHash(last, ["stats.msPerSimMinute"]), Hash.SnapshotPartHashes(last));
     }
 
     /// <summary>
@@ -50,7 +50,7 @@ public sealed class ScenarioStudy
         // Arrange
         StudyOut.Folder();
         string folder = scenario.EndsWith("-4h", StringComparison.Ordinal) ? WholeRun.ExtraFolder(scenario) : WholeRun.Folder(scenario);
-        List<string> lines = ["scenario,parameter,area_ha,head_kmh,spot_fires,cells_burnt,cells_only_in_one,cells_with_another_time,middle_difference_s,largest_difference_s,same_picture,same_after_going_back"];
+        List<string> lines = ["scenario,parameter,area_ha,head_kmh,spot_fires,cells_burnt,cells_only_in_one,cells_with_another_time,middle_difference_s,largest_difference_s,same_picture,same_after_going_back,parts_changed_by_going_back"];
         Result off = Burn(folder, null, null);
 
         // Act
@@ -68,7 +68,7 @@ public sealed class ScenarioStudy
             }
             d.Sort();
             lines.Add(string.Join(',', scenario, rule, StudyOut.N(on.AreaHa, "0.0"), StudyOut.N(on.HeadKmh, "0.00"), on.Spots, on.Arrival.Count(float.IsFinite), one, d.Count,
-                d.Count > 0 ? StudyOut.N(d[d.Count / 2], "0.0") : "0", d.Count > 0 ? StudyOut.N(d.MaxBy(Math.Abs), "0.0") : "0", on.Hash == off.Hash ? "yes" : "no", back.Hash == on.Hash ? "yes" : "no"));
+                d.Count > 0 ? StudyOut.N(d[d.Count / 2], "0.0") : "0", d.Count > 0 ? StudyOut.N(d.MaxBy(Math.Abs), "0.0") : "0", on.Hash == off.Hash ? "yes" : "no", back.Hash == on.Hash ? "yes" : "no", string.Join(' ', on.Parts.Where(q => back.Parts[q.Key] != q.Value).Select(q => q.Key))));
         }
 
         // Assert
