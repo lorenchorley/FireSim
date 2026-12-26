@@ -133,6 +133,9 @@ public sealed class GrassFireStudy
     [DataRow("point", 10, "none-front")]
     [DataRow("point", 30, "front")]
     [DataRow("point", 30, "rule-front")]
+    [DataRow("line", 30, "everything")]
+    [DataRow("line", 10, "everything")]
+    [DataRow("point", 10, "everything")]
     public void Advance_CsiroGrassFires_WritesTheSpeeds(string kind, int cell, string rule)
     {
         // Arrange
