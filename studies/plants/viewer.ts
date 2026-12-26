@@ -12,7 +12,7 @@ export interface Look {
   roughA: string; roughB: string; smoothA: string; smoothB: string; mark: string;
   /** Marks on rough and smooth bark, relief of rough and smooth bark (m). */
   marks: [number, number]; relief: [number, number];
-  top: string; under: string; fresh: string; young: string; flower: string; flowerB: string; dead: string;
+  top: string; under: string; fresh: string; shoot: string; young: string; flower: string; flowerB: string; dead: string;
   /** Black up to this part of the height after a fire. */
   black: number;
 } // prettier-ignore
@@ -358,7 +358,7 @@ export class Viewer {
       gl.uniform2f(u.uLayer!, B.rough, B.smooth);
       gl.uniform4f(u.uRough!, B.roughTo, B.roughThin, k.relief[0], k.relief[1]);
       gl.uniform2fv(u.uMarks!, k.marks);
-      for (const [name, hex] of [['uRoughA', k.roughA], ['uRoughB', k.roughB], ['uSmoothA', k.smoothA], ['uSmoothB', k.smoothB], ['uMark', k.mark], ['uTop', k.top], ['uUnder', k.under], ['uNew', k.fresh], ['uYoung', k.young], ['uFlower', k.flower], ['uFlowerB', k.flowerB], ['uDead', k.dead]] as const) if (u[name]) gl.uniform3fv(u[name]!, rgb(hex)); // prettier-ignore
+      for (const [name, hex] of [['uRoughA', k.roughA], ['uRoughB', k.roughB], ['uSmoothA', k.smoothA], ['uSmoothB', k.smoothB], ['uMark', k.mark], ['uTop', k.top], ['uUnder', k.under], ['uNew', i.p.state === 'later' ? k.shoot : k.fresh], ['uYoung', k.young], ['uFlower', k.flower], ['uFlowerB', k.flowerB], ['uDead', k.dead]] as const) if (u[name]) gl.uniform3fv(u[name]!, rgb(hex)); // prettier-ignore
       gl.uniform1f(u.uState!, { green: 0, burnt: 1, brown: 2, later: 3 }[i.p.state]);
       gl.uniform1f(u.uBlack!, i.p.state === 'brown' ? Math.min(0.35, k.black) : k.black);
       this.item(u, i.g, i.place, i.size);

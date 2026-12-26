@@ -139,6 +139,37 @@ describe('speciesMesh', () => {
   });
 });
 
+describe('speciesMesh one year after a fire', () => {
+  const leavesAt = (id: string, test: (high: number) => boolean): number => {
+    const m = speciesMesh(id, { state: 'later' });
+    return m.mat.filter((v, i) => i % 4 === 0 && v === PlantPart.Leaf && test(m.pos[(i / 4) * 3 + 1]!)).length;
+  };
+
+  /** What:  the ribbon gum has leaves at its foot one year after a fire.
+   *  Why:   it would look dead, but this tree comes back from the foot.
+   *  ELI18: Some trees make new leaves at the ground after a fire. The model of this tree must have them. */
+  it('speciesMesh gives the ribbon gum leaves at the foot when one year has passed', () => {
+    // Arrange
+    const id = 'T8';
+    // Act
+    const low = leavesAt(id, (y) => y < 0.06);
+    // Assert
+    expect(low).toBeGreaterThan(200);
+  });
+
+  /** What:  the Blue Mountains ash has young plants on the ground and no leaf on the tree one year after a fire.
+   *  Why:   the carpet of seedlings under dead poles is what makes this species known after a fire.
+   *  ELI18: Fire kills this tree. New small trees grow on the ground. The old tree has no leaves. */
+  it('speciesMesh keeps all leaves of the Blue Mountains ash near the ground when one year has passed', () => {
+    // Arrange
+    const id = 'T1';
+    // Act
+    const high = leavesAt(id, (y) => y > 0.05);
+    // Assert
+    expect(high).toBe(0);
+  });
+});
+
 describe('TODAY', () => {
   /** What:  the written numbers of triangles are those of today's plant maker.
    *  Why:   the limits would compare with an old plant maker after it changed.

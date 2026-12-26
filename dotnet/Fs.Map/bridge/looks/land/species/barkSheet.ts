@@ -87,6 +87,7 @@ function cells(u: number, v: number, px: number, py: number, free: number, seed:
   out[1] = id;
 }
 
+const TAU = Math.PI * 2;
 type Texel = [colour: number, high: number, mark: number];
 const cell: [number, number] = [0, 0];
 
@@ -174,9 +175,12 @@ const PAINT: Record<Bark, (u: number, v: number) => Texel> = {
     return [0.85 * step(0.44, 0.6, a) + 0.15 * n2(u, v, 20, 6, 134), 0.8 + 0.14 * noise(w * 30, v * 5, 30, 5, 135), step(0.56, 0.68, b)];
   },
   [Bark.Ringed]: (u, v) => {
-    const ring = strands(v, u, 26, 3, 0.03, 121);
-    const patch = step(0.52, 0.6, n2(u, v, 6, 8, 122));
-    return [0.5 * n2(u, v, 5, 9, 123) + 0.2 * ring, 0.72 + 0.2 * step(0.02, 0.3, ring) + 0.08 * noise(u * 60, v * 60, 60, 60, 124), patch];
+    // Fine raised rings, not at the same distance; they do not all go round.
+    const y = v * 24 + 0.5 * (n2(u, v, 3, 5, 121) - 0.5) + 0.35 * Math.sin(TAU * v * 3);
+    const d = Math.abs(y - Math.round(y));
+    const ring = step(0.17, 0.03, d) * step(0.28, 0.42, n2(u, v, 3, 24, 125));
+    const patch = step(0.54, 0.6, 0.75 * n2(u, v, 6, 9, 122) + 0.25 * noise(u * 40, v * 50, 40, 50, 126));
+    return [0.75 * ring + 0.45 * n2(u, v, 5, 9, 123), 0.78 - 0.42 * ring + 0.1 * noise(u * 60, v * 60, 60, 60, 124), patch * (1 - 0.6 * ring)];
   },
 };
 

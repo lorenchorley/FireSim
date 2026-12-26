@@ -356,7 +356,7 @@ function card(f: Facts): HTMLElement {
     el('h3', {}, el('span', { className: 'num', textContent: f.id }), f.name),
     el('p', { className: 'latin', textContent: f.latin }),
     el('p', { className: 'tell', textContent: f.tell }),
-    el('dl', {}, line('Height', heightText(f)), line('Crown', widthText(f)), line('Grows', `${f.areas?.length ? `${f.areas.join(', ')}. ` : ''}${f.where}`), line('Fire', `Embers: ${embersText(f)}. Afterwards: ${BACK[s.back]}.`), line('Cost', cost(f.id))),
+    el('dl', {}, line('Height', heightText(f)), line('Crown', widthText(f)), line('Grows', `${f.areas?.length ? `${f.areas.join(', ')}. ` : ''}${f.where}`), line('Fire', `Embers: ${embersText(f)}. Afterwards: ${s.id === 'T8' ? 'shoots from the foot, thin ones on the trunk' : BACK[s.back]}.`), line('Cost', cost(f.id))),
     el('details', {}, el('summary', { textContent: 'More, and sources' }), ...more.map((t) => el('p', { textContent: t })), links(f.sources)),
     picker(f))); // prettier-ignore
   c.dataset.id = f.id;

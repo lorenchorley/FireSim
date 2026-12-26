@@ -52,6 +52,8 @@ export interface Card {
   part?: number;
   /** 0: light of the round clump, 1: light of the flat piece itself. */
   flat?: number;
+  /** Folds the piece along a diagonal by this part of its size: leaves in depth for the same triangles. */
+  fold?: number;
 }
 
 export class PlantBuilder {
@@ -110,8 +112,9 @@ export class PlantBuilder {
     const part = c.part ?? PlantPart.Leaf;
     const face = unit(cross(c.right, c.up));
     const start = this.m.idx.length;
+    const bent = (c.fold ?? 0) * Math.min(c.half[0], c.half[1]);
     const ids = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => {
-      const p = add(add(c.at, mul(c.right, x! * c.half[0])), mul(c.up, y! * c.half[1]));
+      const p = add(add(add(c.at, mul(c.right, x! * c.half[0])), mul(c.up, y! * c.half[1])), mul(face, x! * y! * bent));
       const o = unit(sub(p, c.from));
       const s = face[0] * o[0] + face[1] * o[1] + face[2] * o[2] < 0 ? -1 : 1;
       const n = unit(add(mix(unit(add(o, [0, 0.35, 0])), mul(face, s), c.flat ?? 0.35), [0, 0.05, 0]));
@@ -122,8 +125,8 @@ export class PlantBuilder {
     this.cards.push({ from: start, area: c.half[0] * c.half[1] * 4 });
   }
 
-  /** A long leaf or frond that bends: a strip along a line, with a fold in the middle when `fold` is not 0. */
-  strip(line: V3[], wide: (t: number) => number, tile: SpeciesTile, o: { clump: number; order: number; part?: number; fold?: number; across?: V3 }): void {
+  /** A long leaf or frond that bends: a strip along a line, with a fold in the middle when `fold` is not 0. `mirror`: the tile holds one side only. */
+  strip(line: V3[], wide: (t: number) => number, tile: SpeciesTile, o: { clump: number; order: number; part?: number; fold?: number; across?: V3; mirror?: boolean }): void {
     const fold = o.fold ?? 0;
     const start = this.m.idx.length;
     let before: number[] | null = null;
@@ -136,7 +139,7 @@ export class PlantBuilder {
       const xs = fold ? [-1, 0, 1] : [-1, 1];
       const row = xs.map((x) => {
         const p = add(add(c, mul(across, x * w)), mul(over, -Math.abs(x) * fold * w));
-        const [u, v] = tileUv(tile, x * 0.5 + 0.5, t);
+        const [u, v] = tileUv(tile, o.mirror ? Math.abs(x) : x * 0.5 + 0.5, t);
         return this.point(p, unit(add(over, mul(across, x * fold))), u, v, o.part ?? PlantPart.Leaf, 1, o.order, o.clump);
       });
       if (before) for (let k = 0; k + 1 < row.length; k++) this.m.idx.push(before[k]!, before[k + 1]!, row[k + 1]!, before[k]!, row[k + 1]!, row[k]!);
