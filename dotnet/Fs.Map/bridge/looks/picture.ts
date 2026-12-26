@@ -26,7 +26,7 @@ export type Lowered = 'detail' | 'sharpness' | 'tooSlow';
 export const USUAL_FPS = 30;
 /** After a touch the map follows the hand for this long: it glides on after the finger has left. */
 export const HAND_MS = 1500;
-/** Nobody has touched the map for this long: the smaller number of pictures holds. */
+/** Nobody has touched the map and the fire has not moved on for this long: the smaller number of pictures holds. A person watches a playing fire without touching it. */
 export const REST_MS = 10_000;
 /** The screen's own pictures do not come at exact times: one that is this much early still counts. */
 const EARLY_MS = 3;
@@ -35,10 +35,10 @@ const EARLY_MS = 3;
  * Most pictures per second now, or null: as the view does by itself. While a hand moves the map there may be twice as many, so
  * that the map follows it. Pure.
  */
-export function pictureCap(r: Pick<PictureRequest, 'maxFps' | 'restFps'>, sinceTouchMs: number): number | null {
+export function pictureCap(r: Pick<PictureRequest, 'maxFps' | 'restFps'>, sinceTouchMs: number, sinceFireMs = Infinity): number | null {
   const max = r.maxFps;
   if (sinceTouchMs < HAND_MS) return max !== null && max * 2 <= USUAL_FPS ? max * 2 : null;
-  if (r.restFps !== null && sinceTouchMs >= REST_MS && r.restFps < (max ?? USUAL_FPS)) return r.restFps;
+  if (r.restFps !== null && Math.min(sinceTouchMs, sinceFireMs) >= REST_MS && r.restFps < (max ?? USUAL_FPS)) return r.restFps;
   return max === USUAL_FPS ? null : max;
 }
 
@@ -58,9 +58,11 @@ interface ViewParts {
   readonly measuring: boolean;
   lastRender: number;
   dirty: boolean;
+  /** The time of the fire that is drawn (s). */
+  readonly displayTime: number;
 }
 
-const NEEDED = ['frame', 'renderer', 'u', 'dpr', 'meter', 'wind', 'glyphs', 'layers', 'updateViewport', 'drawSection', 'onMotion', 'motionQuery', 'measuring', 'lastRender', 'dirty'];
+const NEEDED = ['frame', 'renderer', 'u', 'dpr', 'meter', 'wind', 'glyphs', 'layers', 'updateViewport', 'drawSection', 'onMotion', 'motionQuery', 'measuring', 'lastRender', 'dirty', 'displayTime'];
 const TOUCHES = ['pointerdown', 'pointermove', 'wheel', 'keydown'] as const;
 
 export class PictureDriver {
@@ -68,6 +70,9 @@ export class PictureDriver {
   private readonly sharpest: { max: number; min: number };
   private request: PictureRequest = { detail: 0, lower: true, calm: false, maxFps: null, restFps: null, sharpness: 1 };
   private lastTouch: number;
+  /** When the fire last moved on, and to which time. */
+  private lastFire = -Infinity;
+  private fireTime: number;
   private lastDrawn = 0;
   private cap: number | null = null;
   private drops = 0;
@@ -80,6 +85,7 @@ export class PictureDriver {
     const v = (this.v = view as ViewParts);
     this.sharpest = { max: v.dpr.maxDpr, min: v.dpr.minDpr };
     this.lastTouch = performance.now();
+    this.fireTime = v.displayTime;
 
     const frame = v.frame;
     v.frame = (now) => this.frame(now, frame);
@@ -157,7 +163,11 @@ export class PictureDriver {
   private frame(now: number, today: (now: number) => void): void {
     const { v } = this;
     if (!v.measuring) return today.call(v, now); // a frame out of turn (renderNow)
-    const cap = pictureCap(this.request, now - this.lastTouch);
+    if (v.displayTime !== this.fireTime) {
+      this.fireTime = v.displayTime;
+      this.lastFire = now;
+    }
+    const cap = pictureCap(this.request, now - this.lastTouch, now - this.lastFire);
     if (cap !== this.cap) {
       this.cap = cap;
       v.meter.clearHistory();

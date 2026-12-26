@@ -42,7 +42,7 @@ public sealed class PictureControlTests
         public FakeMap Map { get; } = new();
         public FakeWarmth Warmth { get; } = new();
         public HandClock Clock { get; } = new();
-        public List<string> Notices { get; } = [];
+        public List<PictureNotice> Notices { get; } = [];
         public List<StartLayers> Layers { get; } = [];
         public PictureControl Control { get; }
 
@@ -112,7 +112,7 @@ public sealed class PictureControlTests
         rig.Map.Lower("detail");
 
         // Assert
-        CollectionAssert.AreEqual(new[] { PictureControl.SLOWER }, rig.Notices);
+        CollectionAssert.AreEqual(new[] { new PictureNotice(PictureControl.SLOWER, false) }, rig.Notices);
     }
 
     /// <summary>
@@ -132,6 +132,44 @@ public sealed class PictureControlTests
 
         // Assert
         Assert.IsEmpty(rig.Notices);
+    }
+
+    /// <summary>
+    /// What:  a map that stays too slow offers the plain picture, also right after the start.
+    /// Why:   a weak computer would stay slow, and the person would not know what helps.
+    /// ELI18: The least detail is still too slow. The notice has a button for the plain picture.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    public void OnLowered_TooSlowRightAfterTheStart_OffersThePlainPicture()
+    {
+        // Arrange
+        var rig = new Rig(computer: true);
+
+        // Act
+        rig.Map.Lower("tooSlow");
+
+        // Assert
+        Assert.IsTrue(rig.Notices.Single().OfferPlain);
+    }
+
+    /// <summary>
+    /// What:  the button of that notice switches all looks off.
+    /// Why:   the button would do nothing and the map would stay slow.
+    /// ELI18: The person presses the button. The map draws the plain picture.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    public void UsePlain_LooksOn_SwitchesThemOff()
+    {
+        // Arrange
+        var rig = new Rig(computer: true);
+
+        // Act
+        rig.Control.UsePlain();
+
+        // Assert
+        Assert.AreEqual("", rig.Map.Looks.Single());
     }
 
     /// <summary>

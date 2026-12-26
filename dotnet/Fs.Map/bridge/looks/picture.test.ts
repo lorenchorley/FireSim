@@ -46,6 +46,7 @@ function fakeView() {
     measuring: true,
     lastRender: 0,
     dirty: false,
+    displayTime: 0,
   };
   const lowered: Lowered[] = [];
   const driver = new PictureDriver(view, () => null, (what) => void lowered.push(what));
@@ -65,6 +66,31 @@ describe('PictureDriver', () => {
     for (let i = 0; i < 60; i++) view.frame(start + (i * 1000) / 60);
     // Assert
     expect(view.drawn).toHaveLength(15);
+  });
+
+  /** What:  a fire that plays keeps the full number of pictures when nobody touches the map.
+   *  Why:   a person who watches the fire would see it stutter after ten seconds.
+   *  ELI18: The person watches and does not touch. The fire moves, so the map draws all pictures. */
+  it.each([
+    ['plays', 1, 60],
+    ['is paused', 0, 15],
+  ])('PictureDriver draws the right number of 60 pictures when the fire %s and nobody touches the map', (_words, step, expected) => {
+    // Arrange
+    const { view, driver } = fakeView();
+    driver.set({ ...USUAL, maxFps: 60, restFps: 15 });
+    const start = performance.now() + REST_MS + 100;
+    const second = (from: number): void => {
+      for (let i = 0; i < 60; i++) {
+        view.displayTime += step;
+        view.frame(from + (i * 1000) / 60);
+      }
+    };
+    second(start);
+    view.drawn.length = 0;
+    // Act
+    second(start + 1000);
+    // Assert
+    expect(view.drawn).toHaveLength(expected);
   });
 
   /** What:  a lower sharpness makes the drawn picture smaller.

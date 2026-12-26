@@ -49,7 +49,7 @@
         <div class="list card-list">
             @if (GraphicsModel.Shown(LookControl.Small) is { Count: > 0 } small)
             {
-                <Toggle Label="Small extras" Description="@($"{small.Count} small {(small.Count == 1 ? "look that costs" : "looks that cost")} little. Together: {Cost(GraphicsModel.SMALL)}.")" Value="small.Any(l => now.Looks.Contains(l.Id))"
+                <Toggle Label="Small extras" Description="@($"{GraphicsModel.Names(small)}. Cost of all together: {Cost(GraphicsModel.SMALL)}.")" Value="small.Any(l => now.Looks.Contains(l.Id))"
                         ValueChanged="@(on => Set(c => GraphicsModel.Switch(c, now, GraphicsModel.SMALL, on)))" TestId="look-small" />
             }
             <Toggle Label="Lower the detail when the map gets slow" Description="The map does it by itself, and a short notice says so."
@@ -59,7 +59,7 @@
         </div>
         <Segmented TValue="PictureQuality" Label="Detail of the land" Options="Lands" Columns="2" Value="s.PictureQuality" ValueChanged="@(v => Settings.Set(x => x with { PictureQuality = v }))" TestId="picture-quality" />
         <p class="hint">@SettingsScreenModel.PICTURE_QUALITY_HINT</p>
-        @{ var note = Phone is null ? null : SettingsScreenModel.PictureQualityNote(s.PictureQuality, s.Performance, Phone); }
+        @{ var note = Phone is null ? null : SettingsScreenModel.PictureQualityNote(s.PictureQuality, s.Performance, Phone, "computer"); }
         <p class="hint" data-testid="picture-quality-note" aria-live="polite" hidden="@(note is null)">@note</p>
     </fieldset>
 
@@ -102,8 +102,17 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-        await using var device = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Fs.App/js/device.js");
-        var facts = await device.InvokeAsync<Facts>("picture");
+        Facts facts;
+        try
+        {
+            await using var device = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Fs.App/js/device.js");
+            facts = await device.InvokeAsync<Facts>("picture");
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
         _calm = facts.Calm;
         // Another graphics chip than the one that was measured: its numbers say nothing here.
         if (_measured is not null && LookMeasurement.Load(Prefs, facts.Chip) is null)

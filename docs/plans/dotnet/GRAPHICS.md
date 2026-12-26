@@ -149,15 +149,15 @@ Rule 2 stays: H2 [fire whirl], H13 [ash fall], H15 [leaves that dry before the f
 - **One switch for each costly look**, in the groups fire, smoke, embers, land, sky, camera. The cheap ones have one common switch, *Small extras*.
 - Each switch shows its cost on this computer as *light*, *medium* or *heavy*, measured with *Measure on this computer* (not guessed; before that: "not measured yet").
 - **Style of the flames** (volume, light version, layered, painted) and **style of the smoke** (volume, light version, soft puffs): one choice each.
-- **When the map gets slow:** lower the detail by itself (on), and say so.
+- **When the map gets slow:** lower the detail by itself (on), and say so. When the least detail is still too slow, offer *Plain* with one tap.
 - **Calm picture:** no shaking, no flicker; follows the system.
 
 ### Settings, *Performance* (phone)
 
 - **Quality:** *Automatic* (measured on this phone), *Save battery*, *Balanced*, *Best picture*, *My own*.
-- **Pictures per second:** 15, 30, 60. **Sharpness:** 50, 75, 100 %.
+- **Pictures per second:** 15, 30, 60. **Sharpness:** Low, Middle, All dots (50, 75, 100 % of the side), with the size of the picture in dots under each.
 - **Fire**, **smoke**, **embers**, **land and trees**, **light and sky**: *off*, *simple*, *full*.
-- **When the phone gets warm:** lower the picture first, never the simulation (on). **When you do not touch the map:** fewer pictures (on).
+- **When the phone gets warm:** lower the picture first, never the simulation (on). **When you do not touch the map:** fewer pictures (on), only while the fire is paused or there is none.
 - **Test this phone:** 20 seconds, then a proposal. The result can be copied.
 
 Neither section changes the fire (rule 1). The engine's own detail (fast, standard, high) stays where it is, and both sections say so.

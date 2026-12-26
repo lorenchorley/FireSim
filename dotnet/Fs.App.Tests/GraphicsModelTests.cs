@@ -207,6 +207,27 @@ public sealed class GraphicsModelTests
     }
 
     /// <summary>
+    /// What:  the names of the small extras, with a number for those after the fourth.
+    /// Why:   one switch would not say what it switches, or its text would fill the page.
+    /// ELI18: The switch belongs to many small looks. The text names four of them and counts the others.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    [DataRow(2, "A, b")]
+    [DataRow(6, "A, b, c, d and 2 more")]
+    public void Names_SmallLooks_NamesFourAndCountsTheRest(int count, string expected)
+    {
+        // Arrange
+        var looks = List.Take(count).ToArray();
+
+        // Act
+        var names = GraphicsModel.Names(looks);
+
+        // Assert
+        Assert.AreEqual(expected, names);
+    }
+
+    /// <summary>
     /// What:  the word for the measured cost of a look, at the limits.
     /// Why:   a heavy look could be called light.
     /// ELI18: The program measures the time of a look. The word must fit the time.

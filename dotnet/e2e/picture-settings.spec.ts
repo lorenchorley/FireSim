@@ -63,6 +63,16 @@ test.describe('Graphics on a computer', () => {
     await expect(radio(page, 'style-flames', 'Volume')).toBeChecked();
   });
 
+  test('the small extras have one switch, which names them', async ({ page }) => {
+    await openSettings(page, `${APP}&device=computer`);
+    const small = page.getByTestId('look-small');
+    await expect(small).toContainText('Glowing embers');
+    await expect(small.getByRole('switch')).toBeChecked();
+    await small.click();
+    await expect(small.getByRole('switch')).not.toBeChecked();
+    await expect(radio(page, 'graphics-quality', 'My own')).toBeChecked();
+  });
+
   test('the calm picture is on and cannot be changed when the system asks for less motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openSettings(page, `${APP}&device=computer`);
@@ -99,6 +109,7 @@ test.describe('Graphics and the open map', () => {
     await page.getByTestId('measure-looks').click();
     await expect(page.getByTestId('measure-state')).toHaveText('Done. The costs are shown above.', { timeout: 600_000 });
     await expect(page.getByTestId('style-flames').locator('.segmented-sub').first()).toHaveText(/^Cost: (light|medium|heavy)$/);
+    await expect(page.getByTestId('look-small')).toContainText(/Glowing embers.* Cost of all together: (light|medium|heavy)\./);
     expect((await told(page)).looks, 'the choice is back after measuring').toEqual(['g4']);
     if (shots) await page.getByTestId('graphics').screenshot({ path: `${shots}/graphics-measured.png` });
   });

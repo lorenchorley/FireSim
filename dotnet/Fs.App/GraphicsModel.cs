@@ -128,6 +128,10 @@ public static class GraphicsModel
         LookGroup.Fire => "Fire", LookGroup.Smoke => "Smoke", LookGroup.Embers => "Embers", LookGroup.Land => "Land and plants", LookGroup.Sky => "Light and sky", _ => "Camera",
     };
 
+    /// <summary>The names in one line; after the first four only how many more there are.</summary>
+    public static string Names(IReadOnlyList<MapLook> looks) =>
+        string.Join(", ", looks.Take(4).Select((l, i) => i == 0 ? l.Name : l.Name.ToLowerInvariant())) + (looks.Count > 4 ? $" and {looks.Count - 4} more" : "");
+
     /// <summary>The short word of a style in its choice.</summary>
     public static string StyleWord(string id) => id switch
     {
