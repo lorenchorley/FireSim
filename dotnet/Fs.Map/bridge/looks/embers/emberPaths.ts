@@ -37,8 +37,11 @@ export class EmberPaths {
   /** Flights that begin from this clock on use the newest snapshot. */
   switchAt = 0;
 
-  /** `reset`: the embers of the snapshot before are dropped at once (a jump in time). */
-  set(p: EmberParticles, wind: Wind | null, heightAt: (x: number, y: number) => number, clock: number, reset: boolean): void {
+  /** `fall`: fall through the air (m/s). `liftFor`: a lift of its own is used up after this time (s of the simulation); 0: it stays. */
+  constructor(private readonly fall = FALL, private readonly liftFor = 0) {} // prettier-ignore
+
+  /** `reset`: the embers of the snapshot before are dropped at once (a jump in time). `lift`: speed upwards of each one that the wind does not have (m/s). */
+  set(p: EmberParticles, wind: Wind | null, heightAt: (x: number, y: number) => number, clock: number, reset: boolean, lift?: Float32Array): void {
     const n = Math.min(p.count, Math.floor(p.data.length / 4));
     const old = reset ? 0 : this.count;
     const all = Math.max(n, old);
@@ -61,14 +64,15 @@ export class EmberPaths {
         const y = p.data[e * 4 + 1]!;
         const z = p.data[e * 4 + 2]!;
         const ground = heightAt(x, y);
-        velocity(wind, x, y, z, z - ground, w);
+        velocity(wind, x, y, z, z - ground, this.fall, w);
         const [u, v, up] = [w[0]!, w[1]!, w[2]!];
         const x2 = x + u * AHEAD_S;
         const y2 = y + v * AHEAD_S;
         const g2 = heightAt(x2, y2);
         const z2 = Math.max(g2 + 1, z + up * AHEAD_S);
-        velocity(wind, x2, y2, z2, z2 - g2, w);
-        d.set([x, y, z, p.data[e * 4 + 3]!, u, v, up, (w[0]! - u) / AHEAD_S, (w[1]! - v) / AHEAD_S, (w[2]! - up) / AHEAD_S], o);
+        velocity(wind, x2, y2, z2, z2 - g2, this.fall, w);
+        const own = lift?.[e] ?? 0;
+        d.set([x, y, z, p.data[e * 4 + 3]!, u, v, up + own, (w[0]! - u) / AHEAD_S, (w[1]! - v) / AHEAD_S, (w[2]! - up) / AHEAD_S - (this.liftFor > 0 ? own / this.liftFor : 0)], o);
       } else d[o + 3] = 0;
       if (e >= old) d.copyWithin(o + OLD, o, o + OLD);
       if (d[o + 3]! > 0 || d[o + OLD + 3]! > 0) last = e + 1;
@@ -79,9 +83,9 @@ export class EmberPaths {
   }
 }
 
-function velocity(wind: Wind | null, x: number, y: number, z: number, above: number, out: Float32Array): void {
+function velocity(wind: Wind | null, x: number, y: number, z: number, above: number, fall: number, out: Float32Array): void {
   const a = Math.max(1, above);
   if (wind) wind(x, y, z, a, out);
   else out.fill(0);
-  out[2] = out[2]! - FALL * Math.min(1, a / SLOW_UNDER);
+  out[2] = out[2]! - fall * Math.min(1, a / SLOW_UNDER);
 }

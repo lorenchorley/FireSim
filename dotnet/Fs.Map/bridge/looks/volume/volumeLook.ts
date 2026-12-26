@@ -36,11 +36,11 @@ export class VolumeLook implements Look {
   readyMs: number | null = null;
   private askedAt = 0;
 
-  constructor(view: Record<string, THREE.IUniform>, private readonly fields: LookFields) {
+  constructor(private readonly view: Record<string, THREE.IUniform>, private readonly fields: LookFields) {
     this.target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
     const v = (value: unknown): THREE.IUniform => ({ value });
     this.u = {
-      uFlamesOn: v(false), uSmokeOn: v(false), uSteps: v(100), uStride: v(1), uSmokeSteps: v(40), uCrowns: v(0), uRanks: v(0), uAway: v(new THREE.Vector4()), uFarLow: v(new THREE.Vector3()), uFarHigh: v(new THREE.Vector3()), uVeilOn: v(false), uStill: v(new THREE.Vector2()), uFullSize: v(new THREE.Vector2(1, 1)), uLowSize: v(new THREE.Vector2(1, 1)),
+      uFlamesOn: v(false), uSmokeOn: v(false), uSteps: v(100), uStride: v(1), uSmokeSteps: v(40), uCrowns: v(0), uRanks: v(0), uAway: v(new THREE.Vector4()), uFarLow: v(new THREE.Vector3()), uFarHigh: v(new THREE.Vector3()), uVeilOn: v(false), uFullSize: v(new THREE.Vector2(1, 1)), uLowSize: v(new THREE.Vector2(1, 1)),
     }; // prettier-ignore
     this.material = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULL_SCREEN_VERT, fragmentShader: MARCH_FRAG, uniforms: { ...view, ...this.u }, depthTest: false, depthWrite: false });
     this.compose = {
@@ -60,7 +60,7 @@ export class VolumeLook implements Look {
     this.u.uRanks!.value = on.has('j1') ? 1 : 0;
     this.longOn = on.has('j5');
     this.leans = [...(on.has('j4') ? (['leanWind'] as const) : []), ...(on.has('j2') ? (['leanSlope'] as const) : [])];
-    (this.u.uStill!.value as THREE.Vector2).set(on.has('h7') ? 1 : 0, on.has('j7') ? 1 : 0);
+    (this.view.uStill!.value as THREE.Vector2).set(on.has('h7') ? 1 : 0, on.has('j7') ? 1 : 0);
   }
 
   needs(): readonly FieldName[] {
