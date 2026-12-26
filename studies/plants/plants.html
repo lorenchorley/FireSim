@@ -2318,23 +2318,27 @@ function Ge(e, t, n) {
 	}
 }
 function Ke(e, t, n, r) {
-	let i = e.rl, a = t.head ? n.map((e) => e.at) : n.map((e) => e.at).concat(r.map((e) => E(e.at, [
+	let i = e.rl, a = (r[0]?.r ?? 0) * .75, o = t.head ? n.map((e) => e.at) : n.map((e) => E(e.at, O(k([
+		e.at[0],
+		.18,
+		e.at[2]
+	]), a))).concat(r.map((e) => E(e.at, [
 		(i() - .5) * e.r,
 		e.r * .6,
 		(i() - .5) * e.r
 	])));
-	a.sort((e, t) => Math.hypot(t[0], t[2]) + .9 * t[1] - Math.hypot(e[0], e[2]) - .9 * e[1]);
-	let o = e.close ? t.count : Math.min(Math.ceil(t.count * .4), Math.floor((e.budget - e.triangles()) / 3 / 24)), s = Math.max(1, Math.floor(a.length * (t.head ? 1 : .75) / o));
-	for (let r = 0; r < o; r++) {
-		let o = a[r * s % a.length], c = t.head ? k(E(n.find((e) => e.at === o).dir, [
+	o.sort((e, t) => Math.hypot(t[0], t[2]) + .9 * t[1] - Math.hypot(e[0], e[2]) - .9 * e[1]);
+	let s = e.close ? t.count : Math.min(Math.ceil(t.count * .4), Math.floor((e.budget - e.triangles()) / 3 / 24)), c = Math.max(1, Math.floor(o.length * (t.head ? 1 : .75) / s));
+	for (let r = 0; r < s; r++) {
+		let a = o[r * c % o.length], s = t.head ? k(E(n.find((e) => e.at === a).dir, [
 			0,
 			.6,
 			0
 		])) : k([
-			(i() - .5) * .4 + o[0] * .5,
+			(i() - .5) * .4 + a[0] * .5,
 			1,
-			(i() - .5) * .4 + o[2] * .5
-		]), l = E(o, O(c, t.long * (t.head ? -.1 : .05))), u = t.long * (.85 + .3 * i()), d = (e) => E(l, O(c, u * e));
+			(i() - .5) * .4 + a[2] * .5
+		]), l = E(a, O(s, t.long * (t.head ? -.1 : .05))), u = t.long * (.85 + .3 * i()), d = (e) => E(l, O(s, u * e));
 		if (t.head) {
 			if (e.b.spike([
 				d(0),
@@ -3377,9 +3381,9 @@ var B = {
 			most: 640,
 			flowers: {
 				tile: T.Candle,
-				count: 14,
-				long: .062,
-				wide: .0105
+				count: 18,
+				long: .066,
+				wide: .0115
 			}
 		}
 	}

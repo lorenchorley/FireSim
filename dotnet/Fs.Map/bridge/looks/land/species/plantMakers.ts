@@ -442,7 +442,9 @@ function ribbons(j: Job, limbs: Limb[], count: number): void {
 
 function flowers(j: Job, f: Flowers, tips: { at: V3; dir: V3 }[], clumps: Clump[]): void {
   const r = j.rl;
-  const places = f.head ? tips.map((t) => t.at) : tips.map((t) => t.at).concat(clumps.map((c) => add(c.at, [(r() - 0.5) * c.r, c.r * 0.6, (r() - 0.5) * c.r])));
+  // Candles stand at the outside of the leaves round the end of a branch.
+  const reach = (clumps[0]?.r ?? 0) * 0.75;
+  const places = f.head ? tips.map((t) => t.at) : tips.map((t) => add(t.at, mul(unit([t.at[0], 0.18, t.at[2]]), reach))).concat(clumps.map((c) => add(c.at, [(r() - 0.5) * c.r, c.r * 0.6, (r() - 0.5) * c.r])));
   // Those on the outside of the crown can be seen.
   places.sort((a, b) => Math.hypot(b[0], b[2]) + 0.9 * b[1] - Math.hypot(a[0], a[2]) - 0.9 * a[1]);
   // Far away the flowers take at most a third of what is left: the leaves need the rest.
