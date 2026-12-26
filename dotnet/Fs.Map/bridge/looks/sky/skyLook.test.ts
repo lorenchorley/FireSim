@@ -8,19 +8,22 @@ import { smokeFromAir } from '../volume/smokeField';
 import { SkyLook } from './skyLook';
 
 /** A view and a scene with today's light, a sun of the given height, and an eye on the ground in the shade of the smoke. */
-function stage(more: { elevation?: number; layers?: object; weather?: object; smoke?: number; on?: LookId[]; nightLighting?: number } = {}) {
+function stage(more: { elevation?: number; layers?: object; weather?: object; smoke?: number; on?: LookId[]; nightLighting?: number; night?: number; fire?: object } = {}) {
   const u = (value: unknown): THREE.IUniform => ({ value });
   const el = ((more.elevation ?? 60) * Math.PI) / 180;
   const colour = (r: number, g: number, b: number): THREE.IUniform => u(new THREE.Color(r, g, b));
   const view = {
-    uNight: u(0), uToSun: u(new THREE.Vector3(Math.cos(el), 0, Math.sin(el))), uCameraPlace: u(new THREE.Vector3(550, 450, 602)), uLightExposure: u(1),
+    uNight: u(more.night ?? 0), uToSun: u(new THREE.Vector3(Math.cos(el), 0, Math.sin(el))), uCameraPlace: u(new THREE.Vector3(550, 450, 602)), uLightExposure: u(1),
     uSunLight: colour(1.3, 1.3, 1.3), uSkyLight: colour(0.2, 0.3, 0.4), uFogColour: colour(0.5, 0.5, 0.5), uFogDensity: u(0.0001), uSmokeRed: u(new THREE.Vector3()), uSmokeShade: u(1),
+    uBeams: u(0), uFireRed: u(0), uSunTop: u(null), uSunTopPlace: u(new THREE.Vector4()), uBeamEast: u(new THREE.Vector3()), uBeamUp: u(new THREE.Vector3()),
   }; // prettier-ignore
   const scene = new THREE.Scene();
   const light = { uSunColour: colour(1, 1, 1), uSunI: u(1.3), uSkyAmb: colour(0.4, 0.6, 0.8), uAmbI: u(0.5) };
   const weather = { cloudCover: 0, relativeHumidity: 40, ...more.weather };
+  const land = { grid: { nx: 12, ny: 10, cellSize: 100, x0: 0, y0: 0 }, elevation: new Float32Array(120).fill(600), heightAt: () => 600 };
+  const burning = { grid: { nx: 2, ny: 1, cellSize: 30, x0: 500, y0: 500 }, arrivalTime: new Float32Array([50, Infinity]), intensity: new Float32Array([20000, 0]) };
   const inside = {
-    scene, hf: null, snap: { stats: { weather } }, smoke: { uniforms: { uSunColour: colour(1, 1, 1), uSunI: u(1.3), uSkyAmb: colour(0.4, 0.6, 0.8), uAmbI: u(0.5) } },
+    scene, hf: land, snap: { time: 100, stats: { weather }, fire: more.fire ?? burning }, smoke: { uniforms: { uSunColour: colour(1, 1, 1), uSunI: u(1.3), uSkyAmb: colour(0.4, 0.6, 0.8), uAmbI: u(0.5) } },
     u: { ...light, uGroundAmb: colour(0.1, 0.1, 0.1), uFogDensity: u(0.0001), uShadowGain: u(more.nightLighting ?? 1) },
     layers: { smoke: true, overlay: 'none', zones: false, vegetation: true, canopyStyle: 'real', ...more.layers },
   } as unknown as SceneInside; // prettier-ignore
@@ -137,5 +140,67 @@ describe('SkyLook', () => {
     s.look.light(s.view, s.inside);
     // Assert
     expect([s.view.uSmokeShade.value, (s.uniforms.uSkyTint!.value as THREE.Vector4).w, s.uniforms.uSkyOpen!.value]).toEqual([1, 0, 1]);
+  });
+
+  /** What:  the smoke around the eye is drawn when the eye stands in simulated smoke, and not beside it.
+   *  Why:   a person in clear air would see haze that the simulation does not have.
+   *  ELI18: You are in the smoke: you see haze. You are out of the smoke: you see no haze. */
+  it.each([[200, true], [6000, false]])('SkyLook draws the smoke around the eye only when smoke is there (G10): eye %i m up', (up, expected) => {
+    // Arrange
+    const s = stage({ on: ['g10'] });
+    (s.view.uCameraPlace.value as THREE.Vector3).z = 600 + up;
+    // Act
+    for (let i = 0; i < 3; i++) s.look.light(s.view, s.inside);
+    // Assert
+    expect(s.uniforms.uInside!.value > 0).toBe(expected);
+  });
+
+  /** What:  no smoke is added around the eye while a coloured layer is shown (GRAPHICS.md rule 3).
+   *  Why:   the haze would change the colours of the layer, and they would not match the key.
+   *  ELI18: The colours of the map have a meaning. This look must not cover them. */
+  it('SkyLook adds no smoke around the eye when a coloured layer is shown (rule 3)', () => {
+    // Arrange
+    const s = stage({ on: ['g10'], layers: { overlay: 'slope' } });
+    (s.view.uCameraPlace.value as THREE.Vector3).z = 800;
+    // Act
+    for (let i = 0; i < 3; i++) s.look.light(s.view, s.inside);
+    // Assert
+    expect(s.uniforms.uInside!.value).toBe(0);
+  });
+
+  /** What:  beams are drawn only while the sun is over the horizon.
+   *  Why:   there would be sunbeams at night.
+   *  ELI18: No sun, no sunbeams. */
+  it.each([[30, 1], [-2, 0]])('SkyLook draws sunbeams only when the sun is up (H8): sun at %i degrees', (elevation, expected) => {
+    // Arrange
+    const s = stage({ on: ['h8'], elevation });
+    // Act
+    s.look.light(s.view, s.inside);
+    // Assert
+    expect(s.view.uBeams.value).toBe(expected);
+  });
+
+  /** What:  the fire lights the smoke in red at night and not by day.
+   *  Why:   smoke would glow red at noon, as no real smoke does.
+   *  ELI18: At night you see the red light of the fire on the smoke. By day the sun is much brighter. */
+  it.each([[1, true], [0, false]])('SkyLook lights smoke from the fire only when it is dark (J3): night %i', (night, expected) => {
+    // Arrange
+    const s = stage({ on: ['j3'], night });
+    // Act
+    s.look.light(s.view, s.inside);
+    // Assert
+    expect(s.view.uFireRed.value > 0).toBe(expected);
+  });
+
+  /** What:  the switch of J16 draws the new sky with a low sun and leaves today's sky in place with a high one.
+   *  Why:   the light preset would pay for a sky that it did not ask for, or would have no sunset.
+   *  ELI18: This switch is for the sunset. At midday it does nothing. */
+  it.each([[5, ['sky']], [50, []]])('SkyLook draws the sunset of J16 only when the sun is low: %i degrees', (elevation, expected) => {
+    // Arrange
+    const s = stage({ on: ['j16'], elevation });
+    // Act
+    s.look.light(s.view, s.inside);
+    // Assert
+    expect(s.look.replaces()).toEqual(expected);
   });
 });

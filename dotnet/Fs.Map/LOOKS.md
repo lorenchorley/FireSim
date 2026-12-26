@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]** and **J6 [copper light]** can be drawn. H1, H4 and H6 are part of G4 and G9. The others of the plan are in the list as not built, so *Settings* does not show them.
+State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]**, **J6 [copper light]**, **J16 [cliff country at sunset]**, **G10 [inside the smoke]**, **H8 [sunbeams through smoke]** and **J3 [the range at night]** can be drawn. H1, H4 and H6 are part of G4 and G9. The others of the plan are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -195,7 +195,33 @@ With a coloured layer or the plain ground on, the burnt ground is today's and no
 
 With G9 on, H9 takes the place of the shade that G9 puts on the ground (`uSmokeShade`). With J6 on, sunlight inside the smoke turns red on its way down (`uSmokeRed`).
 
-While a coloured layer, the zones or coded trees are shown, G19, H9 and J6 leave ground and trees as today draws them (rule 3). Only the sky and the smoke change.
+**J16, cliff country at sunset** is the low sun of G19: orange rock walls and blue ridges come from its light and haze. Its own switch draws the sky of G19 only while the sun stands between 6 degrees under and 14 degrees over the horizon, for a computer that does without G19 in the day.
+
+**G10, inside the smoke** (`skyInside` in `sky/skyGlsl.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Only when the eye stands in simulated smoke: how thick it is along the first 700 m of each view, and how pale or dark | The banks that drift past. They move with the wind of G9 |
+| The daylight that gets through the smoke to the eye, with its colour: an orange sun | At least a quarter of what lies behind stays visible, also where the simulated smoke would hide all: a person must be able to find the fire |
+| The place of the nearest flames | How far their glow reaches in the smoke (90 m) |
+
+**H8, sunbeams through smoke** (`sky/sunTop.ts`, `beamAt` in `fieldsGlsl.ts`; needs G9 or G10)
+
+| From the simulation | Decoration |
+|---|---|
+| The shadow of ridges and cliffs in the smoke, from the ground and the place of the sun | The gaps between beams where the smoke lets part of the sunlight through. The air of the model has cells of 100 m and knows no gaps |
+| How much sunlight comes through the smoke to each place: no gaps where all or none comes | Smoke looks brighter towards the sun than without the look |
+
+Trees throw no beams: single trees are not in the simulation.
+
+**J3, the range at night** (`sky/fireLight.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where the fire burns and its power: they give the strength of the red light | How far the light reaches in the smoke (420 m to the side, 260 m up), and that a fire of 3000 MW lights as strongly as any |
+| Cloud over the fire only when the weather has cloud (with G19) | The height of that cloud: 1.9 km over the fire. The weather does not give it |
+
+While a coloured layer, the zones or coded trees are shown, G10 is off, and G19, H9 and J6 leave ground and trees as today draws them (rule 3). Only the sky and the smoke change.
 
 G19 is the one look that lights today's materials. It writes its light into the shared uniforms of the view just before the scene is drawn and puts today's values back right after (`SkyLook.light` and `SkyLook.march`). The setting *Night lighting* keeps its effect.
 

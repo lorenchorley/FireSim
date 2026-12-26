@@ -1,8 +1,9 @@
 /** Shader text of the sky: the dome behind everything, the haze in front of far ground, daylight through smoke, and the sun itself. */
-import { NOISE_READ, SMOKE_READ } from '../fieldsGlsl';
+import { BEAM_READ, NOISE_READ, SMOKE_READ } from '../fieldsGlsl';
 import { VIEW_GLSL } from '../viewGlsl';
 import { SKY_H, SKY_W } from './airLight';
-import { LOST } from './smokeShade';
+import { DARKNESS, MOST } from '../volume/smokeField';
+import { LOST, SMOKE_TINT } from './smokeShade';
 
 const f = (n: number): string => n.toFixed(5);
 
@@ -25,6 +26,8 @@ vec3 skyLight(vec3 d) {
   return air * 0.0596831 * m + haze * glare;
 }
 vec3 skyShown(vec3 light) { return 1.0 - exp(-light * uSkyGain - uSkyNight); }
+/** At night the sky is a little brighter low down: ridges stand out before it. */
+vec3 skyLow(float up) { return uSkyNight * 1.6 * exp(-max(up, 0.0) * 7.0); }
 `;
 
 export const DOME_VERT = /* glsl */ `
@@ -50,6 +53,7 @@ uniform vec3 uCloudSun;
 uniform vec3 uCloudSky;
 uniform vec3 uFarGround;         // light from ground that is too far away to be drawn
 uniform vec3 uHazeLoss;          // per km
+uniform vec4 uCloudFire;         // J3: where the fire burns, from the eye (km east, km north, km under the cloud), and its strength
 uniform float uEyeHigh;          // km over the lowest ground
 in vec3 vWay;
 out vec4 result;
@@ -60,7 +64,7 @@ void main() {
   vec3 light = skyLight(normalize(up));
   vec3 c;
   if (d.z > 0.0) {
-    c = skyShown(light);
+    c = skyShown(light) + skyLow(d.z);
     float stars = smoothstep(0.35, 0.95, uNight) * smoothstep(0.02, 0.35, d.z);
     if (stars > 0.0) {
       vec3 q = d * 170.0, at = floor(q), in3 = fract(q) - 0.5;
@@ -79,13 +83,18 @@ void main() {
       float bright = clamp(0.62 + 2.2 * (n - toSun) + 0.25 * (1.0 - thick), 0.25, 1.15);
       float mu = max(dot(d, uSkySun), 0.0);
       vec3 cloud = uCloudSky * (0.75 + 0.25 * bright) + uCloudSun * bright * (0.55 + 0.9 * pow(mu, 8.0) * (1.0 - 0.6 * thick));
+      if (uCloudFire.w > 0.0) {
+        // Red light of the fire on the underside of the cloud, over the place where it burns.
+        vec2 way = q * uCloudFire.z - uCloudFire.xy;
+        cloud += vec3(1.0, 0.20, 0.028) * uCloudFire.w * (0.45 + 0.75 * thick) / (1.0 + dot(way, way) / (uCloudFire.z * uCloudFire.z));
+      }
       c = mix(c, 1.0 - exp(-1.35 * cloud), thick * mix(0.80, 0.97, uCover) * smoothstep(0.0, 0.10, d.z));
     }
   } else {
     // Under the horizon the land of the model ends: haze over even ground, without any detail.
-    // Four times the haze of the drawn land: clear and even it would look like the sea.
-    vec3 through = exp(-uHazeLoss * 4.0 * uEyeHigh / max(-d.z, 0.004));
-    c = mix(skyShown(light), uFarGround, through);
+    // Seven times the haze of the drawn land: clear and even it would look like the sea.
+    vec3 through = exp(-uHazeLoss * 7.0 * uEyeHigh / max(-d.z, 0.004));
+    c = mix(skyShown(light) + skyLow(0.0), uFarGround, through);
   }
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0 * 0.6;
   result = vec4(toScreen(c), 1.0);
@@ -117,12 +126,46 @@ vec3 skyGround(vec3 c, vec3 place, float dist) {
   if (uSkyAir) {
     vec3 d = normalize((place - uCameraPlace) * vec3(1.0, 1.0, uVex));
     vec3 through = exp(-uSkyHaze * dist * 0.001);
-    c = c * through + skyShown(skyLight(normalize(vec3(d.xy, 0.012)))) * (1.0 - through);
+    c = c * through + (skyShown(skyLight(normalize(vec3(d.xy, 0.012)))) + skyLow(0.0)) * (1.0 - through);
   }
   return c;
 }
+uniform float uInside;            // G10: 1 when the eye stands in smoke
+uniform vec3 uInsideSun;         // daylight that reaches the eye through the smoke
+uniform vec3 uInsideSky;
+uniform vec4 uInsideFire;        // the nearest flames, and how bright they are
+/**
+ * G10: the smoke within 700 m of the eye, which the walk of G9 draws thin (uSmokeNear) so that the fire can be seen. This adds most
+ * of the rest, as banks that drift past. At least a quarter of what lies behind always stays visible.
+ */
+vec3 skyInside(vec3 c, vec2 uv, float dist) {
+  if (uInside <= 0.0) return c;
+  float none, end = min(dist, 700.0);
+  vec3 way = viewRay(uv, 1.0, none), d = normalize(vec3(way.xy, way.z * uVex));
+  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float mu = max(dot(d, uSkySun), 0.0), phase = 0.55 + 0.9 * pow(mu, 5.0) + 1.6 * pow(mu, 40.0), last = 0.0;
+  vec3 light = vec3(0.0), through = vec3(1.0);
+  for (int i = 0; i < 7; i++) {
+    float k = float(i) + 1.0, t1 = end * k * k / 49.0, t = mix(last, t1, jitter), above;
+    vec3 p = uCameraPlace + way * t;
+    vec4 s = smokeRead(p, above);
+    float amount = mix(s.r * s.r, s.g * s.g, uSmokeMix) * ${f(MOST)};
+    float bank = textureLod(uNoise, (p - uDrift) / vec3(150.0, 150.0, 85.0), 0.0).g;
+    float missing = (1.0 - uSmokeNear) * (1.0 - smoothstep(80.0, 700.0, t)) * 0.75;
+    vec3 stop = 1.0 - exp(-amount * (0.35 + 1.3 * bank) * missing * uInside * ${f(DARKNESS)} * (t1 - last) * vec3(${SMOKE_TINT.map(f).join(', ')}));
+    vec3 away = p - uInsideFire.xyz;
+    vec3 glow = vec3(1.4, 0.36, 0.05) * uInsideFire.w * exp(-length(away) / 90.0);
+    float lit = uBeams > 0.0 ? beamAt(p, max(s.a, 0.02)) / max(s.a, 0.02) : 1.0;
+    light += through * stop * (mix(vec3(0.34, 0.32, 0.30), vec3(0.62, 0.60, 0.57), s.b) * (uInsideSun * phase * lit + uInsideSky) * uLightExposure + glow);
+    through *= 1.0 - stop;
+    last = t1;
+  }
+  vec3 kept = max(through, vec3(0.25));
+  return c * kept + light * (1.0 - kept) / max(1.0 - through, vec3(1.0e-4));
+}
 /** The sun: seen through all smoke that stands before it, as a small red disc when there is much. */
 vec3 skyDisc(vec3 c, vec2 uv, float dist) {
+  c = skyInside(c, uv, dist);
   if (dist < SKY || uSkyDisc.a <= 0.0) return c;
   float none;
   vec3 d = viewRay(uv, 1.0, none);
@@ -132,4 +175,4 @@ vec3 skyDisc(vec3 c, vec2 uv, float dist) {
 }
 `;
 
-export const SKY_BLOCKS: readonly string[] = [SMOKE_READ, SKY_READ, SKY_PIECE];
+export const SKY_BLOCKS: readonly string[] = [NOISE_READ, SMOKE_READ, BEAM_READ, SKY_READ, SKY_PIECE];

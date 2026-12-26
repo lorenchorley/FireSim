@@ -3,7 +3,7 @@
  * Far from both the walk takes long steps: `uFree` says how many metres around a place hold no flame.
  */
 import { DARKNESS, MOST } from './smokeField';
-import { FLAME_READ, GROUND_READ, NOISE_READ, SMOKE_READ } from '../fieldsGlsl';
+import { BEAM_READ, FLAME_READ, GROUND_READ, NOISE_READ, SMOKE_READ } from '../fieldsGlsl';
 import { VIEW_GLSL } from '../viewGlsl';
 
 const f = (n: number): string => n.toFixed(5);
@@ -19,6 +19,8 @@ ${NOISE_READ}
 ${GROUND_READ}
 ${FLAME_READ}
 ${SMOKE_READ}
+${BEAM_READ}
+uniform float uFireRed;          // J3: the fire lights the smoke above it from below, at night
 uniform bool uFlamesOn;
 uniform bool uSmokeOn;
 uniform int uSteps;
@@ -121,14 +123,16 @@ vec3 smokeColour(vec3 p, vec3 rd, vec4 s, float d, float above, float t) {
   float toward = smoke(p + uToSun * 85.0, t + 1.0e4, s2, a2);
   float shade = exp(-(d * 30.0 + toward * 95.0) * ${f(DARKNESS)});
   float mu = dot(rd, uToSun);
-  float phase = 0.62 + 0.85 * pow(max(mu, 0.0), 6.0) + 0.22 * max(-mu, 0.0);
+  float lit = beamAt(p, s.a);
+  float phase = 0.62 + (0.85 + 0.9 * uBeams) * pow(max(mu, 0.0), 6.0) + 0.22 * max(-mu, 0.0);
   vec3 body = smokeBody(s.b);
-  vec3 sun = dot(uSmokeRed, uSmokeRed) > 0.0 ? pow(vec3(max(s.a, 0.004)), uSmokeRed) : vec3(s.a);
+  vec3 sun = dot(uSmokeRed, uSmokeRed) > 0.0 ? pow(vec3(max(lit, 0.004)), uSmokeRed) : vec3(lit);
   vec3 light = uSunLight * phase * sun * (shade + 0.14) + uSkyLight * (0.55 + 0.45 * s.a);
   vec3 c = body * light * uLightExposure / 1.45;
   if (uFlameHeat > 0.0) {
     float side = max(freeAround(p.xy), 0.0);
     c += vec3(1.5, 0.42, 0.07) * uFlameHeat * (0.10 + 0.90 * uNight) * exp(-side / 55.0 - max(above, 0.0) / 70.0);
+    if (uFireRed > 0.0) c += vec3(1.0, 0.20, 0.028) * uFireRed * (0.35 + body) * (0.35 + 0.65 * shade) * exp(-side / 420.0 - max(above, 0.0) / 260.0);
   }
   return c;
 }
@@ -220,13 +224,26 @@ vec3 volumeOver(vec3 c, vec2 uv, float dist) {
   vec2 at = uv * uVolumeSize - 0.5, base = floor(at), part = at - base;
   vec4 sum = vec4(0.0);
   float all = 0.0;
-  for (int i = 0; i < 4; i++) {
-    vec2 o = vec2(float(i & 1), float(i >> 1));
-    vec2 texel = clamp(base + o, vec2(0.0), uVolumeSize - 1.0);
-    vec2 w2 = mix(1.0 - part, part, o);
-    float d = volumeDist((texel + 0.5) / uVolumeSize);
-    float w = (w2.x * w2.y + 0.001) / (0.02 + abs(d - dist) / min(d, dist));
-    sum += w * texelFetch(uVolume, ivec2(texel), 0);
+  // The walk starts at another place in each pixel, in a pattern that is even over 3 by 3 pixels: their mean hides it. Where the
+  // light changes much (flames, edges) the nearest pixel counts most, so that they stay sharp.
+  vec2 near = floor(at + 0.5);
+  vec4 mid = texelFetch(uVolume, ivec2(clamp(near, vec2(0.0), uVolumeSize - 1.0)), 0);
+  if (mid.a > 0.995 && max(mid.r, mid.g) < 0.004) {
+    // Nothing here: only the four nearest, for the edge of what stands beside it.
+    for (int i = 0; i < 4; i++) {
+      vec2 o = vec2(float(i & 1), float(i >> 1)), w2 = mix(1.0 - part, part, o);
+      vec2 texel = clamp(base + o, vec2(0.0), uVolumeSize - 1.0);
+      float d = volumeDist((texel + 0.5) / uVolumeSize), w = (w2.x * w2.y + 0.001) / (0.02 + abs(d - dist) / min(d, dist));
+      sum += w * texelFetch(uVolume, ivec2(texel), 0);
+      all += w;
+    }
+  } else for (int i = 0; i < 9; i++) {
+    vec2 texel = clamp(near + vec2(float(i % 3) - 1.0, float(i / 3) - 1.0), vec2(0.0), uVolumeSize - 1.0);
+    vec2 w2 = max(1.5 - abs(texel - at), 0.0);
+    vec4 v = texelFetch(uVolume, ivec2(texel), 0);
+    float d = volumeDist((texel + 0.5) / uVolumeSize), other = abs(v.g - mid.g) + abs(v.a - mid.a);
+    float w = (w2.x * w2.y + 0.001) / (0.02 + abs(d - dist) / min(d, dist)) / (1.0 + 120.0 * other * other);
+    sum += w * v;
     all += w;
   }
   sum /= all;

@@ -110,7 +110,7 @@ export class LookHost {
     this.view = {
       uPicture: v(null), uDepth: v(null), uInvProjection: v(new THREE.Matrix4()), uCameraWorld: v(new THREE.Matrix4()), uCameraPlace: v(new THREE.Vector3()),
       uVex: u.uVex!, uClock: v(0), uTime: u.uTime!, uNight: u.uNight!, uToSun: v(new THREE.Vector3(0, 0, 1)), uSunLight: v(new THREE.Color()), uSkyLight: v(new THREE.Color()),
-      uLightExposure: v(1), uFogColour: v(new THREE.Color()), uFogDensity: v(0), uSmokeNear: v(SMOKE_NEAR), uSmokeRed: v(new THREE.Vector3()), uSmokeShade: v(1), uJoined: v(null), ...this.fields.u,
+      uLightExposure: v(1), uFogColour: v(new THREE.Color()), uFogDensity: v(0), uSmokeNear: v(SMOKE_NEAR), uSmokeRed: v(new THREE.Vector3()), uSmokeShade: v(1), uBeams: v(0), uFireRed: v(0), uSunTop: v(null), uSunTopPlace: v(new THREE.Vector4(0, 0, 1, 1)), uBeamEast: v(new THREE.Vector3(1, 0, 0)), uBeamUp: v(new THREE.Vector3(0, 1, 0)), uJoined: v(null), ...this.fields.u,
     }; // prettier-ignore
     this.volume = new VolumeLook(this.view, this.fields);
     this.add(this.volume);
@@ -330,6 +330,8 @@ export class LookHost {
     view.uSmokeNear!.value = SMOKE_NEAR;
     (view.uSmokeRed!.value as THREE.Vector3).set(0, 0, 0);
     view.uSmokeShade!.value = 1;
+    view.uBeams!.value = 0;
+    view.uFireRed!.value = 0;
     const s = inside.sky.uniforms.uSunDir!.value as THREE.Vector3;
     (view.uToSun!.value as THREE.Vector3).set(s.x, -s.z, s.y);
     (view.uSunLight!.value as THREE.Color).copy(light.uSunColour!.value as THREE.Color).multiplyScalar(light.uSunI!.value as number);
