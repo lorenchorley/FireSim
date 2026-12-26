@@ -98,4 +98,89 @@ public sealed class CalmHeathStudy
         StudyOut.Write("calm-heath.csv", lines);
         Assert.HasCount(31, lines);
     }
+
+    // Marks of the comparison with cells of 10 m, given before its first run: mean distance over the minutes 3 to 12, in percent. Both must be met with today's front and with the corrected one.
+    private const double SmokeMark = 5, WindMark = 10;
+
+    private sealed record Minute(double Megawatt, double Smoke, double Height, double Side);
+
+    /// <summary>Minute by minute, as the study of the reference reads it: heat into the air, smoke summed over the volume, its mean height, and the wind of the fire to the side at 400 m.</summary>
+    private static Minute[] Follow(double cell, Action<SpreadParams> rule)
+    {
+        (double X, double Y)[] circle = [.. Enumerable.Range(0, 72).Select(k => (60 * Math.Cos(k * Math.PI / 36), 60 * Math.Sin(k * Math.PI / 36)))];
+        ScenarioData s = new Synth
+        {
+            Extent = 6000, Cell = cell, Elevation = (_, _) => 100, SourceElevation = 100, Fuel = FuelType.Heath, TemperatureC = 29.85, WindKmh = 1.948 * 3.6, Duration = 3600,
+            Options = o => { o.MountainPhenomena = false; o.FireCellSize = cell; o.Tier = TierRequest.Standard; },
+            Ignitions = [new Ignition { Id = "a", Kind = IgnitionKind.Area, Points = circle, Time = 0, Origin = IgnitionOrigin.Observed }],
+        }.Scenario();
+        var shots = new List<(double Time, AtmosphereView Air)>();
+        var sim = new Simulation(s, new SimulationOptions
+        {
+            Tier = TierRequest.Standard, ExplainFactory = InsightEngine.Create, Spread = p => { NoSlowStart(p); p.LevelSet.AreaAsDrawn = true; rule(p); },
+            Hooks = new SimulationHooks { Snapshot = q => { if (q.Atmosphere is { } air) shots.Add((q.Time, air)); } },
+            TestHooks = new SimulationTestHooks { SurfaceHeating = false, Moisture = (field, _, _) => Array.Fill(field, 8f) },
+        });
+        sim.SpinUp();
+        GridSpec g = s.Terrain.Grid;
+        var rows = new Minute[12];
+        for (int m = 1; m <= 12; m++)
+        {
+            for (int ten = 10; ten <= 60; ten += 10) sim.Advance(60 * (m - 1) + ten);
+            SimStateView now = sim.StateView();
+            AtmosphereView a = shots.MinBy(q => Math.Abs(q.Time - 60 * m)).Air;
+            int plane = a.Grid.Nx * a.Grid.Ny;
+            double total = 0, sum = 0, floor = 0;
+            for (int k = 0; k < a.Nz; k++)
+            {
+                double top = 2 * a.Levels[k] - floor, layer = 0;
+                for (int c = 0; c < plane; c++) layer += a.Smoke[k * plane + c];
+                layer *= top - floor;
+                total += layer;
+                sum += layer * a.Levels[k];
+                floor = top;
+            }
+            double side = 0.5 * (Arrivals.At(g, now.FireIndV, 0, -400) - Arrivals.At(g, now.FireIndV, 0, 400));
+            rows[m - 1] = new Minute(now.AtmosDiag.FirePowerMW * AtmosParams.ChiC, total * a.Grid.CellSize * a.Grid.CellSize, sum / total, side);
+        }
+        return rows;
+    }
+
+    /// <summary>
+    /// What:  heat, smoke and the wind of the fire to the side at 400 m on cells of 30 m, with the heat from the centre and from the front, against cells of 10 m
+    ///        with the heat from the front; with today's front and the corrected one.
+    /// Why:   heat that is even but late gives too little smoke and wind, and a table of the heat alone does not show it.
+    /// ELI18: Even heat is not enough. The smoke and the wind must be right too.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Study")]
+    public void Advance_SlowHeathFire_WritesSmokeAndWindAgainstSmallCells()
+    {
+        // Arrange
+        StudyOut.Folder();
+        StudyOut.Only("calm smoke");
+        List<string> lines = ["front,cell_m,heat,minute,mw,smoke,mean_height_m,side_ms"], sums = ["front,cell_m,heat,heat_pct,smoke_pct,smoke_with_sign_pct,height_pct,side_pct,side_with_sign_pct,smoke_mark_5,wind_mark_10"];
+
+        // Act
+        foreach (var (name, front) in new (string, Action<SpreadParams>)[] { ("today", _ => { }), ("corrected", GrassFireStudy.Front) })
+        {
+            Minute[] truth = Follow(10, p => { front(p); p.Heat.FollowsFront = true; });
+            foreach (double cell in new double[] { 30, 20, 10 })
+                foreach (bool follows in new[] { false, true })
+                {
+                    Minute[] run = cell == 10 && follows ? truth : Follow(cell, p => { front(p); p.Heat.FollowsFront = follows; });
+                    string head = string.Join(',', name, StudyOut.N(cell), follows ? "front" : "centre");
+                    lines.AddRange(run.Select((r, m) => string.Join(',', head, m + 1, StudyOut.N(r.Megawatt, "0"), r.Smoke.ToString("E3", System.Globalization.CultureInfo.InvariantCulture), StudyOut.N(r.Height, "0"), StudyOut.N(r.Side, "0.0000"))));
+                    double Off(Func<Minute, double> f, bool sign = false) => 100 * Enumerable.Range(2, 10).Average(m => { double d = f(run[m]) / f(truth[m]) - 1; return sign ? d : Math.Abs(d); });
+                    double smoke = Off(r => r.Smoke), side = Off(r => r.Side);
+                    sums.Add(string.Join(',', head, StudyOut.N(Off(r => r.Megawatt), "0.0"), StudyOut.N(smoke, "0.0"), StudyOut.N(Off(r => r.Smoke, true), "0.0"), StudyOut.N(Off(r => r.Height), "0.0"), StudyOut.N(side, "0.0"),
+                        StudyOut.N(Off(r => r.Side, true), "0.0"), smoke <= SmokeMark ? "met" : "missed", side <= WindMark ? "met" : "missed"));
+                }
+        }
+
+        // Assert
+        StudyOut.Write("calm-smoke.csv", lines);
+        StudyOut.Write("calm-smoke-marks.csv", sums);
+        Assert.HasCount(13, sums);
+    }
 }
