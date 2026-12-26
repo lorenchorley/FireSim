@@ -85,7 +85,9 @@ public sealed class ScenarioStudy
         StudyOut.Only(scenario);
         string folder = WholeRun.Folder(scenario);
         List<string> lines = ["scenario,parameter,area_ha,head_kmh,spot_fires,cells_burnt,cells_only_in_one,cells_with_another_time,middle_difference_s,largest_difference_s,same_picture,same_after_going_back,parts_changed_by_going_back"];
-        string[] rules = ["today", "fault-wind", "fault-checkpoint", "ground", "rule", "closing", "front", "rule-front"];
+        // FS_STUDY_RULES names the rules to run (separated by ;): all of them take long.
+        string[] rules = Environment.GetEnvironmentVariable("FS_STUDY_RULES") is { Length: > 0 } some ? some.Split(';')
+            : ["today", "fault-wind", "fault-checkpoint", "ground", "rule", "closing", "front", "rule-front", "all"];
         Result off = Burn(folder, null, null);
 
         // Act

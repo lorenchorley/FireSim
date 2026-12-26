@@ -23,6 +23,7 @@ public sealed class GrassFireStudy
         ["closing"] = p => p.Junction.OnlyClosing = true,
         ["front"] = Front,
         ["rule-front"] = p => { p.Build.ByWidthAndFuel = true; Front(p); },
+        ["all"] = p => { p.Build.ByWidthAndFuel = p.LevelSet.AreaAsDrawn = p.NoFireWindWhereNoSpread = p.KeepFarDistances = true; Front(p); },
         ["none-front"] = p => { p.Build.MinBuild = 1; Front(p); },
     };
 
