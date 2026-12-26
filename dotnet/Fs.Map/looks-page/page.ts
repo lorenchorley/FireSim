@@ -1,7 +1,7 @@
 /**
  * The page that shows and measures the looks with recorded values of a run, in one file without a network (build-looks-page.mjs).
  * In the address, after #: looks=g4,g9  t=900 (nearest recorded time)  view=near|wide|inside  detail=0..3  night=1  measure=1  bar=0
- * size=1280x720 (pixels of the picture)
+ * size=1280x720 (pixels of the picture)  demo=fuels (changed values, to see the three colours of smoke)
  */
 import { createMap } from '../bridge/bridge';
 import type { SceneView } from '../../../src/render/SceneView';
@@ -53,6 +53,23 @@ async function main(): Promise<void> {
     const m = decodeValue(await open(s.data)) as any;
     return { t: s.t, snap: m.snapshot ?? m };
   })); // prettier-ignore
+
+  // Made up, only to look at H6: the south third of the fire burns weakly in damp forest, the middle third weakly in grass.
+  if (params.get('demo') === 'fuels') {
+    document.title = 'CHANGED VALUES: three fuels';
+    for (const { snap } of snaps) {
+      const { grid: g, arrivalTime, intensity } = snap.fire;
+      const reached = [...arrivalTime.keys()].filter((k: number) => snap.time - arrivalTime[k] >= 0 && snap.time - arrivalTime[k] < 900).map((k: number) => Math.floor(k / g.nx));
+      const low = Math.min(...reached);
+      const third = (Math.max(...reached) - low + 1) / 3;
+      for (let k = 0; k < arrivalTime.length; k++) {
+        const part = Math.floor((Math.floor(k / g.nx) - low) / third);
+        if (part < 2) intensity[k] = Math.min(intensity[k], 1500);
+        if (part < 1) snap.moisture[k] = 25;
+        if (part === 1) (view as any).fuel.type[k] = 2;
+      }
+    }
+  }
 
   let at = 0;
   const show = (i: number): void => {
