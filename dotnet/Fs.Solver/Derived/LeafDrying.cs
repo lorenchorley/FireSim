@@ -83,6 +83,23 @@ public sealed class LeafDrying
         return Math.Max(0, radiation - back);
     }
 
+    /// <summary>
+    /// False only when no leaf at this distance, of any height, width or wind, can dry. It is quick, and most cells of the band end here.
+    /// The view of the flame is largest at half its height; the gas on any path is at most K I^(2/3) / distance, because exp(-41 r²) √(1 + r²) never exceeds 1.
+    /// </summary>
+    public static bool CanDry(double distance, double flameHeight, double intensity, double airC)
+    {
+        double d = Math.Max(distance, 0.1);
+        double room = LeafParams.Boil - airC;
+        // I^(2/3) < c is I² < c³, without a root.
+        double c = room * d / LeafParams.PlumeK;
+        if (!(intensity * intensity < c * c * c)) return true;
+        double airK = airC + 273.15;
+        double air2 = airK * airK;
+        double back = 2 * LeafParams.LeafEmissivity * Physics.SigmaSb * (BoilK4 - air2 * air2);
+        return LeafParams.Projection * LeafParams.LeafEmissivity * Radiation(d, flameHeight, 0.5 * flameHeight) > back;
+    }
+
     /// <summary>Heat (J per m² of leaf) to warm the leaf from the air temperature and boil all its water off.</summary>
     public static double FullHeat(in LeafKind leaf, double airC)
     {
@@ -127,7 +144,7 @@ public sealed class LeafDrying
             int src = Burning(field, FsConv.ToInt32(FsConv.Round(i - d / cell * gx)), FsConv.ToInt32(FsConv.Round(j - d / cell * gy)));
             if (src < 0) continue;
             double flame = FsConv.D(field.FlameHeight[src]);
-            if (!(flame > 0)) continue;
+            if (!(flame > 0) || !CanDry(d, flame, FsConv.D(field.Intensity[src]), FsConv.D(env.AirT[k]))) continue;
             double u = FsConv.D(env.WindU[k]), v = FsConv.D(env.WindV[k]);
             double speed = Math.Sqrt(u * u + v * v);
             CellFuelParams c = FuelMapExt.FuelParamsInto(_fuel, k, _cell);

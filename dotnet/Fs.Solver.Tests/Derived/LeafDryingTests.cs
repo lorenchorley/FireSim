@@ -91,6 +91,38 @@ public sealed class LeafDryingTests
     }
 
     /// <summary>
+    /// What:  where the quick check says that no leaf can dry, the full balance gives zero for every leaf, wind and height tried.
+    /// Why:   the quick check saves time; a wrong one would leave green leaves in front of the flames, and nothing else would tell.
+    /// ELI18: A quick test skips the leaves that are too far away. It must never skip a leaf that dries.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Derived")]
+    public void CanDry_False_MeansThatNoLeafGetsHeat()
+    {
+        // Arrange
+        LeafKind[] leaves = [LeafParams.Forest, LeafParams.Heath, LeafParams.Pine, LeafParams.Grass];
+        var wrong = new List<string>();
+        int skipped = 0;
+
+        // Act
+        foreach (double d in new[] { 1.0, 5, 15, 30, 60, 120, 240 })
+            foreach (double flame in new[] { 0.5, 3, 10, 30, 80 })
+                foreach (double intensity in new[] { 200.0, 2000, 20000, 150000 })
+                {
+                    if (LeafDrying.CanDry(d, flame, intensity, 30)) continue;
+                    skipped++;
+                    foreach (double height in new[] { 0.1, 2, 0.5 * flame, 14, 25 })
+                        foreach (double wind in new[] { -5.0, 0.2, 2, 8, 20 })
+                            foreach (LeafKind leaf in leaves)
+                                if (LeafDrying.DryingHeat(new LeafExposure(d, flame, intensity, wind, Math.Abs(wind), height, Math.Abs(wind) / 3, 30), leaf) > 0)
+                                    wrong.Add($"{d} m, flame {flame} m, {intensity} kW/m, height {height} m, wind {wind} m/s");
+                }
+
+        // Assert
+        Assert.IsTrue(skipped > 20 && wrong.Count == 0, $"{skipped} skipped; {string.Join("; ", wrong.Take(5))}");
+    }
+
+    /// <summary>
     /// What:  a low fire of 500 kW/m with 1 m flames does not dry a leaf 5 m up and 10 m away.
     /// Why:   a mild burn leaves the crowns green, and the look must show it.
     /// ELI18: A small fire does not make the tree tops brown before it comes.

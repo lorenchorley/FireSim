@@ -168,7 +168,7 @@ public sealed class AshFall
     {
         double due = _p[o + Pt] + dt;
         // Short steps are saved up: a parcel moves in steps of about MoveSeconds.
-        if (due < AshParams.MoveSeconds && _p[o + Pz] > Grid.SampleBilinear(_g, _elevation, _p[o + Px], _p[o + Py]))
+        if (due < AshParams.MoveSeconds)
         {
             _p[o + Pt] = due;
             return true;
