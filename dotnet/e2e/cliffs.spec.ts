@@ -67,14 +67,10 @@ test.describe('desktop light', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the walls can be seen near and far, switched off and coloured by how sure', async ({ page }) => {
+  test('the walls can be seen near and far, and switched off', async ({ page }) => {
     const errors = watch(page);
     await open(page, `site=grose&store=views${Date.now()}&theme=light`);
     await findWalls(page);
-    // With a reading the walls have ledges, and the view by confidence has something to colour.
-    await page.getByTestId('cliff-ask').click();
-    await page.getByTestId('cliff-send-yes').click();
-    await expect(page.getByTestId('cliff-surface')).toContainText('recorded answer', { timeout: 300_000 });
     await page.getByTestId('dev-open').click();
     await page.getByTestId('dev-near').click();
     await page.waitForTimeout(4000);
@@ -91,13 +87,23 @@ test.describe('desktop light', () => {
     await expect(page.getByTestId('cliff-shown').locator('input')).not.toBeChecked();
     await page.waitForTimeout(3000);
     await shot(page, 'off-desktop-light');
-    await flip(page, 'cliff-shown');
+    expect(errors).toEqual([]);
+  });
+
+  test('the walls are coloured by how sure', async ({ page }) => {
+    const errors = watch(page);
+    await open(page, `site=grose&store=sure${Date.now()}&theme=light`);
+    await findWalls(page);
+    // With a reading the walls have ledges, and there is something to colour.
+    await page.getByTestId('cliff-ask').click();
+    await page.getByTestId('cliff-send-yes').click();
+    await expect(page.getByTestId('cliff-surface')).toContainText('recorded answer', { timeout: 300_000 });
+    await page.getByTestId('dev-far').click();
     await flip(page, 'cliff-by-confidence');
     await expect(page.getByTestId('cliff-legend')).toBeVisible();
     await expect.poll(async () => (await state(page))?.byConfidence).toBe(true);
     await page.waitForTimeout(3000);
     await shot(page, 'confidence-desktop-light');
-
     expect(errors).toEqual([]);
   });
 
