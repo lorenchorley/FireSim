@@ -1,3 +1,5 @@
+using Fs.Reference.Fire;
+
 namespace Fs.Reference.Coupled;
 
 /// <summary>
@@ -45,6 +47,19 @@ public sealed class ArrivalMap(IReadOnlyList<double> arrival, int nx, int ny, do
             if (!double.IsFinite(At(r * Math.Cos(a), r * Math.Sin(a)))) return (360.0 * n / Rays, r);
         }
         return null;
+    }
+
+    /// <summary>The arrival times of a front in a given wind, which goes on until the size at a time can be read.</summary>
+    public static ArrivalMap Of(FrontSolver front, ISpeedField speeds, (double X, double Y) centre, double radius, double time)
+    {
+        for (double end = Math.Max(front.Time, time) + 60; ; end += 60)
+        {
+            front.AdvanceTo(end, speeds);
+            var map = new ArrivalMap([.. Enumerable.Range(0, front.Nx * front.Ny).Select(k => front.Arrival(k % front.Nx, k / front.Nx))], front.Nx, front.Ny, front.Cell,
+                front.X(0) - centre.X, front.Y(0) - centre.Y, radius);
+            if (map.Whole(time)) return map;
+            if (end > time + 3600) throw new InvalidOperationException($"the cells beside the front of {time} s are not reached at {map.Gap(time)} (degrees, m) after {end:F0} s");
+        }
     }
 
     const int Rays = 720;

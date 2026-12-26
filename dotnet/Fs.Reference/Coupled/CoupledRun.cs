@@ -201,7 +201,8 @@ public sealed class CoupledRun
 
     /// <summary>
     /// The run at its end, and its front alone for some more time in the last wind, until the cells beside the front of a time have burnt too. It is for reading the size at that time only:
-    /// arrival times after the end of the run are not a result. The run must not be saved afterwards.
+    /// arrival times after the end of the run are not a result. The head may leave the site meanwhile: the front only brings news outwards, so the cells beside a slow back do not feel it.
+    /// The run must not be saved afterwards.
     /// </summary>
     public ArrivalMap MapAt(double time, double radius)
     {
@@ -209,7 +210,7 @@ public sealed class CoupledRun
         {
             var map = Read(radius);
             if (map.Whole(time)) return map;
-            if (front.Time > Time + 3600 || front.ReachedEdge) throw new InvalidOperationException($"the cells beside the front of {time} s are not reached at {map.Gap(time)} (degrees, m) after {front.Time:F0} s; the front {(front.ReachedEdge ? "is at the edge of the site" : "is inside the site")}");
+            if (front.Time > Time + 3600) throw new InvalidOperationException($"the cells beside the front of {time} s are not reached at {map.Gap(time)} (degrees, m) after {front.Time:F0} s");
             FrontAlone(60);
         }
     }

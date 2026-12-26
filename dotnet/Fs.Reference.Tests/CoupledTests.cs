@@ -1,5 +1,6 @@
 using Fs.Reference.Checks;
 using Fs.Reference.Coupled;
+using Fs.Reference.Fire;
 
 namespace Fs.Reference.Tests;
 
@@ -174,5 +175,29 @@ public class CoupledTests
 
         // Assert
         Assert.IsFalse(whole);
+    }
+
+    /// <summary>
+    /// What:  the arrival times behind a fire whose head has left the lattice, against those of a lattice twice as long.
+    /// Why:   sizes are read after the front went on alone, and the head is then often outside; a wrong time behind the fire would change every size without a sign.
+    /// ELI18: The front of the fire goes out of the map. The back of the fire is still on the map. The times at the back must not change.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Coupled run")]
+    public void Arrival_HeadHasLeftTheLattice_IsTheSameBehindTheFire()
+    {
+        // Arrange
+        const double cell = 5, end = 1000; var fuel = Cases.Grass(8);
+        var wind = new SpeedFunction((_, _, _) => FireModel.SpeedOf(fuel, 4, 0, 0, 0, false), true);
+        FrontSolver Front(int nx) { var f = new FrontSolver(nx, 120, cell); f.Ignite((x, y) => Math.Sqrt((x - 150) * (x - 150) + (y - 300) * (y - 300)) - 60); return f; }
+        var narrow = Front(120); var wide = Front(240);
+
+        // Act
+        narrow.AdvanceTo(end, wind); wide.AdvanceTo(end, wind);
+
+        // Assert
+        double most = 0;
+        for (int j = 50; j < 70; j++) for (int i = 0; i < 20; i++) if (double.IsFinite(wide.Arrival(i, j))) most = Math.Max(most, Math.Abs(wide.Arrival(i, j) - narrow.Arrival(i, j)));
+        Assert.IsTrue(narrow.ReachedEdge && !wide.ReachedEdge && most < 0.5, $"edge {narrow.ReachedEdge} {wide.ReachedEdge}, largest difference {most} s");
     }
 }

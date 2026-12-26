@@ -52,8 +52,7 @@ public static class CalmCompare
             return last[^1].Without;
         }
         var front = new FrontSolver((int)(site.Width / 2.5), (int)(site.Height / 2.5), 2.5, 0, 0); front.Ignite(site.Ignition);
-        front.AdvanceTo(1200, new SpeedFunction((_, _, t) => FireModel.SpeedOf(fuel, Without(t), 0, 0, 0, false), false));
-        var alone = new ArrivalMap([.. Enumerable.Range(0, front.Nx * front.Ny).Select(k => front.Arrival(k % front.Nx, k / front.Nx))], front.Nx, front.Ny, 2.5, 1.25 - site.Centre.X, 1.25 - site.Centre.Y, radius);
+        var alone = ArrivalMap.Of(front, new SpeedFunction((_, _, t) => FireModel.SpeedOf(fuel, Without(t), 0, 0, 0, false), false), site.Centre, radius, 360);
         Console.WriteLine($"reference without the wind of the fire: {Shape(alone)}");
         double mean = Enumerable.Range(0, 361).Average(t => Without(t));
         Console.WriteLine($"10 m wind without fire in the reference: {string.Join(" ", last.Select(h => $"{h.Without:F3}"))} m/s, mean {mean:F3}, given to the application");

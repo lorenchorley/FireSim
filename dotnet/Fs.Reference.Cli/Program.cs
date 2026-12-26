@@ -162,8 +162,7 @@ if (args.Length > 1 && args[0] == "compare")
         if (coupled) { Console.WriteLine(Diff(a.Map, best)); return; }
         // the front alone, in the wind that the application has here
         var front = new FrontSolver(480, 480, 2.5, 0, 0) ; front.Ignite((x, y) => Math.Sqrt((x - 350) * (x - 350) + (y - 600) * (y - 600)) - radius);
-        front.AdvanceTo(900, new SpeedFunction((_, _, _) => FireModel.SpeedOf(fuel, h.Without, 0, 0, 0, false), true));
-        var alone = new ArrivalMap([.. Enumerable.Range(0, 480 * 480).Select(k => front.Arrival(k % 480, k / 480))], 480, 480, 2.5, 1.25 - 350, 1.25 - 600, radius);
+        var alone = ArrivalMap.Of(front, new SpeedFunction((_, _, _) => FireModel.SpeedOf(fuel, h.Without, 0, 0, 0, false), true), (350, 600), radius, 240);
         Console.WriteLine(Row("   the reference's front in this steady wind", alone, []) + "\n" + Diff(a.Map, alone));
     }
     TierRequest[] tiers = [TierRequest.Fast, TierRequest.Standard, TierRequest.High];
@@ -177,9 +176,10 @@ if (args.Length > 1 && args[0] == "compare")
 }
 if (args.Length > 2 && args[0] == "after")
 {
-    // after CASE FILE: how the cells beside the last size are reached when the front goes on alone
+    // after CASE FILE [level]: how the cells beside the last size are reached when the front goes on alone
     var site = Cases.ByName(args[1]); if (args[1] == "grass-flat") site = site with { Duration = 270 };
-    var run = new CoupledRun(site, site.First, site.First); run.Load(args[2]); run.Finish();
+    var at = site.First; for (int k = args.Length > 3 ? int.Parse(args[3]) : 1; k > 1; k--) at = at.Finer();
+    var run = new CoupledRun(site, at, site.First); run.Load(args[2]); run.Finish();
     for (int k = 0; k < 16; k++)
     {
         var map = run.Read(60); double t = args[1] == "grass-flat" ? 240 : 360;
