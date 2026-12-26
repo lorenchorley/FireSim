@@ -3,7 +3,6 @@
  * where the edge was, every so many minutes. Both are lines of equal time in the simulated arrival of the fire. "Where it may be
  * next" of the sketch is not drawn: the simulation does not give it (rule 2). While a coloured layer is shown there are no lines (rule 3).
  */
-import * as THREE from 'three';
 import type { ComposePiece, Look, LookFrame, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
 import { GROUND_READ } from '../fieldsGlsl';

@@ -48,7 +48,7 @@ export class FireRead {
     }
     const known = !!ground?.uArrival?.value && (ground.uHasFire?.value as number) > 0.5;
     this.u.uFireKnown!.value = known;
-    if (!known) return false;
+    if (!ground || !known) return false;
     this.u.uFireCame!.value = ground.uArrival!.value;
     this.u.uFireBytes!.value = ground.uFireAux!.value;
     (this.u.uFirePlace!.value as THREE.Vector4).copy(ground.uFireXf!.value as THREE.Vector4);

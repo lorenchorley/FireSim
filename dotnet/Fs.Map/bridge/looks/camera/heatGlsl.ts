@@ -116,13 +116,13 @@ vec3 heatColour(float h) {
 vec3 heatFinish(vec3 c, vec2 uv) {
   if (!uHeatOn) return c;
   vec2 e = (uv - uHeatLens.xy) * vec2(uHeatView.x, 1.0);
-  float r = uHeatLens.z > 0.0 ? length(e) / uHeatLens.z : 0.0, soft = uHeatLens.z > 0.0 ? 0.0022 / uHeatLens.z : 1.0;
+  float r = uHeatLens.z > 0.0 ? length(e) / uHeatLens.z : 0.0, soft = 0.0022 / max(uHeatLens.z, 0.01);
   if (r < 1.0) {
     float h = textureLod(uHeat, uv, 0.0).r + 0.022 * (heatHash(vec3(floor(uv * vec2(uHeatView.x, 1.0) * uHeatView.y), uHeatView.z)) - 0.5);
     vec3 shown = heatColour(clamp(h, 0.0, 1.0));
     vec2 q = abs(e);
     if (max(q.x, q.y) < 0.022 && max(q.x, q.y) > 0.007 && min(q.x, q.y) < 0.0012) shown = vec3(0.35, 1.0, 0.55);
-    c = mix(c, toLinear(shown), smoothstep(1.0, 1.0 - 2.0 * soft, r));
+    c = mix(c, toLinear(shown), uHeatLens.z > 0.0 ? 1.0 - smoothstep(1.0 - 2.0 * soft, 1.0, r) : 1.0);
   }
   if (uHeatLens.z > 0.0) {
     c *= 1.0 - 0.45 * exp(-pow((r - 1.02) / 0.05, 2.0)) * step(1.0, r);

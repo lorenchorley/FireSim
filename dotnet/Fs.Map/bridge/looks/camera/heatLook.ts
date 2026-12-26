@@ -11,7 +11,7 @@ import type { ComposePiece, FieldName, Look, LookFrame, TodayPart } from '../loo
 import type { LookId } from '../looks';
 import { prepareShaders } from '../prepare';
 import { FULL_SCREEN_VERT } from '../viewGlsl';
-import { coloursShown } from './cameraInside';
+import { coloursShown, LiftedLines } from './cameraInside';
 import { FireRead } from './fireRead';
 import { HEAT_FRAG, HEAT_GLSL } from './heatGlsl';
 
@@ -30,6 +30,7 @@ export class HeatLook implements Look {
   private drawn = false;
   private compiling: 'no' | 'yes' | 'done' = 'no';
   private readonly fire = new FireRead();
+  private readonly lifted = new LiftedLines();
   private readonly target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
   private readonly material: THREE.RawShaderMaterial;
   /** The lens, or for the whole view its middle with radius 0. */
@@ -60,6 +61,7 @@ export class HeatLook implements Look {
     if (whole !== this.whole || lens !== this.lens) this.place.set(0.5, 0.5, lens ? LENS : 0);
     this.whole = whole;
     this.lens = lens;
+    if (!whole) this.lifted.down();
     this.material.uniforms.uCrowns!.value = on.has('h1') ? 1 : 0;
   }
 
@@ -79,6 +81,12 @@ export class HeatLook implements Look {
       void prepareShaders(renderer, scene, camera).then(() => (this.compiling = 'done'));
     }
     return this.fields.noiseReady() && this.compiling === 'done';
+  }
+
+  /** The wind lines stay on the map under the full heat camera too, with and without the film camera. */
+  light(_view: Record<string, THREE.IUniform>, inside: SceneInside): void {
+    if (this.covers(inside)) this.lifted.up(inside);
+    else this.lifted.down();
   }
 
   covers(inside: SceneInside): boolean {
@@ -108,6 +116,7 @@ export class HeatLook implements Look {
   }
 
   dispose(): void {
+    this.lifted.down();
     this.canvas?.removeEventListener?.('pointermove', this.follow);
     this.target.dispose();
     this.material.dispose();
