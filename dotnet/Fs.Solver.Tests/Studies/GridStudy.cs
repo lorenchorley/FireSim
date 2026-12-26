@@ -30,7 +30,7 @@ public sealed class GridStudy
     internal sealed record Row(double Minutes, double ExactHa, double ExactHead, double CellsPct, double AreaPct, double HeadPct, double WidthPct, double BackM, double MisplacedPct, double Uneven, double Junction);
 
     /// <summary>Burns one fire and compares it with the exact front at each time (s).</summary>
-    internal static List<Row> Burn(double cell, double angle, Action<SpreadParams>? change, double[] times, (double X, double Y) shift, FuelType fuel = FuelType.DryForestShrubby, double windKmh = 25, double extent = 3600, double start = 1200, double dtA = 12)
+    internal static List<Row> Burn(double cell, double angle, Action<SpreadParams>? change, double[] times, (double X, double Y) shift, FuelType fuel = FuelType.DryForestShrubby, double windKmh = 25, double extent = 3600, double start = 1200, double dtA = 12, (IgnitionKind Kind, (double X, double Y)[] Points)? drawn = null)
     {
         Terrain terrain = SpreadKit.SyntheticTerrain(extent, cell, (_, _) => 500);
         // The wind blows towards the azimuth 90 - angle: along the rows for the angle 0.
@@ -38,9 +38,18 @@ public sealed class GridStudy
         double from = (90 - angle + 180) % 360;
         Scenario s = SpreadKit.Make(terrain, SpreadKit.UniformFuel(terrain.Grid, fuel), new Air(WindKmh: windKmh, WindFromDeg: from), change);
         double x0 = -start * ux + shift.X * cell, y0 = -start * uy + shift.Y * cell;
-        s.Point(x0, y0);
         var h = new double[Angles];
-        Array.Fill(h, 0.75 * cell);
+        if (drawn is { } d)
+        {
+            // The exact front then starts from what was drawn (wind along the rows only), and not from what the model lights.
+            s.Model.Ignite(new Ignition { Id = "d", Kind = d.Kind, Points = [.. d.Points.Select(p => (p.X + x0, p.Y + y0))], Time = 0, Origin = IgnitionOrigin.Observed });
+            for (int q = 0; q < Angles; q++) h[q] = d.Points.Max(p => p.X * Math.Cos(2 * Math.PI * q / Angles) + p.Y * Math.Sin(2 * Math.PI * q / Angles));
+        }
+        else
+        {
+            s.Point(x0, y0);
+            Array.Fill(h, 0.75 * cell);
+        }
         double uneven = 0, junction = 1, before = 0;
         void Step(double t)
         {

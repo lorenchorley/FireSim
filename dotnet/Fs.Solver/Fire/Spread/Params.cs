@@ -16,6 +16,12 @@ public sealed class LevelSetSpreadParams
     public double BurntExtensionMaxExtraCells { get; set; } = 2;
     public int SweepIterations { get; set; } = 2;
     public double IgnitionRadiusCells { get; set; } = 0.75;
+
+    /// <summary>
+    /// A drawn area starts with the size drawn, plus its own radius if it has one; an area that holds no cell centre is made larger only until it lights the
+    /// nearest cell. Off, as in the TypeScript: every area is made larger by <see cref="IgnitionRadiusCells"/> on all sides. Points and lines always are.
+    /// </summary>
+    public bool AreaAsDrawn { get; set; }
     public double NormalEps { get; set; } = 0.000001;
 
     /// <summary>

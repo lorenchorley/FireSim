@@ -665,7 +665,9 @@ public sealed partial class FireSpreadModel
         }
         else
         {
-            sd = (x, y) => Geometry.SignedDistToPolygon(x, y, pts) - r;
+            if (_p.LevelSet.AreaAsDrawn && pts.Length > 2) r = AreaMargin(pts, ign.Radius ?? 0, r);
+            double margin = r;
+            sd = (x, y) => Geometry.SignedDistToPolygon(x, y, pts) - margin;
             if (!_byWidth) org = SpreadMath.LineIgnitionOrigin(ign.Time, Geometry.PolylineLength(pts, true), _p.Build);
         }
         double x0 = double.PositiveInfinity;
