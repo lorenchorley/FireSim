@@ -106,14 +106,14 @@
         session.TakenOn = "2026-01-15";
     }
 
+    /// <summary>Over what the photo looks at. The heading first: setting it ends a flight.</summary>
     private async Task Fly(double distance)
     {
-        if (_panel?.Session is not { Current: { } file } session) return;
-        var mesh = file.Mesh;
-        double x = 0, y = 0;
-        for (var v = 0; v < mesh.VertexCount; v++) (x, y) = (x + mesh.Positions[v * 3], y + mesh.Positions[v * 3 + 1]);
-        await _view!.FlyTo(x / mesh.VertexCount, y / mesh.VertexCount, distance);
-        await _view.SetHeading(file.Header.Camera.YawDeg);
+        var terrain = _panel!.Session!.Terrain;
+        var (x, y) = new LocalFrame(terrain.Grid.Origin).ToLocal(Eye);
+        double a = Bearing * Math.PI / 180;
+        await _view!.SetHeading(Bearing);
+        await _view.FlyTo(x + 900 * Math.Sin(a), y + 900 * Math.Cos(a), distance);
     }
 
     private static string RepositoryRoot()

@@ -43,9 +43,10 @@ async function findWalls(page: Page): Promise<void> {
 }
 
 test.describe('desktop light', () => {
-  test.use({ viewport: { width: 1280, height: 800 } });
+  // One picture point per page point: the container draws without a graphics card.
+  test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 
-  test('the walls are drawn, read after a yes, saved, and gone when the area changes', async ({ page }) => {
+  test('the walls are drawn, read after a yes, switched off and coloured by how sure', async ({ page }) => {
     const errors = watch(page);
     const store = `flow${Date.now()}`;
     await open(page, `site=grose&store=${store}&theme=light`);
@@ -86,6 +87,14 @@ test.describe('desktop light', () => {
     await page.waitForTimeout(3000);
     await shot(page, 'confidence-desktop-light');
 
+    expect(errors).toEqual([]);
+  });
+
+  test('saved walls come back, are gone when the area changes, and can be removed', async ({ page }) => {
+    const errors = watch(page);
+    const store = `keep${Date.now()}`;
+    await open(page, `site=grose&store=${store}&theme=light`);
+    await findWalls(page);
     await page.getByTestId('cliff-save').click();
     await expect(page.getByTestId('cliff-saved')).toBeVisible();
     await open(page, `site=grose&store=${store}&theme=light`);
