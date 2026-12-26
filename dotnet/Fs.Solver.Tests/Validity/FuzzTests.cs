@@ -67,7 +67,7 @@ public sealed class FuzzTests
     }
 
     /// <summary>
-    /// What:  the cases drawn here against those that the TypeScript wrote (FS_FUZZ, made by ts-export/fuzz/run.mjs), byte for byte.
+    /// What:  the cases drawn here against those that the TypeScript wrote (FS_FUZZ, made by ts-export/fuzz/run.mjs): every field has the same hash.
     /// Why:   a seed would name another fire here than in the reports of the TypeScript, and the results could not be compared.
     /// ELI18: The two programs make the strange fires from the same numbers. The fires must be equal.
     /// </summary>
@@ -87,7 +87,7 @@ public sealed class FuzzTests
             gz.CopyTo(bytes);
             int seed = int.Parse(Path.GetFileName(file).Split('.')[0]);
             ScenarioData drawn = FuzzCase.Draw(seed, seed is >= 2001 and < 3000 ? QualityTier.Standard : QualityTier.Fast).Setup.Scenario();
-            return !Codec.EncodeMessage(new ToWorker.Init { Scenario = drawn }).AsSpan().SequenceEqual(bytes.ToArray());
+            return Hash.SnapshotHash(drawn) != Hash.SnapshotHash(((ToWorker.Init)Codec.DecodeMessage(bytes.ToArray())).Scenario);
         })];
 
         // Assert

@@ -23,4 +23,9 @@
     <ProjectReference Include="..\Fs.Scenario\Fs.Scenario.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The reader of the bundled weather files. -->
+    <Compile Include="..\Fs.Explain.Tests\Testing\OpenMeteo.cs" Link="Validity\OpenMeteo.cs" />
+  </ItemGroup>
+
 </Project>
