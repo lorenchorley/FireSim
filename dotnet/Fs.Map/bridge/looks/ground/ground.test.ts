@@ -36,10 +36,7 @@ function look() {
   const card = { compileAsync: () => Promise.resolve() } as unknown as THREE.WebGLRenderer;
   const show = async (...ids: LookId[]): Promise<void> => {
     it.setOn(new Set(ids));
-    it.prepare(card, new THREE.Camera());
-    await Promise.resolve();
-    await Promise.resolve();
-    it.data(inside, snap);
+    for (let i = 0; i < 5 && !it.prepare(card, new THREE.Camera()); i++) await Promise.resolve();
   };
   return { look: it, inside, ground, today, snap, show };
 }
@@ -227,7 +224,7 @@ describe('GroundLook', () => {
     await v.show('g16');
     v.look.setOn(new Set());
     // Act
-    v.look.setOn(new Set<LookId>(['g16']));
+    await v.show('g16');
     // Assert
     expect(v.ground.mesh.material).not.toBe(v.today.material);
   });

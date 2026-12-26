@@ -7,9 +7,10 @@
 import * as THREE from 'three';
 import type { SceneInside } from '../air/sceneInside';
 import { composeMaterial } from './composePass';
+import { LookFields } from './fields';
 import { GpuTimer } from './gpuTimer';
 import { GroundLook } from './ground/groundLook';
-import type { Look, LookFrame, TodayPart } from './lookTypes';
+import type { FieldName, Look, LookFrame, TodayPart } from './lookTypes';
 import { cleanLooks, type LookId } from './looks';
 import { DetailControl, SLOW_FPS } from './stepDown';
 import { VolumeLook } from './volume/volumeLook';
@@ -21,6 +22,17 @@ const FRONT = 2;
 /** With less motion asked for, decoration moves this much slower. */
 const CALM = 0.15;
 const FRAME_MS = 31;
+/** Part of the smoke that is drawn right at the eye: with all of it a person inside the smoke would not see the fire. A look can change it (Look.light). */
+const SMOKE_NEAR = 0.06;
+
+/** The prepared pass for one set of looks: in one piece, or in two around `develop`. */
+interface Compose {
+  readonly key: string;
+  readonly looks: readonly Look[];
+  readonly material: THREE.RawShaderMaterial;
+  readonly finish: THREE.RawShaderMaterial | null;
+  ready: boolean;
+}
 
 export interface LookReport {
   /** Why no look can be drawn on this device, or null. */
@@ -53,25 +65,27 @@ export interface LookCost {
 
 export class LookHost {
   private on: ReadonlySet<LookId> = new Set();
-  private readonly looks: Look[];
+  private readonly looks: Look[] = [];
   private readonly volume: VolumeLook;
   private readonly timer: GpuTimer;
   readonly control: DetailControl;
   private readonly view: Record<string, THREE.IUniform>;
   private readonly today: THREE.WebGLRenderer['render'];
+  private readonly fields = new LookFields();
   private picture: THREE.WebGLRenderTarget | null = null;
+  private joined: THREE.WebGLRenderTarget | null = null;
   private readonly size = new THREE.Vector2();
   private readonly quad: THREE.Mesh;
   private readonly quadScene = new THREE.Scene();
   private readonly quadCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  private compose: { key: string; material: THREE.RawShaderMaterial; ready: boolean } | null = null;
-  private composeNext: { key: string; material: THREE.RawShaderMaterial; ready: boolean } | null = null;
-  private readonly seen = new Map<Look, { snap: unknown; hf: unknown; from: number }>();
+  private compose: Compose | null = null;
+  private composeNext: Compose | null = null;
+  private seen: { snap: unknown; hf: unknown; from: number; needs: string } | null = null;
   private clock = 0;
   private last = 0;
   private wasMoving = false;
   private split = false;
-  private drawn: Look[] = [];
+  private drawn: readonly Look[] = [];
   private nudge: ReturnType<typeof setTimeout> | null = null;
   private readonly unavailable: string | null;
   private disposed = false;
@@ -84,14 +98,15 @@ export class LookHost {
     this.timer = new GpuTimer(gl);
     this.control = new DetailControl(tier === 'high' ? 0 : tier === 'medium' ? 1 : 2);
     const v = (value: unknown): THREE.IUniform => ({ value });
-    const { u, smoke } = inside;
+    const { u } = inside;
     this.view = {
       uPicture: v(null), uDepth: v(null), uInvProjection: v(new THREE.Matrix4()), uCameraWorld: v(new THREE.Matrix4()), uCameraPlace: v(new THREE.Vector3()),
       uVex: u.uVex!, uClock: v(0), uTime: u.uTime!, uNight: u.uNight!, uToSun: v(new THREE.Vector3(0, 0, 1)), uSunLight: v(new THREE.Color()), uSkyLight: v(new THREE.Color()),
-      uLightExposure: smoke.uniforms.uExposure!, uFogColour: u.uFogColour!, uFogDensity: u.uFogDensity!,
+      uLightExposure: v(1), uFogColour: v(new THREE.Color()), uFogDensity: v(0), uSmokeNear: v(SMOKE_NEAR), uJoined: v(null), ...this.fields.u,
     }; // prettier-ignore
-    this.volume = new VolumeLook(this.view);
-    this.looks = [this.volume, new GroundLook(inside, this.view)];
+    this.volume = new VolumeLook(this.view, this.fields);
+    this.add(this.volume);
+    this.add(new GroundLook(inside, this.view));
     const triangle = new THREE.BufferGeometry();
     triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.quad = new THREE.Mesh(triangle);
@@ -106,6 +121,12 @@ export class LookHost {
         this.today.call(r, scene, camera);
       }
     };
+  }
+
+  /** One more look: its pieces come after those of the looks before it. */
+  add(look: Look): void {
+    this.looks.push(look);
+    look.setOn(this.on);
   }
 
   get chosen(): LookId[] {
@@ -141,18 +162,20 @@ export class LookHost {
     const ready = wanted.filter((l) => l.prepare(r, camera));
     if (ready.length < wanted.length) this.again(16);
     const compose = ready.length > 0 ? this.composeFor(ready, camera) : null;
-    this.drawn = compose ? ready : [];
+    this.drawn = compose?.looks ?? [];
     if (!compose) {
       this.whole();
       return this.today.call(r, inside.scene, camera);
     }
 
-    for (const l of ready) {
-      const s = this.seen.get(l);
-      if (inside.snap && (s?.snap !== inside.snap || s.hf !== inside.hf || s.from !== inside.timeFrom)) {
-        this.seen.set(l, { snap: inside.snap, hf: inside.hf, from: inside.timeFrom });
-        l.data(inside, inside.snap);
-      }
+    const drawn = compose.looks;
+
+    const needs = new Set<FieldName>(drawn.flatMap((l) => l.needs?.() ?? []));
+    const asked = [...needs].sort().join();
+    const s = this.seen;
+    if (inside.snap && (s?.snap !== inside.snap || s.hf !== inside.hf || s.from !== inside.timeFrom || s.needs !== asked)) {
+      this.seen = { snap: inside.snap, hf: inside.hf, from: inside.timeFrom, needs: asked };
+      this.fields.data(inside, inside.snap, needs);
     }
 
     this.timer.collect();
@@ -163,7 +186,9 @@ export class LookHost {
     r.getDrawingBufferSize(this.size);
     const picture = this.pictureOf(this.size.x, this.size.y);
     this.fillView(camera, picture);
-    const parts = new Set(ready.flatMap((l) => l.replaces(this.on)));
+    this.fields.step(inside, this.clock, Math.min(0.1, ms / 1000));
+    for (const l of drawn) l.light?.(this.view, inside);
+    const parts = new Set(drawn.flatMap((l) => l.replaces(this.on)));
     const info = r.info;
     const autoReset = info.autoReset;
     const autoClear = r.autoClear;
@@ -178,12 +203,19 @@ export class LookHost {
       this.timer.time('scene', () => this.today.call(r, inside.scene, camera));
       const frame: LookFrame = {
         inside, camera, clock: this.clock, dt: Math.min(0.1, ms / 1000), width: this.size.x, height: this.size.y, scene: { picture: picture.texture, depth: picture.depthTexture! },
-        view: this.view, detail: this.control.detail, pass: (material, target) => this.pass(material, target),
+        view: this.view, fields: this.fields, detail: this.control.detail, pass: (material, target) => this.pass(material, target),
       }; // prettier-ignore
       this.timer.time('march', () => {
-        for (const l of ready) l.march?.(frame);
+        for (const l of drawn) l.march?.(frame);
       });
-      this.timer.time('compose', () => this.pass(compose, null));
+      this.timer.time('compose', () => {
+        if (!compose.finish) return this.pass(compose.material, null);
+        const joined = this.joinedOf(this.size.x, this.size.y);
+        this.pass(compose.material, joined);
+        this.view.uJoined!.value = joined.texture;
+        for (const l of drawn) l.develop?.(frame, joined.texture);
+        this.pass(compose.finish, null);
+      });
       // Over it all: the parts that lie over the smoke. The air views step their particles at the start of a scene: only once.
       inside.scene.onBeforeRender = () => undefined;
       camera.layers.mask = FRONT;
@@ -199,7 +231,7 @@ export class LookHost {
     }
 
     // Today's loop draws by itself while there are flames. Smoke alone moves too: ask for the next picture, at the same pace.
-    const moving = !inside.heldStill && !inside.motionQuery?.matches && ready.some((l) => l.moving);
+    const moving = !inside.heldStill && !inside.motionQuery?.matches && drawn.some((l) => l.moving);
     const loops = inside.flames.mesh.visible && inside.flames.count > 0;
     this.wasMoving = !inside.heldStill && (moving || loops);
     if (moving && !loops) this.again(FRAME_MS);
@@ -214,25 +246,40 @@ export class LookHost {
     }, ms);
   }
 
-  private composeFor(ready: readonly Look[], camera: THREE.Camera): THREE.RawShaderMaterial | null {
+  /** The pass for these looks. While it is being prepared, the pass before goes on when all its looks are still on; null: today's frame. */
+  private composeFor(ready: readonly Look[], camera: THREE.Camera): Compose | null {
     const key = ready.map((l) => l.ids.join('+')).join(' ');
-    if (this.compose?.key === key) return this.compose.material;
+    if (this.compose?.key === key) return this.compose;
     if (this.composeNext?.key !== key) {
-      this.composeNext?.material.dispose();
-      const next = { key, material: composeMaterial(ready.flatMap((l) => l.compose ?? []), this.view), ready: false };
+      if (this.composeNext) this.drop(this.composeNext);
+      const pieces = ready.flatMap((l) => l.compose ?? []);
+      const develops = ready.some((l) => l.develop);
+      const next: Compose = { key, looks: ready, material: composeMaterial(pieces, this.view, develops ? 'join' : 'all'), finish: develops ? composeMaterial(pieces, this.view, 'finish') : null, ready: false };
       this.composeNext = next;
       const scene = new THREE.Scene();
       scene.add(new THREE.Mesh(this.quad.geometry, next.material));
+      if (next.finish) scene.add(new THREE.Mesh(this.quad.geometry, next.finish));
       void this.inside.renderer.compileAsync(scene, camera).then(() => (next.ready = true));
     }
     if (!this.composeNext.ready) {
       this.again(16);
-      return null;
+      return this.compose?.looks.every((l) => ready.includes(l)) ? this.compose : null;
     }
-    this.compose?.material.dispose();
+    if (this.compose) this.drop(this.compose);
     this.compose = this.composeNext;
     this.composeNext = null;
-    return this.compose.material;
+    return this.compose;
+  }
+
+  private drop(c: Compose): void {
+    c.material.dispose();
+    c.finish?.dispose();
+  }
+
+  private joinedOf(w: number, h: number): THREE.WebGLRenderTarget {
+    this.joined ??= new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
+    this.joined.setSize(w, h);
+    return this.joined;
   }
 
   private pictureOf(w: number, h: number): THREE.WebGLRenderTarget {
@@ -261,6 +308,10 @@ export class LookHost {
     (view.uCameraWorld!.value as THREE.Matrix4).copy(camera.matrixWorld);
     (view.uCameraPlace!.value as THREE.Vector3).set(camera.position.x, -camera.position.z, camera.position.y / vex);
     view.uClock!.value = this.clock;
+    view.uLightExposure!.value = light.uExposure!.value;
+    (view.uFogColour!.value as THREE.Color).copy(inside.u.uFogColour!.value as THREE.Color);
+    view.uFogDensity!.value = inside.u.uFogDensity!.value;
+    view.uSmokeNear!.value = SMOKE_NEAR;
     const s = inside.sky.uniforms.uSunDir!.value as THREE.Vector3;
     (view.uToSun!.value as THREE.Vector3).set(s.x, -s.z, s.y);
     (view.uSunLight!.value as THREE.Color).copy(light.uSunColour!.value as THREE.Color).multiplyScalar(light.uSunI!.value as number);
@@ -286,9 +337,9 @@ export class LookHost {
   }
 
   private hide(parts: ReadonlySet<TodayPart>): THREE.Object3D[] {
-    const { flames, smoke, embers, sky } = this.inside;
-    const of: Record<TodayPart, THREE.Object3D> = { flames: flames.mesh, smoke: smoke.mesh, embers: embers.group, sky: sky.mesh };
-    const hidden = [...parts].map((p) => of[p]).filter((o) => o.visible);
+    const { flames, smoke, embers, sky, vegetation, terrainLayer } = this.inside;
+    const of: Record<TodayPart, THREE.Object3D | undefined> = { flames: flames.mesh, smoke: smoke.mesh, embers: embers.group, sky: sky.mesh, trees: vegetation?.group, ground: terrainLayer?.group };
+    const hidden = [...parts].flatMap((p) => of[p] ?? []).filter((o) => o.visible);
     for (const o of hidden) o.visible = false;
     return hidden;
   }
@@ -336,7 +387,7 @@ export class LookHost {
       for (const set of sets ?? [[], ...all.map((id) => [id]), all]) {
         this.setLooks(set);
         const until = performance.now() + 120_000;
-        while (set.length > 0 && this.drawn.length === 0) {
+        while (!set.every((id) => this.drawn.some((l) => l.ids.includes(id)))) {
           if (performance.now() > until) throw new Error(`The look ${set.join(', ')} was not ready after two minutes.`);
           drawFrame();
           await new Promise((done) => setTimeout(done, 20));
@@ -365,8 +416,10 @@ export class LookHost {
     this.inside.renderer.render = this.today;
     this.whole();
     for (const l of this.looks) l.dispose();
-    this.compose?.material.dispose();
-    this.composeNext?.material.dispose();
+    this.fields.dispose();
+    if (this.compose) this.drop(this.compose);
+    if (this.composeNext) this.drop(this.composeNext);
+    this.joined?.dispose();
     this.picture?.depthTexture?.dispose();
     this.picture?.dispose();
     this.quad.geometry.dispose();

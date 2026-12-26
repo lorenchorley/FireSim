@@ -20,8 +20,8 @@ export class GroundLook implements Look {
   private ground: GroundInside | null = null;
   private material: THREE.ShaderMaterial | null = null;
   private ready = false;
-  /** The pictures below hold a snapshot of this ground. */
-  private filled = false;
+  /** The snapshot that the pictures below hold. */
+  private seen: SimSnapshot | null = null;
   private readonly u: Record<string, THREE.IUniform>;
   private burn: THREE.DataTexture;
   private aux: THREE.DataTexture;
@@ -29,7 +29,6 @@ export class GroundLook implements Look {
   private auxToday: unknown = null;
   private readonly threads: Threads;
   private burnt = 0;
-  dataMs = 0;
 
   constructor(private readonly inside: SceneInside, view: Record<string, THREE.IUniform>) {
     this.burn = bytes(new Uint8Array(4), 1, 1);
@@ -42,9 +41,7 @@ export class GroundLook implements Look {
     this.on = on;
     this.u.uBurntOn!.value = on.has('g16') ? 1 : 0;
     this.u.uLeftOn!.value = on.has('j12') ? 1 : 0;
-    // Off and on again with the same snapshot: `data` is not called a second time.
-    if (this.ids.some((id) => on.has(id))) this.putIn();
-    else this.putBack();
+    if (!this.ids.some((id) => on.has(id))) this.putBack();
   }
 
   replaces(): readonly TodayPart[] {
@@ -58,7 +55,8 @@ export class GroundLook implements Look {
       this.putBack();
       this.material?.dispose();
       this.ground = now;
-      this.ready = this.filled = false;
+      this.ready = false;
+      this.seen = null;
       const today = now.material;
       const material = new THREE.ShaderMaterial({
         vertexShader: today.vertexShader, fragmentShader: burntGroundText(today.fragmentShader), defines: { ...today.defines }, uniforms: { ...now.uniforms, ...this.u }, toneMapped: false,
@@ -71,13 +69,20 @@ export class GroundLook implements Look {
         if (this.material === material) this.ready = true;
       });
     }
-    return this.ready;
+    if (!this.ready) return false;
+    const snap = this.inside.snap;
+    if (snap && snap !== this.seen) {
+      this.seen = snap;
+      this.auxBack();
+      this.fill(snap);
+    }
+    if (this.seen) this.putIn();
+    return true;
   }
 
-  data(inside: SceneInside, snap: SimSnapshot): void {
-    const t0 = performance.now();
+  private fill(snap: SimSnapshot): void {
+    const { inside } = this;
     const { fire } = snap;
-    this.auxBack();
     const f = burnField(fire, fuelOf(inside), snap.time);
     this.burnt = f.burnt;
     this.burn = this.swap(this.burn, f.data, fire.grid.nx, fire.grid.ny);
@@ -87,9 +92,6 @@ export class GroundLook implements Look {
     this.threads.set(hf ? threadPlaces(fire, snap.time, (x, y) => hf.heightAt(x, y)) : new Float32Array(0));
     const [u, v] = inside.sampler?.ambient ?? [0, 0];
     this.threads.wind.set(u, v);
-    this.filled = true;
-    this.putIn();
-    this.dataMs = performance.now() - t0;
   }
 
   private swap(old: THREE.DataTexture, data: Uint8Array<ArrayBuffer>, w: number, h: number): THREE.DataTexture {
@@ -105,16 +107,16 @@ export class GroundLook implements Look {
 
   /** The changed ground, the crown state for the trees and the threads, as far as they are switched on. */
   private putIn(): void {
-    if (!this.ground || !this.filled) return;
-    const aux = this.ground.uniforms.uFireAux!;
-    this.ground.mesh.material = this.material!;
-    this.auxBack();
-    if (this.on.has('j12')) {
+    const { uniforms, mesh } = this.ground!;
+    const aux = uniforms.uFireAux!;
+    mesh.material = this.material!;
+    if (!this.on.has('j12')) this.auxBack();
+    else if (aux.value !== this.aux) {
       this.auxToday = aux.value;
       aux.value = this.aux;
     }
-    if (this.on.has('g16')) this.inside.scene.add(this.threads.mesh);
-    else this.threads.mesh.removeFromParent();
+    if (!this.on.has('g16')) this.threads.mesh.removeFromParent();
+    else if (!this.threads.mesh.parent) this.inside.scene.add(this.threads.mesh);
   }
 
   private auxBack(): void {
