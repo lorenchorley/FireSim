@@ -304,7 +304,8 @@ test('Night lighting: the choice is remembered for the next run and Reset layers
   await page.getByTestId('layers-reset').click();
   await expect(nightLookRadios(page).getByRole('radio', { name: 'Realistic' })).toBeChecked();
   await expect.poll(() => viewLook(page)).toBe('realistic');
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('firesim.layers'))).toBeNull();
+  // forgotten: the .NET store has no remove, so what stays of the record is the text "null", which reads as no record
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('firesim.layers') ?? 'null')).toBe('null');
   const reset = await shoot(page, { camera: 'std' });
   console.log(`NIGHT-LOOK after a reload and after Reset: ground luma ${meanLuma(remembered, GROUND).toFixed(1)} (remembered Daylight) / ${meanLuma(reset, GROUND).toFixed(1)} (Realistic)`);
   expect(meanLuma(remembered, GROUND) - meanLuma(reset, GROUND), 'the remembered Daylight is lighter than Realistic').toBeGreaterThanOrEqual(21);
