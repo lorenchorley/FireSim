@@ -130,7 +130,7 @@ function gc(): void {
   gcFn();
 }
 
-describe('one wanted arrival and one read', () => {
+describe('one wanted arrival and one read', { tags: ['speed'] }, () => {
   for (const [name, kind] of [
     ['3-D air', 'prognostic'],
     ['diagnosed wind (fast tier)', 'diagnosed'],
@@ -278,6 +278,43 @@ describe('one wanted arrival and one read', () => {
     log(`record(snapshot), ${d.columns} x ${d.rows}: median ${r.p50.toFixed(2)} ms, p95 ${r.p95.toFixed(2)} ms, max ${r.max.toFixed(2)} ms (p95 of each round: ${r.p95s.map((x) => x.toFixed(2)).join(', ')}; x${r.k.toFixed(2)}); ${st.count} samples, ${st.bytes} B`);
     expect(r.p95).toBeLessThan(1.5);
   });
+});
+
+describe('what a sample weighs and the store that thins', () => {
+  for (const [name, kind] of [
+    ['3-D air', 'prognostic'],
+    ['diagnosed wind (fast tier)', 'diagnosed'],
+  ] as const) {
+    for (const [columns, rows] of [
+      [90, 54],
+      [192, 56],
+    ] as const) {
+      /** What:  ten samples weigh what the model says, and the store that crosses the budget thins. No clock.
+       *  Why:   the recording could grow past its budget while only the speed checks look at its bytes.
+       *  ELI18: The test stores ten pictures and counts the bytes. Then it fills the store, and the store must remove pictures. */
+      it(`${name}, ${columns} x ${rows}: ten samples weigh what the model says, and the store that crosses the budget thins`, () => {
+        // Arrange
+        const sampler = new AtmosphereSampler(airAt(900, kind), 500, null);
+        const line = sectionFromEndpoints([-2900, -1200], [2900, 1500], grid).line!;
+        const per = sliceSampleBytes(columns * rows, kind);
+        const filled = (rec: SliceRecorder, n: number): SliceRecorder => {
+          rec.setLine(sliceLineKey(line));
+          for (let t = 60; t <= 60 * n; t += 60) {
+            rec.arrive(t);
+            rec.store(sampleSlice(sampler, terrain, { line, shownTime: t, columns, rows })!, t);
+          }
+          return rec;
+        };
+        // Act
+        const epoch = filled(new SliceRecorder(), 10).bytes - 10 * per;
+        const full = filled(new SliceRecorder({ budgetBytes: epoch + 60 * per + 100 }), 61);
+        // Assert
+        expect(epoch).toBeGreaterThan(0);
+        expect(epoch).toBeLessThan(columns * rows + 12 * columns + 400); // the valid flags, two ground rows and the bookkeeping
+        expect(full.status().spacingS).toBeGreaterThan(0);
+      });
+    }
+  }
 });
 
 describe('a long stream keeps the heap flat and the recording inside its budget', () => {

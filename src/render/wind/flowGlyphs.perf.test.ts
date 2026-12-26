@@ -84,7 +84,10 @@ describe('glyph rebuild cost', () => {
     expect(worstCold, 'a cold slice is a few clock intervals of 8 glyphs, not a whole rebuild').toBeLessThanOrEqual(8 * (BUDGET_MS + 2));
   });
 
-  it('the cold start on the wall clock: the typical slice of the first six rebuilds is near its budget (the worst is only reported)', () => {
+  /** What:  the median slice of the first six rebuilds of the glyphs, against its budget plus 10 ms.
+   *  Why:   slices that do not stop on the clock would freeze the first pictures.
+   *  ELI18: The test draws the glyphs for the first time. A usual part of the work must stop in time. */
+  it('the cold start on the wall clock: the typical slice of the first six rebuilds is near its budget (the worst is only reported)', { tags: ['speed'] }, () => {
     const sc = heavy();
     const b = createGlyphBuilder('high');
     const firsts: string[] = [];
@@ -103,7 +106,10 @@ describe('glyph rebuild cost', () => {
     expect(median(all)).toBeLessThan(BUDGET_MS + 10);
   });
 
-  it('a warm rebuild of the High cap: one to three slices of 3.4 ms, the slice p95 within its budget plus one check interval', () => {
+  /** What:  the number of slices, the p95 of a slice and the median of a whole rebuild of the glyphs.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test draws many glyphs again and again. Each part of the work must stay below its limit. */
+  it('a warm rebuild of the High cap: one to three slices of 3.4 ms, the slice p95 within its budget plus one check interval', { tags: ['speed'] }, () => {
     const sc = heavy();
     const b = createGlyphBuilder('high');
     for (let r = 0; r < 60; r++) buildAll(b, { ...sc.input, now });
@@ -136,7 +142,10 @@ describe('glyph rebuild cost', () => {
     expect(median(whole)).toBeLessThan(25);
   });
 
-  it('the raster fill: about half a millisecond at the model grid, a few at half of it (spike S3: 0.3 to 0.5 and 1 to 2 ms)', () => {
+  /** What:  the median time to fill the height raster at two sizes, against 5 and 15 ms.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test fills a grid with heights. The times must stay below the limits. */
+  it('the raster fill: about half a millisecond at the model grid, a few at half of it (spike S3: 0.3 to 0.5 and 1 to 2 ms)', { tags: ['speed'] }, () => {
     const grid = makeGridSpec(ORIGIN, 45 * 133, 133);
     const view = makeAirView({
       grid,
@@ -165,7 +174,10 @@ describe('glyph rebuild cost', () => {
     expect(m2).toBeLessThan(15);
   });
 
-  it('the lattice walk of an orbit view that sees the whole 12 km (about 136,000 cells) stays in a few slices', () => {
+  /** What:  the median time to look for glyphs over the whole 12 km, against its limit.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test looks at the full area from a low camera. The time must stay below the limit. */
+  it('the lattice walk of an orbit view that sees the whole 12 km (about 136,000 cells) stays in a few slices', { tags: ['speed'] }, () => {
     // Facing north from 150 m up and 800 m back, the top of the screen near the horizon: the box is the whole domain at a 32 m lattice.
     const cam = makeCamera({ eye: [0, 150, 800], target: [0, 0, 0], ...BIG });
     const sc = makeScenario({ n: 90, cell: 133, cellPx: 70, field: rotate, camera: cam, maxRangeM: 20000 });

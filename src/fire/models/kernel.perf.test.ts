@@ -44,7 +44,10 @@ describe('kernel performance (spec §13)', () => {
   const out = createHeadKernelOut();
   let sink = 0;
 
-  it('headRosKernel on 20k forest cells', () => {
+  /** What:  the time of the fire speed formula for one forest cell, against 600 ns.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test measures the time of the formula for one cell. The time must stay below the limit. */
+  it('headRosKernel on 20k forest cells', { tags: ['speed'] }, () => {
     const ns = timeNs(() => {
       for (let k = 0; k < N; k++) {
         headRosKernel(forest[k]!, u[k]!, m[k]!, 0.95, out, 9);
@@ -55,7 +58,11 @@ describe('kernel performance (spec §13)', () => {
     expect(ns).toBeLessThan(600);
   });
 
+  /** What:  the cached fire speed formula gives the same numbers as the plain one.
+   *  Why:   the cache could change the fire while it makes it faster.
+   *  ELI18: The test calculates the same cells with the two formulas. The results must be identical. */
   it('headRosKernelCached on 20k forest cells gives identical results, faster', () => {
+    // Arrange, Act, Assert
     const cache = buildKernelCache(forest);
     const o2 = createHeadKernelOut();
     for (let k = 0; k < N; k += 7) {
@@ -63,6 +70,13 @@ describe('kernel performance (spec §13)', () => {
       headRosKernelCached(cache, k, u[k]!, m[k]!, 0.95, o2, 9);
       expect(o2).toEqual(out);
     }
+  });
+
+  /** What:  the time of the cached fire speed formula for one forest cell, against 500 ns.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test measures the time of the formula with the cache. The time must stay below the limit. */
+  it('headRosKernelCached on 20k forest cells under 500 ns a cell', { tags: ['speed'] }, () => {
+    const cache = buildKernelCache(forest);
     const ns = timeNs(() => {
       for (let k = 0; k < N; k++) {
         headRosKernelCached(cache, k, u[k]!, m[k]!, 0.95, out, 9);
@@ -73,7 +87,10 @@ describe('kernel performance (spec §13)', () => {
     expect(ns).toBeLessThan(500);
   });
 
-  it('headRosKernel on 20k mixed-family cells', () => {
+  /** What:  the time of the fire speed formula for one cell of mixed fuels, against 700 ns.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test measures the time of the formula with many fuels. The time must stay below the limit. */
+  it('headRosKernel on 20k mixed-family cells', { tags: ['speed'] }, () => {
     const ns = timeNs(() => {
       for (let k = 0; k < N; k++) {
         headRosKernel(mixed[k]!, u[k]!, m[k]!, 0.95, out, 9);
@@ -84,7 +101,10 @@ describe('kernel performance (spec §13)', () => {
     expect(ns).toBeLessThan(700);
   });
 
-  it('intensityKernel and referenceFactors (arrival-time only)', () => {
+  /** What:  the time of the intensity and reference formulas for one cell, against 400 and 2000 ns.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test measures the time of two formulas for one cell. The times must stay below the limits. */
+  it('intensityKernel and referenceFactors (arrival-time only)', { tags: ['speed'] }, () => {
     const io = createIntensityOut();
     const ns = timeNs(() => {
       for (let k = 0; k < N; k++) {
