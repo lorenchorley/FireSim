@@ -10,11 +10,15 @@ import { FilmLook } from './camera/filmLook';
 import { HotAirLook } from './camera/hotAirLook';
 import { composeMaterial } from './composePass';
 import { EmberLook } from './embers/emberLook';
+import { FineLook } from './embers/fineLook';
 import { LookFields } from './fields';
 import { GpuTimer } from './gpuTimer';
 import { GroundLook } from './ground/groundLook';
 import type { FieldName, Look, LookFrame, TodayPart } from './lookTypes';
 import { cleanLooks, type LookId } from './looks';
+import { PlantFlamesLook } from './land/plantFlames';
+import { PlantStore } from './land/plantStore';
+import { TreesLook } from './land/treesLook';
 import { prepareShaders } from './prepare';
 import { DetailControl } from './stepDown';
 import { SkyLook } from './sky/skyLook';
@@ -64,6 +68,8 @@ export interface LookCost {
   /** Median time from the start of a frame until the graphics card has finished it. */
   frameMs: number;
   p95Ms: number;
+  /** Median time that the processor needs to give the frame to the graphics card. */
+  cpuMs: number;
   /** Median of the time on the graphics card alone, where the browser gives it. */
   gpuMs: number | null;
   /** Of it: today's scene, the smaller pictures, putting it together. */
@@ -81,6 +87,7 @@ export class LookHost {
   private readonly view: Record<string, THREE.IUniform>;
   private readonly today: THREE.WebGLRenderer['render'];
   private readonly fields = new LookFields();
+  private readonly plants = new PlantStore();
   private picture: THREE.WebGLRenderTarget | null = null;
   private joined: THREE.WebGLRenderTarget | null = null;
   private readonly size = new THREE.Vector2();
@@ -99,6 +106,8 @@ export class LookHost {
   private nudge: ReturnType<typeof setTimeout> | null = null;
   private readonly unavailable: string | null;
   private disposed = false;
+  /** While measuring only the measured frames are drawn: a frame of the map's own loop in between would be waited for as well. */
+  private turn: 'all' | 'none' | 'mine' = 'all';
 
   constructor(private readonly inside: SceneInside, tier: 'low' | 'medium' | 'high' = 'high') {
     const r = inside.renderer;
@@ -112,12 +121,15 @@ export class LookHost {
     this.view = {
       uPicture: v(null), uDepth: v(null), uInvProjection: v(new THREE.Matrix4()), uCameraWorld: v(new THREE.Matrix4()), uCameraPlace: v(new THREE.Vector3()),
       uVex: u.uVex!, uClock: v(0), uTime: u.uTime!, uNight: u.uNight!, uToSun: v(new THREE.Vector3(0, 0, 1)), uSunLight: v(new THREE.Color()), uSkyLight: v(new THREE.Color()),
-      uLightExposure: v(1), uFogColour: v(new THREE.Color()), uFogDensity: v(0), uSmokeNear: v(SMOKE_NEAR), uSmokeRed: v(new THREE.Vector3()), uSmokeShade: v(1), uJoined: v(null), ...this.fields.u,
+      uLightExposure: v(1), uFogColour: v(new THREE.Color()), uFogDensity: v(0), uSmokeNear: v(SMOKE_NEAR), uStill: v(new THREE.Vector2()), uSmokeRed: v(new THREE.Vector3()), uSmokeShade: v(1), uJoined: v(null), ...this.fields.u,
     }; // prettier-ignore
     this.volume = new VolumeLook(this.view, this.fields);
     this.add(this.volume);
     this.add(new GroundLook(inside, this.view));
+    this.add(new TreesLook(inside, this.plants, tier));
+    this.add(new PlantFlamesLook(inside, this.plants, this.view, this.fields, tier));
     this.add(new EmberLook(this.view));
+    this.add(new FineLook(this.view));
     this.add(new SkyLook(this.view, this.fields));
     this.add(new HotAirLook(this.view, this.fields));
     this.add(new FilmLook());
@@ -129,6 +141,7 @@ export class LookHost {
     this.quadScene.matrixWorldAutoUpdate = false;
     this.today = r.render;
     r.render = (scene, camera) => {
+      if (scene === inside.scene && this.turn === 'none') return;
       if (scene === inside.scene && this.on.size > 0 && !this.unavailable && r.getRenderTarget() === null) this.draw(camera as THREE.PerspectiveCamera);
       else {
         if (scene === inside.scene) this.whole();
@@ -193,10 +206,14 @@ export class LookHost {
     const needs = new Set<FieldName>(drawn.flatMap((l) => l.needs?.() ?? []));
     const asked = [...needs].sort().join();
     const s = this.seen;
-    if (inside.snap && (s?.snap !== inside.snap || s.hf !== inside.hf || s.from !== inside.timeFrom || s.needs !== asked)) {
+    if (this.fields.busy && s?.hf === inside.hf) this.fields.next();
+    else if (inside.snap && (s?.snap !== inside.snap || s.hf !== inside.hf || s.from !== inside.timeFrom || s.needs !== asked)) {
       this.seen = { snap: inside.snap, hf: inside.hf, from: inside.timeFrom, needs: asked };
       this.fields.data(inside, inside.snap, needs);
     }
+    // A picture drawn out of turn (a test, a saved picture) shows everything.
+    while (!inside.measuring && this.fields.busy) this.fields.next();
+    if (this.fields.busy) this.again(0);
 
     this.timer.collect();
     if (inside.measuring && this.wasMoving && this.control.sample(ms, this.gpuMs())) this.timer.reset();
@@ -410,6 +427,15 @@ export class LookHost {
     const gl = this.inside.renderer.getContext() as WebGL2RenderingContext;
     const pixel = new Uint8Array(4);
     const out: LookCost[] = [];
+    const draw = (): void => {
+      this.turn = 'mine';
+      try {
+        drawFrame();
+      } finally {
+        this.turn = 'none';
+      }
+    };
+    this.turn = 'none';
     try {
       const todo = sets ?? [[], ...all.map((id) => [id]), all];
       for (const [n, asked] of todo.entries()) {
@@ -419,23 +445,30 @@ export class LookHost {
         while (!set.every((id) => this.drawn.some((l) => l.ids.includes(id)))) {
           if (this.disposed || more.stop?.()) return [];
           if (performance.now() > until) throw new Error(`The look ${set.join(', ')} was not ready after two minutes.`);
-          drawFrame();
+          draw();
           await new Promise((done) => setTimeout(done, 20));
         }
         const times: number[] = [];
+        const cpu: number[] = [];
         const from = performance.now();
         for (let i = 0; i < frames + 5 && !(i >= 10 && performance.now() - from > (more.maxMs ?? Infinity)); i++) {
           if (this.disposed || more.stop?.()) return [];
           const t0 = performance.now();
-          drawFrame();
+          draw();
+          const given = performance.now() - t0;
           gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-          if (i >= 5) times.push(performance.now() - t0);
+          if (i >= 5) {
+            times.push(performance.now() - t0);
+            cpu.push(given);
+          }
           await new Promise((done) => setTimeout(done, 0));
         }
         times.sort((a, b) => a - b);
-        out.push({ looks: set, frameMs: times[times.length >> 1]!, p95Ms: times[Math.floor(times.length * 0.95)]!, gpuMs: set.length > 0 ? this.gpuMs() : null, sceneMs: this.timer.ms('scene'), marchMs: this.timer.ms('march'), composeMs: this.timer.ms('compose') });
+        cpu.sort((a, b) => a - b);
+        out.push({ looks: set, frameMs: times[times.length >> 1]!, p95Ms: times[Math.floor(times.length * 0.95)]!, cpuMs: cpu[cpu.length >> 1]!, gpuMs: set.length > 0 ? this.gpuMs() : null, sceneMs: this.timer.ms('scene'), marchMs: this.timer.ms('march'), composeMs: this.timer.ms('compose') });
       }
     } finally {
+      this.turn = 'all';
       this.control.fixed = fixed;
       this.setLooks(chosen);
     }
@@ -450,6 +483,7 @@ export class LookHost {
     this.whole();
     for (const l of this.looks) l.dispose();
     this.fields.dispose();
+    this.plants.dispose();
     if (this.compose) this.drop(this.compose);
     if (this.composeNext) this.drop(this.composeNext);
     this.joined?.dispose();
