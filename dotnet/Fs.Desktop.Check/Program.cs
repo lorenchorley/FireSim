@@ -2,7 +2,7 @@
 // Fs.Desktop.Check run FOLDER [N] [TIMES]   a recorded run (dotnet/ts-export) calculated again on N threads (default 1), its hashes compared;
 //                                  TIMES: that many runs in this process (the first one also compiles the code)
 // Fs.Desktop.Check speed PUBLIC KM LEVEL TIER THREADS HOURS   Katoomba on a hot day, built from the folder "public" of the program without the
-//                                  network, one fire in the middle: the time of each hour of fire. LEVEL standard, finer or finest; TIER fast, standard or high
+//                                  network, a fire line of 300 m west of the middle: the time of each hour of fire. LEVEL standard, finer or finest; TIER fast, standard or high
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
@@ -111,7 +111,7 @@ static int Run(string folder, int threads)
 static async Task<int> Speed(string data, double km, string level, TierRequest tier, int threads, double hours)
 {
     Assets.SetNodePublicDir(data);
-    var setup = SetupModel.RestoreSetup(null, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) with { ExtentKm = (int)km, Online = false, Weather = WeatherChoice.Preset, DurationH = (int)Math.Ceiling(hours) };
+    var setup = SetupModel.RestoreSetup(null, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) with { ExtentKm = (int)km, Online = false, Weather = WeatherChoice.Preset, PresetId = "hot-nw-sw-change", DurationH = (int)Math.Ceiling(hours) };
     setup = SetupModel.WithSite(setup, "katoomba");
     var request = SetupModel.BuildRequest(setup, new Settings(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
     request.Options!.Tier = tier;
@@ -129,7 +129,7 @@ static async Task<int> Speed(string data, double km, string level, TierRequest t
     clock.Restart();
     sim.SpinUp();
     var ready = clock.Elapsed.TotalSeconds;
-    sim.Ignite(new Ignition { Id = "f", Kind = IgnitionKind.Point, Points = [(0, 0)], Time = 0, Origin = IgnitionOrigin.Observed });
+    sim.Ignite(new Ignition { Id = "f", Kind = IgnitionKind.Line, Points = [(-180 * km, 0), (-180 * km, 300)], Time = 0, Origin = IgnitionOrigin.Observed });
     var each = new List<double>();
     for (var h = 1; h <= hours; h++)
     {
