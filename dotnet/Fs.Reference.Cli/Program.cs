@@ -85,7 +85,7 @@ if (args.Length > 0 && args[0] == "run")
             if (file != null && File.Exists(file)) run.Load(file);
             LevelResult r;
             // the time in the file, so that a run in pieces shows how far it is
-            void Say(string what) { if (file != null) Console.WriteLine($"level {level.Number} {what} at {run.Time:F1} s of {site.Duration:F0} s after the ignition"); }
+            void Say(string what) { if (file != null) Console.WriteLine($"level {level.Number} {what} at {run.Time:F1} s of {site.Duration:F0} s after the ignition, {run.AirTime:F1} s of air; {Environment.ProcessorCount} threads, processor time {Process.GetCurrentProcess().TotalProcessorTime.TotalSeconds:F0} s, {GC.CollectionCount(2)} full collections, {GC.GetTotalPauseDuration().TotalSeconds:F0} s of pauses for memory"); }
             Say("goes on");
             // after any other error the step may be half done: the last file on the disk is then the one to go on from
             try { r = run.Finish(null, file == null ? null : () => run.Save(file), stop.Token); } catch (OperationCanceledException) { if (file != null) run.Save(file); Say("is saved"); throw; }
@@ -135,6 +135,7 @@ if (args.Length > 1 && args[0] == "compare")
     for (int n = 0; n < count; n++, level = level.Finer())
     {
         var run = new CoupledRun(site, level, Cases.FirstLevel); run.Load(Path.Combine(args[1], $"level{level.Number}.restart"));
+        Console.WriteLine($"level {level.Number}: places without a time, time from the cells around, largest and mean error of that (s): {run.Repaired}");
         var r = run.Finish(); refs.Add((r, run.MapAt(240, radius)));
     }
     static string Row(string name, ArrivalMap map, IEnumerable<string> winds) => $"{name,-44} " + string.Join(" | ", new[] { 60, 120, 180, 240 }.Select(t => { var s = map.Shape(t); return $"{s.Hectares:F3} {s.Head:F1} {s.Width:F1}"; })) + " | " + string.Join(" ", winds);

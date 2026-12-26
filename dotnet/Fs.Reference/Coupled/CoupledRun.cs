@@ -44,6 +44,9 @@ public sealed class CoupledRun
 
     /// <summary>Time of the air after the ignition (s).</summary>
     public double Time { get; private set; }
+
+    /// <summary>Time of the air without the fire: it starts with the time in which the wind settles (s).</summary>
+    public double AirTime => without.Outer.Time;
     public FrontSolver Front => front;
     public AirBoxes Air => with;
     public AirBoxes AirWithoutFire => without;
@@ -258,6 +261,9 @@ public sealed class CoupledRun
         File.Move(part, path, true);
     }
 
+    /// <summary>Block centres without a time in the file that was read, and the error of the times they got (s), see <see cref="FrontSolver.FillMissedBlocks"/>.</summary>
+    public (int Filled, double Largest, double Mean) Repaired { get; private set; }
+
     public void Load(string path)
     {
         using var from = new BinaryReader(File.OpenRead(path));
@@ -265,7 +271,7 @@ public sealed class CoupledRun
         if (magic != Magic && magic != Before) throw new InvalidDataException("not a restart file of this version");
         if (from.ReadString() != Key) throw new InvalidDataException("the restart file belongs to another case or level");
         Time = from.ReadDouble(); seconds = from.ReadDouble(); spun = from.ReadBoolean(); HeatGiven = from.ReadDouble();
-        without.Load(from); with.Load(from); front.Load(from);
+        without.Load(from); with.Load(from); front.Load(from); Repaired = front.FillMissedBlocks();
         Binary.Read(from, energy); Binary.Read(from, given); Binary.Read(from, sumU); Binary.Read(from, sumV);
         // the version before had no averaged wind; its cases did not ask for one
         if (magic == Magic) { Binary.Read(from, madeU); Binary.Read(from, madeV); }

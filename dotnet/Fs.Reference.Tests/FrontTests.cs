@@ -1,4 +1,5 @@
 using Fs.Reference.Checks;
+using Fs.Reference.Coupled;
 using Fs.Reference.Fire;
 
 namespace Fs.Reference.Tests;
@@ -230,5 +231,33 @@ public class FrontTests
                 if (exact < 59) most = Math.Max(most, Math.Abs(front.BlockArrival(i, j) - exact));
             }
         Assert.IsLessThan(0.02, most);
+    }
+
+    /// <summary>
+    /// What:  whether every block centre well behind a front with a slow back has a time of arrival.
+    /// Why:   when the distance is made again, the value between cells can go through 0 without a step; such places had no time, and sizes were then read too small.
+    /// ELI18: The fire goes over a place. The program must write the time for that place. It must not forget a place.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Fire front")]
+    public void BlockArrival_FrontWithSlowBackHasPassed_IsKnownEverywhere()
+    {
+        // Arrange
+        const double cell = 5, end = 1200; const int n = 120; var fuel = Cases.Heath(8);
+        var front = new FrontSolver(n, n, cell, 0, 0, new FrontOptions { Block = 2 });
+        front.Ignite((x, y) => Math.Sqrt((x - 250) * (x - 250) + (y - 260) * (y - 260)) - 60);
+
+        // Act
+        front.AdvanceTo(end, new SpeedFunction((_, _, _) => FireModel.SpeedOf(fuel, 1.7, 1.05, 0, 0, false), true));
+
+        // Assert
+        int burnt = 0, missed = 0;
+        for (int j = 1; j < n - 1; j += 2)
+            for (int i = 1; i < n - 1; i += 2)
+            {
+                if (!(Math.Max(Math.Max(front.Arrival(i - 1, j - 1), front.Arrival(i, j - 1)), Math.Max(front.Arrival(i - 1, j), front.Arrival(i, j))) < end)) continue;
+                burnt++; if (double.IsInfinity(front.BlockArrival(i / 2, j / 2)) && front.Phi(i, j) < -cell) missed++;
+            }
+        Assert.AreEqual(0, missed, $"of {burnt}");
     }
 }

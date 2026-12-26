@@ -30,6 +30,7 @@ public static class CalmCompare
         for (int n = 0; n < count; n++, level = level.Finer())
         {
             var run = new CoupledRun(site, level, site.First); run.Load(Path.Combine(folder, $"level{level.Number}.restart"));
+            Console.WriteLine($"level {level.Number}: places without a time, time from the cells around, largest and mean error of that (s): {run.Repaired}");
             var r = run.Finish(); var g = run.Air.Inner.G; var (mu, mv) = run.MeanMade();
             refs.Add((r, run.MapAt(360, radius),
                 new(mu, mv, g.Nx, g.Ny, level.InnerCell, level.InnerCell / 2 - site.InnerMargin - site.Centre.X, level.InnerCell / 2 - site.InnerMargin - site.Centre.Y)));
