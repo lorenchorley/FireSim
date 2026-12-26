@@ -94,6 +94,50 @@ public sealed class PictureControlTests
     }
 
     /// <summary>
+    /// What:  opening a second view closes the first one in the same change of the map.
+    /// Why:   the heat camera and the training lines would lie over each other, or the normal picture would flash in between.
+    /// ELI18: One view is open at a time. The person opens another one. The map changes one time.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    public async Task SwitchView_WhileAnotherIsOpen_ChangesTheMapOnce()
+    {
+        // Arrange
+        var rig = new Rig(computer: true);
+        rig.Settings.Set(s => s with { Graphics = s.Graphics with { Quality = GraphicsQuality.Plain } });
+        await rig.Control.SwitchView("h20");
+        rig.Map.Looks.Clear();
+
+        // Act
+        await rig.Control.SwitchView("j20");
+
+        // Assert
+        CollectionAssert.AreEqual(new[] { "j20" }, rig.Map.Looks);
+    }
+
+    /// <summary>
+    /// What:  closing the view gives the looks of the settings back.
+    /// Why:   the heat camera could not be left.
+    /// ELI18: The person closes the special view. The map must look as before.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    public async Task SwitchView_ToNone_GivesTheChosenLooksBack()
+    {
+        // Arrange
+        var rig = new Rig(computer: true);
+        rig.Settings.Set(s => s with { Graphics = s.Graphics with { Quality = GraphicsQuality.Light } });
+        var chosen = rig.Map.Looks[^1];
+        await rig.Control.SwitchView("h20");
+
+        // Act
+        await rig.Control.SwitchView(null);
+
+        // Assert
+        Assert.AreEqual(chosen, rig.Map.Looks[^1]);
+    }
+
+    /// <summary>
     /// What:  a slow map is reported once.
     /// Why:   a slow computer would show the same notice again and again.
     /// ELI18: The map is slow three times. The person reads it one time.

@@ -11,7 +11,7 @@
         {
             var i = item;
             <button type="button" class="@Css(Dial ? "dial-item" : "menu-item", i.Class)" data-testid="@i.TestId" @attributes="Data(i)"
-                    aria-pressed="@(i.Toggle ? (i.Id == Pressed ? "true" : "false") : null)" @onclick="() => Pick(i)" @key="i.Id">
+                    aria-pressed="@(i.Toggle ? ((i.On?.Invoke() ?? i.Id == Pressed) ? "true" : "false") : null)" @onclick="() => Pick(i)" @key="i.Id">
                 @if (Dial)
                 {
                     <span class="dial-label">@if (i.Toggle) {<Icon Name="check" Class="dial-check" />}<span>@i.Label</span></span>
@@ -41,6 +41,8 @@
         public string? Class { get; init; }
         /// <summary>A choice among several: carries aria-pressed.</summary>
         public bool Toggle { get; init; }
+        /// <summary>For a choice of its own beside the others: whether it is on. Null: it is on when its id is Pressed.</summary>
+        public Func<bool>? On { get; init; }
     }
 
     [CascadingParameter] public SimContext Ctx { get; set; } = default!;

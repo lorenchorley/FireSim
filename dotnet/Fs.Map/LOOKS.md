@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]**, **G6 [hot air]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **G20 [film camera]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G13 [ember storm]**, **J8 [embers along the ground]**, **J10 [embers over the edge]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]**, **J6 [copper light]**, **G15 [trees that burn]**, **H3 [flames that fit the plants]**, **G17 [real ground and rock]** and **H16 [fire at the cliff]** can be drawn, and with G4 and G9 also **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
+State: **G4 [flames with volume]**, **G6 [hot air]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **G20 [film camera]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G13 [ember storm]**, **J8 [embers along the ground]**, **J10 [embers over the edge]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]**, **J6 [copper light]**, **G15 [trees that burn]**, **H3 [flames that fit the plants]**, **G17 [real ground and rock]** and **H16 [fire at the cliff]** can be drawn. The views **H20 [heat camera]**, **J19 [heat lens]** and **J20 [real picture with training lines]** are opened in the *View* menu of the map, on a computer. With G4 and G9 can also be drawn **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -308,7 +308,34 @@ It moves places, it never changes a colour. What stands before the hot air stays
 - **Coloured lines** (wind streaks, wind arrows, particles of the air) are drawn after the camera while it is on, as embers and names are. Their colours stay those of the key, but smoke does not hide them.
 - **Less motion:** the exposure stays where it was when the camera was switched on.
 
-**Cost of the two.** Measured on the owner's computer (Intel Arc 140T) at 1024 x 576, commit 1521b285: G20 adds 0.8 ms to the joining, G6 0.3 to 0.8 ms to the smaller pictures. Together 1.1 to 1.9 ms in every view and detail; the limit is 3 ms at 0.78 million pixels. Both are on from *Balanced*.
+**H20, heat camera, and J19, heat lens** (`looks/camera/heatLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where the front is and when it came to each place; the flame height there | How ground cools: fast in the first minutes, then for hours. This is an assumption, the simulation has no temperature of the ground |
+| Flames: the same shape as G4, from the simulated flames | How hot each part of a flame looks |
+| Hidden hot places: only in cells that the simulation still counts as burning, also under smoke | Where in the cell the glowing spots are, and their size |
+| The height of the sun | Warmer slopes towards the sun, cooler plants, small differences of the ground, the grain of the picture |
+
+- **The scale has no degrees.** The key on the map says that it compares places.
+- **Smoke is not drawn:** heat goes through it. A real camera loses a little behind thick smoke.
+- **Embers** are drawn over the picture in their own colours, as names and icons are.
+- **The lens** follows the mouse. Without a mouse it stands in the middle and the map moves under it.
+- Under the full heat camera the walk through flames and smoke of G4 and G9 is left out (`covers` in `lookTypes.ts`).
+- The flames are the text of `volume/marchGlsl.ts`. A new value that this text reads must be given to the heat camera too; `views.test.ts` says so.
+
+**J20, real picture with training lines** (`looks/camera/linesLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Orange: the edge of the fire at the shown time. Pale: the same edge earlier, every 1 to 1,440 minutes, never more than about six lines. Both are lines of equal arrival time, blended between the cells as today's ground does | The width of the lines and their dark rim |
+
+- **"Where it may be next" is not drawn:** the simulation does not give it (rule 2).
+- Lines of the past are left out in cells at the edge that have not all burnt, and where they would run into each other.
+
+**All three** are drawn after the film camera, so that exposure cannot change their colours. While a coloured layer is shown they are off (rule 3), and the key on the map says so.
+
+**Cost of G6 and G20.** Measured on the owner's computer (Intel Arc 140T) at 1024 x 576, commit 1521b285: G20 adds 0.8 ms to the joining, G6 0.3 to 0.8 ms to the smaller pictures. Together 1.1 to 1.9 ms in every view and detail; the limit is 3 ms at 0.78 million pixels. Both are on from *Balanced*.
 
 ## How to add a look
 

@@ -68,11 +68,14 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'j17', name: 'The wind change', built: false },
   { id: 'g6', name: 'Hot air', built: true },
   { id: 'g20', name: 'Film camera', built: true },
-  { id: 'h20', name: 'Heat camera', built: false },
+  { id: 'h20', name: 'Heat camera', built: true },
   { id: 'j18', name: 'From the helicopter', built: false },
-  { id: 'j19', name: 'Heat lens', built: false },
-  { id: 'j20', name: 'Real picture with training lines', built: false },
+  { id: 'j19', name: 'Heat lens', built: true },
+  { id: 'j20', name: 'Real picture with training lines', built: true },
 ];
+
+/** Other ways to look at the map: opened on the map, one at a time. They are in no quality and in no "everything". */
+export const VIEWS: ReadonlySet<LookId> = new Set<LookId>(['h20', 'j18', 'j19', 'j20']);
 
 /** The known, built looks of a list, each once, in the order of the list; of two styles of one thing, the first. Anything else (an old preference) is left out. */
 export function cleanLooks(ids: readonly unknown[] | null | undefined, list: readonly LookEntry[] = LOOKS): LookId[] {

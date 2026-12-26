@@ -7,7 +7,9 @@
 import * as THREE from 'three';
 import type { SceneInside } from '../air/sceneInside';
 import { FilmLook } from './camera/filmLook';
+import { HeatLook } from './camera/heatLook';
 import { HotAirLook } from './camera/hotAirLook';
+import { LinesLook } from './camera/linesLook';
 import { composeMaterial } from './composePass';
 import { EmberLook } from './embers/emberLook';
 import { FineLook } from './embers/fineLook';
@@ -15,7 +17,7 @@ import { LookFields } from './fields';
 import { GpuTimer } from './gpuTimer';
 import { GroundLook } from './ground/groundLook';
 import type { FieldName, Look, LookFrame, TodayPart } from './lookTypes';
-import { cleanLooks, type LookId } from './looks';
+import { cleanLooks, VIEWS, type LookId } from './looks';
 import { PlantFlamesLook } from './land/plantFlames';
 import { PlantStore } from './land/plantStore';
 import { TreesLook } from './land/treesLook';
@@ -133,6 +135,9 @@ export class LookHost {
     this.add(new SkyLook(this.view, this.fields));
     this.add(new HotAirLook(this.view, this.fields));
     this.add(new FilmLook());
+    // After the camera: the colours of these two have a key.
+    this.add(new LinesLook());
+    this.add(new HeatLook(inside, this.view, this.fields));
     const triangle = new THREE.BufferGeometry();
     triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.quad = new THREE.Mesh(triangle);
@@ -243,7 +248,8 @@ export class LookHost {
         view: this.view, fields: this.fields, detail: this.control.detail, pass: (material, target) => this.pass(material, target),
       }; // prettier-ignore
       this.timer.time('march', () => {
-        for (const l of drawn) l.march?.(frame);
+        const covered = drawn.some((l) => l.covers?.(inside));
+        for (const l of drawn) if (!covered || l !== this.volume) l.march?.(frame);
       });
       this.timer.time('compose', () => {
         if (!compose.finish) return this.pass(compose.material, null);
@@ -423,7 +429,7 @@ export class LookHost {
     const chosen = this.chosen;
     const fixed = this.control.fixed;
     if (more.detail !== undefined) this.control.fixed = more.detail;
-    const all = cleanLooks(this.looks.flatMap((l) => l.ids));
+    const all = cleanLooks(this.looks.flatMap((l) => l.ids)).filter((id) => !VIEWS.has(id));
     const gl = this.inside.renderer.getContext() as WebGL2RenderingContext;
     const pixel = new Uint8Array(4);
     const out: LookCost[] = [];

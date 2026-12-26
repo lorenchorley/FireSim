@@ -8,7 +8,7 @@
  * eye=EAST,NORTH,UP,AZIMUTH,DOWN (a free view: metres, metres over the ground, degrees)
  */
 import { createMap } from '../bridge/bridge';
-import { cleanLooks, LOOKS } from '../bridge/looks/looks';
+import { cleanLooks, LOOKS, VIEWS } from '../bridge/looks/looks';
 import type { SceneView } from '../../../src/render/SceneView';
 import { fireCentroid } from '../../../src/render/fields';
 import { decodeValue, encodeValue } from '../../../src/sim/remote/codec';
@@ -29,6 +29,8 @@ const el = (id: string): HTMLElement => document.getElementById(id)!;
 const say = (text: string): void => void (el('facts').textContent = text);
 
 const params = new URLSearchParams(location.hash.slice(1));
+/** Every look, without the other ways to see the map (heat camera, ...). */
+const EVERYTHING = cleanLooks(LOOKS.map((l) => l.id)).filter((id) => !VIEWS.has(id));
 
 async function main(): Promise<void> {
   const packed = __RUN__;
@@ -137,7 +139,7 @@ async function main(): Promise<void> {
   };
 
   const names = map.looks();
-  const chosen = new Set((params.get('looks') ?? cleanLooks(LOOKS.map((l) => l.id)).join()).split(',').filter(Boolean));
+  const chosen = new Set((params.get('looks') ?? EVERYTHING.join()).split(',').filter(Boolean));
   for (const l of names.filter((n) => n.built)) {
     const label = document.createElement('label');
     const box = document.createElement('input');
@@ -184,7 +186,7 @@ async function main(): Promise<void> {
   const f = (v: number | null | undefined): string => (v === null || v === undefined ? '-' : v.toFixed(1));
   let measuring = false;
   // Today, flames, smoke, both without and with the smoke over the front (H4), everything of the page.
-  const MEASURED: any[] = [[], ['g4', 'h1'], ['g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'h4', 'g9', 'h6', 'h7', 'j7'], cleanLooks(LOOKS.map((l) => l.id))];
+  const MEASURED: any[] = [[], ['g4', 'h1'], ['g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'h4', 'g9', 'h6', 'h7', 'j7'], EVERYTHING];
   setInterval(() => {
     if (measuring) return;
     const s = map.lookStats();
