@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Checks that need the system the program runs on: time zones, and the bits of a recorded run. A test runner cannot do it:
+       .NET is not installed on the Windows computer, so this is published in the container (-r win-x64) and carried there. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Fs.Desktop.Check</RootNamespace>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- As the Windows program, so that the check is of the same machine code. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fs.App\Fs.App.csproj" />
+  </ItemGroup>
+
+</Project>

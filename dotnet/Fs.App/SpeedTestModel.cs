@@ -23,7 +23,7 @@ public static class SpeedTestModel
         public const string Hidden = "The app is in the background, so the test would not be fair.";
     }
 
-    public const string SPEED_TEST_FAILED = "This phone cannot run the test here.";
+    public static string SPEED_TEST_FAILED => $"This {ThisDevice.Noun} cannot run the test here.";
     public const string SPEED_TEST_STOPPED = "The test was stopped. Run it again when you are ready.";
     private const string CAVEAT = "One short test of the .NET kernels on one thread: heat and other apps change it, so run it twice. It does not predict a run; the simulation's own measured speed is the better number once a run exists.";
 

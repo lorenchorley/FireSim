@@ -209,14 +209,14 @@ public sealed partial class AirSolver
     /// <summary>Everything that the rest of the run depends on, but not the sides, which the caller sets again.</summary>
     public void Save(BinaryWriter to)
     {
-        to.Write(G.Nx); to.Write(G.Ny); to.Write(G.Nz); to.Write(Time); to.Write(Steps);
+        to.Write(G.Nx); to.Write(G.Ny); to.Write(G.Nz); to.Write(Time); to.Write(Steps); to.Write(LargestDiffusiveRate);
         foreach (var a in new[] { mu, mv, mw, md, mt }) Binary.Write(to, a);
     }
 
     public void Load(BinaryReader from)
     {
         if (from.ReadInt32() != G.Nx || from.ReadInt32() != G.Ny || from.ReadInt32() != G.Nz) throw new InvalidDataException("the restart file has another air grid");
-        Time = from.ReadDouble(); Steps = from.ReadInt64();
+        Time = from.ReadDouble(); Steps = from.ReadInt64(); LargestDiffusiveRate = from.ReadDouble();
         foreach (var a in new[] { mu, mv, mw, md, mt }) Binary.Read(from, a);
         Diagnose();
     }
@@ -226,7 +226,7 @@ public sealed partial class AirSolver
     {
         double[][] to = [mu, mv, mw, md, mt], from = [other.mu, other.mv, other.mw, other.md, other.mt];
         for (int n = 0; n < 5; n++) Array.Copy(from[n], to[n], G.Size);
-        Time = other.Time; Steps = other.Steps;
+        Time = other.Time; Steps = other.Steps; LargestDiffusiveRate = other.LargestDiffusiveRate;
         if (other.Open) SetSides(other.edgeA!, other.edgeB!);
         Diagnose();
     }

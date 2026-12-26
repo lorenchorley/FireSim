@@ -181,13 +181,17 @@ public static class ModelInfo
         new(20, "Performance", "Speed figures were measured on a computer, not yet on target phones.", "which atmosphere the Auto setting picks"),
     ];
 
-    /// <summary>The README's validation summary ("Known limitations"), in plain words; a test checks the README still says it.</summary>
+    /// <summary>
+    /// The README's validation summary ("Known limitations"), in plain words. Its third gap, the "expected failure", is the strict form
+    /// of V21, so it is not counted twice here.
+    /// </summary>
     public const string VALIDATION_SUMMARY =
         "The validation scenarios of the specification (§15: slope ratios, wind and slope together, ridge crests, night slowdown, " +
         "slope winds, spotting distances, lee-slope spread, gullies, wind changes, recent burns, junctions, plumes, determinism and " +
-        "rewind) run automatically and pass, with three known gaps: the speed targets are missed for very large fires (about " +
-        "3 000–5 000 ha, V20), the 3-D wind on flat ground matches the forecast to about 1 % on average but up to about 4 % in single " +
-        "cells (V21), and one long forecast-based scenario is still an expected failure.";
+        "rewind) were run with the earlier version of this app. Two of them have a known gap: the speed targets were missed for " +
+        "very large fires (about 3 000–5 000 ha, V20), and the 3-D wind on flat ground matches the forecast to about 1 % on average " +
+        "but up to about 4 % in single cells (V21). The others passed. They hold the app to its own specification, not to real fires. " +
+        "The larger faults are listed above, under “Not known, or known to be wrong”.";
 
     // ── small formatters (never print undefined or NaN) ──
 
@@ -215,7 +219,7 @@ public static class ModelInfo
     private static string Bytes(double b) => Datasets.FormatBytes(b).Replace(" ", NB);
 
     /// <summary>Who computes the run: "the desktop" when a desktop does, else "this phone".</summary>
-    private static string EngineWhere(ModelCardInput input) => input.OnDesktop ? "the desktop" : "this phone";
+    private static string EngineWhere(ModelCardInput input) => input.OnDesktop ? "the desktop" : $"this {ThisDevice.Noun}";
 
     /// <summary>The only 3-D air step measured on a phone so far (ms): quoted in the Auto wording.</summary>
     private const double FIRST_PHONE_STEP_MS = 41;
@@ -722,7 +726,7 @@ public static class ModelInfo
     {
         var sc = input.Scenario;
         var action = new CardAction("open-datasets", "Open the data sets");
-        if (sc is null) return [new CardText("Opened before a run: the Data sets screen lists what your Setup choice will download or read, and what is stored on this phone."), action];
+        if (sc is null) return [new CardText($"Opened before a run: the Data sets screen lists what your Setup choice will download or read, and what is stored on this {ThisDevice.Noun}."), action];
         var s = sc.DatasetSummary;
         if (s is null) return [new CardText("This scenario carries no data inventory (it was built by the demo builder or an older version)."), action];
         var t = s.Totals;
@@ -741,9 +745,9 @@ public static class ModelInfo
         {
             new("data-count", "Data sets", $"{Count(t.Count)} ({parts})"),
             new("data-network", "Downloaded",
-                t.NetworkBytes > 0 ? $"{(unmeasured ? "up to " : "")}{Bytes(t.NetworkBytes)}" : "Nothing (all from the app or this phone)",
-                unmeasured ? "The phone does not report the compressed size of some answers, so this is an upper bound." : null),
-            new("data-local", "Read from the app or this phone", Bytes(Math.Max(0, t.TransferredBytes - t.NetworkBytes))),
+                t.NetworkBytes > 0 ? $"{(unmeasured ? "up to " : "")}{Bytes(t.NetworkBytes)}" : $"Nothing (all from the app or this {ThisDevice.Noun})",
+                unmeasured ? $"The {ThisDevice.Noun} does not report the compressed size of some answers, so this is an upper bound." : null),
+            new("data-local", $"Read from the app or this {ThisDevice.Noun}", Bytes(Math.Max(0, t.TransferredBytes - t.NetworkBytes))),
             new("data-memory", "Held in memory (the data sets)", Bytes(t.MemoryBytes)),
             new("data-fallbacks", "Not real data, or only partly",
                 s.Fallbacks.Length > 0 ? string.Join(", ", s.Fallbacks.Select(f => f.Title)) : "None: every data set is real and complete"),
@@ -885,12 +889,12 @@ public static class ModelInfo
                 true),
             new("eng-memory", "Engine memory (measured)", e.Memory is not null ? Bytes(e.Memory.TotalBytes) : "Not measured yet",
                 e.Memory is not null ? $"Measured at {Format.FormatDuration(e.Memory.MeasuredAt)} of fire time" : null, true),
-            new("eng-phone", "This phone",
+            new("eng-phone", $"This {ThisDevice.Noun}",
                 phone is not null
                     ? $"{(phone.Cores is { } c ? $"{c} cores" : "cores not reported")}, {(Ok(phone.MemoryGb) ? $"about {J(phone.MemoryGb!.Value)}{NB}GB memory class" : "memory class not reported")}"
                     : "Not reported",
                 Ok(input.HistoryBudgetBytes)
-                    ? $"Time-scrubber history: up to {Bytes(input.HistoryBudgetBytes!.Value)} on this phone; older pictures are thinned beyond that; an Air slices recording adds up to {Bytes(SliceRecording.SliceRecorderBudgetBytes(input.HistoryBudgetBytes.Value))} on top of it"
+                    ? $"Time-scrubber history: up to {Bytes(input.HistoryBudgetBytes!.Value)} on this {ThisDevice.Noun}; older pictures are thinned beyond that; an Air slices recording adds up to {Bytes(SliceRecording.SliceRecorderBudgetBytes(input.HistoryBudgetBytes.Value))} on top of it"
                     : null),
         ];
         return [new CardFacts(facts), OpenDebugStats];
@@ -909,7 +913,7 @@ public static class ModelInfo
         new("Head, flank, back", "The fastest part of the fire front, its sides, and the part that backs into the wind or downhill."),
         new("Time step, sub-step", "How far the clock jumps between two calculations; a sub-step is a smaller jump inside one step."),
         new("CFL limit", "A step must be short enough that nothing moves more than about one cell in it; faster fire or wind means shorter steps."),
-        new("Tier", "How much of the air is simulated: Fast (the forecast wind fitted to the terrain), Standard (3-D air) or High (finer 3-D air). Auto: decided when the run starts, from a short timing test on the device that computes the run (this phone, or the desktop)."),
+        new("Tier", $"How much of the air is simulated: Fast (the forecast wind fitted to the terrain), Standard (3-D air) or High (finer 3-D air). Auto: decided when the run starts, from a short timing test on the device that computes the run (this {ThisDevice.Noun}, or the desktop)."),
         new("Mass-consistent wind", "A wind adjusted so that no air piles up or disappears: it flows around hills and through gaps."),
         new("Boussinesq flow", "A standard simplification of the equations of moving air, good for winds near the ground."),
         new("Terrain-following grid", "Air levels that follow the shape of the ground near the surface and flatten out higher up."),
@@ -983,6 +987,7 @@ public static class ModelInfo
             [
                 .. DetailBlock(input),
                 new CardText($"On slopes steeper than about {J(slopeMax)}° and in extreme weather, real fires are often faster than any model: heads on such slopes are flagged “not validated”. Use the results to understand fire behaviour, never to decide what is safe.", "warn"),
+                ValidityCard.KnownFaults(ValidityCard.Data),
                 new CardFacts(
                     [
                         new("ev-v", "Verified against a primary source [V]", J(SPEC_EVIDENCE.Verified)),

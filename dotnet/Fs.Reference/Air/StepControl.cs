@@ -15,12 +15,7 @@ public sealed class StepControl(AirSolver air, double speedTolerance, double the
     /// <summary>Largest step the advection and viscosity schemes allow now.</summary>
     public double StabilityLimit()
     {
-        var (u, v, w) = air.MaxSpeed();
-        var g = air.G;
-        double dz = double.PositiveInfinity;
-        foreach (double d in g.DZ) dz = Math.Min(dz, d);
-        double rate = air.LargestAdvectiveRate();
-        double visc = air.LargestViscosity * 2 * (1 / (g.Dx * g.Dx) + (g.Ny == 1 ? 0 : 1 / (g.Dy * g.Dy)) + 1 / (dz * dz)) * (air.Options.FilterLength > 0 ? 1 / air.Options.TurbulentPrandtl : 1);
+        double rate = air.LargestAdvectiveRate(), visc = air.LargestDiffusiveRate;
         return Math.Min(rate > 0 ? 1.0 / rate : double.PositiveInfinity, visc > 0 ? 1.0 / visc : double.PositiveInfinity);
     }
 

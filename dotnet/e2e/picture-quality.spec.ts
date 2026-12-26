@@ -96,6 +96,8 @@ async function buildKatoomba(page: Page): Promise<void> {
   if (await online.isChecked()) await page.getByTestId('online').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 180_000 });
+  // The hook is published once the map is made, a moment after the screen shows.
+  await page.waitForFunction(() => !!(window as unknown as { __firesim?: { view?: unknown } }).__firesim?.view, undefined, { timeout: 60_000 });
 }
 
 interface Probe {

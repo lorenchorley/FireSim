@@ -74,7 +74,6 @@
 
     private BuildingModel? _building;
     private ScenarioData? _scenario;
-    private ScenarioData? _pending;
     private SimScreen? _sim;
     private CancellationTokenSource? _build;
     private (ScenarioRequest Request, GeoFix? Gps)? _last;
@@ -161,7 +160,12 @@
     [JSInvokable] public Task OnEscape() => InvokeAsync(() =>
     {
         // Escape on Setup closes nothing; the first-run notice can only be accepted.
-        if (!FirstRunNotice && (Back.Depth > 0 || _scenario is not null || _building is not null)) Back.Back();
+        // In a simulation with nothing open it never offers to leave: that is only for Back (src/ui/app.ts, the capturing keydown).
+        if (!FirstRunNotice)
+        {
+            if (Back.Depth > 0 || _building is not null) Back.Back();
+            else _sim?.Back();
+        }
         StateHasChanged();
     });
     [JSInvokable] public Task OnSystemTheme(bool dark) => InvokeAsync(() => { _systemDark = dark; return ApplyAppearance(); });
@@ -333,9 +337,10 @@
         Back.Sync();
         StateHasChanged();
         var warnings = (IReadOnlyList<string>)[];
+        ScenarioData scenario; // not a field: it would stay in memory after the simulation is left
         try
         {
-            _pending = await Services.Builder.BuildScenario(request, p => _ = InvokeAsync(() =>
+            scenario = await Services.Builder.BuildScenario(request, p => _ = InvokeAsync(() =>
             {
                 if (cancel.IsCancellationRequested) return;
                 warnings = p.Warnings;
@@ -354,11 +359,11 @@
 
         if (cancel.IsCancellationRequested) return;
         model.Progress(new BuildProgress("done", 1, "Starting the simulation…", warnings));
-        if (_pending.Datasets is { Length: > 0 } inventory) model.Inventory(inventory);
-        (_building, _scenario) = (null, _pending);
+        if (scenario.Datasets is { Length: > 0 } inventory) model.Inventory(inventory);
+        (_building, _scenario) = (null, scenario);
         _focusScreen = true;
         Back.Sync();
-        Announce($"Model ready: {_scenario.Name}. Mark where the fire is with the Fire tool, then press Play.");
+        Announce($"Model ready: {scenario.Name}. Mark where the fire is with the Fire tool, then press Play.");
     }
 
     public async ValueTask DisposeAsync()

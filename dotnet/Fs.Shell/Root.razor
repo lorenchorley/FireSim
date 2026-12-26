@@ -1,0 +1,27 @@
+@* The screens, and the colours of the status and navigation bars with the theme that the user chose. *@
+@implements IDisposable
+@inject SettingsStore Settings
+
+<FireSimApp />
+
+@code {
+    private Action? _stop;
+
+    protected override void OnInitialized()
+    {
+        _stop = Settings.Subscribe((s, _) => Show(s), s => s.Theme, s => s.HighContrast);
+        Microsoft.Maui.Controls.Application.Current!.RequestedThemeChanged += SystemTheme;
+        Show(Settings.Get());
+    }
+
+    private void SystemTheme(object? sender, AppThemeChangedEventArgs e) => Show(Settings.Get()); // "same as the system" follows it
+
+    private static void Show(Fs.App.Settings settings) =>
+        MainActivity.ShowBars(BarColours.Of(settings, Microsoft.Maui.Controls.Application.Current!.RequestedTheme == AppTheme.Dark));
+
+    public void Dispose()
+    {
+        _stop?.Invoke();
+        Microsoft.Maui.Controls.Application.Current!.RequestedThemeChanged -= SystemTheme;
+    }
+}

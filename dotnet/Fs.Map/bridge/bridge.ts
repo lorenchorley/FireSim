@@ -67,17 +67,23 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
 
   let scenario: Any = null;
   let snapshot: Any = null;
+  let ignitions: Any = [];
+  let insights: Any = [];
   const taps: ((snapshot: Any) => void)[] = [];
   let disposed = false;
   let air: AirViewHandle | null = null;
   const expose = (): void => {
     if (!opts.debug) return;
     const w = window as unknown as { __firesim?: Record<string, unknown> };
-    w.__firesim = { ...w.__firesim, view, scenario, snapshot };
+    w.__firesim = { ...w.__firesim, view, scenario, snapshot, ignitions, insights };
   };
 
   const resizer = new ResizeObserver(() => view.resize());
   resizer.observe(container);
+  // Also on the window event, as src/ui/screens/sim/simScreen.ts does: it comes before the next frame, the observer after it.
+  // A frame drawn in between would read a dragging finger on a turned canvas with the old shape, and throw the view far away.
+  const onWindowResize = (): void => view.resize();
+  window.addEventListener('resize', onWindowResize);
 
   // A tap (no drag) on the map: report it once, with the ground point under it.
   let down: { x: number; y: number; id: number } | null = null;
@@ -104,9 +110,10 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       snapshot = null;
       const imagery = m.photo || m.demoSiteId ? await loadScenarioImagery(scenario.terrain.grid, m.demoSiteId).catch(() => null) : null;
       if (disposed) return null;
-      view.setStartTime?.(scenario.startTime);
       view.setScenario(scenario.terrain, scenario.fuel, { imagery, context: scenario.context ?? null, hiRes: scenario.terrainHiRes });
-      view.setIgnitions(scenario.ignitions ?? [], []);
+      view.setStartTime?.(scenario.startTime); // after setScenario, which forgets the clock (src/ui/screens/sim/simScreen.ts)
+      ignitions = scenario.ignitions ?? [];
+      view.setIgnitions(ignitions, []);
       expose();
       return imagery?.attribution ?? null;
     },
@@ -134,10 +141,16 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     /** frame: { ignitions, spots }. */
     setIgnitions(frame: Uint8Array): void {
       const m = decodeValue(frame) as Any;
+      ignitions = m.ignitions;
       view.setIgnitions(m.ignitions, m.spots);
+      expose();
     },
     /** frame: { insights }. */
-    setInsights: (frame: Uint8Array) => view.setInsights((decodeValue(frame) as Any).insights),
+    setInsights(frame: Uint8Array): void {
+      insights = (decodeValue(frame) as Any).insights;
+      view.setInsights(insights);
+      expose();
+    },
     setContext: (frame: Uint8Array) => view.setContext(decodeValue(frame) as Any),
     /** frame: { insight }, the insight left out to clear. */
     focusInsight: (frame: Uint8Array, fly: boolean) => view.focusInsight((decodeValue(frame) as Any).insight ?? null, fly),
@@ -204,6 +217,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       air?.dispose();
       offSlice?.();
       resizer.disconnect();
+      window.removeEventListener('resize', onWindowResize);
       container.removeEventListener('pointerdown', onDown);
       container.removeEventListener('pointerup', onUp);
       view.dispose();

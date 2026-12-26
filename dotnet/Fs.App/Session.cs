@@ -777,9 +777,10 @@ public sealed class SimSession : IDisposable
         {
             var sig = InsightSignature(i);
             if (known.Contains(i.Id) || known.Contains(sig)) continue;
-            // The detector key is stable: the same thing re-reported within its cooldown is the same card. Escalations are kept.
+            // The detector key is stable: the same thing re-reported within its cooldown is the same card. Escalations are kept,
+            // also over a milder card of the same picture (the TypeScript loses these: reports/PORT-NOTES.md).
             if (!string.IsNullOrEmpty(i.Key) && lastByKey.TryGetValue(i.Key, out var last) && Math.Abs(i.Time - last) < DuplicateKeyWindowS
-                && !s.Insights.Any(o => o.Key == i.Key && SeverityRank(i.Severity) > SeverityRank(o.Severity))) continue;
+                && !s.Insights.Concat(fresh).Any(o => o.Key == i.Key && SeverityRank(i.Severity) > SeverityRank(o.Severity))) continue;
             known.Add(i.Id);
             known.Add(sig);
             if (!string.IsNullOrEmpty(i.Key)) lastByKey[i.Key] = i.Time;

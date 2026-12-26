@@ -1,7 +1,7 @@
 /**
  * The speed test of .NET (e2e/speed-test.spec.ts) from the test page /dev/u4: the .NET kernels run off the screen's thread,
- * the words, the copied text, closing and hiding mid-test. Not carried over: the worker checks (.NET uses no web worker),
- * the button off while a run plays and the "a test changes no result" run (both need the simulation screen).
+ * the words, the copied text, closing and hiding mid-test. Not carried over: the worker checks (.NET uses no web worker).
+ * The button off while a run plays and "a test changes no result" are in live-speed-test.spec.ts.
  */
 import { expect, test, type Page } from '@playwright/test';
 

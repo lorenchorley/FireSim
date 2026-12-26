@@ -33,6 +33,12 @@ public interface IPreferenceStore
     void Remove(string key);
 }
 
+/// <summary>Keeps the screen of the device lit while a run goes on. A shell of a phone registers one.</summary>
+public interface IScreenAwake
+{
+    void Set(bool on);
+}
+
 public interface IClock
 {
     DateTimeOffset UtcNow { get; }
