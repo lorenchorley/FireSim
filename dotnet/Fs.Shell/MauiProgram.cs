@@ -24,6 +24,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<INativeValues, SharedValues>();
         builder.Services.AddSingleton<IPhoneGps, AndroidGps>();
         builder.Services.AddSingleton<IScreenAwake, KeepScreenOn>();
+        builder.Services.AddSingleton<IPhoneWarmth, AndroidWarmth>();
         builder.Services.AddScoped<IClipboard, PhoneClipboard>();
         builder.Services.AddScoped<IFileSave, ShareFileSave>();
         builder.Services.AddPhoneShell();

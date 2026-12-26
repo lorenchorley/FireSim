@@ -1,0 +1,214 @@
+// Settings, "Graphics" (a computer): which looks and which detail each quality gives, what one press changes, and what the
+// measurement says. Pure functions on the list of Fs.Map/MapLooks.cs. No TypeScript behind it (docs/plans/dotnet/GRAPHICS.md).
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Fs.Map;
+
+namespace Fs.App;
+
+public enum GraphicsQuality { Everything, Balanced, Light, Plain, Own }
+
+/// <summary>What the person chose in Settings, Graphics. Saved in the settings.</summary>
+public sealed record GraphicsChoice
+{
+    /// <summary>Null: nothing was chosen, the start value holds.</summary>
+    public GraphicsQuality? Quality { get; init; }
+    /// <summary>The looks of "My own" (ids, and <see cref="GraphicsModel.SMALL"/>); kept when another quality is chosen, so that the person can go back.</summary>
+    public IReadOnlyList<string>? Looks { get; init; }
+    /// <summary>The detail of "My own": that of the quality it was made from.</summary>
+    public int Detail { get; init; } = 1;
+    public bool LowerWhenSlow { get; init; } = true;
+    public bool Calm { get; init; }
+}
+
+/// <summary>What the map draws with now. Chosen: false for the start value.</summary>
+public sealed record GraphicsNow(GraphicsQuality Quality, string[] Looks, int Detail, bool Chosen);
+
+/// <summary>What a look costs on this computer.</summary>
+public enum LookWeight { NotMeasured, Light, Medium, Heavy }
+
+public static class GraphicsModel
+{
+    /// <summary>Stands in a saved list for every small extra, also those that a later version adds.</summary>
+    public const string SMALL = "small";
+
+    // ── the limits, all in this place ──
+
+    /// <summary>More time for one picture (ms) than the plain map. A picture has 33 ms at 30 pictures per second: light is under a tenth of that, heavy is a quarter or more.</summary>
+    public const double MEDIUM_FROM_MS = 3.3;
+    public const double HEAVY_FROM_MS = 8.3;
+    /// <summary>"Everything" is the start value when one picture with all looks at the finest detail takes no longer than this (ms): three quarters of the 33 ms, the rest is for the screens and new pictures of the fire.</summary>
+    public const double EVERYTHING_UP_TO_MS = 25;
+
+    /// <summary>The detail of the looks: 0 is the finest, 3 the coarsest (bridge/looks/stepDown.ts).</summary>
+    public static int DetailOf(GraphicsQuality quality) => quality switch { GraphicsQuality.Everything => 0, GraphicsQuality.Light => 2, _ => 1 };
+
+    /// <summary>The looks of a quality that can be drawn now. "My own" has no list of its own here.</summary>
+    public static string[] LooksOf(GraphicsQuality quality, IReadOnlyList<MapLook>? list = null)
+    {
+        var all = list ?? MapLooks.All;
+        var up = quality switch { GraphicsQuality.Everything => LookFrom.Everything, GraphicsQuality.Balanced => LookFrom.Balanced, GraphicsQuality.Light => LookFrom.Light, _ => (LookFrom?)null };
+        return up is null ? [] : MapLooks.Clean(all.Where(l => l.From <= up && l.Control is not (LookControl.View or LookControl.Phone)).Select(l => l.Id), all);
+    }
+
+    /// <summary>The qualities to offer: "Light" only when it draws something that "Plain" does not, "My own" only when there is one.</summary>
+    public static IReadOnlyList<GraphicsQuality> Offered(GraphicsChoice choice, GraphicsQuality now, IReadOnlyList<MapLook>? list = null)
+    {
+        var offered = new List<GraphicsQuality> { GraphicsQuality.Everything, GraphicsQuality.Balanced };
+        if (LooksOf(GraphicsQuality.Light, list).Length > 0 || now == GraphicsQuality.Light) offered.Add(GraphicsQuality.Light);
+        offered.Add(GraphicsQuality.Plain);
+        if (choice.Looks is not null || now == GraphicsQuality.Own) offered.Add(GraphicsQuality.Own);
+        return offered;
+    }
+
+    /// <summary>The start value: "Everything" on a computer whose measured speed allows it, otherwise "Balanced".</summary>
+    public static GraphicsQuality Start(LookMeasurement? measured) =>
+        measured?.EverythingMs is { } ms && ms <= EVERYTHING_UP_TO_MS ? GraphicsQuality.Everything : GraphicsQuality.Balanced;
+
+    /// <param name="older">The list of the older preference "looks", null without one. It holds as long as nothing was chosen here.</param>
+    public static GraphicsNow Resolve(GraphicsChoice choice, LookMeasurement? measured, IReadOnlyList<string>? older = null, IReadOnlyList<MapLook>? list = null)
+    {
+        if (choice.Quality is { } q && (q != GraphicsQuality.Own || choice.Looks is not null))
+            return new(q, q == GraphicsQuality.Own ? Expand(choice.Looks!, list) : LooksOf(q, list), q == GraphicsQuality.Own ? choice.Detail : DetailOf(q), true);
+        if (older is not null) return new(GraphicsQuality.Own, Expand(older, list), 0, true);
+        var start = Start(measured);
+        return new(start, LooksOf(start, list), DetailOf(start), false);
+    }
+
+    private static string[] Expand(IEnumerable<string> ids, IReadOnlyList<MapLook>? list)
+    {
+        var all = list ?? MapLooks.All;
+        var wanted = ids.ToHashSet();
+        return MapLooks.Clean(all.Where(l => wanted.Contains(l.Id) || (l.Control == LookControl.Small && wanted.Contains(SMALL))).Select(l => l.Id), all);
+    }
+
+    // ── one press ──
+
+    /// <summary>One switch, or all small extras with <see cref="SMALL"/>.</summary>
+    public static GraphicsChoice Switch(GraphicsChoice choice, GraphicsNow now, string id, bool on, IReadOnlyList<MapLook>? list = null) =>
+        Changed(choice, now, on ? [.. now.Looks, id] : now.Looks.Where(i => i != id && !(id == SMALL && Is(i, LookControl.Small, list))), list);
+
+    /// <summary>One way to draw the flames or the smoke; null: the plain one.</summary>
+    public static GraphicsChoice Style(GraphicsChoice choice, GraphicsNow now, string style, string? id, IReadOnlyList<MapLook>? list = null)
+    {
+        var others = (list ?? MapLooks.All).Where(l => l.Style == style).Select(l => l.Id).ToHashSet();
+        return Changed(choice, now, now.Looks.Where(i => !others.Contains(i)).Concat(id is null ? [] : [id]), list);
+    }
+
+    private static bool Is(string id, LookControl control, IReadOnlyList<MapLook>? list) => (list ?? MapLooks.All).Any(l => l.Id == id && l.Control == control);
+
+    /// <summary>"My own" as soon as one switch differs; the quality again when the last difference is taken back.</summary>
+    private static GraphicsChoice Changed(GraphicsChoice choice, GraphicsNow now, IEnumerable<string> ids, IReadOnlyList<MapLook>? list)
+    {
+        var looks = Expand(ids, list);
+        foreach (var q in new[] { now.Quality, GraphicsQuality.Everything, GraphicsQuality.Balanced, GraphicsQuality.Light, GraphicsQuality.Plain })
+        {
+            if (q != GraphicsQuality.Own && LooksOf(q, list).SequenceEqual(looks) && (looks.Length == 0 || DetailOf(q) == now.Detail)) return choice with { Quality = q };
+        }
+
+        // The small extras are kept as one word, so that a later version's belong to them too.
+        var small = looks.Any(i => Is(i, LookControl.Small, list));
+        string[] saved = [.. looks.Where(i => !Is(i, LookControl.Small, list)), .. small ? [SMALL] : Array.Empty<string>()];
+        return choice with { Quality = GraphicsQuality.Own, Looks = saved, Detail = now.Detail };
+    }
+
+    // ── what Settings shows ──
+
+    public static IReadOnlyList<MapLook> Shown(LookControl control, IReadOnlyList<MapLook>? list = null) => [.. (list ?? MapLooks.All).Where(l => l.Built && l.Control == control)];
+
+    public static LookWeight Weight(double? moreMs) => moreMs switch { null => LookWeight.NotMeasured, >= HEAVY_FROM_MS => LookWeight.Heavy, >= MEDIUM_FROM_MS => LookWeight.Medium, _ => LookWeight.Light };
+
+    public static string WeightWord(LookWeight weight) => weight switch
+    {
+        LookWeight.Light => "light", LookWeight.Medium => "medium", LookWeight.Heavy => "heavy", _ => "not measured yet",
+    };
+
+    public static string GroupTitle(LookGroup group) => group switch
+    {
+        LookGroup.Fire => "Fire", LookGroup.Smoke => "Smoke", LookGroup.Embers => "Embers", LookGroup.Land => "Land and plants", LookGroup.Sky => "Light and sky", _ => "Camera",
+    };
+
+    /// <summary>The short word of a style in its choice.</summary>
+    public static string StyleWord(string id) => id switch
+    {
+        "g4" or "g9" => "Volume", "h5" or "h10" => "Light version", "g3" => "Layered", "g2" => "Painted", "g8" => "Soft puffs", _ => MapLooks.All.First(l => l.Id == id).Name,
+    };
+
+    // ── the saved value ──
+
+    /// <summary>Only the well-formed fields of a saved choice.</summary>
+    public static JsonObject Sanitise(JsonObject s)
+    {
+        var o = new JsonObject();
+        if (Json.Word<GraphicsQuality>(s["quality"]) is { } q) o["quality"] = q;
+        if (s["looks"] is JsonArray looks) o["looks"] = new JsonArray([.. looks.Select(Json.Text).Where(t => t is { Length: > 0 and < 20 }).Take(200).Select(t => (JsonNode)t!)]);
+        if (Json.Number(s["detail"]) is { } d and >= 0 and <= 3) o["detail"] = (int)d;
+        if (Json.Flag(s["lowerWhenSlow"]) is { } lower) o["lowerWhenSlow"] = lower;
+        if (Json.Flag(s["calm"]) is { } calm) o["calm"] = calm;
+        return o;
+    }
+
+    /// <summary>Reads one value of a saved object, null when it has another form.</summary>
+    internal static class Json
+    {
+        public static string? Text(JsonNode? n) => n is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null;
+        public static bool? Flag(JsonNode? n) => n is JsonValue v ? v.GetValueKind() switch { JsonValueKind.True => true, JsonValueKind.False => false, _ => null } : null;
+        public static double? Number(JsonNode? n) => n is JsonValue v && v.GetValueKind() == JsonValueKind.Number ? double.Parse(v.ToJsonString(), System.Globalization.CultureInfo.InvariantCulture) : null;
+        /// <summary>The word of an enum as it is saved ("balanced").</summary>
+        public static string? Word<T>(JsonNode? n)
+            where T : struct, Enum => Text(n) is { } t && Enum.GetNames<T>().Any(name => JsonNamingPolicy.CamelCase.ConvertName(name) == t) ? t : null;
+    }
+}
+
+/// <summary>What the looks cost on one computer, measured on an open map ("Measure on this computer").</summary>
+public sealed record LookMeasurement
+{
+    /// <summary>The graphics chip as the browser names it; null when it does not say.</summary>
+    public string? Chip { get; init; }
+    public string Version { get; init; } = "";
+    /// <summary>One picture of the plain map (ms).</summary>
+    public double PlainMs { get; init; }
+    /// <summary>One picture with all looks at the finest detail (ms).</summary>
+    public double? EverythingMs { get; init; }
+    /// <summary>What each look adds to a picture (ms), by its id; the small extras together under <see cref="GraphicsModel.SMALL"/>.</summary>
+    public IReadOnlyDictionary<string, double> MoreMs { get; init; } = new Dictionary<string, double>();
+
+    /// <summary>The preference.</summary>
+    public const string KEY = "lookCosts";
+
+    /// <summary>The finest detail: what is shown is the most that a look can cost.</summary>
+    public const int DETAIL = 0;
+
+    /// <summary>What to measure, in order: the plain map, each choice of Settings, all looks.</summary>
+    public static IReadOnlyList<(string Key, string[] Looks)> Plan(IReadOnlyList<MapLook>? list = null)
+    {
+        var plan = new List<(string, string[])> { ("plain", []) };
+        plan.AddRange((list ?? MapLooks.All).Where(l => l.Built && l.Control is (LookControl.Switch or LookControl.Style)).Select(l => (l.Id, new[] { l.Id })));
+        var small = GraphicsModel.Shown(LookControl.Small, list).Select(l => l.Id).ToArray();
+        if (small.Length > 0) plan.Add((GraphicsModel.SMALL, small));
+        plan.Add(("everything", GraphicsModel.LooksOf(GraphicsQuality.Everything, list)));
+        return plan;
+    }
+
+    /// <summary>Null when the map did not answer every line of the plan: it was stopped, or it cannot draw the looks.</summary>
+    public static LookMeasurement? From(IReadOnlyList<(string Key, string[] Looks)> plan, IReadOnlyList<LookCost> costs, string? chip, string version)
+    {
+        if (costs.Count != plan.Count || plan.Where((p, i) => !p.Looks.SequenceEqual(costs[i].Looks)).Any()) return null;
+        var plain = costs[0].FrameMs;
+        return new LookMeasurement
+        {
+            Chip = chip, Version = version, PlainMs = plain, EverythingMs = costs[^1].FrameMs,
+            MoreMs = plan.Select((p, i) => (p.Key, More: Math.Round(Math.Max(0, costs[i].FrameMs - plain), 2))).Where(x => x.Key is not ("plain" or "everything")).ToDictionary(x => x.Key, x => x.More),
+        };
+    }
+
+    /// <summary>The saved measurement, when it was made with this version of the application and, as far as both are known, with this graphics chip.</summary>
+    public static LookMeasurement? Load(Prefs prefs, string? chip = null)
+    {
+        var m = prefs.GetPref<LookMeasurement?>(KEY, null);
+        if (m is null || m.MoreMs is null || m.Version != BuildInfo.APP_VERSION) return null;
+        return chip is null || m.Chip is null || m.Chip == chip ? m : null;
+    }
+
+    public double? MoreOf(string key) => MoreMs.TryGetValue(key, out var ms) ? ms : null;
+}

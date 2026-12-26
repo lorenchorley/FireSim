@@ -1,34 +1,86 @@
 /**
- * The graphical looks that the owner chose (docs/plans/dotnet/GRAPHICS.md): one switch each. A look changes the drawing only,
- * never the fire. `built` says that the application can draw it now; the others are listed so that the choice is complete.
- * The same list is in MapLooks.cs: keep the two alike (MapLooksTests.cs compares them).
+ * Every graphical look of the plan (docs/plans/dotnet/GRAPHICS.md): one switch each. A look changes the drawing only, never the
+ * fire. `built` says that the application can draw it now; `style` says that only one of the looks with this word is drawn.
+ * The same list, with its place in Settings, is in MapLooks.cs: keep the two alike (MapLooksTests.cs compares them).
  */
-export type LookId = 'g4' | 'g5' | 'g6' | 'g9' | 'g10' | 'g12' | 'g13' | 'g15' | 'g16' | 'g17' | 'g19' | 'g20' | 'j12';
+// prettier-ignore
+export type LookId =
+  | 'g4' | 'h5' | 'g3' | 'g2' | 'h1' | 'h2' | 'h3' | 'h4' | 'j1' | 'j2' | 'j4'
+  | 'g9' | 'h10' | 'g8' | 'g10' | 'h6' | 'h7' | 'j5' | 'j7' | 'g12' | 'g13' | 'h11'
+  | 'h13' | 'j8' | 'j9' | 'j10' | 'g15' | 'g16' | 'g17' | 'g18' | 'h15' | 'h16' | 'h17'
+  | 'h18' | 'j11' | 'j12' | 'j13' | 'j15' | 'g5' | 'g19' | 'h8' | 'h9' | 'h19' | 'j3'
+  | 'j6' | 'j16' | 'j17' | 'g6' | 'g20' | 'h20' | 'j18' | 'j19' | 'j20';
 
 export interface LookEntry {
   readonly id: LookId;
   readonly name: string;
   readonly built: boolean;
+  readonly style?: 'flames' | 'smoke';
 }
 
 export const LOOKS: readonly LookEntry[] = [
-  { id: 'g4', name: 'Flames with volume', built: true },
-  { id: 'g5', name: 'Light from the fire', built: false },
-  { id: 'g6', name: 'Hot air', built: false },
-  { id: 'g9', name: 'Smoke with volume', built: true },
+  { id: 'g4', name: 'Flames with volume', built: true, style: 'flames' },
+  { id: 'h5', name: 'Real flames, light version', built: false, style: 'flames' },
+  { id: 'g3', name: 'Layered flames', built: false, style: 'flames' },
+  { id: 'g2', name: 'Painted flames', built: false, style: 'flames' },
+  { id: 'h1', name: 'Crown fire', built: false },
+  { id: 'h2', name: 'Fire whirl', built: false },
+  { id: 'h3', name: 'Flames that fit the plants', built: false },
+  { id: 'h4', name: 'Flames behind dark smoke', built: false },
+  { id: 'j1', name: 'Head, flanks and rear', built: false },
+  { id: 'j2', name: 'Fire in a gully', built: false },
+  { id: 'j4', name: 'Two fronts meet', built: false },
+  { id: 'g9', name: 'Smoke with volume', built: true, style: 'smoke' },
+  { id: 'h10', name: 'Real smoke, light version', built: false, style: 'smoke' },
+  { id: 'g8', name: 'Soft smoke column', built: false, style: 'smoke' },
   { id: 'g10', name: 'Inside the smoke', built: false },
-  { id: 'g12', name: 'Glowing embers', built: false },
+  { id: 'h6', name: 'Smoke that shows the fuel', built: false },
+  { id: 'h7', name: 'Smoke in the valley', built: false },
+  { id: 'j5', name: 'The long plume', built: false },
+  { id: 'j7', name: 'Smoke under a lid', built: false },
+  { id: 'g12', name: 'Glowing embers', built: true },
   { id: 'g13', name: 'Ember storm', built: false },
+  { id: 'h11', name: 'Embers that fly far', built: true },
+  { id: 'h13', name: 'Falling ash', built: false },
+  { id: 'j8', name: 'Embers along the ground', built: false },
+  { id: 'j9', name: 'Small fires join', built: true },
+  { id: 'j10', name: 'Embers over the edge', built: false },
   { id: 'g15', name: 'Trees that burn', built: false },
   { id: 'g16', name: 'Burnt ground', built: true },
   { id: 'g17', name: 'Real ground and rock', built: false },
-  { id: 'g19', name: 'Real sky and storm cloud', built: false },
-  { id: 'g20', name: 'Film camera', built: false },
+  { id: 'g18', name: 'Wind you can see', built: false },
+  { id: 'h15', name: 'Leaves that dry before the fire', built: false },
+  { id: 'h16', name: 'Fire at the cliff', built: false },
+  { id: 'h17', name: 'The morning after', built: false },
+  { id: 'h18', name: 'Wind in grass and trees', built: false },
+  { id: 'j11', name: 'Four kinds of country', built: false },
   { id: 'j12', name: 'What the fire left', built: true },
+  { id: 'j13', name: 'Rain on the burnt ground', built: false },
+  { id: 'j15', name: 'Green creeks', built: false },
+  { id: 'g5', name: 'Light from the fire', built: false },
+  { id: 'g19', name: 'Real sky and storm cloud', built: false },
+  { id: 'h8', name: 'Sunbeams through smoke', built: false },
+  { id: 'h9', name: 'Day turned to night', built: false },
+  { id: 'h19', name: 'Storm made by the fire', built: false },
+  { id: 'j3', name: 'The range at night', built: false },
+  { id: 'j6', name: 'Copper light', built: false },
+  { id: 'j16', name: 'Cliff country at sunset', built: false },
+  { id: 'j17', name: 'The wind change', built: false },
+  { id: 'g6', name: 'Hot air', built: false },
+  { id: 'g20', name: 'Film camera', built: false },
+  { id: 'h20', name: 'Heat camera', built: false },
+  { id: 'j18', name: 'From the helicopter', built: false },
+  { id: 'j19', name: 'Heat lens', built: false },
+  { id: 'j20', name: 'Real picture with training lines', built: false },
 ];
 
-/** The known, built looks of a list, each once, in the order of LOOKS. Anything else (an old preference) is left out. */
-export function cleanLooks(ids: readonly unknown[] | null | undefined): LookId[] {
+/** The known, built looks of a list, each once, in the order of the list; of two styles of one thing, the first. Anything else (an old preference) is left out. */
+export function cleanLooks(ids: readonly unknown[] | null | undefined, list: readonly LookEntry[] = LOOKS): LookId[] {
   if (!Array.isArray(ids)) return [];
-  return LOOKS.filter((l) => l.built && ids.includes(l.id)).map((l) => l.id);
+  const styles = new Set<string>();
+  return list.filter((l) => {
+    if (!l.built || !ids.includes(l.id) || (l.style && styles.has(l.style))) return false;
+    if (l.style) styles.add(l.style);
+    return true;
+  }).map((l) => l.id);
 }

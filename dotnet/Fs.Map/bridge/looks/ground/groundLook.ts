@@ -8,6 +8,7 @@ import type { SimSnapshot } from '../../../../../src/core/types';
 import type { SceneInside } from '../../air/sceneInside';
 import type { Look, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
+import { prepareShaders } from '../prepare';
 import { burnField } from './burnField';
 import { burntGroundText } from './groundGlsl';
 import { fuelOf, groundOf, type GroundInside } from './groundInside';
@@ -79,7 +80,7 @@ export class GroundLook implements Look {
       this.threads.share(now.uniforms);
       const scene = new THREE.Scene();
       scene.add(new THREE.Mesh(now.mesh.geometry, material), new THREE.Mesh(this.threads.mesh.geometry, this.threads.mesh.material));
-      void renderer.compileAsync(scene, camera).then(() => {
+      void prepareShaders(renderer, scene, camera).then(() => {
         if (this.material === material) this.ready = true;
       });
     }

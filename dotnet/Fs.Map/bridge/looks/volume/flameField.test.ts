@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BurnState } from '../../../../../src/core/types';
+import { BurnState, type FireField, type FuelMap } from '../../../../../src/core/types';
 import { flameSites } from '../../../../../src/render/fields';
 import { fingerprint, lineFire } from '../testRun';
-import { flameField, freeSpace, type FlameField } from './flameField';
+import { flameField, freeSpace, inCrowns, type FlameField } from './flameField';
 
 const NOW = 3600;
 
@@ -131,5 +131,50 @@ describe('flameField', () => {
     const f = flameField(fire, 20_000, 20_000);
     // Assert
     expect(f.cells).toBeGreaterThan(0);
+  });
+
+  /** What:  a fire is in the crowns only where there are trees and the simulated flame reaches them (rule 2).
+   *  Why:   a wall of flame through the tree tops could stand over a fire that stays on the ground.
+   *  ELI18: The fire is in the tree tops only when the flames are high enough. Low flames under high trees do not count. */
+  it.each([
+    ['high flames in trees', 3, 12, 15, true],
+    ['low flames under high trees in the crown phase', 3, 1, 15, false],
+    ['flames higher than the trees in another phase', 2, 20, 15, true],
+    ['flames half as high as the trees in another phase', 2, 8, 15, false],
+    ['high flames without trees', 3, 12, 0, false],
+  ])('inCrowns says what the simulated values say when there are %s (rule 2)', (_, phase, flame, trees, expected) => {
+    // Arrange
+    const fire = { phase: [phase], flameHeight: [flame] } as unknown as FireField;
+    const fuel = { canopyHeight: [trees], canopyCover: [trees > 0 ? 0.8 : 0] } as unknown as FuelMap;
+    // Act
+    const crowns = inCrowns(fire, 0, fuel);
+    // Assert
+    expect(crowns).toBe(expected);
+  });
+
+  /** What:  also between the centres of the cells the free distance is never too long.
+   *  Why:   the walk along a ray would jump over flames, and a part of the fire would be missing.
+   *  ELI18: The card mixes the four nearest numbers. The mix must not be larger than the real distance to the fire. */
+  it('freeSpace never says more than the true distance when the card blends four neighbours', () => {
+    // Arrange
+    const w = 24;
+    const burning = [5 * w + 7, 17 * w + 15, 18 * w + 15];
+    const on = new Uint8Array(w * w);
+    for (const k of burning) on[k] = 1;
+    // Act
+    const free = freeSpace(on, w, w, 1);
+    // Assert: x and y in cells from the first centre.
+    let most = -Infinity;
+    for (let y = 0; y < w - 1.01; y += 0.125) {
+      for (let x = 0; x < w - 1.01; x += 0.125) {
+        const [a, b] = [x | 0, y | 0];
+        const [u, v] = [x - a, y - b];
+        const at = (i: number, j: number): number => free[j * w + i]!;
+        const blend = (at(a, b) * (1 - u) + at(a + 1, b) * u) * (1 - v) + (at(a, b + 1) * (1 - u) + at(a + 1, b + 1) * u) * v;
+        const real = Math.min(...burning.map((k) => Math.hypot(Math.max(0, Math.abs(x - (k % w)) - 0.5), Math.max(0, Math.abs(y - ((k / w) | 0)) - 0.5))));
+        most = Math.max(most, blend - real);
+      }
+    }
+    expect(most).toBeLessThanOrEqual(0.001);
   });
 });

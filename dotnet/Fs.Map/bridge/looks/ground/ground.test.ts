@@ -33,7 +33,7 @@ function look() {
   const snap = { time: NOW, fire } as unknown as SimSnapshot;
   const inside = { terrainLayer: ground, scene: new THREE.Scene(), hf: { heightAt: () => 0 }, sampler: null, fuel: forest(fire), snap } as unknown as SceneInside;
   const it = new GroundLook(inside, { uClock: { value: 0 } });
-  const card = { compileAsync: () => Promise.resolve() } as unknown as THREE.WebGLRenderer;
+  const card = { getContext: () => ({ getExtension: () => null }), compile: () => undefined } as unknown as THREE.WebGLRenderer;
   const show = async (...ids: LookId[]): Promise<void> => {
     it.setOn(new Set(ids));
     for (let i = 0; i < 5 && !it.prepare(card, new THREE.Camera()); i++) await Promise.resolve();
