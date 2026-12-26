@@ -20,21 +20,25 @@ float groundAt(vec2 p) { return textureLod(uGround, (p - uGroundPlace.xy) / uGro
 export const FLAME_READ = /* glsl */ `
 uniform sampler2D uFlameTime;    // arrival, how long the high flame stands, life, 0 at the edge of the burning cells to 1 inside
 uniform sampler2D uFlameBody;    // height, heat, spread rate, in the crowns
-uniform sampler2D uFree;
+uniform sampler2D uFree;         // metres without flames around a place; with uLeanOn also the lean of the flames there, east and north, and the longest near by
 uniform vec4 uFlamePlace;
 uniform float uFlameZero;
 uniform float uTallest;
 uniform float uFlameHeat;
 uniform float uLeastAngle;       // as today: a flame is never smaller on the screen than this
 uniform vec2 uLean;              // metres downwind per metre of height, from the mean wind
-uniform bool uLeanOn;            // each place has its own: uLeanMap, the same place as the flame pictures
-uniform sampler2D uLeanMap;
+uniform bool uLeanOn;            // each place has its own
 uniform float uLeanMost;         // the longest of them
+vec2 lean;                       // of the last freeAround
+float leanNear;                  // and the longest lean of the flames that can reach that place
 /** Metres to the nearest place that can hold a flame, seen from above; 0 or less: here. */
 float freeAround(vec2 p) {
   vec2 half2 = uFlamePlace.zw * 0.5;
   vec2 away = max(abs(p - uFlamePlace.xy - half2) - half2, 0.0);
-  float out2 = length(away), edge = textureLod(uFree, (p - uFlamePlace.xy) / uFlamePlace.zw, 0.0).r;
+  vec4 here = textureLod(uFree, (p - uFlamePlace.xy) / uFlamePlace.zw, 0.0);
+  float out2 = length(away), edge = here.r;
+  lean = uLeanOn ? here.gb : uLean;
+  leanNear = uLeanOn ? here.a : uLeanMost;
   // Outside the picture the nearest flame is at least as far as the picture, and as what its edge says less the way to it.
   return out2 > 0.0 ? max(out2 + 1.0, edge - out2) : edge;
 }

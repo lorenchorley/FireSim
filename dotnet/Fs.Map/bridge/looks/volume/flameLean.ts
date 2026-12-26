@@ -75,3 +75,43 @@ export function leanField(
   }
   return { width, height, data, most };
 }
+
+/**
+ * The picture of the free distances with the lean of each place in it (free distance, lean east, lean north, longest lean within `reach` texels), so that the walk
+ * needs no reading of its own for the lean. `free` has one or four numbers for each place.
+ */
+export function withLean(free: Float32Array, width: number, height: number, lean: LeanField | null, reach = 0): Float32Array<ArrayBuffer> {
+  const n = width * height;
+  const each = free.length / n;
+  const out = new Float32Array(n * 4);
+  for (let j = 0; j < height; j++) {
+    for (let i = 0; i < width; i++) {
+      const k = j * width + i;
+      out[k * 4] = free[k * each]!;
+      if (!lean) continue;
+      // Between the middles of the four cells around.
+      const x = Math.min(lean.width - 1, Math.max(0, ((i + 0.5) * lean.width) / width - 0.5));
+      const y = Math.min(lean.height - 1, Math.max(0, ((j + 0.5) * lean.height) / height - 0.5));
+      const a = Math.min(lean.width - 2, Math.floor(x));
+      const b = Math.min(lean.height - 2, Math.floor(y));
+      const o = b * lean.width + a;
+      for (let c = 0; c < 2; c++) {
+        const at = (q: number): number => lean.data[q * 2 + c]!;
+        out[k * 4 + 1 + c] = (at(o) * (1 - x + a) + at(o + 1) * (x - a)) * (1 - y + b) + (at(o + lean.width) * (1 - x + a) + at(o + lean.width + 1) * (x - a)) * (y - b);
+      }
+    }
+  }
+  if (!lean) return out;
+  // The longest within a square, first along the rows, then along the columns.
+  const r = Math.ceil(reach);
+  const rows = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    const i = k % width;
+    for (let q = Math.max(0, i - r); q <= Math.min(width - 1, i + r); q++) rows[k] = Math.max(rows[k]!, Math.hypot(out[(k - i + q) * 4 + 1]!, out[(k - i + q) * 4 + 2]!));
+  }
+  for (let k = 0; k < n; k++) {
+    const j = (k / width) | 0;
+    for (let q = Math.max(0, j - r); q <= Math.min(height - 1, j + r); q++) out[k * 4 + 3] = Math.max(out[k * 4 + 3]!, rows[q * width + (k % width)]!);
+  }
+  return out;
+}

@@ -11,7 +11,7 @@ import type { FireField, FuelMap, SimSnapshot } from '../../../../src/core/types
 import type { SceneInside } from '../air/sceneInside';
 import type { FieldName } from './lookTypes';
 import { flameField } from './volume/flameField';
-import { leanField } from './volume/flameLean';
+import { leanField, withLean } from './volume/flameLean';
 import { NoiseMaker } from './volume/noise3d';
 import { carryOver, LEVELS, lightSmoke, REFERENCE, smokeFromAir, smokeFromPuffs, TRACE, type SmokeField } from './volume/smokeField';
 import { smokeSources, smokeTones } from './volume/smokeKinds';
@@ -36,7 +36,6 @@ export class LookFields {
   private time: THREE.DataTexture;
   private body: THREE.DataTexture;
   private free: THREE.DataTexture;
-  private lean: THREE.DataTexture;
   private leanMost: number | null = null;
   private smokeTex: THREE.Data3DTexture;
   private smokeGround: THREE.DataTexture;
@@ -54,15 +53,14 @@ export class LookFields {
     this.noiseTex.unpackAlignment = 1;
     this.time = floats(new Float32Array(4), 1, 1, THREE.RGBAFormat);
     this.body = floats(new Float32Array(4), 1, 1, THREE.RGBAFormat);
-    this.free = floats(new Float32Array([1e6]), 1, 1, THREE.RedFormat);
-    this.lean = floats(new Float32Array(2), 1, 1, THREE.RGFormat);
+    this.free = floats(new Float32Array([1e6, 0, 0, 0]), 1, 1, THREE.RGBAFormat);
     this.smokeGround = floats(new Float32Array(4), 1, 1, THREE.RGBAFormat);
     this.smokeTex = bytes3d(new Uint8Array(4), 1, 1, 1);
     const v = (value: unknown): THREE.IUniform => ({ value });
     this.u = {
       uNoise: v(this.noiseTex), uGround: v(null), uGroundPlace: v(new THREE.Vector4(0, 0, 1, 1)),
       uFlameTime: v(this.time), uFlameBody: v(this.body), uFree: v(this.free), uFlamePlace: v(new THREE.Vector4(0, 0, 1, 1)),
-      uFlameZero: v(0), uTallest: v(0), uFlameHeat: v(0), uLeastAngle: v(0), uLean: v(new THREE.Vector2()), uLeanOn: v(false), uLeanMap: v(this.lean), uLeanMost: v(0),
+      uFlameZero: v(0), uTallest: v(0), uFlameHeat: v(0), uLeastAngle: v(0), uLean: v(new THREE.Vector2()), uLeanOn: v(false), uLeanMost: v(0),
       uSmoke: v(this.smokeTex), uSmokeGround: v(this.smokeGround), uSmokePlace: v(new THREE.Vector4(0, 0, 1, 1)), uSmokeTop: v(1), uSmokeMix: v(1),
       uBoxLow: v(new THREE.Vector3()), uBoxHigh: v(new THREE.Vector3()), uDrift: v(new THREE.Vector3()),
     }; // prettier-ignore
@@ -145,7 +143,7 @@ export class LookFields {
     if (f.cells === 0) return;
     this.time = this.swap('uFlameTime', this.time, f.time, f.width, f.height, THREE.RGBAFormat);
     this.body = this.swap('uFlameBody', this.body, f.body, f.width, f.height, THREE.RGBAFormat);
-    this.free = this.swap('uFree', this.free, f.free, f.freeW, f.freeH, THREE.RedFormat);
+    this.free = this.swap('uFree', this.free, withLean(f.free, f.freeW, f.freeH, null), f.freeW, f.freeH, THREE.RGBAFormat);
     this.u.uFlameZero!.value = f.zero;
     (this.u.uFlamePlace!.value as THREE.Vector4).set(...f.place);
   }
@@ -158,7 +156,9 @@ export class LookFields {
     if (!on) return;
     const place = (this.u.uFlamePlace!.value as THREE.Vector4).toArray() as [number, number, number, number];
     const f = leanField(snap.fire, snap.layers, place, { local, gully }, sampler.ambient, (x, y, out) => sampler.surfaceWind(x, y, out), (x, y) => hf.heightAt(x, y));
-    this.lean = this.swap('uLeanMap', this.lean, f.data, f.width, f.height, THREE.RGFormat);
+    const image = this.free.image as unknown as { data: Float32Array<ArrayBuffer>; width: number; height: number };
+    image.data = withLean(image.data, image.width, image.height, f, 1 + (f.most * 0.85 * 1.6 * (this.u.uTallest!.value as number) * image.width) / place[2]);
+    this.free.needsUpdate = true;
     this.leanMost = f.most;
   }
 
@@ -226,7 +226,7 @@ export class LookFields {
 
   dispose(): void {
     this.gone = true;
-    for (const t of [this.noiseTex, this.ground, this.time, this.body, this.free, this.lean, this.smokeTex, this.smokeGround]) t?.dispose();
+    for (const t of [this.noiseTex, this.ground, this.time, this.body, this.free, this.smokeTex, this.smokeGround]) t?.dispose();
   }
 }
 
