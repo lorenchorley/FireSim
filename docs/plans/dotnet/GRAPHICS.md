@@ -40,6 +40,47 @@ Realism goes from 1 (cartoon) to 5 (as real as we can make it). The list is a pr
 
 Fire, smoke and embers have 13 of the 20. Every part goes from simple to real, except the air, the sky and the camera, which have one each.
 
+## The owner's choice from the first twenty
+
+Made on 2026-12-26, on the selection page (decision D57).
+
+| Choice | Improvements |
+|---|---|
+| Keep (12) | G4, G5, G6, G9, G10, G12, G13, G15, G16, G17, G19, G20 |
+| Maybe (4) | G2, G3, G8, G18 |
+| No (4) | G1, G7, G11, G14 |
+
+The direction is clear: as real as possible, and nothing from the cartoon side. The twelve are being built. The four *Maybe* wait for the second choice, which offers a more real version of three of them (H5, H10, H18).
+
+## The second twenty
+
+The owner asked for "another 20 choices of various aspects like this, refined by my current choices". Every sketch starts from the look the owner kept, so *Before* on this page means the first twelve, not today's application. Same rules, same page, same way to choose.
+
+| # | Part | Improvement | Realism | What it looks like |
+|---|---|---|---|---|
+| H1 | Fire | Crown fire | 5 | The fire climbs into the crowns and runs through them: a wall of flame about twice as high as the trees |
+| H2 | Fire | Fire whirl | 5 | A turning column of flame and ash that stands up on the burnt edge and dies away |
+| H3 | Fire | Flames that fit the plants | 4 | Low quick flames in grass, thicker ones in shrubs, thin ones that climb the bark: you see what burns |
+| H4 | Fire | Flames behind dark smoke | 5 | The smoke hides the front; deep red and orange show through its gaps |
+| H5 | Fire | Real flames, light version | 4 | Between G3 and G4: the look of flames with volume at a much lower cost, for phones and wide views |
+| H6 | Smoke | Smoke that shows the fuel | 5 | White from damp leaves, grey from grass, brown to black over the hottest part, side by side in one column |
+| H7 | Smoke | Smoke in the valley | 5 | In the evening the smoke sinks, fills the valley like a lake and flows round the ridges |
+| H8 | Smoke | Sunbeams through smoke | 5 | Beams of light and shadows of trees that stand in the smoke |
+| H9 | Smoke | Day turned to night | 5 | Under the column it gets dark in the middle of the day, with a red edge of light on the horizon |
+| H10 | Smoke | Real smoke, light version | 4 | Between G8 and G9: billows with a lit and a dark side at a much lower cost, for phones and wide views |
+| H11 | Embers | Embers that fly far | 4 | The wind carries embers over the rock step; small fires start ahead of the front and grow towards it |
+| H12 | Embers | Embers at night | 5 | Long glowing curves that show every turn of the wind, as in a photograph with a long exposure |
+| H13 | Embers | Falling ash | 4 | Grey flakes sink, turn and settle, until grass and rock are pale |
+| H14 | Trees and ground | Burning bark | 5 | Close to a trunk: strips of bark curl, catch fire, tear off and fly away |
+| H15 | Trees and ground | Leaves that dry before the fire | 4 | The heat turns the leaves and the grass from green to brown, with a little steam, before the flames arrive |
+| H16 | Trees and ground | Fire at the cliff | 5 | Flames at the foot of a sandstone cliff: light on the rock, a black trail of soot, sparks that rise along the wall |
+| H17 | Trees and ground | The morning after | 5 | Low sun, black trunks, white shapes of ash where logs lay, last threads of smoke, unburnt islands of green |
+| H18 | Air, sky and camera | Wind in grass and trees | 4 | G18 without drawn ribbons: gusts run over the grass as waves, crowns bend, leaves and dust fly |
+| H19 | Air, sky and camera | Storm made by the fire | 5 | The cloud above the fire grows, darkens and glows softly from inside, with rain that dries before it lands |
+| H20 | Air, sky and camera | Heat camera | 3 | The view of a fire crew's heat camera: white hot front, warm ground behind it, embers and hidden hot spots through the smoke |
+
+H1, H2, H7, H11 and H19 show things that a fire does. Rule 2 holds: the application may show them only when the simulation has them. Each card says whether the simulation has them today.
+
 ## Ready-made styles
 
 Choosing one by one takes time, so five styles combine them. The owner can start from a style and change single lines.

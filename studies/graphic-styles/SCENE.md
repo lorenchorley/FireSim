@@ -55,3 +55,28 @@ A sketch changes its own part only and keeps today's look for the rest, so that 
 - 640 x 360 pixels at 30 pictures per second on a computer with an ordinary graphics card. Loops of at most 64 steps.
 - No flashing: no large area changes between dark and bright more than three times in a second.
 - Flames, smoke and embers stay where the scene has them. No people, no houses on fire.
+
+## The second page
+
+Same scene, same rules. Its base is the look the owner kept (`GRAPHICS.md`), not today's application.
+
+| File | What |
+|---|---|
+| `kept.glsl` | The kept look, cheap enough to be the background of every sketch; functions below |
+| `sketches/h01.glsl` to `h20.glsl` | One sketch each, same form as the first twenty |
+| `list-2.json` | As `list.json`; one more field, `simulated`: "yes", "partly" or "no", with a few words: does the simulation have this today? |
+| `graphic-styles-2.html` | The page: `node build.mjs 2` |
+
+```glsl
+uniform highp sampler3D uNoise;            // 64 x 64 x 64, repeats, made by the page: r one octave, g four octaves, b cells, a a second r
+float n1(vec3 p);  float n4(vec3 p);       // 0 to 1, one read of uNoise each; use these, never fbm() in a loop
+vec3  keptBase(vec3 ro, vec3 rd, out float depth);          // ground, burnt ground, rock, trees, sky
+vec4  keptFire(vec3 ro, vec3 rd, float depth, int steps);   // colour already multiplied by its cover, and cover
+vec4  keptSmoke(vec3 ro, vec3 rd, float depth, int steps);  // idem
+vec3  keptEmbers(vec3 c, vec3 ro, vec3 rd, float depth);
+vec3  keptLight(vec3 p, vec3 n);                            // light of the fire on a surface
+vec3  keptCamera(vec3 c, vec2 pixel);                       // glare and exposure, cheap
+vec3  kept(vec2 pixel);                                     // all of it, linear
+```
+
+**The time to prepare counts.** Windows needed 5 to 20 s for each sketch of the first page. So: noise only from `uNoise`; one march for fire and smoke together where possible; no function with a loop called inside a loop; no loop with more than 48 steps; at most 12 KB of text for one sketch with what it uses.
