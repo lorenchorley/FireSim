@@ -1,6 +1,7 @@
 // H15: leaves that dry before the front arrives. The heat balance of a leaf held at the boiling point: what the flame and the hot
 // gas bring, less what the leaf gives back to the air, boils its water off. One float per cell, the share of the leaf water lost.
 using Fs.Solver.Fire.Spread;
+using Fs.Solver.Fuel;
 
 namespace Fs.Solver.Derived;
 
@@ -22,6 +23,8 @@ public sealed class LeafDrying
 
     readonly GridSpec _g;
     readonly FuelMap _fuel;
+    /// <summary>The fuel of one cell. The arrays of the map hold NaN where the value of the fuel type counts, so they are never read directly.</summary>
+    readonly CellFuelParams _cell = FuelMapExt.MakeCellFuelParams();
 
     /// <summary>Share of the leaf water that is gone (0 to 1), one float per cell. The brown share of the green is taken as the same number (chosen).</summary>
     public float[] Lost { get; }
@@ -90,9 +93,9 @@ public sealed class LeafDrying
     /// <summary>Water lost by the canopy of cell k so far (kg/m² of ground). The steam between two pictures is the difference.</summary>
     public double WaterLost(int k)
     {
-        if (_fuel.CanopyLoad is not { } load || KindOf((FuelType)_fuel.Type[k]) is not { } leaf) return 0;
+        if (KindOf((FuelType)_fuel.Type[k]) is not { } leaf) return 0;
         // t/ha is 0.1 kg/m².
-        return 0.1 * FsConv.D(load[k]) * leaf.Water * FsConv.D(Lost[k]);
+        return 0.1 * FuelMapExt.FuelParamsInto(_fuel, k, _cell).CanopyLoad * leaf.Water * FsConv.D(Lost[k]);
     }
 
     /// <summary>The heat of a step on the cells ahead of the front. Reads the fire, writes only <see cref="Lost"/>.</summary>
@@ -127,8 +130,9 @@ public sealed class LeafDrying
             if (!(flame > 0)) continue;
             double u = FsConv.D(env.WindU[k]), v = FsConv.D(env.WindV[k]);
             double speed = Math.Sqrt(u * u + v * v);
-            double wrf = _fuel.Wrf is { } w && w[k] > 0 ? FsConv.D(w[k]) : 1;
-            var e = new LeafExposure(d, flame, FsConv.D(field.Intensity[src]), u * gx + v * gy, speed, LeafHeight(k), speed / wrf, FsConv.D(env.AirT[k]));
+            CellFuelParams c = FuelMapExt.FuelParamsInto(_fuel, k, _cell);
+            double wrf = c.Wrf > 0 ? c.Wrf : 1;
+            var e = new LeafExposure(d, flame, FsConv.D(field.Intensity[src]), u * gx + v * gy, speed, LeafHeight(c), speed / wrf, FsConv.D(env.AirT[k]));
             double heat = 0;
             double ros = Math.Max(0, FsConv.D(field.Ros[src]));
             // The front came nearer during the step: earlier parts of the step saw it farther away.
@@ -138,13 +142,10 @@ public sealed class LeafDrying
     }
 
     /// <summary>Height of the leaves that the cell shows: trees, else shrubs, else grass.</summary>
-    double LeafHeight(int k)
+    static double LeafHeight(CellFuelParams c)
     {
-        double tree = FsConv.D((_fuel.CanopyHeightEff ?? _fuel.CanopyHeight)[k]);
-        if (tree > 0 && _fuel.CanopyCover[k] > 0 && (FuelType)_fuel.Type[k] is not (FuelType.Heath or FuelType.AlpineHeathGrass or FuelType.Grassland))
-            return LeafParams.TreeLevel * tree;
-        double shrub = FsConv.D(_fuel.ElevatedHeight[k]);
-        return LeafParams.LowLevel * (shrub > 0 ? shrub : FsConv.D(_fuel.NearSurfaceHeight[k]));
+        if (c.HO > 0 && c.Cover > 0 && c.Type is not (FuelType.Heath or FuelType.AlpineHeathGrass or FuelType.Grassland)) return LeafParams.TreeLevel * c.HO;
+        return LeafParams.LowLevel * (c.HEl > 0 ? c.HEl : c.HNs);
     }
 
     static double Slope(double before, double here, double after) =>

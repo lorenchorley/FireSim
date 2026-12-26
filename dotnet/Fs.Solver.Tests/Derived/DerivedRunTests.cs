@@ -22,7 +22,7 @@ public sealed class DerivedRunTests
 
     static readonly string[] Added = ["layers", "layers." + DerivedFields.AshLayer, "layers." + DerivedFields.LeafLayer];
 
-    static float[] Last(Run r, string layer) => r.Snaps[End].Layers[layer];
+    static float[] Last(Run r, string layer) => r.Snaps[End].Layers![layer];
 
     /// <summary>
     /// What:  a run that asks for nothing has no layer of ash or of dry leaves.
@@ -37,7 +37,7 @@ public sealed class DerivedRunTests
         Run off = Go(false, end: 120);
 
         // Act
-        bool any = off.Snaps[120].Layers.ContainsKey(DerivedFields.AshLayer) || off.Snaps[120].Layers.ContainsKey(DerivedFields.LeafLayer);
+        bool any = off.Snaps[120].Layers!.ContainsKey(DerivedFields.AshLayer) || off.Snaps[120].Layers!.ContainsKey(DerivedFields.LeafLayer);
 
         // Assert
         Assert.IsFalse(any);
@@ -92,7 +92,7 @@ public sealed class DerivedRunTests
     {
         // Arrange
         SimSnapshot s = On.Value.Snaps[End];
-        float[] lost = s.Layers[DerivedFields.LeafLayer];
+        float[] lost = s.Layers![DerivedFields.LeafLayer];
         int nx = s.Fire.Grid.Nx, ny = s.Fire.Grid.Ny;
         bool Near(int k)
         {

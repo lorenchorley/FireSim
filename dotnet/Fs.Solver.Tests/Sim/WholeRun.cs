@@ -35,7 +35,7 @@ internal static class WholeRun
             if (!expected.TryGetValue(key, out uint want)) throw new Differs($"a snapshot at t = {key} that the recording does not have");
             foreach (string layer in extra)
             {
-                if (!s.Layers.TryGetValue(layer, out float[]? values)) throw new Differs($"no layer {layer} at t = {key}");
+                if (!s.Layers!.TryGetValue(layer, out float[]? values)) throw new Differs($"no layer {layer} at t = {key}");
                 most[layer] = values.Max();
                 s.Layers.Remove(layer);
             }
