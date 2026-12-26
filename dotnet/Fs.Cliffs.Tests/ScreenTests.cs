@@ -23,8 +23,9 @@ public sealed class ScreenTests
     sealed class MemoryStore : ICliffStore
     {
         public readonly Dictionary<string, byte[]> Files = [];
-        public byte[]? Load(string area) => Files.GetValueOrDefault(area);
-        public void Save(string area, byte[] file) => Files[area] = file;
+        public readonly Dictionary<string, byte[]> Lines = [];
+        public (byte[] Surface, byte[] Walls)? Load(string area) => Files.TryGetValue(area, out var f) ? (f, Lines[area]) : null;
+        public void Save(string area, byte[] surface, byte[] walls) => (Files[area], Lines[area]) = (surface, walls);
         public void Remove(string area) => Files.Remove(area);
     }
 
@@ -72,14 +73,22 @@ public sealed class ScreenTests
         return s.Send ?? throw new AssertFailedException("No question was asked. " + s.Error);
     }
 
+    static async Task Read(CliffSession s)
+    {
+        var run = s.Run(true);
+        await Question(s, run);
+        s.Answer(true);
+        await run;
+    }
+
     /// <summary>
-    /// What:  a run without the language model gives a surface with the photo's source and date.
-    /// Why:   the feature would need Claude, against the contract.
-    /// ELI18: The program makes the walls with its own methods only. It keeps who took the photo and when.
+    /// What:  a run without the language model finds the camera and puts nothing on the walls.
+    /// Why:   the screen would claim detail that no reading of the photo gave.
+    /// ELI18: Without Claude the program finds the camera. It does not draw on the walls.
     /// </summary>
     [TestMethod]
     [TestCategory("Cliffs")]
-    public async Task Run_WithoutReader_GivesSurfaceWithCredit()
+    public async Task Run_WithoutReader_FindsCameraAndDrawsNothing()
     {
         // Arrange
         var shell = new Shell();
@@ -89,8 +98,7 @@ public sealed class ScreenTests
         await s.Run(false);
 
         // Assert
-        Assert.AreEqual(("drawn by the test", "2026-01-15", "none", 0),
-            (s.Current?.Header.Photo.Source, s.Current?.Header.Photo.TakenOn, s.Current?.Header.Reading, shell.Claude.Calls), s.Error);
+        Assert.AreEqual((true, false, 0), (s.Result is not null, s.Walls is not null, shell.Claude.Calls), s.Error);
     }
 
     /// <summary>
@@ -118,13 +126,13 @@ public sealed class ScreenTests
     }
 
     /// <summary>
-    /// What:  after a no, nothing is sent and the surface is still made.
+    /// What:  after a no, nothing is sent and the camera is still found.
     /// Why:   a no would be read as a yes, or would lose the whole result.
-    /// ELI18: You can say no. The program does not send the photo. It still makes the walls.
+    /// ELI18: You can say no. The program does not send the photo. It still finds the camera.
     /// </summary>
     [TestMethod]
     [TestCategory("Cliffs")]
-    public async Task Run_AnsweredNo_SendsNothingAndGivesSurface()
+    public async Task Run_AnsweredNo_SendsNothingAndFindsCamera()
     {
         // Arrange
         var shell = new Shell();
@@ -137,7 +145,7 @@ public sealed class ScreenTests
         await run;
 
         // Assert
-        Assert.AreEqual((0, "none"), (shell.Claude.Calls, s.Current?.Header.Reading), s.Error);
+        Assert.AreEqual((0, true), (shell.Claude.Calls, s.Result is not null), s.Error);
     }
 
     /// <summary>
@@ -202,7 +210,7 @@ public sealed class ScreenTests
         // Arrange
         var shell = new Shell();
         using var s = await Ready(shell);
-        await s.Run(false);
+        await Read(s);
         s.Save();
         using var again = new CliffSession(Scene.Site("grose"), shell);
         again.LoadSaved();
@@ -215,33 +223,114 @@ public sealed class ScreenTests
         Assert.AreEqual((s.Current?.Header.PayloadSha256, 0, null), (loaded, shell.Memory.Files.Count, again.Current));
     }
 
-    /// <summary>
-    /// What:  the map gets, under each rim point, the height of the 10 m ground there.
-    /// Why:   the rim would be moved by a wrong amount and float.
-    /// ELI18: The map needs to know the ground height under the border of the wall.
-    /// </summary>
-    [TestMethod]
-    [TestCategory("Cliffs")]
-    public async Task Arrays_OfASurface_HoldTheGroundUnderTheRim()
+    /// <summary>A camera that looks at the study's cliff, and one overhang line across the upper band.</summary>
+    static WallLines Lines()
     {
-        // Arrange
-        using var s = await Ready(new Shell());
-        await s.Run(false);
-        var file = s.Current ?? throw new AssertFailedException(s.Error ?? "no surface");
-
-        // Act
-        var arrays = CliffArea.Arrays(file, s.Terrain);
-
-        // Assert
-        var v = Array.FindIndex(file.Mesh.RimWeight, w => w == 255);
-        var under = BitConverter.ToSingle(arrays.Base, v * 4);
-        Assert.AreEqual((float)s.Terrain.Height(file.Mesh.Positions[v * 3], file.Mesh.Positions[v * 3 + 1]), under);
+        var t = Scene.Site("grose");
+        var (x, y) = new LocalFrame(t.Grid.Origin).ToLocal(Eye);
+        var camera = new Camera(new(x, y, t.Height(x, y) + 2), Bearing, -4, 0, 600 / Math.Tan(33 * Math.PI / 180), 1200, 630);
+        return new(camera, [], [new([(0.05, 0.5), (0.95, 0.5)], 0.5)], [], []);
     }
 
     /// <summary>
-    /// What:  the mark on the map says that the walls are guessed, and names the source and the date.
-    /// Why:   a learner would take the walls for a measurement.
-    /// ELI18: The text on the map says that the walls are a guess from a photo.
+    /// What:  a line of the reading darkens pixels of the marks where the camera sees ground.
+    /// Why:   the walls would show nothing of the photo.
+    /// ELI18: A line that Claude reads in the photo appears in the picture of marks.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Cliffs")]
+    public void Make_WithAnOverhang_PaintsMarks()
+    {
+        // Arrange
+        var lines = Lines();
+
+        // Act
+        var paint = WallPaint.Make(Scene.Site("grose"), lines);
+
+        // Assert
+        Assert.IsGreaterThan(200, paint.Painted);
+    }
+
+    /// <summary>
+    /// What:  no mark stands where the camera sees the sky.
+    /// Why:   a ridge behind the photo's sky line would get lines that the photo does not show.
+    /// ELI18: The program does not draw on the sky.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Cliffs")]
+    public void Make_OverTheSky_PaintsNothing()
+    {
+        // Arrange
+        var lines = Lines() with { Overhangs = [new([(0.05, 0.02), (0.95, 0.02)], 0.5)] };
+
+        // Act
+        var paint = WallPaint.Make(Scene.Site("grose"), lines);
+
+        // Assert
+        Assert.AreEqual(0, paint.Painted);
+    }
+
+    /// <summary>
+    /// What:  the saved lines are read back as they were written.
+    /// Why:   saved walls would show other detail at the next start, or none.
+    /// ELI18: Save and load give the same lines.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Cliffs")]
+    public void Read_OfWrittenLines_GivesTheSameBytes()
+    {
+        // Arrange
+        var bytes = Lines().ToBytes();
+
+        // Act
+        var again = WallLines.Read(bytes).ToBytes();
+
+        // Assert
+        CollectionAssert.AreEqual(bytes, again);
+    }
+
+    /// <summary>
+    /// What:  a file that is cut short is refused.
+    /// Why:   a damaged file would stop the screen with an unknown error.
+    /// ELI18: The program says that a broken file is broken.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Cliffs")]
+    public void Read_OfACutFile_IsRefused()
+    {
+        // Arrange
+        var bytes = Lines().ToBytes()[..^3];
+
+        // Act
+        var read = () => { _ = WallLines.Read(bytes); };
+
+        // Assert
+        Assert.ThrowsExactly<CliffException>(read);
+    }
+
+    /// <summary>
+    /// What:  a reading without any line or patch gives nothing to draw.
+    /// Why:   the screen would save and announce detail that does not exist.
+    /// ELI18: If Claude finds nothing, the walls stay as before.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Cliffs")]
+    public void From_AnEmptyReading_IsNull()
+    {
+        // Arrange
+        var reading = new PhotoReading("test", [], [], [], [], "unknown", 0.5);
+
+        // Act
+        var lines = WallLines.From(Lines().Camera, reading);
+
+        // Assert
+        Assert.IsNull(lines);
+    }
+
+    /// <summary>
+    /// What:  the mark on the map says that the detail is a likeness, and names the source and the date.
+    /// Why:   a learner would take the detail for a measurement.
+    /// ELI18: The text on the map says that the lines on the walls are a guess from a photo.
     /// </summary>
     [TestMethod]
     [TestCategory("Cliffs")]
@@ -254,6 +343,6 @@ public sealed class ScreenTests
         var lines = CliffWords.Mark(photo);
 
         // Assert
-        CollectionAssert.AreEqual(new[] { "Walls guessed from a photo", "A likeness, not a measurement. The fire does not use it.", "Photo: A. Walker, 2026-01-15" }, lines);
+        CollectionAssert.AreEqual(new[] { "Cliff detail read from a photo", "A likeness, not a measurement. The fire does not use it.", "Photo: A. Walker, 2026-01-15" }, lines);
     }
 }

@@ -5,11 +5,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Fs.Cliffs.App;
 
-/// <summary>The surfaces on the disk, one for each area.</summary>
+/// <summary>What is kept on the disk for each area: the surface file with the photo's credit, and the lines drawn on the walls.</summary>
 public interface ICliffStore
 {
-    byte[]? Load(string area);
-    void Save(string area, byte[] file);
+    (byte[] Surface, byte[] Walls)? Load(string area);
+    void Save(string area, byte[] surface, byte[] walls);
     void Remove(string area);
 }
 
@@ -28,19 +28,31 @@ public interface ICliffShell
 
 public sealed class FolderCliffStore(string folder) : ICliffStore
 {
-    private string PathOf(string area) => Path.Combine(folder, string.Concat(area.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.' ? c : '_')) + CliffFile.Extension);
+    private const string Walls = ".fswalls";
 
-    public byte[]? Load(string area) => File.Exists(PathOf(area)) ? File.ReadAllBytes(PathOf(area)) : null;
+    private string PathOf(string area, string extension) => Path.Combine(folder, string.Concat(area.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.' ? c : '_')) + extension);
 
-    public void Save(string area, byte[] file)
+    public (byte[] Surface, byte[] Walls)? Load(string area)
     {
-        Directory.CreateDirectory(folder);
-        var part = PathOf(area) + ".part";
-        File.WriteAllBytes(part, file);
-        File.Move(part, PathOf(area), true);
+        var (surface, walls) = (PathOf(area, CliffFile.Extension), PathOf(area, Walls));
+        return File.Exists(surface) && File.Exists(walls) ? (File.ReadAllBytes(surface), File.ReadAllBytes(walls)) : null;
     }
 
-    public void Remove(string area) => File.Delete(PathOf(area));
+    public void Save(string area, byte[] surface, byte[] walls)
+    {
+        Directory.CreateDirectory(folder);
+        foreach (var (path, bytes) in ((string, byte[])[])[(PathOf(area, CliffFile.Extension), surface), (PathOf(area, Walls), walls)])
+        {
+            File.WriteAllBytes(path + ".part", bytes);
+            File.Move(path + ".part", path, true);
+        }
+    }
+
+    public void Remove(string area)
+    {
+        File.Delete(PathOf(area, CliffFile.Extension));
+        File.Delete(PathOf(area, Walls));
+    }
 }
 
 public sealed class DesktopCliffShell(string dataFolder) : ICliffShell

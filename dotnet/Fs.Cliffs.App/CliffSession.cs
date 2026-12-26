@@ -47,11 +47,12 @@ public sealed class CliffSession(SiteTerrain terrain, ICliffShell shell, TimePro
     /// <summary>The photo with the skyline that was found (red), the horizon of the terrain (blue) and the matched points.</summary>
     public byte[]? ResultView { get; private set; }
 
-    // The surface of the area
+    // What is drawn on the area's walls: the file with the photo's credit, and the lines of its reading (null: nothing to draw).
     public CliffFile? Current { get; private set; }
+    public WallLines? Walls { get; private set; }
     public bool Saved { get; private set; }
 
-    /// <summary>Raised when <see cref="Current"/> changes: draw it, or take it away when null.</summary>
+    /// <summary>Raised when <see cref="Current"/> changes: draw <see cref="Walls"/>, or take the marks away when null.</summary>
     public event Action? SurfaceChanged;
 
     /// <summary>The surface kept beside this area, if there is one and it still belongs to the ground.</summary>
@@ -59,8 +60,9 @@ public sealed class CliffSession(SiteTerrain terrain, ICliffShell shell, TimePro
     {
         try
         {
-            if (shell.Store.Load(Terrain.Site) is not { } bytes) return;
-            Current = CliffFile.Read(bytes, Terrain);
+            if (shell.Store.Load(Terrain.Site) is not var (surface, walls)) return;
+            var file = CliffFile.Read(surface, Terrain);
+            (Current, Walls) = (file, WallLines.Read(walls));
             Saved = true;
             SurfaceChanged?.Invoke();
         }
@@ -192,7 +194,9 @@ public sealed class CliffSession(SiteTerrain terrain, ICliffShell shell, TimePro
                 }
             }, stop);
             stop.ThrowIfCancellationRequested();
-            (Result, ResultView, Current, Saved) = (result, view, result.File, false);
+            (Result, ResultView) = (result, view);
+            // A run that reads nothing leaves what is on the walls as it was.
+            if (WallLines.From(result.Pose.Camera, result.Reading) is { } walls) (Current, Walls, Saved) = (result.File, walls, false);
             SurfaceChanged?.Invoke();
         }
         catch (OperationCanceledException)
@@ -275,10 +279,10 @@ public sealed class CliffSession(SiteTerrain terrain, ICliffShell shell, TimePro
 
     public void Save()
     {
-        if (Current is null) return;
+        if (Current is null || Walls is null) return;
         try
         {
-            shell.Store.Save(Terrain.Site, Current.ToBytes());
+            shell.Store.Save(Terrain.Site, Current.ToBytes(), Walls.ToBytes());
             (Saved, Error) = (true, null);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -303,7 +307,7 @@ public sealed class CliffSession(SiteTerrain terrain, ICliffShell shell, TimePro
             return;
         }
 
-        (Current, Result, ResultView, Saved) = (null, null, null, false);
+        (Current, Walls, Result, ResultView, Saved) = (null, null, null, null, false);
         SurfaceChanged?.Invoke();
         Changed?.Invoke();
     }

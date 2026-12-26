@@ -1,34 +1,30 @@
 /**
- * A cliff surface read from a photo, drawn in place of the masked ground squares of the 3-D map (dotnet/Fs.Cliffs/MAP.md),
- * with the mark that says what it is. It changes the drawing only: clicks, places, flames and trees stay on the terrain.
- * A new scenario takes it away.
+ * The ledges, overhangs and cracks of a photo, drawn on the walls of the 3-D map, with the mark that says what they are
+ * (dotnet/Fs.Cliffs/MAP.md). The map's ground is not replaced: its own shader looks each point of a steep face up in the
+ * photo's marks (cliffShader.ts). A new scenario takes them away.
  */
 import * as THREE from 'three';
 import type { SceneViewApi } from '../../../../src/render/api';
-import { drawnHeight, fitRim, maskOf, rimEdges, skirtOf, vertexNormals, type CliffGrid } from './cliffGeometry';
-import { CLIFF_VERT, maskedGround, surfaceFragment } from './cliffShader';
+import { markedGround } from './cliffShader';
 
-/** Under the rim (m). */
-export const SKIRT_M = 5;
-
-/** The arrays of one surface, as bytes: the C# side (CliffView) sends them, and only after its loader has accepted the file. */
-export interface CliffArrays {
-  grid: CliffGrid;
-  cells: Uint8Array; // uint32
-  positions: Uint8Array; // float32 x 3
-  sure: Uint8Array;
-  kind: Uint8Array;
-  rim: Uint8Array;
-  triangles: Uint8Array; // uint32 x 3
-  /** The 10 m height under each point, float32. */
-  base: Uint8Array;
+/** What the C# side (WallPaint) sends: the camera and its two pictures. */
+export interface CliffPaint {
+  /** x, y, height of the camera, then its right, down and forward directions. */
+  camera: number[];
+  focalPx: number;
+  width: number;
+  height: number;
+  /** Four bytes a pixel: dark, light, plants, water. */
+  marks: Uint8Array;
+  /** float32 distance of the 10 m ground, 0 for sky. */
+  depth: Uint8Array;
+  depthWidth: number;
+  depthHeight: number;
 }
 
 export interface CliffState {
   shown: boolean;
-  byConfidence: boolean;
-  triangles: number;
-  skirtTriangles: number;
+  bySight: boolean;
 }
 
 /** What of the frozen 3-D view is needed. */
@@ -37,10 +33,6 @@ interface Inside {
   readonly u: Record<string, THREE.IUniform>;
   dirty: boolean;
 }
-
-/** A copy that starts on a multiple of 4 bytes. */
-const f32 = (b: Uint8Array): Float32Array => new Float32Array(b.slice().buffer);
-const u32 = (b: Uint8Array): Uint32Array => new Uint32Array(b.slice().buffer);
 
 const MARK_VERT = /* glsl */ `
 uniform float uVex;
@@ -69,17 +61,9 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
   const inside: Inside | null = is3d ? (view as unknown as Inside) : null;
   if (inside && (!(inside.scene instanceof THREE.Scene) || !inside.u?.uVex)) throw new Error('The 3-D view has changed: scene or uniforms not found.');
 
-  let layer: {
-    ground: THREE.ShaderMaterial;
-    original: string;
-    mesh: THREE.Mesh;
-    material: THREE.ShaderMaterial;
-    mask: THREE.DataTexture;
-    triangles: number;
-    skirtTriangles: number;
-  } | null = null;
+  let layer: { ground: THREE.ShaderMaterial; original: string; textures: THREE.Texture[] } | null = null;
   let shown = true;
-  let byConfidence = false;
+  let bySight = false;
   let mark: HTMLElement | null = null;
   let marks: THREE.Group | null = null;
 
@@ -89,9 +73,8 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
 
   const apply = (): void => {
     if (layer) {
-      layer.mesh.visible = shown;
-      layer.ground.uniforms.uFsCliffOn!.value = shown ? 1 : 0;
-      layer.material.uniforms.uFsByConfidence!.value = byConfidence ? 1 : 0;
+      layer.ground.uniforms.uFsShown!.value = shown ? 1 : 0;
+      layer.ground.uniforms.uFsBySight!.value = bySight ? 1 : 0;
     }
     if (mark) mark.hidden = !shown;
     redraw();
@@ -99,16 +82,10 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
 
   const remove = (): void => {
     if (layer) {
-      inside!.scene.remove(layer.mesh);
-      layer.mesh.geometry.dispose();
-      layer.material.dispose();
-      layer.mask.dispose();
-      const g = layer.ground;
-      g.fragmentShader = layer.original;
-      delete g.uniforms.uFsCliffMask;
-      delete g.uniforms.uFsCliffXf;
-      delete g.uniforms.uFsCliffOn;
-      g.needsUpdate = true;
+      layer.ground.fragmentShader = layer.original;
+      for (const name of ['uFsMarks', 'uFsDepth', 'uFsEye', 'uFsRight', 'uFsDown', 'uFsForward', 'uFsFocal', 'uFsShown', 'uFsBySight']) delete layer.ground.uniforms[name];
+      layer.ground.needsUpdate = true;
+      for (const t of layer.textures) t.dispose();
       layer = null;
     }
     mark?.remove();
@@ -116,74 +93,40 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
     redraw();
   };
 
-  /** Draws the surface instead of the masked squares. `words`: the lines of the mark, which stays as long as the surface is drawn. */
-  const set = (a: CliffArrays, words: string[]): CliffState => {
+  const set = (a: CliffPaint, words: string[]): CliffState => {
     remove();
     const ground = inside?.scene.getObjectByName('terrain') as THREE.Mesh | undefined;
     if (!inside || !ground) throw new Error('There is no 3-D ground to draw on.');
-    const groundMaterial = ground.material as THREE.ShaderMaterial;
-    const drawn = drawnHeight(ground.geometry.getAttribute('position').array, ground.geometry.getIndex()!.array);
-    const rim = a.rim;
-    const fitted = fitRim(f32(a.positions), rim, f32(a.base), drawn);
-    const triangles = u32(a.triangles);
-    const normals = vertexNormals(fitted, triangles);
-    const n = rim.length;
-    const skirt = skirtOf(fitted, rimEdges(triangles, rim), n, SKIRT_M);
-    const total = n + skirt.from.length;
+    const material = ground.material as THREE.ShaderMaterial;
+    const original = material.fragmentShader;
+    const patched = markedGround(original); // first: when it throws, nothing has changed
 
-    const positions = new Float32Array(total * 3);
-    positions.set(fitted);
-    positions.set(skirt.positions, n * 3);
-    const normal = new Float32Array(total * 3);
-    normal.set(normals);
-    const attrib = { aRim: new Uint8Array(total), aKind: new Uint8Array(total), aSure: new Uint8Array(total) };
-    attrib.aRim.set(rim);
-    attrib.aKind.set(a.kind);
-    attrib.aSure.set(a.sure);
-    skirt.from.forEach((_, i) => {
-      // The skirt has the colour and the light of the ground at the rim above it.
-      normal.set([0, 0, 1], (n + i) * 3);
-      attrib.aRim[n + i] = 255;
+    const texture = (data: ArrayBufferView, w: number, h: number, format: THREE.PixelFormat, type: THREE.TextureDataType, filter: THREE.MagnificationTextureFilter) => {
+      const t = new THREE.DataTexture(data as unknown as Uint8Array<ArrayBuffer>, w, h, format, type);
+      t.magFilter = filter;
+      t.minFilter = filter;
+      t.unpackAlignment = 1;
+      t.needsUpdate = true;
+      return t;
+    };
+    const photo = texture(new Uint8Array(a.marks), a.width, a.height, THREE.RGBAFormat, THREE.UnsignedByteType, THREE.LinearFilter);
+    const depth = texture(new Float32Array(a.depth.slice().buffer), a.depthWidth, a.depthHeight, THREE.RedFormat, THREE.FloatType, THREE.NearestFilter);
+    const c = a.camera;
+    const vector = (k: number): THREE.Vector3 => new THREE.Vector3(c[k]!, c[k + 1]!, c[k + 2]!);
+    Object.assign(material.uniforms, {
+      uFsMarks: { value: photo },
+      uFsDepth: { value: depth },
+      uFsEye: { value: vector(0) },
+      uFsRight: { value: vector(3) },
+      uFsDown: { value: vector(6) },
+      uFsForward: { value: vector(9) },
+      uFsFocal: { value: new THREE.Vector2(a.focalPx / a.width, a.focalPx / a.height) },
+      uFsShown: { value: 1 },
+      uFsBySight: { value: 0 },
     });
-    const index = new Uint32Array(triangles.length + skirt.triangles.length);
-    index.set(triangles);
-    index.set(skirt.triangles, triangles.length);
-
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
-    for (const [name, values] of Object.entries(attrib)) geometry.setAttribute(name, new THREE.BufferAttribute(values, 1));
-    geometry.setIndex(new THREE.BufferAttribute(index, 1));
-
-    const w = a.grid.nx - 1;
-    const h = a.grid.ny - 1;
-    const mask = new THREE.DataTexture(maskOf(u32(a.cells), a.grid), w, h, THREE.RedFormat, THREE.UnsignedByteType);
-    mask.unpackAlignment = 1;
-    mask.needsUpdate = true;
-
-    const original = groundMaterial.fragmentShader;
-    // Both patches first: when one throws, nothing has changed.
-    const masked = maskedGround(original);
-    const surface = surfaceFragment(original);
-    const material = new THREE.ShaderMaterial({
-      // The ground's own uniform objects: what the view writes into them reaches the surface too.
-      uniforms: { ...groundMaterial.uniforms, uFsByConfidence: { value: 0 } },
-      vertexShader: CLIFF_VERT,
-      fragmentShader: surface,
-      side: THREE.DoubleSide,
-      toneMapped: false,
-    });
-    groundMaterial.uniforms.uFsCliffMask = { value: mask };
-    groundMaterial.uniforms.uFsCliffXf = { value: new THREE.Vector4(a.grid.x0, a.grid.y0, w * a.grid.cellSize, h * a.grid.cellSize) };
-    groundMaterial.uniforms.uFsCliffOn = { value: 1 };
-    groundMaterial.fragmentShader = masked;
-    groundMaterial.needsUpdate = true;
-
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = 'cliff';
-    mesh.frustumCulled = false;
-    inside.scene.add(mesh);
-    layer = { ground: groundMaterial, original, mesh, material, mask, triangles: triangles.length / 3, skirtTriangles: skirt.triangles.length / 3 };
+    material.fragmentShader = patched;
+    material.needsUpdate = true;
+    layer = { ground: material, original, textures: [photo, depth] };
     shown = true;
 
     if (container) {
@@ -205,7 +148,7 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
     return state()!;
   };
 
-  const state = (): CliffState | null => (layer ? { shown, byConfidence, triangles: layer.triangles, skirtTriangles: layer.skirtTriangles } : null);
+  const state = (): CliffState | null => (layer ? { shown, bySight } : null);
 
   const clearMarks = (): void => {
     if (!marks) return;
@@ -276,8 +219,8 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
       shown = on;
       apply();
     },
-    byConfidence(on: boolean): void {
-      byConfidence = on;
+    bySight(on: boolean): void {
+      bySight = on;
       apply();
     },
     dispose(): void {

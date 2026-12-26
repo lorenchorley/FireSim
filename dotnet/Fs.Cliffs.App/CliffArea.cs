@@ -1,6 +1,5 @@
-// The area of a run as this part needs it: its 10 m ground, the name under which its surface is kept, and the arrays for the map.
+// The area of a run as this part needs it: its 10 m ground, the name under which its surface is kept, and the photo's marks for the map.
 using System.Globalization;
-using System.Runtime.InteropServices;
 using Fs.Map;
 using Fs.Solver.Core;
 
@@ -20,22 +19,11 @@ public static class CliffArea
         return new SiteTerrain(Key(g), new TerrainGrid(g.Nx, g.Ny, g.CellSize, g.X0, g.Y0, new GeoPoint(g.Origin.Lat, g.Origin.Lon)), hi.Elevation);
     }
 
-    /// <summary>For the map. The file must have been made or read against this terrain.</summary>
-    public static CliffArrays Arrays(CliffFile file, SiteTerrain terrain)
+    /// <summary>For the map: the pictures of a photo's marks and the camera they are seen with.</summary>
+    public static CliffPaint Paint(WallPaint p)
     {
-        var m = file.Mesh;
-        var under = new float[m.VertexCount];
-        for (var v = 0; v < under.Length; v++)
-            if (m.RimWeight[v] > 0)
-                under[v] = (float)terrain.Height(m.Positions[v * 3], m.Positions[v * 3 + 1]);
-        var g = terrain.Grid;
-        return new(new(g.Nx, g.Ny, g.CellSize, g.X0, g.Y0),
-            MemoryMarshal.AsBytes(m.Cells.AsSpan()).ToArray(),
-            MemoryMarshal.AsBytes(m.Positions.AsSpan()).ToArray(),
-            MemoryMarshal.AsBytes(m.Sure.AsSpan()).ToArray(),
-            MemoryMarshal.AsBytes(m.Kind.AsSpan()).ToArray(),
-            m.RimWeight,
-            MemoryMarshal.AsBytes(m.Triangles.AsSpan()).ToArray(),
-            MemoryMarshal.AsBytes(under.AsSpan()).ToArray());
+        var c = p.Camera;
+        double[] camera = [.. ((Vec3[])[c.Position, c.Right, c.Down, c.Forward]).SelectMany(v => (double[])[v.X, v.Y, v.Z])];
+        return new(camera, c.FocalPx, c.Width, c.Height, p.Marks, p.Depth, p.DepthWidth, p.DepthHeight);
     }
 }

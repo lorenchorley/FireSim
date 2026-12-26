@@ -41,23 +41,20 @@
                 @if (s.Current is { } file)
                 {
                     <div class="cliff-box" data-testid="cliff-surface">
-                        <h3>The walls of this area</h3>
+                        <h3>On the walls of this area</h3>
                         <p data-testid="cliff-credit">@CliffWords.Mark(file.Header.Photo)[2]. Licence: @(file.Header.Photo.Licence == "unknown" ? "not given" : file.Header.Photo.Licence).</p>
-                        <p data-testid="cliff-shares">@CliffWords.Shares(file.Header.Shares)</p>
+                        @if (s.Walls is { } walls) {<p data-testid="cliff-drawn">@CliffWords.Drawn(walls)</p>}
                         <p class="hint">@CliffWords.Camera(file.Header.Camera)</p>
-                        <p class="hint">@(file.Header.Reading == "none" ? "The photo was not read by a language model." : "Read by a language model: " + file.Header.Reading + ". The places of ledges and cracks come from the photo; their depth is an assumption.")</p>
+                        <p class="hint">Read by a language model: @(file.Header.Reading).</p>
                         @if (_mapNote is not null) {<p role="alert" data-testid="cliff-map-note">@_mapNote</p>}
                         else
                         {
-                            <Toggle Label="Show the guessed walls" TestId="cliff-shown" Value="_shown" ValueChanged="SetShown" />
-                            <Toggle Label="Colour by how sure" TestId="cliff-by-confidence" Value="_byConfidence" ValueChanged="SetByConfidence" />
-                            @if (_byConfidence)
+                            <Toggle Label="Show the detail from the photo" TestId="cliff-shown" Value="_shown" ValueChanged="SetShown" />
+                            <Toggle Label="Colour what the photo sees" TestId="cliff-by-sight" Value="_bySight" ValueChanged="SetBySight" />
+                            @if (_bySight)
                             {
                                 <p class="cliff-row hint" data-testid="cliff-legend">
-                                    <span><span class="cliff-key" style="background:#0072b2"></span>seen</span>
-                                    <span><span class="cliff-key" style="background:#e69f00"></span>partly seen</span>
-                                    <span><span class="cliff-key" style="background:#cc79a7"></span>invented</span>
-                                    <span><span class="cliff-key" style="background:#9e9e9e"></span>ground as it is</span>
+                                    <span><span class="cliff-key" style="background:#e69f00"></span>walls that the photo's camera sees; the rest it says nothing about</span>
                                 </p>
                             }
                         }
@@ -72,7 +69,7 @@
                             }
                             @if (_removing)
                             {
-                                <span>Remove the walls@(s.Saved ? " and the saved file" : "")?</span>
+                                <span>Remove the detail@(s.Saved ? " and the saved file" : "")?</span>
                                 <Button Label="Remove" Variant="danger" TestId="cliff-remove-yes" OnClick="() => { _removing = false; s.Remove(); }" />
                                 <Button Label="Keep" Variant="ghost" OnClick="() => _removing = false" />
                             }
@@ -139,7 +136,7 @@
                     </div>
 
                     <div class="cliff-box">
-                        <h3>4. Find the camera and draw the walls</h3>
+                        <h3>4. Find the camera</h3>
                         @if (s.Fetch is { } fetch)
                         {
                             <div role="alertdialog" aria-label="Download the depth model?" data-testid="cliff-fetch-question">
@@ -173,7 +170,7 @@
                             <p class="hint">This step uses fixed methods on this computer only.</p>
                             <Toggle Label="Go on even if the camera is not sure" TestId="cliff-unsure" Value="s.AcceptUnsure" ValueChanged="v => s.AcceptUnsure = v" />
                             @if (s.Missing is { } missing) {<p class="hint">@missing</p>}
-                            <Button Label="Find the camera and draw" Variant="primary" TestId="cliff-run" Disabled="s.Missing is not null" OnClick="() => Start(false)" />
+                            <Button Label="Find the camera" Variant="primary" TestId="cliff-run" Disabled="s.Missing is not null" OnClick="() => Start(false)" />
                             @if (_offer is { } offer)
                             {
                                 <p class="hint">Without the depth model the camera is found from the skyline and the matched points only.</p>
@@ -181,6 +178,11 @@
                             }
                         }
                     </div>
+                }
+
+                @if (s.Result is { } found && WallLines.From(found.Pose.Camera, found.Reading) is null)
+                {
+                    <p class="cliff-box" role="status" data-testid="cliff-nothing">@CliffWords.Nothing</p>
                 }
 
                 @if (s.Result is { } made)
@@ -196,12 +198,12 @@
                         }
                         @if (_reader is not null && made.Reading is null && !s.Busy)
                         {
-                            <p class="hint">Optional: Claude can point out rock, plants, ledges and cracks in the photo. You are asked before the photo is sent.</p>
+                            <p class="hint">Claude can point out ledges, overhangs, cracks, plants and water in the photo: that is what gets drawn on the walls. You are asked before the photo is sent.</p>
                             <Button Label="Ask Claude about the photo" TestId="cliff-ask" OnClick="() => Start(true)" />
                         }
                         else if (_reader is null)
                         {
-                            <p class="hint" data-testid="cliff-no-reader">The claude program was not found on this computer: the walls are made without a reading of the photo.</p>
+                            <p class="hint" data-testid="cliff-no-reader">The claude program was not found on this computer. Without a reading of the photo nothing is added to the walls.</p>
                         }
                     </div>
                 }
@@ -234,7 +236,7 @@
     private byte[]? _photoBytes, _resultBytes;
     private string? _photoUrl, _resultUrl, _mapNote;
     private double[] _marks = [];
-    private bool _shown = true, _byConfidence, _removing, _picking;
+    private bool _shown = true, _bySight, _removing, _picking;
 
     /// <summary>The session of the area on screen, for a test page.</summary>
     public CliffSession? Session => _session;
@@ -247,7 +249,7 @@
         if (!ReferenceEquals(Scenario, _scenario) || !ReferenceEquals(View, _view))
         {
             await LetGo();
-            (_scenario, _view, _mapNote, _shown, _byConfidence, _removing) = (Scenario, View, null, true, false, false);
+            (_scenario, _view, _mapNote, _shown, _bySight, _removing) = (Scenario, View, null, true, false, false);
             (_reader, _offer) = (_shell.Reader(), await Task.Run(_shell.NetworkOffer));
             if (CliffArea.Terrain(Scenario) is { } terrain)
             {
@@ -399,24 +401,26 @@
     {
         if (_map is null || _view is null || _session is null) return;
         _mapNote = null;
-        if (_session.Current is not { } file)
+        if (_session is not { Current: { } file, Walls: { } walls })
         {
             await _map.Remove();
             return;
         }
 
         if (_view.Kind != "3d") _mapNote = "The 2-D map cannot show the walls.";
-        else if (await _view.RenderQuality() == "low") _mapNote = "The walls are not drawn at picture quality Low: they need more of the graphics card.";
+        else if (await _view.RenderQuality() == "low") _mapNote = "The detail is not drawn at picture quality Low.";
         if (_mapNote is not null) return;
         try
         {
-            await _map.Set(CliffArea.Arrays(file, _session.Terrain), CliffWords.Mark(file.Header.Photo));
-            await _map.ByConfidence(_byConfidence);
+            var terrain = _session.Terrain;
+            var paint = await Task.Run(() => WallPaint.Make(terrain, walls));
+            await _map.Set(CliffArea.Paint(paint), CliffWords.Mark(file.Header.Photo));
+            await _map.BySight(_bySight);
             await _map.Shown(_shown);
         }
         catch (JSException e)
         {
-            _mapNote = "The map could not draw the walls.";
+            _mapNote = "The map could not draw the detail.";
             Console.Error.WriteLine(e.Message);
         }
     }
@@ -427,10 +431,10 @@
         if (_map is not null) await _map.Shown(on);
     }
 
-    private async Task SetByConfidence(bool on)
+    private async Task SetBySight(bool on)
     {
-        _byConfidence = on;
-        if (_map is not null) await _map.ByConfidence(on);
+        _bySight = on;
+        if (_map is not null) await _map.BySight(on);
     }
 
     private static string? Url(byte[]? png) => png is null ? null : "data:image/png;base64," + Convert.ToBase64String(png);

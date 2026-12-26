@@ -7,14 +7,25 @@ public static class CliffWords
 {
     public const string Title = "Cliffs from a photo";
 
-    public const string Likeness = "The walls are a likeness guessed from a photo. They are not a measurement.";
+    public const string Likeness = "The ledges and cracks that a photo adds to the walls are a likeness. They are not a measurement.";
 
     public const string Tests =
-        "In tests against cliffs of known shape, the guessed ledges did not make the walls reliably truer than the plain 10 m ground.";
+        "In tests against cliffs of known shape, what was read from a photo did not make the walls reliably truer than the plain 10 m ground.";
 
-    public const string DrawingOnly = "It changes the drawing only. The fire is calculated on the 10 m ground, without these walls.";
+    public const string DrawingOnly = "It changes the drawing only: the walls keep their shape, and the fire is calculated without the photo.";
 
-    public const string MarkTitle = "Walls guessed from a photo";
+    public const string MarkTitle = "Cliff detail read from a photo";
+
+    /// <summary>Said when the photo gives nothing to draw: the map's wall stays.</summary>
+    public const string Nothing = "This photo adds nothing to the walls: the map draws them as before.";
+
+    /// <summary>What of the reading is drawn.</summary>
+    public static string Drawn(WallLines w) =>
+        $"Drawn from the photo, where its camera sees a wall: {Count(w.Ledges.Count, "ledge")}, {Count(w.Overhangs.Count, "overhang")}, " +
+        $"{Count(w.Cracks.Count, "crack")}, {Count(w.Regions.Count, "patch of plants or water", "patches of plants or water")}. " +
+        "Their places come from the photo; how strong they look is a choice of the program.";
+
+    private static string Count(int n, string one, string? many = null) => $"{n} {(n == 1 ? one : many ?? one + "s")}";
 
     /// <summary>The lines of the mark on the map.</summary>
     public static string[] Mark(PhotoHeader photo) =>
@@ -34,15 +45,6 @@ public static class CliffWords
         "It then runs on this computer: no photo is sent to it.";
 
     private static string Megabytes(long bytes) => (bytes / 1e6).ToString("0", CultureInfo.InvariantCulture);
-
-    /// <summary>What the surface holds, by how sure each part is.</summary>
-    public static string Shares(SharesHeader s) =>
-        s.Seen + s.PartlySeen + s.Invented <= 0
-            ? "Nothing was added to the walls: they have the shape of the 10 m ground, drawn finer."
-            : $"Of the reshaped points: seen {Percent(s.Seen)}, partly seen {Percent(s.PartlySeen)}, invented {Percent(s.Invented)}. " +
-              "“Seen” means that the photo shows the place, not that its depth was measured.";
-
-    private static string Percent(double share) => (share * 100).ToString("0", CultureInfo.InvariantCulture) + " %";
 
     public static string Camera(CameraHeader c)
     {

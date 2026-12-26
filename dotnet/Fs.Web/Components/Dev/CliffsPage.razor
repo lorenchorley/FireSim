@@ -1,5 +1,5 @@
 @* Test page of "cliffs from photos": /dev/cliffs?site=grose&quality=medium&reader=fake|none&store=NAME&theme=light|dark
-   The photo of the sample button is drawn from the site's own terrain; the reader is a fake with a recorded answer. *@
+   The sample photo is drawn from the site's own terrain, or it is the study's photo; the reader is a fake with recorded answers. *@
 @page "/dev/cliffs"
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @using Fs.Cliffs
@@ -10,15 +10,14 @@
 @inject IFrameEncoder Frames
 @inject IServiceSource Source
 <link rel="stylesheet" href="dev.css" />
-<div class="dev-air" data-testid="dev-cliffs" data-ready="@(_view is not null ? "yes" : "no")" data-picking="@(_picking ? "yes" : "no")">
+<div class="dev-air" data-testid="dev-cliffs" data-ready="@(_view is not null ? "yes" : "no")" data-picking="@(_picking ? "yes" : "no")" data-view="@_found">
     <div class="dev-map"><div class="scene-host" data-testid="scene" @ref="_host"></div></div>
     <div class="dev-bar">
         <button type="button" data-testid="dev-open" @onclick="() => _open = !_open">Panel</button>
         <button type="button" data-testid="dev-photo" @onclick="SamplePhoto">Sample photo</button>
         <button type="button" data-testid="dev-places" @onclick="SamplePlaces">Sample places</button>
-        <button type="button" data-testid="dev-near" @onclick="() => Fly(550)">Near</button>
-        <button type="button" data-testid="dev-far" @onclick="() => Fly(2600)">Far</button>
-        <button type="button" data-testid="dev-top" @onclick="Top">From above</button>
+        <button type="button" data-testid="dev-study" @onclick="StudyPhoto">Study photo</button>
+        <button type="button" data-testid="dev-view" @onclick="() => _found = FoundView()">Found camera</button>
         <button type="button" data-testid="dev-other" @onclick="Other">Other area</button>
     </div>
     <div class="dev-side">
@@ -50,14 +49,15 @@
     private ScenarioData? _scenario;
     private CliffPanel? _panel;
     private DevShell? _shell;
-    private bool _open = true, _picking;
+    private bool _open = true, _picking, _study;
+    private string? _found;
     private string _status = "Building the area…";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
         var folder = Path.Combine(Path.GetTempPath(), "fs-dev-cliffs", new string([.. (Store ?? "page").Where(char.IsAsciiLetterOrDigit)]));
-        _shell = new DevShell(folder, Reader == "none" ? null : new RecordedReader(RepositoryRoot()));
+        _shell = new DevShell(folder, Reader == "none" ? null : new RecordedReader(RepositoryRoot(), () => _study));
         var scenario = await Build(Site ?? "grose");
         var view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions { Kind = Map == "2d" ? "2d" : "3d", Quality = Quality, Debug = true });
         await view.SetScenario(Frames.Encode(new { scenario, demoSiteId = Site ?? "grose", photo = true }));
@@ -107,47 +107,32 @@
         session.TakenOn = "2026-01-15";
     }
 
-    /// <summary>In front of the largest wall of the surface. The flight first, then the heading: each ends the other.</summary>
-    private async Task Fly(double distance)
+    /// <summary>
+    /// The camera that was found, for a test that looks at the map from there: eye and the ground at the middle of the photo
+    /// (x, y, height of each), then the horizontal field in degrees and the photo's width over its height.
+    /// </summary>
+    private string? FoundView()
     {
-        if (_panel?.Session is not { Current.Mesh: { } mesh }) return;
-        // Steep triangles (less than 60 degrees from upright), by squares of 250 m: area, centre and the way they face.
-        var bins = new Dictionary<(int, int), (double Area, double X, double Y, double Nx, double Ny)>();
-        for (var t = 0; t < mesh.Triangles.Length; t += 3)
-        {
-            Vec3 At(uint v) => new(mesh.Positions[v * 3], mesh.Positions[v * 3 + 1], mesh.Positions[v * 3 + 2]);
-            Vec3 p0 = At(mesh.Triangles[t]), u = At(mesh.Triangles[t + 1]) - p0, v = At(mesh.Triangles[t + 2]) - p0;
-            var (nx, ny, nz) = (u.Y * v.Z - u.Z * v.Y, u.Z * v.X - u.X * v.Z, u.X * v.Y - u.Y * v.X);
-            double area = Math.Sqrt(nx * nx + ny * ny + nz * nz);
-            if (area == 0 || Math.Abs(nz) > area / 2) continue;
-            if (nz < 0) (nx, ny) = (-nx, -ny);
-            var key = ((int)Math.Floor(p0.X / 250), (int)Math.Floor(p0.Y / 250));
-            bins.TryGetValue(key, out var bin);
-            bins[key] = (bin.Area + area, bin.X + area * p0.X, bin.Y + area * p0.Y, bin.Nx + nx, bin.Ny + ny);
-        }
-
-        if (bins.Count == 0) return;
-        var wall = bins.Values.MaxBy(x => x.Area);
-        await _view!.FlyTo(wall.X / wall.Area, wall.Y / wall.Area, distance);
-        await Task.Delay(5000);
-        await _view.SetHeading((Math.Atan2(-wall.Nx, -wall.Ny) * 180 / Math.PI + 360) % 360);
+        if (_panel?.Session is not { Walls.Camera: { } c } session) return null;
+        var ray = c.Ray(c.Width * 0.5, c.Height * 0.45).Unit();
+        var far = session.Terrain.Cast(c.Position, ray, PoseSolver.NearM);
+        if (!double.IsFinite(far)) return null;
+        var to = c.Position + ray * far;
+        return string.Join(',', ((double[])[c.Position.X, c.Position.Y, c.Position.Z, to.X, to.Y, to.Z, c.HorizontalFieldDeg, (double)c.Width / c.Height])
+            .Select(v => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)));
     }
 
-    /// <summary>Straight down on the points that were reshaped.</summary>
-    private async Task Top()
+    private Task StudyPhoto()
     {
-        if (_panel?.Session is not { Current.Mesh: { } mesh }) return;
-        double x = 0, y = 0;
-        var count = 0;
-        for (var v = 0; v < mesh.VertexCount; v++)
-        {
-            if (mesh.Sure[v] == Confidence.Terrain) continue;
-            (x, y, count) = (x + mesh.Positions[v * 3], y + mesh.Positions[v * 3 + 1], count + 1);
-        }
+        _study = true;
+        var file = Path.Combine(RepositoryRoot(), "studies", "cliff-from-photo", "01-single-photo-depth", "inputs", "photo.jpg");
+        return Set();
 
-        if (count == 0) return;
-        await _view!.SetViewMode("top");
-        await _view.FlyTo(x / count, y / count, 2200);
+        async Task Set()
+        {
+            await _panel!.Session!.SetPhoto(await File.ReadAllBytesAsync(file));
+            _panel.Session.Source = "The study's photo, supplied by the owner";
+        }
     }
 
     private static string RepositoryRoot()
@@ -171,8 +156,11 @@
         public Task FetchNetwork(Func<DownloadQuestion, Task<bool>> agree, IProgress<double> progress, CancellationToken stop) => Task.CompletedTask;
     }
 
-    /// <summary>Stands in for the claude program: it sends nothing and gives the answer recorded on 2026-12-24.</summary>
-    private sealed class RecordedReader(string root) : IPhotoReader
+    /// <summary>
+    /// Stands in for the claude program: it sends nothing and gives an answer that was recorded on 2026-12-24: for the study's
+    /// photo the answer about that photo, for the drawn sample an answer about another drawn scene.
+    /// </summary>
+    private sealed class RecordedReader(string root, Func<bool> study) : IPhotoReader
     {
         public string Name => "recorded answer";
         public string Destination => "nowhere: this test page has a recorded answer in place of Claude";
@@ -180,7 +168,8 @@
         public async Task<PhotoReading> ReadAsync(byte[] png, CancellationToken stop)
         {
             await Task.Delay(1500, stop);
-            return PhotoReading.Parse(await File.ReadAllTextAsync(Path.Combine(root, "dotnet", "Fs.Cliffs.Tests", "reading-kanangra-1.json"), stop), Name);
+            var file = study() ? "reading-grose-1.json" : "reading-kanangra-1.json";
+            return PhotoReading.Parse(await File.ReadAllTextAsync(Path.Combine(root, "dotnet", "Fs.Cliffs.Tests", file), stop), Name);
         }
     }
 }
