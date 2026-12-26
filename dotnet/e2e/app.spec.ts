@@ -224,7 +224,7 @@ test('real engine end to end: build → escarpment fire → play → insights �
   await why.getByRole('button', { name: 'Close' }).click();
 
   await pickTool(page, 'layers');
-  const layers = (await page.getByTestId('overlay-arrival').count()) > 0;
+  const layers = await page.getByTestId('overlay-arrival').waitFor({ timeout: 5000 }).then(() => true, () => false);
   await page.keyboard.press('Escape');
   if (!layers) test.info().annotations.push({ type: 'not-ported', description: 'the Layers panel: arrival overlay, map legend, cross-section' });
   else {
