@@ -1,0 +1,94 @@
+@* The detail row of Setup in a program that runs the finer grids with its own engine (IOwnFinerGrids): the same three levels as the
+   desktop's row (DesktopDetailRow), with the expected calculation time, and with a look at the free memory before a start. *@
+@implements IDisposable
+@inject DesktopDetailChoice Detail
+@inject OwnSpeeds Speeds
+@inject Contracts.IOwnFinerGrids Own
+@inject IJSRuntime Js
+
+<div class="engine-row detail-row" data-testid="desktop-detail-row">
+    <ChipChoice TValue="DetailChoice" Label="@DesktopDetail.DETAIL_ROW_LABEL" Options="Choices" Value="Level" ValueChanged="Choose" TestId="desktop-detail" DescribedBy="@_hintId" />
+    <div class="engine-note" id="@_hintId" data-testid="desktop-detail-note">
+        <p class="hint" data-testid="desktop-detail-hint">@OwnDetail.Hint(Level, Plan())</p>
+        <p class="hint" data-testid="expected-time">@OwnDetail.ExpectedTime(Plan() with { Tier = OwnDetail.TierFor(Level, Plan().ExtentKm, Plan().Tier) }, Speeds.Of)</p>
+        @if (Level != DetailChoice.Standard)
+        {
+            <div class="callout callout-warn" data-testid="desktop-detail-label"><Icon Name="warning" /><div>@DesktopDetail.DETAIL_LABEL</div></div>
+        }
+        @if (Short is { } refused)
+        {
+            <div class="callout callout-warn" role="status" data-testid="memory-short">
+                <Icon Name="warning" />
+                <div>
+                    @refused.Sentence
+                    <div class="engine-act"><Button Label="@refused.Action" Variant="secondary" TestId="memory-instead" OnClick="() => GoOnWith(refused.Instead)" /></div>
+                </div>
+            </div>
+        }
+        @if (OwnDetail.NearlyFull(Level, Plan().ExtentKm, Own.FreeMemory()) is { } full)
+        {
+            <div class="callout callout-warn" role="status" data-testid="memory-low"><Icon Name="warning" /><div>@full</div></div>
+        }
+        <p class="hint">@OwnDetail.WHERE</p>
+    </div>
+</div>
+
+@code {
+    /// <summary>Presses Setup's Build button.</summary>
+    [Parameter, EditorRequired] public Func<Task> Build { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<RunPlan> Plan { get; set; } = default!;
+
+    private static readonly IReadOnlyList<Option<DetailChoice>> Choices =
+        [.. DesktopDetail.DETAIL_CHOICES.Select(c => new Option<DetailChoice>(c, DesktopDetail.DetailChipLabel(c)))];
+
+    private readonly string _hintId = UniqueId("detail-hint");
+    private PageClass _device = DesktopDetail.PageClassOf(null);
+    private Func<double, string?>? _gate;
+    private Action? _stop;
+    private Timer? _again;
+    private bool _wasShort;
+
+    private DetailChoice Level => Detail.State.Get().Level;
+    private MemoryRefusal? Short => OwnDetail.MemoryRefusalOf(Level, Plan().ExtentKm, Own.FreeMemory());
+
+    protected override void OnInitialized()
+    {
+        // Setup's validation asks this at each change and once more when Build is pressed: nothing starts in a full computer.
+        _gate = km => Detail.ChosenDetail() is not { } level ? null
+            : DesktopDetail.SnapshotRefusal(level, km * 1000, _device, DesktopDetailRun.DefaultSnapshotBudget(_device.MemoryGb))?.Sentence
+              ?? OwnDetail.MemoryRefusalOf(Level, km, Own.FreeMemory())?.Sentence;
+        Detail.Gate = _gate;
+        _stop = Detail.State.Subscribe((_, _) => _ = InvokeAsync(StateHasChanged), s => s.Level);
+        // The person closes another program: the sentence goes by itself, and Build opens.
+        _again = new Timer(_ => _ = InvokeAsync(LookAgain), null, 2000, 2000);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) _device = DesktopDetail.PageClassOf(await DesktopNavigator.Read(Js));
+    }
+
+    private void LookAgain()
+    {
+        var now = Short is not null || OwnDetail.NearlyFull(Level, Plan().ExtentKm, Own.FreeMemory()) is not null;
+        if (now == _wasShort) return;
+        _wasShort = now;
+        Detail.State.Set(s => s with { Touched = s.Touched + 1 });
+        StateHasChanged();
+    }
+
+    private void Choose(DetailChoice level) => Detail.State.Set(s => s with { Level = level });
+
+    private Task GoOnWith(DetailChoice level)
+    {
+        Choose(level);
+        return Build();
+    }
+
+    public void Dispose()
+    {
+        _stop?.Invoke();
+        _again?.Dispose();
+        if (Detail.Gate == _gate) Detail.Gate = null;
+    }
+}
