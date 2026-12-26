@@ -15,7 +15,7 @@ The models are drawn by code. No photo, download or licence is used.
 | `things.ts`, `places.ts` | The ground, the person of 1.8 m, the height scale, the row and the three small forests. |
 | `looks.ts` | Colours of each plant from `species.json`, and the texts on the cards. |
 | `build.mjs`, `shots.mjs` | Build the page; take pictures and check the page. |
-| `plants-sheet.jpg` | All 20 with their names. |
+| `plants-sheet.jpg`, `plants-sheet-one-year-later.jpg` | All 20 with their names, green and one year after a fire. |
 
 The models are in `dotnet/Fs.Map/bridge/looks/land/species/`. They have the shape of the map's own plant meshes (`PlantMesh`), so the map can take the chosen ones.
 
