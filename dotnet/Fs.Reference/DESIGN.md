@@ -253,6 +253,18 @@ The first small run did not converge. Four causes were found and corrected:
 
 **The last test of that cause, written before its run.** Command `narrow`, small site, 1 minute of fire. `cells`: only the horizontal air cells change (inner 50, 25, 12.5 m, 32 levels). `levels`: level 3 against a level 4 with everything halved. If the cells beside the heated strip are the cause, the change from 25 to 12.5 m must be smaller than from 50 to 25 m. No more causes are looked for after this, whatever it gives.
 
+**Its result** (`cells`; `levels` was not run):
+
+| Inner air cells | Area at 60 s | Mean change of the arrival | At the head | At the flanks |
+|---|---|---|---|---|
+| 50 m | 1.7080 ha | | | |
+| 25 m | 1.7163 ha | 0.550 s | 0.412 s | 0.960 s |
+| 12.5 m | 1.7192 ha | 0.269 s | 0.199 s | 0.479 s |
+
+- The change halves with the cells, at the head and at the flanks. So the test did not disprove the cause; it fits a first order error of the air cells beside the heated strip. It does not prove that nothing else adds to it.
+- Levels 1 and 2 have inner cells of 100 and 50 m. The change between them (0.37 s after one minute) was smaller than the next one (0.91 s), so **the uncertainty from levels 1 and 2 alone can be too small for arrival times**. It is settled for a case only when its level 3 has run.
+- The first comparison with the application is in [COMPARISON.md](COMPARISON.md).
+
 ## 10. Rule for use against the application
 
 Written before the first comparison. It is not changed after one.
