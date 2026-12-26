@@ -69,6 +69,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   let snapshot: Any = null;
   let ignitions: Any = [];
   let insights: Any = [];
+  const taps: ((snapshot: Any) => void)[] = [];
   let disposed = false;
   let air: AirViewHandle | null = null;
   const expose = (): void => {
@@ -122,7 +123,11 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       snapshot = decodeValue(frame) as Any;
       view.update(snapshot);
       expose();
+      for (const tap of taps) tap(snapshot);
     },
+    /** For the browser specs' hook: each snapshot as it arrives, and a frame's records. */
+    tapSnapshots: (tap: (snapshot: Any) => void) => void taps.push(tap),
+    decode: (frame: Uint8Array) => decodeValue(frame) as Any,
 
     setLayers: (partial: Partial<LayerState>) => view.setLayers(partial),
     /** frame: { ignitions, spots }. */
