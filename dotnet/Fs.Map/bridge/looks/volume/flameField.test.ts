@@ -87,6 +87,34 @@ describe('flameField', () => {
     expect(step).toBeCloseTo((((per - 1) / per) * 20) / 0.2, 0);
   });
 
+  /** What:  at the side of the fire the outermost points have a low edge value.
+   *  Why:   the flames of a flank would end in a straight hard wall along the border of the squares.
+   *  ELI18: The fire goes east. Its north side does not move. The flames must get thin before the north border. */
+  it('flameField lets flames thin out towards the side when the fire does not move there (J1)', () => {
+    // Arrange
+    const fire = lineFire({ cell: 20 });
+    // Act
+    const f = flameField(fire, NOW, NOW);
+    // Assert
+    const per = f.width / (f.place[2] / 20);
+    const north = f.height - 2 * per - 1; // the last row of points inside the burning cells
+    expect(f.time[(north * f.width + 6 * per) * 4 + 3]!).toBeLessThan(0.4);
+  });
+
+  /** What:  at the head, where the front has not reached the border of its cell yet, the edge value is full.
+   *  Why:   the highest flames of the fire would get thin each time that the front comes near the next square.
+   *  ELI18: The front goes to the next square now. Its flames must stay high at the border. */
+  it('flameField keeps flames full at the border when the front has not reached it yet (J1)', () => {
+    // Arrange
+    const fire = lineFire({ cell: 20 });
+    // Act
+    const f = flameField(fire, NOW, NOW);
+    // Assert
+    const per = f.width / (f.place[2] / 20);
+    const east = f.width - 2 * per - 1; // the last column of points inside the burning cells
+    expect(f.time[((f.height >> 1) * f.width + east) * 4 + 3]!).toBe(1);
+  });
+
   /** What:  the fire field has the same bytes before and after.
    *  Why:   drawing could change the arrival times that the explanations and the records read.
    *  ELI18: The drawing reads the fire. It must not write to the fire. */
