@@ -126,7 +126,7 @@ export function groundSeeds(landing: Float32Array | undefined, fire: FireField, 
     if (rolls === 0) continue;
     ways.set(k, [w[0]! / speed, w[1]! / speed]);
     sites.push(k);
-    rate.push(1.6 * g.cellSize ** 2 * rolls * Math.sqrt(landing![k]! / top) * near);
+    rate.push(6 * g.cellSize ** 2 * rolls * Math.sqrt(landing![k]! / top) * near);
   }
   return sow(sites, rate, most, (k, e, data) => {
     let x = g.x0 + ((k % g.nx) + hash01(e, 31) - 0.5) * g.cellSize;

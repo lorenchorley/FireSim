@@ -167,7 +167,7 @@ A snapshot names the embers that lit a fire only afterwards. Which ember in the 
 
 **Cost of the embers.** All are drawings of small rectangles without a picture of their own, and work on the processor only when a snapshot arrives (the fine ones also when the eye has moved 25 m). G12, H11 and J9 each took 0.7 to 2.5 ms over today's map on the owner's computer, the copy of the picture included (659 x 754 points at 1.25), so they are *Small extras*. G13, J8 and J10 have a switch each; their limit is 2 ms together, not measured yet on a graphics card. Coarser detail draws fewer of them. The time of all embers is not in `SceneMs`, `MarchMs` or `ComposeMs` (they are drawn after the camera): only the time of the whole frame, `MeasureLooks()`, has it.
 
-**Real or decoration, for a trainee.** Every ember that G12 and H11 draw is a simulated one and can start a fire, or has done so: it has a glow around it. The fine embers of G13, J8 and J10 are less than half as large, have no glow, and fade before they land (J8: they roll and fade). None of them starts a fire.
+**Real or decoration, for a trainee.** Every ember that G12 and H11 draw is a simulated one and can start a fire, or has done so: it has a glow around it. The fine embers of G13, J8 and J10 are half as large near the eye on average (the largest of them overlap with the smallest simulated ones), have no glow around them at any distance, and fade before they land (J8: they roll and fade). None of them starts a fire.
 
 **G16, burnt ground**
 

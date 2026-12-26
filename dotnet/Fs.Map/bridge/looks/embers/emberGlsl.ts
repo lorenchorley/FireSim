@@ -169,7 +169,7 @@ void main() {
   }
   if (show <= 0.002) return;
   float heat = clamp(seed.w - 0.35 * age / aLife.x, 0.12, 0.85);
-  put(head, tail, 0.085 * size, (uKind == 1 ? 0.42 : 0.30) + 0.16 * size, 4.5, 10.0 + 24.0 * own, heat, 0.0, show);
+  put(head, tail, 0.085 * size, (uKind == 0 ? 0.30 : 0.40) + 0.14 * size, 4.5, 10.0 + 24.0 * own, heat, 0.0, show);
   // Strips of bark among the leaves and twigs: seen only close up.
   vLong = kind > 0.6 ? 2.5 : 0.0;
   vTurn = aLife.y * 20.0 + age * (1.0 + 3.0 * own);
