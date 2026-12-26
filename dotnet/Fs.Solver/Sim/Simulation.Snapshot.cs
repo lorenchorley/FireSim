@@ -118,6 +118,11 @@ public sealed partial class Simulation
             Coupling = _opts.Coupling,
             FactorsAt = k => fire.FactorsAt(k),
             EvaluateCell = k => fire.EvaluateCell(k, env),
+            HeadOnceNothingBurns = _headFire == HeadFireRule.AsInTypeScript ? null : () =>
+            {
+                FireStats fs = FireStatistics.FireStats(field, aux, time, k => HeadFire.SpeedNow(fire, env, field, k));
+                return (fs.HeadIndex, fs.HeadRos);
+            },
         };
     }
 

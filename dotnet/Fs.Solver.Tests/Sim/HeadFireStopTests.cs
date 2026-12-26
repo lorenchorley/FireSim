@@ -116,13 +116,13 @@ public sealed class HeadFireStopTests
     }
 
     /// <summary>
-    /// What:  the two rules give the same pictures, except for the statistics.
+    /// What:  the two rules give the same pictures, except for the statistics and the insight cards.
     /// Why:   to read the speed would change the fire.
-    /// ELI18: The rule changes one number on the screen. It does not change the fire.
+    /// ELI18: The rule changes numbers and cards on the screen. It does not change the fire.
     /// </summary>
     [TestMethod]
     [TestCategory("Sim")]
-    public void Snapshot_TwoHeadFireRules_DifferInTheStatisticsOnly()
+    public void Snapshot_TwoHeadFireRules_GiveTheSameFire()
     {
         // Arrange
         List<SimSnapshot> a = Now.Value, b = AsInTypeScript.Value;
@@ -131,7 +131,39 @@ public sealed class HeadFireStopTests
         string[] parts = [.. a.Zip(b).SelectMany(p => Run.Parts(p.First, p.Second)).Distinct()];
 
         // Assert
-        Assert.AreEqual("stats", string.Join(' ', parts));
+        Assert.AreEqual("", string.Join(' ', parts.Except(["stats", "insights"])));
+    }
+
+    /// <summary>
+    /// What:  once nothing burns, the insight cards get the same head fire speed as the figure on the screen.
+    /// Why:   a card would give the speed of a fire that has stopped, beside a figure that says "no active head".
+    /// ELI18: The card and the figure are about the same fire. They must agree.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Sim")]
+    public void StateView_NothingBurns_HasTheSpeedOfTheFigure()
+    {
+        // Arrange
+        var sim = new Simulation(
+            Scenarios.Synthetic([Scenarios.PointIgnition("a", -300, 0)], embers: false, duration: 7200),
+            new SimulationOptions
+            {
+                Tier = TierRequest.Fast, MinSnapshotWallMs = 0, ExplainFactory = InsightEngine.Create,
+                TestHooks = new SimulationTestHooks { Moisture = (m, _, t) => Array.Fill(m, t < WetFrom ? 5f : 100f) },
+            });
+        sim.SpinUp();
+        var pairs = new List<(double Figure, double Card)>();
+
+        // Act
+        for (double t = 600; t <= 5400; t += 600)
+        {
+            sim.Advance(t);
+            SimStats s = sim.Snapshot().Stats;
+            if (s.BurningCells == 0) pairs.Add((s.HeadRos, sim.StateView().HeadOnceNothingBurns!().Ros));
+        }
+
+        // Assert
+        Assert.IsTrue(pairs.Count > 0 && pairs.All(p => p.Figure == p.Card), string.Join(' ', pairs));
     }
 
     /// <summary>

@@ -69,7 +69,7 @@ public sealed class SimulationOptions
     public bool? PerfStats { get; set; }
     public double? MinSnapshotWallMs { get; set; }
     public SimulationTestHooks? TestHooks { get; set; }
-    /// <summary>The speed shown for an edge that no longer burns. A comparison with a TypeScript recording needs AsInTypeScript.</summary>
+    /// <summary>The head fire speed, in the figures and in the insight cards, of a fire without a burning cell. A comparison with a TypeScript recording needs AsInTypeScript.</summary>
     public HeadFireRule HeadFire { get; set; } = HeadFireRule.Moving;
     /// <summary>Changes a copy of the parameters of the fire spread, for example to turn on a correction. Null: those of the TypeScript.</summary>
     public Action<Fire.Spread.SpreadParams>? Spread { get; set; }
