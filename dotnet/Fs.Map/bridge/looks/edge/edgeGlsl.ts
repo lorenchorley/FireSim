@@ -13,13 +13,15 @@ export const REACH = 9;
 export const LINE_VERT = /* glsl */ `
 ${VIEW_GLSL}
 ${GROUND_READ}
-in vec3 position;                // which part of the piece, its end (0 or 1), side of the line (-1 or 1)
-in vec4 aEnds;                   // from east, north, to east, north
-in vec2 aLive;
+in vec3 position;                // which part of the arc, its end (0 or 1), side of the line (-1 or 1)
+in vec4 aFrom;                   // start of the arc and the crossing that it bends towards: east, north
+in vec2 aTo;                     // its end
+in vec3 aLive;
 uniform mat4 uK1Clip;
 uniform vec2 uK1Size;            // the picture, in pixels
 uniform float uK1Point;          // pixels in a point of the screen
-uniform float uK1Parts;          // a piece is laid on the ground in so many parts
+uniform float uK1Cell;           // size of a cell (m)
+uniform float uK1Lens;           // pixels that a metre has at a distance of one metre
 flat out vec4 vEnds;             // both ends, in pixels
 flat out vec2 vNear;             // 1 / distance along the view, at both ends
 flat out vec2 vLive;
@@ -39,24 +41,35 @@ float seen(vec3 p) {
   return 1.0 - smoothstep(1.0, 8.0, over);
 }
 
+const vec4 NOTHING = vec4(2.0, 2.0, 2.0, 1.0);
+vec2 bent(float t) { return mix(mix(aFrom.xy, aFrom.zw, t), mix(aFrom.zw, aTo, t), t); }
+float liveAt(float t) { return t < 0.5 ? mix(aLive.x, aLive.y, t * 2.0) : mix(aLive.y, aLive.z, t * 2.0 - 1.0); }
+
 void main() {
-  vec2 a = mix(aEnds.xy, aEnds.zw, position.x / uK1Parts), b = mix(aEnds.xy, aEnds.zw, (position.x + 1.0) / uK1Parts);
+  // An arc is laid on the ground in four parts, and in fewer where a cell is small in the picture.
+  float size = uK1Cell * uK1Lens / max(distance(uCameraPlace, vec3(aFrom.zw, groundAt(aFrom.zw))), 1.0) / uK1Point;
+  float parts = size > 36.0 ? 4.0 : size > 12.0 ? 2.0 : 1.0;
+  if (position.x >= parts) { gl_Position = NOTHING; return; }
+  float ta = position.x / parts, tb = (position.x + 1.0) / parts;
+  vec2 a = bent(ta), b = bent(tb);
   vec3 pa = vec3(a, groundAt(a) + 1.5), pb = vec3(b, groundAt(b) + 1.5);
   vec4 ca = uK1Clip * vec4(pa.x, pa.z * uVex, -pa.y, 1.0), cb = uK1Clip * vec4(pb.x, pb.z * uVex, -pb.y, 1.0);
   const float LEAST = 0.5;
-  if (position.x >= uK1Parts || max(ca.w, cb.w) <= LEAST) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  if (max(ca.w, cb.w) <= LEAST) { gl_Position = NOTHING; return; }
   // An end behind the eye moves to just before it.
   if (ca.w < LEAST) ca = mix(ca, cb, (LEAST - ca.w) / (cb.w - ca.w));
   if (cb.w < LEAST) cb = mix(cb, ca, (LEAST - cb.w) / (ca.w - cb.w));
   vec2 sa = (ca.xy / ca.w * 0.5 + 0.5) * uK1Size, sb = (cb.xy / cb.w * 0.5 + 0.5) * uK1Size;
+  float reach = ${REACH.toFixed(1)} * uK1Point;
+  // Beside the picture: nothing to look for.
+  if (any(lessThan(max(sa, sb), vec2(-reach))) || any(greaterThan(min(sa, sb), uK1Size + reach))) { gl_Position = NOTHING; return; }
   vec2 along = sb - sa;
   float len = length(along);
   along = len > 0.001 ? along / len : vec2(1.0, 0.0);
   vEnds = vec4(sa, sb);
   vNear = 1.0 / vec2(ca.w, cb.w);
-  vLive = vec2(mix(aLive.x, aLive.y, position.x / uK1Parts), mix(aLive.x, aLive.y, (position.x + 1.0) / uK1Parts));
+  vLive = vec2(liveAt(ta), liveAt(tb));
   vSeen = vec2(seen(pa), seen(pb));
-  float reach = ${REACH.toFixed(1)} * uK1Point;
   vec2 at = (position.y < 0.5 ? sa - along * reach : sb + along * reach) + vec2(-along.y, along.x) * position.z * reach;
   gl_Position = vec4(at / uK1Size * 2.0 - 1.0, 0.0, 1.0);
 }
