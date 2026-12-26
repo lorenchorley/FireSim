@@ -57,6 +57,17 @@ for (const look of looks) test.describe(look.name, () => {
 
     await page.getByTestId('wind-detail').click();
     await expect(page.getByTestId('wind-detail-sheet')).toBeVisible();
+    // Where the sheet and the legend share the screen, the sheet is the one on top (its slide in waited for).
+    await page.getByTestId('wind-detail-sheet').evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+    const onTop = await page.evaluate(() => {
+      const s = document.querySelector('[data-testid="wind-detail-sheet"]')!.getBoundingClientRect();
+      const l = document.querySelector('[data-testid="map-legend"]')!.getBoundingClientRect();
+      const [left, right, top, bottom] = [Math.max(s.left, l.left), Math.min(s.right, l.right), Math.max(s.top, l.top), Math.min(s.bottom, l.bottom)];
+      if (left >= right || top >= bottom) return 'apart';
+      return document.elementFromPoint((left + right) / 2, (top + bottom) / 2)?.closest('[data-testid="wind-detail-sheet"]') ? 'sheet' : 'legend';
+    });
+    console.log(`wind detail sheet and legend: ${onTop}`);
+    expect(onTop).not.toBe('legend');
     await shot('wind-detail');
     await page.getByTestId('wind-detail-sheet').getByRole('button', { name: 'Close' }).click();
 
