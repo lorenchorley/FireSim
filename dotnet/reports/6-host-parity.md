@@ -222,6 +222,39 @@ not answer was 20 to 230 ms now and 20 to 1,667 ms before; it grows with the siz
 second after the screen has gone. In the real screens (`e2e/memory.spec.ts`, three simulations of Katoomba left through the menu) the program ran at 389 to 423 MiB and went
 back to 185 to 236 (two runs); before, it ran at 408 to 485 and stayed at 407 to 475 (two runs).
 
+### The real Windows program
+
+`FireSim.exe` of the package (commit 987046b9 [the page lets go of the map]) on a laptop with Windows 11, an Intel Core Ultra 7 255H, its own graphics and 32 GB, while other work kept
+the processor and the memory busy. The program was started with an empty data folder and no test hook, the phone link off. Two simulations of
+Katoomba, 6 km, Normal detail (30 m), two hours of fire shown at 300×, one after the other. Private memory in MiB, read every half second; "web view" is the sum of the
+WebView2 processes that the program started. One run.
+
+| | Program | Web view | of which the page | of which graphics |
+|---|---|---|---|---|
+| Setup, before the first simulation | 46 | 45, not complete | not read | not read |
+| Peak, simulation 1 / 2 | 324 / 303 | 701 / 721 | 254 / 270 | 377 / 386 |
+| 5 s after leaving, 1 / 2 | 54 / 45 | 626 / 654 | 195 / 223 | 360 / 359 |
+| 15 s after leaving, 1 / 2 | 54 / 45 | 419 / 406 | 73 / 65 | 275 / 271 |
+
+- The program does what the container promised (peak 282 to 296 there, 95 to 105 after leaving) and goes lower after leaving.
+- The page keeps no picture: after a collection it held 4 MiB of arrays after each simulation, and 1 before the first. The graphics process keeps about 270 MiB for itself,
+  the same after both simulations. The web view is the larger part of what a person sees in the Task Manager: more than twice the program.
+- Pictures: 59.9 a second while the fire was playing in both simulations, longest pause 34 and 33 ms. The longest pause of all is the first picture of the first simulation, 2.1 s
+  (0.4 s in the second).
+- First screen after 6.8 s, the very first start of a new program with a new data folder; the page itself needed 1.1 s of it.
+
+A page that is too busy to answer kept the map: in the container, where the processor draws the 3-D map, the call that ends the map waited for more than the 60 s that a browser
+connection allows, the two references were not given back, and the page held 40 MiB of ground, light and mesh. Now 3 (`Fs.Map/SceneView.cs`). A web view has no such limit of time, so the
+Windows program did not have this fault.
+
+The solver itself, `Fs.Desktop.Check` built from one commit for both, 4 threads, three runs each in one process, milliseconds for one hour of fire (all pictures and arrival times
+had the recorded bits on both):
+
+| Recording | Windows | Container, same computer |
+|---|---|---|
+| Katoomba 6 km, fast, 4 h | 2,218 to 2,623 | 2,166 to 2,920 |
+| Katoomba 3 km, standard, 16 min | 4,496 to 6,566 | 4,260 to 8,205 |
+
 For Android (`Fs.Shell` runs on CoreCLR, so the same collector), **not tried on a phone**: Katoomba standard with the web view's message, 4 simulations each, peak:
 
 | Settings | Peak |
