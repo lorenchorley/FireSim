@@ -234,30 +234,25 @@ public class FrontTests
     }
 
     /// <summary>
-    /// What:  whether every block centre well behind a front with a slow back has a time of arrival.
-    /// Why:   when the distance is made again, the value between cells can go through 0 without a step; such places had no time, and sizes were then read too small.
-    /// ELI18: The fire goes over a place. The program must write the time for that place. It must not forget a place.
+    /// What:  the time of a block centre that lies a tenth of a millimetre outside the front, so near that making the distance again puts it inside.
+    /// Why:   no step sees that crossing; such a place had no time for the rest of the run, and sizes were then read too small.
+    /// ELI18: The fire is very near a place. The program calculates the distance again, and the place is now in the fire. The program must write the time for that place.
     /// </summary>
     [TestMethod]
     [TestCategory("Fire front")]
-    public void BlockArrival_FrontWithSlowBackHasPassed_IsKnownEverywhere()
+    [DataRow(1.0, DisplayName = "fire inside a circle")]
+    [DataRow(-1.0, DisplayName = "fire around a circle")]
+    public void BlockArrival_RebuildPutsThePlaceInsideTheFire_IsKnown(double side)
     {
         // Arrange
-        const double cell = 5, end = 1200; const int n = 120; var fuel = Cases.Heath(8);
-        var front = new FrontSolver(n, n, cell, 0, 0, new FrontOptions { Block = 2 });
-        front.Ignite((x, y) => Math.Sqrt((x - 250) * (x - 250) + (y - 260) * (y - 260)) - 60);
+        const double cell = 5, radius = 15, place = 205, outside = 1e-4; double middle = place - radius - side * outside;
+        var front = new FrontSolver(80, 80, cell, 0, 0, new FrontOptions { Block = 2 });
 
         // Act
-        front.AdvanceTo(end, new SpeedFunction((_, _, _) => FireModel.SpeedOf(fuel, 1.7, 1.05, 0, 0, false), true));
+        front.Ignite((x, y) => side * (Math.Sqrt((x - middle) * (x - middle) + (y - place) * (y - place)) - radius));
+        front.AdvanceTo(2, new SpeedFunction((_, _, _) => Speed.Circle(1), true));
 
         // Assert
-        int burnt = 0, missed = 0;
-        for (int j = 1; j < n - 1; j += 2)
-            for (int i = 1; i < n - 1; i += 2)
-            {
-                if (!(Math.Max(Math.Max(front.Arrival(i - 1, j - 1), front.Arrival(i, j - 1)), Math.Max(front.Arrival(i - 1, j), front.Arrival(i, j))) < end)) continue;
-                burnt++; if (double.IsInfinity(front.BlockArrival(i / 2, j / 2)) && front.Phi(i, j) < -cell) missed++;
-            }
-        Assert.AreEqual(0, missed, $"of {burnt}");
+        Assert.IsLessThan(0.1, front.BlockArrival(20, 20));
     }
 }

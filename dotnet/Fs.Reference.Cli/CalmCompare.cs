@@ -40,7 +40,7 @@ public static class CalmCompare
         for (int n = 0; n < refs.Count; n++)
         {
             var (r, map, wind) = refs[n];
-            Console.WriteLine($"reference level {r.Level.Number}: {Shape(map)}  its own area {string.Join(" ", new[] { 120, 240, 360 }.Select(t => $"{r.History.MinBy(h => Math.Abs(h.Time - t))!.Hectares:F3}"))} ha; strongest wind up at each minute {string.Join(" ", r.History.Select(h => $"{h.StrongestUpdraught:F1}"))} m/s");
+            Console.WriteLine($"reference level {r.Level.Number}: {Shape(map)}  its own area {string.Join(" ", new[] { 120, 240, 360 }.Select(t => $"{r.History.MinBy(h => Math.Abs(h.Time - t))!.Hectares:F3}"))} ha; strongest wind up at each minute {string.Join(" ", r.History.Select(h => $"{h.StrongestUpdraught:F1}"))} m/s; heat into the air {string.Join(" ", r.History.Select(h => $"{h.HeatMegawatt:F0}"))} MW");
             Console.WriteLine($"   wind {Winds(wind)}");
             if (n > 0) Console.WriteLine($"   against level {n}: {Difference(refs[n - 1].Map, map)}");
         }
@@ -65,6 +65,7 @@ public static class CalmCompare
                 var with = AppRun.Start(tier, cell, SlowStart.Off, true, how); var no = AppRun.Start(tier, cell, SlowStart.Off, false, how);
                 Console.WriteLine($"{tier}, {cell} m: {Shape(with.Map)}  against the reference {Difference(with.Map, best)}  ({with.Seconds:F0} s; size {(with.Whole && no.Whole ? "whole" : "CUT")}, run to {with.Until:F0} s; own area at minute 6 {with.Minutes[5].OwnHectares:F3} ha; head {with.HeadRate:F5} m/s at 4 m/s, reference {FireModel.SpeedOf(fuel, 4, 0, 0, 0, false).Along(1, 0):F5}; heat {with.HeatOfHead / 1e6:F2} and {FireModel.HeatOf(fuel, 0.2) / 1e6:F2} MJ/m2)");
                 Console.WriteLine($"   wind {Winds(with.Made)}");
+                Console.WriteLine($"   strongest wind up at each minute {string.Join(" ", with.Minutes.Take(7).Select(m => $"{m.StrongestUpdraught:F1}"))} m/s; heat into the air {string.Join(" ", with.Minutes.Take(7).Select(m => $"{m.HeatMegawatt:F0}"))} MW");
                 Console.WriteLine($"   without the wind of the fire: {Shape(no.Map)}");
             }
     }

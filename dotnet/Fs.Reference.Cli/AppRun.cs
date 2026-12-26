@@ -1,5 +1,6 @@
 using Fs.Explain;
 using Fs.Reference.Coupled;
+using Fs.Solver.Atmosphere;
 using Fs.Solver.Core;
 using Fs.Solver.Fire.Spread;
 using Fs.Solver.Fuel;
@@ -11,8 +12,8 @@ namespace Fs.Reference.Cli;
 /// <summary>How a new fire of the application gets to its full speed.</summary>
 public enum SlowStart { Off, ByWidthAndFuel, Old }
 
-/// <summary>What the application gives at one minute, in the words of <see cref="AreaAt"/>, and the area it shows itself (whole cells).</summary>
-public sealed record AppMinute(double Time, double OwnHectares, double Most, double Upwind, double Side, double Downwind, double Without);
+/// <summary>What the application gives at one minute, in the words of <see cref="AreaAt"/>, and the area it shows itself (whole cells). The heat is the part that warms the air.</summary>
+public sealed record AppMinute(double Time, double OwnHectares, double Most, double Upwind, double Side, double Downwind, double Without, double HeatMegawatt, double StrongestUpdraught);
 
 /// <summary>The site, the weather and the first fire that the application gets. Without changes it is the case grass-flat.</summary>
 public sealed record AppSetup
@@ -123,7 +124,7 @@ public sealed class AppRun
             double most = 0;
             for (int k = 0; k < n; k++) most = Math.Max(most, Math.Sqrt((double)s.FireIndU[k] * s.FireIndU[k] + (double)s.FireIndV[k] * s.FireIndV[k]));
             double without = coupled ? Math.Sqrt(Math.Pow(At(s.WindBgU, 0, 0), 2) + Math.Pow(At(s.WindBgV, 0, 0), 2)) : Math.Sqrt(Math.Pow(At(s.WindU, 0, 0), 2) + Math.Pow(At(s.WindV, 0, 0), 2));
-            rows.Add(new(60 * m, s.Fire.ArrivalTime.Count(t => t <= 60 * m) * cell * cell / 10_000, most, Made(-400, 0), 0.5 * (Made(0, 400) + Made(0, -400)), Made(400, 0), without));
+            rows.Add(new(60 * m, s.Fire.ArrivalTime.Count(t => t <= 60 * m) * cell * cell / 10_000, most, Made(-400, 0), 0.5 * (Made(0, 400) + Made(0, -400)), Made(400, 0), without, s.AtmosDiag.FirePowerMW * AtmosParams.ChiC, s.AtmosDiag.MaxUpdraft));
         }
         var end = sim.StateView(); int middle = Fs.Solver.Core.Grid.CellAt(grid, 0, 0);
         var burnt = new Fuel(FuelMapExt.FuelParamsAt(sim.Fuel, middle), end.Moisture[middle], end.Availability[middle], end.DroughtFactor);
