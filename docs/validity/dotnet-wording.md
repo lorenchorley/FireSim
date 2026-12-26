@@ -52,17 +52,21 @@ The help holds for today's rule. When walls with trees open (D46), it needs one 
 
 ## The card "How sure are we?"
 
-Its data are in [`validity-card.json`](../../dotnet/Fs.App/validity-card.json). `ValidityFiguresTests` works out the figures below again from the files of the studies, and the ones on grass with the C# formula.
+Its data are in [`validity-card.json`](../../dotnet/Fs.App/validity-card.json). `ValidityFiguresTests` works out the figures below again from the last run of the checks and from the files of the studies, and the ones on grass with the C# formula.
 
 | Sentence | Change | Why |
 |---|---|---|
-| The checks | They "were run with the earlier version". In 8 recorded runs both versions gave exactly the same fire | The properties, fixed scenarios, stress cases, browser check, grid study and setting study were never run with the C# engine. `WholeRunTests` compares the 8 runs |
+| The checks | They "were run with this version of the app", with the day and the commit | Until 2026-12-26 the card said that the earlier version had been checked, because nobody had run the checks with the C# engine. They are now in `Fs.Solver.Tests/Validity`, see [`dotnet-checks.md`](dotnet-checks.md) |
+| Scenarios of the specification | New: 60 of 60 checks pass | V1 to V22 and the edits of the fuel in whole runs |
+| Fixed scenarios | "6 of 6 the same", within 1 % of the results that the earlier version stored | There is now a result to compare with. The card said "recorded" before |
+| Random stress cases | 560 run; the sentence on 13 cases with a *Head fire* figure is gone | The C# engine has none |
+| Same result in a browser | Removed | The C# engine does not run in the page |
+| Grid study | Says that it was made with the earlier version | It was not run again. The shorter check of the cells was |
 | Known faults | Now right after the first warning, not at the end | A reader who stops early must see them |
 | *Head fire* fault | Removed | Closed, see above |
-| Fixed scenarios | "recorded", not "unchanged" | It was the first recording. There was nothing to compare with |
-| Fast, Standard and High | One sentence: 12 runs, 1 % to 101 % | The old paragraph was too hard to read |
+| Fast, Standard and High | One sentence: 12 runs, 1 % to 104 % (101 % with the TypeScript on Node 24) | The old paragraph was too hard to read |
 | Grass fires | Adds: about 15 % too slow against the full speed that the researchers worked out | It was measured and not said |
-| Validation scenarios | Two known gaps, not three | The third, "one long forecast-based scenario", is the strict form of the second (V21) |
+| Validation scenarios | Run with this version. One known gap, V21. The speed targets (V20) stay a miss of the earlier version, not timed here | "One long forecast-based scenario" was the strict form of V21 and is not counted twice |
 | Speed | "This version has not been timed on them, and it has not been timed on a phone" | The one phone that was timed ran the old version |
 | Instructors | "No instructor has reviewed any safety advice in this app: cards, Help or map keys" | It named the cards only |
 | Time | "Do not use this app to judge how much time you have" | "it" could mean the fire |
