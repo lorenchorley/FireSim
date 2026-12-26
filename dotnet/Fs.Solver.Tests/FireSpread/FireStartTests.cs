@@ -199,6 +199,27 @@ public sealed class FireStartTests
     }
 
     /// <summary>
+    /// What:  the size of the per-cell state in a checkpoint with the rule on, with the limit of the test without it.
+    /// Why:   the first version kept four numbers for each cell and went over the limit, so the history for going back in time would fill the memory.
+    /// ELI18: The rule needs a little more memory in a saved state. It stays under the limit.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("FireSpread")]
+    public void Checkpoint_WithTheRule_StaysWithinTheSizeLimit()
+    {
+        // Arrange
+        Scenario s = StateTests.Busy(@params: Rule);
+        SpreadKit.Run(s, 600);
+
+        // Act
+        FireSpreadCheckpoint saved = s.Model.Checkpoint();
+
+        // Assert
+        long bytes = saved.Cells.Arrays.Values.Sum(v => (long)Buffer.ByteLength(v)) + 12L * saved.Growth!.Cells.Length;
+        Assert.IsLessThan((long)s.G.Nx * s.G.Ny * 30 + saved.Cells.Touched.Length * 260L, bytes);
+    }
+
+    /// <summary>
     /// What:  the arrival times of a fire turned with its ground and its wind by one, two and three quarter turns.
     /// Why:   the first version of the rule read neighbours that the same pass had just changed, so the result depended on the order of the cells.
     /// ELI18: We turn the hills, the wind and the start of the fire. The fire must turn with them.

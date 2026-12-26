@@ -206,6 +206,41 @@ public sealed class StartStudy
     }
 
     /// <summary>
+    /// What:  the two ratios of the test itself (2.4 km, ignition 700 m from the middle, 90 minutes), with cells of 30, 20 and 15 m.
+    /// Why:   when the ratio falls with the size of the cells, the grid is the cause and not the rule.
+    /// ELI18: We make the squares of the map smaller. If the difference gets smaller too, the squares cause it.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Study")]
+    public void Step_AxisAndDiagonalSmallerCells_WritesTheRatios()
+    {
+        // Arrange
+        StudyOut.Folder();
+        List<string> lines = ["rule,cell_m,head_axis_m,head_ratio,cells_axis,cells_ratio"];
+
+        // Act
+        foreach (string rule in new[] { "today", "rule", "none" })
+            foreach (double cell in new[] { 30.0, 20, 15 })
+            {
+                (double Head, int Cells)[] v = [.. new[] { 270.0, 225 }.Select(from =>
+                {
+                    Terrain terrain = SpreadKit.SyntheticTerrain(2400, cell, (_, _) => 500);
+                    double az = from - 180, x = -700 * Math.Sin(az * SpreadKit.Deg), y = -700 * Math.Cos(az * SpreadKit.Deg);
+                    Scenario s = SpreadKit.Make(terrain, SpreadKit.UniformFuel(terrain.Grid, FuelType.DryForestShrubby), new Air(WindKmh: 25, WindFromDeg: from), GrassFireStudy.Rules[rule]);
+                    s.Point(x, y);
+                    SpreadKit.Run(s, 5400);
+                    float[] t = s.Model.Field.ArrivalTime;
+                    return (Arrivals.Reach(s.G, t, 5400, x, y, az), t.Count(a => a <= 5400));
+                })];
+                lines.Add($"{rule},{cell},{StudyOut.N(v[0].Head, "0")},{StudyOut.N(v[1].Head / v[0].Head, "0.000")},{v[0].Cells},{StudyOut.N((double)v[1].Cells / v[0].Cells, "0.000")}");
+            }
+
+        // Assert
+        StudyOut.Write("diagonal-cells.csv", lines);
+        Assert.HasCount(1 + 3 * 3, lines);
+    }
+
+    /// <summary>
     /// What:  the distance run in still and light wind by a point fire after 10, 20, 30 and 60 minutes, in damp, light and heavy forest, by each rule.
     /// Why:   condition 5: where the new rule is slower than today, the app would show less danger, and the size of that must be known.
     /// ELI18: In damp forest without wind the new rule makes a new fire slower. We measure how much slower.
