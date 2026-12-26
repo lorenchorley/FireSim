@@ -282,8 +282,9 @@ public static class Text
         double s = Num(c, "S");
         bool bark = Str(c, "variant") == "bark";
         // The operational model needs the speed of the fire: nothing is said of it when the fire has stopped.
-        string model = double.IsNaN(s) ? "" : $" The Australian operational model says up to about {Km(s)} km for this fire.";
-        InsightFactor[] estimate = double.IsNaN(s) ? [] : [F("Operational spotting estimate", $"about {Km(s)} km")];
+        bool stopped = Num(c, "stopped", 0) > 0;
+        string model = stopped ? "" : $" The Australian operational model says up to about {Km(s)} km for this fire.";
+        InsightFactor[] estimate = stopped ? [] : [F("Operational spotting estimate", $"about {Km(s)} km")];
         string body = bark
             ? $"Stringybark here is shedding burning strips into about {Kmh(Num(c, "u10"))} km/h of wind, with litter at about {Int(Num(c, "moisture"))} %, " +
               $"so embers can be carried well ahead.{model}"

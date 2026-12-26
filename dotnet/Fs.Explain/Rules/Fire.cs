@@ -10,12 +10,20 @@ public static class FireRules
 
     // ── spotting ──
 
-    /// <summary>AFDRS spotting envelope (m) at the head: ROS m/h, U10 km/h, surface FHS (spec §6.10). NaN for a fire that has stopped.</summary>
+    /// <summary>AFDRS spotting envelope (m) at the head: ROS m/h, U10 km/h, surface FHS (spec §6.10).</summary>
     static double HeadSpotting(CycleContext ctx)
     {
         int k = ctx.HeadK;
-        if (k < 0 || ctx.FireStopped) return double.NaN;
+        if (k < 0) return double.NaN;
         return Spotting.SpottingEnvelope(ctx.HeadRos * 3600, ctx.WindSpeed(k) * 3.6, ctx.Fuel.SurfaceHazard[k]);
+    }
+
+    /// <summary>Adds the operational estimate S, or says that there is none because the fire has stopped.</summary>
+    static Values WithEstimate(CycleContext ctx, Values v)
+    {
+        if (ctx.FireStopped) v["stopped"] = 1;
+        else v["S"] = HeadSpotting(ctx);
+        return v;
     }
 
     static List<Candidate> DetectSpotting(CycleContext ctx)
@@ -27,7 +35,7 @@ public static class FireRules
         if (d >= Params.Spotting.AheadM * H && ctx.HeadK >= 0)
         {
             result.Add(Cand(ctx.Key("spotting", ctx.HeadK), ctx.HeadX, ctx.HeadY, Util.Ge(d, Params.Spotting.AheadM), InsightSeverity.Watch,
-                new Values { ["d"] = d, ["S"] = HeadSpotting(ctx) }));
+                WithEstimate(ctx, new Values { ["d"] = d })));
         }
         // Bark variant: burning cells with BH ≥ 3, U10 ≥ 30 km/h, M ≤ 7.
         TileTopK acc = ctx.Acc;
@@ -46,14 +54,13 @@ public static class FireRules
             double sc = acc.Score(t);
             if (sc < H) continue;
             int k = acc.Cell(t, 0);
-            result.Add(Cand(ctx.Tiles.Key("spotting", t), ctx.X(k), ctx.Y(k), sc, InsightSeverity.Watch, new Values
+            result.Add(Cand(ctx.Tiles.Key("spotting", t), ctx.X(k), ctx.Y(k), sc, InsightSeverity.Watch, WithEstimate(ctx, new Values
             {
                 ["variant"] = "bark",
                 ["bark"] = ctx.Fuel.BarkHazard[k],
                 ["u10"] = ctx.WindSpeed(k),
                 ["moisture"] = s.Moisture[k],
-                ["S"] = HeadSpotting(ctx),
-            }));
+            })));
         }
         return MergeByKey(result);
     }
