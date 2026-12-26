@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]** and **G9 [smoke with volume]** can be drawn. The ten others have a switch that is marked as not built.
+State: **G4 [flames with volume]**, **G6 [hot air]**, **G9 [smoke with volume]** and **G20 [film camera]** can be drawn. The others have a switch that is marked as not built.
 
 ## The seam
 
@@ -86,6 +86,26 @@ A new snapshot costs 40 to 70 ms on the processor, once. The time that Windows n
 | | Smoke nearer than 700 m to the eye is drawn thinner, down to a small part of it at the eye. Drawn as it is, a person inside it would not see the fire |
 
 How thick the smoke looks comes from the model's own smoke, with a physical estimate written in `volume/smokeField.ts` (`LOSS_PER_UNIT`). The fast detail has no smoke in its air. There the same estimated column as today is drawn, and `LookStats().Volume` says `estimated`.
+
+**G6, hot air** (`looks/camera/hotAirLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where the air is hot: only over cells that have flames, strongest at the front | The movement of the air, and how far it moves the picture |
+| How high it reaches: a little more than three times the flame height. It leans with the wind like the flames | Real hot air moves the view about as little; far away it cannot be seen, and it is not drawn larger there |
+
+It moves places, it never changes a colour. What stands before the hot air stays still. When the computer asks for less motion, it is off: it is nothing but movement.
+
+**G20, film camera** (`looks/camera/filmLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Nothing. It works on the finished picture | Exposure: brighter at night, darker when flames fill the picture. It changes by a third of a stop per second at most |
+| | Glare round what is brighter than the screen, darker corners, a little grain |
+
+- **Coloured layers (rule 3):** while a heat map, the difference of two runs, the curtain of a section, coded trees or land use is shown, the camera changes nothing (`coloursShown` in `cameraInside.ts`).
+- **Coloured lines** (wind streaks, wind arrows, particles of the air) are drawn after the camera while it is on, as embers and names are. Their colours stay those of the key, but smoke does not hide them.
+- **Less motion:** the exposure stays where it was when the camera was switched on.
 
 ## How to add a look
 

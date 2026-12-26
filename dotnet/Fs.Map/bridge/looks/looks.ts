@@ -14,7 +14,7 @@ export interface LookEntry {
 export const LOOKS: readonly LookEntry[] = [
   { id: 'g4', name: 'Flames with volume', built: true },
   { id: 'g5', name: 'Light from the fire', built: false },
-  { id: 'g6', name: 'Hot air', built: false },
+  { id: 'g6', name: 'Hot air', built: true },
   { id: 'g9', name: 'Smoke with volume', built: true },
   { id: 'g10', name: 'Inside the smoke', built: false },
   { id: 'g12', name: 'Glowing embers', built: false },
@@ -23,7 +23,7 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'g16', name: 'Burnt ground', built: false },
   { id: 'g17', name: 'Real ground and rock', built: false },
   { id: 'g19', name: 'Real sky and storm cloud', built: false },
-  { id: 'g20', name: 'Film camera', built: false },
+  { id: 'g20', name: 'Film camera', built: true },
 ];
 
 /** The known, built looks of a list, each once, in the order of LOOKS. Anything else (an old preference) is left out. */

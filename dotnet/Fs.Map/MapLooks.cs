@@ -16,7 +16,7 @@ public static class MapLooks
     [
         new("g4", "Flames with volume", true),
         new("g5", "Light from the fire", false),
-        new("g6", "Hot air", false),
+        new("g6", "Hot air", true),
         new("g9", "Smoke with volume", true),
         new("g10", "Inside the smoke", false),
         new("g12", "Glowing embers", false),
@@ -25,7 +25,7 @@ public static class MapLooks
         new("g16", "Burnt ground", false),
         new("g17", "Real ground and rock", false),
         new("g19", "Real sky and storm cloud", false),
-        new("g20", "Film camera", false),
+        new("g20", "Film camera", true),
     ];
 
     /// <summary>The known, built looks of a saved list, each once, in the order of <see cref="All"/>. Anything else is left out.</summary>
