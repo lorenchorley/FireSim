@@ -36,6 +36,8 @@ const read = (page) => page.evaluate(() => {
   performance.now = () => 1e6;
   try {
     view.renderNow();
+    // No time passes until the next picture, so this clock of the flicker stays as it is set here.
+    view.u.uClock.value = 1000;
     view.renderNow();
   } finally {
     performance.now = real;
