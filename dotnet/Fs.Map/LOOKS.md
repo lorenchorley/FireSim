@@ -253,7 +253,7 @@ With G9 on, H9 takes the place of the shade that G9 puts on the ground (`uSmokeS
 | From the simulation | Decoration |
 |---|---|
 | Only when the eye stands in simulated smoke: how thick it is along the first 700 m of each view, and how pale or dark | The banks that drift past. They move with the wind of G9 |
-| The daylight that gets through the smoke to the eye, with its colour: an orange sun | At least 40 % of what lies behind stays visible, also where the simulated smoke would hide all: a person must be able to find the fire |
+| The daylight that gets through the smoke to the eye, with its colour | At least 40 % of what lies behind stays visible, also where the simulated smoke would hide all: a person must be able to find the fire |
 | The place of the nearest flames | How far their glow reaches in the smoke (90 m) |
 
 **H8, sunbeams through smoke** (`sky/sunTop.ts`, `beamAt` in `fieldsGlsl.ts`; needs G9 or G10)
