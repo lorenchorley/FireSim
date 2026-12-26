@@ -107,13 +107,13 @@ static class AppMemory
         {
             File.WriteAllText("/proc/self/clear_refs", "5"); // the peak starts again
             var row = await One(file, until, speed, threads, screens, send);
-            await Task.Delay(2000);
+            await Task.Delay(3000);
             Console.WriteLine(JsonSerializer.Serialize(new { turn, idle, row.held, row.peak, row.end, left = Rss("VmRSS"), leftHeap = MiB(GC.GetTotalMemory(false)),
-                row.shown, row.pictureMiB, row.allocatedMiB, row.historyMiB, row.collections, row.longestPauseMs, row.wallMs }));
+                row.shown, row.pictureMiB, row.allocatedMiB, row.historyMiB, row.collections, row.longestPauseMs, row.gapMs99, row.gapMsMax, row.wallMs }));
         }
     }
 
-    private static async Task<(double held, double peak, double end, int shown, double pictureMiB, double allocatedMiB, double historyMiB, int collections, double longestPauseMs, long wallMs)> One(
+    private static async Task<(double held, double peak, double end, int shown, double pictureMiB, double allocatedMiB, double historyMiB, int collections, double longestPauseMs, double gapMs99, double gapMsMax, long wallMs)> One(
         string file, double until, double speed, int threads, Screens screens, Func<byte[], int>? send)
     {
         var view = new View(new FrameEncoder(), send);
@@ -133,6 +133,20 @@ static class AppMemory
             session.Play();
             return Task.FromResult(true);
         });
+        // How long the thread of the screens did not answer: what a user would see of a collection.
+        var gaps = new List<double>();
+        var watching = true;
+        var watch = screens.Run(async () =>
+        {
+            var last = Stopwatch.GetTimestamp();
+            while (watching)
+            {
+                await Task.Delay(1);
+                gaps.Add(Stopwatch.GetElapsedTime(last).TotalMilliseconds);
+                last = Stopwatch.GetTimestamp();
+            }
+            return true;
+        });
         double pause = 0;
         long seen = 0;
         while (session.State.Get().ViewTime < until)
@@ -147,6 +161,9 @@ static class AppMemory
             await Task.Delay(5);
         }
         var wall = clock.ElapsedMilliseconds;
+        watching = false;
+        await watch;
+        gaps.Sort();
         allocated = GC.GetTotalAllocatedBytes() - allocated;
         var collections = GC.CollectionCount(2) - before;
         var (peak, end) = (Rss("VmHWM"), Rss("VmRSS"));
@@ -163,6 +180,6 @@ static class AppMemory
             session.Dispose();
             return Task.FromResult(true);
         });
-        return (held, peak, end, view.Shown, Math.Round(view.Bytes / 1048576.0, 1), MiB(allocated), history, collections, Math.Round(pause, 1), wall);
+        return (held, peak, end, view.Shown, Math.Round(view.Bytes / 1048576.0, 1), MiB(allocated), history, collections, Math.Round(pause, 1), Math.Round(gaps[(int)(gaps.Count * 0.99)], 1), Math.Round(gaps[^1], 1), wall);
     }
 }

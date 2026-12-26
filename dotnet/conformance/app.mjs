@@ -4,7 +4,8 @@
 //
 // THREADS: threads of the engine (default 4, as the application on 5 cores or more). WEBVIEW=<Microsoft.AspNetCore.Components.WebView.dll>
 // also makes the message in which a web view gets each picture. Prints one line of JSON a turn, in MiB:
-// held (after a forced collection, before leaving), peak, end, left (2 s after leaving), leftHeap. Build conformance/Launcher in Release first.
+// held (after a forced collection, before leaving), peak, end, left (3 s after leaving), leftHeap; and how long the thread
+// of the screens did not answer (gapMs, 99 % and longest). Build conformance/Launcher in Release first.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

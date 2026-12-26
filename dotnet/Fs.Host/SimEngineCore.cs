@@ -83,7 +83,7 @@ public sealed class SimEngineCore : IEngineCore, IHostPort
             return;
         }
         _port.Post(frame);
-        PictureMemory.Shared.FramePosted();
+        PictureMemory.Shared.PictureMade();
     }
 
     public void Dispose() => _host.Dispose();
