@@ -1,0 +1,222 @@
+{
+ "parts": [
+  "Fire",
+  "Smoke",
+  "Embers",
+  "Trees and ground",
+  "Air, sky and camera"
+ ],
+ "sketches": [
+  {
+   "id": "J1",
+   "name": "Head, flanks and rear",
+   "part": "Fire",
+   "realism": 5,
+   "text": "One fire with its real parts: high leaning flames at the head, lower ones along the sides, a thin slow line at the rear. The fire has its own shape and place here, so “Before” shows another fire.",
+   "computer": "heavy",
+   "phone": "heavy",
+   "simulated": "yes. Head, sides and rear each have their own speed and flame height. The shape of the flames is drawn."
+  },
+  {
+   "id": "J2",
+   "name": "Fire in a gully",
+   "part": "Fire",
+   "realism": 5,
+   "text": "The fire is drawn up a narrow gully as in a chimney and leaps out at the top.",
+   "computer": "medium",
+   "phone": "heavy",
+   "simulated": "yes. Fire runs faster uphill, turns into a gully, and can suddenly speed up there. The leap at the top is drawn."
+  },
+  {
+   "id": "J3",
+   "name": "The range at night",
+   "part": "Fire",
+   "realism": 5,
+   "text": "From far away: chains of fire over dark ridges, and their red light under smoke and cloud.",
+   "computer": "medium",
+   "phone": "medium",
+   "simulated": "partly. The place and the strength of the fire are computed. The red light on smoke and cloud is drawn."
+  },
+  {
+   "id": "J4",
+   "name": "Two fronts meet",
+   "part": "Fire",
+   "realism": 5,
+   "text": "Two lines of fire lean towards each other, rise where they join, then die down together. The fire has its own shape and place here, so “Before” shows another fire.",
+   "computer": "heavy",
+   "phone": "heavy",
+   "simulated": "partly. Fronts that meet run faster, and the fire draws in air. Flames that lean together are drawn."
+  },
+  {
+   "id": "J5",
+   "name": "The long plume",
+   "part": "Smoke",
+   "realism": 5,
+   "text": "Strong wind bends the column flat; the smoke stretches over ridge after ridge to the horizon.",
+   "computer": "medium",
+   "phone": "heavy",
+   "simulated": "partly. In the 3-D modes the wind carries the smoke, but only inside the computed area. Beyond it the smoke is drawn."
+  },
+  {
+   "id": "J6",
+   "name": "Copper light",
+   "part": "Smoke",
+   "realism": 5,
+   "text": "Smoke between the sun and the land turns the whole day copper, with soft shadows and a small red sun.",
+   "computer": "medium",
+   "phone": "heavy",
+   "simulated": "partly. The sun and, in the 3-D modes, the smoke are computed. The copper colour and the weaker sun are drawn."
+  },
+  {
+   "id": "J7",
+   "name": "Smoke under a lid",
+   "part": "Smoke",
+   "realism": 5,
+   "text": "In still air the smoke spreads flat at one height, until the fire breaks through it at one place.",
+   "computer": "medium",
+   "phone": "heavy",
+   "simulated": "partly. The 3-D modes compute layers of warm and cold air that hold smoke down. The flat sheet with a hole is drawn."
+  },
+  {
+   "id": "J8",
+   "name": "Embers along the ground",
+   "part": "Embers",
+   "realism": 5,
+   "text": "Strong wind rolls embers over the ground; they gather behind logs and rocks and start to glow there. The logs and rocks were added for this sketch, and the camera stands further from the front than in “Before”.",
+   "computer": "heavy",
+   "phone": "heavy",
+   "simulated": "partly. Embers land, wait and start fires, and logs roll down steep slopes. Embers that roll in the wind are not computed."
+  },
+  {
+   "id": "J9",
+   "name": "Small fires join",
+   "part": "Embers",
+   "realism": 5,
+   "text": "Many small fires ahead of the front grow, draw each other in and become one. The fire has its own shape and place here, so “Before” shows another fire.",
+   "computer": "heavy",
+   "phone": "heavy",
+   "simulated": "yes. Embers start small fires that grow and join. The way they lean towards each other is drawn."
+  },
+  {
+   "id": "J10",
+   "name": "Embers over the edge",
+   "part": "Embers",
+   "realism": 5,
+   "text": "Embers pour over the edge of a cliff and fall along the wall; the air there lifts a few of them again. The high wall was added for this sketch; “Before” shows the low step.",
+   "computer": "heavy",
+   "phone": "heavy",
+   "simulated": "partly. Embers fly in the wind of the model, cliffs included. The thin rising air along a wall is finer than its grid."
+  },
+  {
+   "id": "J11",
+   "name": "Four kinds of country",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "Side by side: dry woodland, tall wet forest with ferns, low heath and open grass, each with its own plants and its own fire.",
+   "computer": "heavy",
+   "phone": "heavy",
+   "simulated": "yes. Each kind of vegetation has its own fuel, speed and flame height. The single plants are drawn."
+  },
+  {
+   "id": "J12",
+   "name": "What the fire left",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "From above: black where it burnt hardest, brown crowns where it was milder, green where it never came.",
+   "computer": "light",
+   "phone": "light",
+   "simulated": "partly. It knows how strongly each place burnt and how much fuel is gone. The brown crowns would be drawn from that."
+  },
+  {
+   "id": "J13",
+   "name": "Rain on the burnt ground",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "Rain on hot ash: steam rises, the soil turns dark and shiny, grey water runs down the slope.",
+   "computer": "heavy",
+   "phone": "too heavy without fewer steps",
+   "simulated": "partly. Rain makes the fuel wetter, so the fire slows. Steam and running water are not computed."
+  },
+  {
+   "id": "J14",
+   "name": "New green",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "Some weeks later: bright shoots on black trunks and the first grass in the ash.",
+   "computer": "medium",
+   "phone": "heavy",
+   "simulated": "no. The simulation ends after the fire. It does not compute weeks of growth."
+  },
+  {
+   "id": "J15",
+   "name": "Green creeks",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "Damp gullies with ferns and dark trees where the fire gets low, slow, or stops.",
+   "computer": "light",
+   "phone": "medium",
+   "simulated": "yes. Damp gullies have wetter fuel, and the fire slows or stops there. Ferns and mist are drawn."
+  },
+  {
+   "id": "J16",
+   "name": "Cliff country at sunset",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "Sandstone walls that glow orange, blue ridges fading into the distance, smoke in the valley.",
+   "computer": "medium",
+   "phone": "medium",
+   "simulated": "partly. The place of the sun is computed and, in the 3-D modes, the smoke. The colours and the far ridges are drawn."
+  },
+  {
+   "id": "J17",
+   "name": "The wind change",
+   "part": "Air, sky and camera",
+   "realism": 5,
+   "text": "A line of dust and cloud arrives, the smoke swings round, and the long side of the fire becomes its front.",
+   "computer": "heavy",
+   "phone": "heavy",
+   "simulated": "yes. A wind change turns the fire, and a long side can become the front. The line of dust and cloud is drawn."
+  },
+  {
+   "id": "J18",
+   "name": "From the helicopter",
+   "part": "Air, sky and camera",
+   "realism": 5,
+   "text": "A slow flight along the front, looking down through gaps in the smoke.",
+   "computer": "medium",
+   "phone": "heavy",
+   "simulated": "partly. The fire and, in the 3-D modes, the smoke are computed. The flight is only a way to look."
+  },
+  {
+   "id": "J19",
+   "name": "Heat lens",
+   "part": "Air, sky and camera",
+   "realism": 4,
+   "text": "A round window in the real picture shows the heat camera: hot spots appear where you look.",
+   "computer": "medium",
+   "phone": "medium",
+   "simulated": "partly. It knows how strongly each place burns and since when. The temperature of the ground is not computed."
+  },
+  {
+   "id": "J20",
+   "name": "Real picture with training lines",
+   "part": "Air, sky and camera",
+   "realism": 4,
+   "text": "The real look with thin clear lines on the ground: orange is the front now, pale is where it was, white dashes are where it may be next.",
+   "computer": "light",
+   "phone": "medium",
+   "simulated": "partly. The front now and its past lines are computed, and the area in danger after a wind change. A line for “where it may be next” is not."
+  }
+ ],
+ "styles": [],
+ "open": [
+  "G2",
+  "G3",
+  "G8",
+  "G18",
+  "H2",
+  "H4",
+  "H5",
+  "H10"
+ ]
+}

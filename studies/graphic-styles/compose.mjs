@@ -87,3 +87,5 @@ export function everything(here) {
   return { scene, list };
 }
 export const still = (here, id) => { const f = join(here, 'stills', `${id}.jpg`); return existsSync(f) ? readFileSync(f).toString('base64') : ''; };
+// Puts texts at the marks of page.html.
+export const fill = (page, texts) => page.replace(/\r/g, '').replace(/\/\*([A-Z]+)\*\//g, (m, k) => texts[k] ?? m);
