@@ -1,6 +1,6 @@
 /**
  * The debug-hook tests of e2e/pace.spec.ts (the speed signal of the timeline and its sheet), run against the .NET screens with
- * the demo engine. The test that needs the real engine on the slow tier is left out until the engine is ported.
+ * the demo engine. The test that needs the real engine on the slow tier is live-pace.spec.ts.
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';

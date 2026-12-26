@@ -474,9 +474,23 @@ export function focus(el: HTMLElement): void {
   el.focus({ preventScroll: true });
 }
 
-/** The focus goes back to the Tools button the panel was opened from. */
+/**
+ * The focus goes back to the Tools button the panel was opened from.
+ * The call comes while the panel is being taken down, before the screen's own change reaches the page: on a phone the button is
+ * still put away under the open panel then, so it is tried again on the next frames, as long as the focus is nowhere else.
+ */
 export function focusTools(): void {
-  document.querySelector<HTMLElement>('[data-testid="tools-menu"]')?.focus({ preventScroll: true });
+  let frames = 60;
+  const attempt = (): void => {
+    const button = document.querySelector<HTMLElement>('[data-testid="tools-menu"]');
+    button?.focus({ preventScroll: true });
+    if (document.activeElement === button || --frames <= 0) return;
+    requestAnimationFrame(() => {
+      const at = document.activeElement;
+      if (!at || at === document.body || at.closest('.panel-host')) attempt();
+    });
+  };
+  attempt();
 }
 
 export function windowHeight(dotnet: DotNet) {

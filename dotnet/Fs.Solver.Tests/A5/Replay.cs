@@ -195,6 +195,22 @@ public static class Replay
         if (a is null || !SameBits(expected, a.Value)) diffs.Add($"{path}: TS {expected:R}, C# {a?.ToString("R") ?? actual?.ToString() ?? "null"}");
     }
 
+    // The switches of the accuracy changes, which the TypeScript does not have (contract, section 8), with the value that leaves its behaviour as it is.
+    static readonly Dictionary<string, object> SwitchesAddedLater = new()
+    {
+        ["BuildParams.ByWidthAndFuel"] = false, ["BuildParams.RoundWhenYoung"] = true, ["SpreadParams.NoFireWindWhereNoSpread"] = false,
+        ["SpreadParams.KeepFarDistances"] = false, ["SpreadParams.RatesAlongGround"] = false,
+    };
+
+    // Constants that are read only when BuildParams.ByWidthAndFuel is on.
+    static readonly HashSet<string> ConstantsAddedLater =
+    [
+        "BuildParams.GrassRate", "BuildParams.HeathRate", "BuildParams.PineRate", "BuildParams.ForestDryLight", "BuildParams.ForestDryHeavy",
+        "BuildParams.ForestDamp", "BuildParams.ForestWindy", "BuildParams.ForestDampPct", "BuildParams.ForestHeavyTha",
+        "BuildParams.ForestLowWindMs", "BuildParams.ForestHighWindMs", "BuildParams.WidthAgeMin", "BuildParams.WidthAgeM", "BuildParams.GrassC0",
+        "BuildParams.GrassC1", "BuildParams.U10PerU2", "BuildParams.U2MaxMs", "BuildParams.HeathA", "BuildParams.HeathB",
+    ];
+
     static void CompareObject(JsonElement expected, object? actual, string path, List<string> diffs)
     {
         if (actual is null)
@@ -216,9 +232,13 @@ public static class Replay
             else diffs.Add($"{path}.{p.Name}: no such member in {type.Name}");
         }
         if (target is null || target is IDictionary) return;
-        // A member that the TypeScript object does not have must be empty.
+        // A member that the TypeScript object does not have must be empty, or a switch that is off.
         foreach (PropertyInfo prop in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
-            if (!seen.Contains(prop.Name) && prop.GetIndexParameters().Length == 0 && prop.GetValue(target) is { } v)
+        {
+            if (seen.Contains(prop.Name) || prop.GetIndexParameters().Length > 0 || prop.GetValue(target) is not { } v) continue;
+            string member = $"{type.Name}.{prop.Name}";
+            if (SwitchesAddedLater.TryGetValue(member, out object? off) ? !v.Equals(off) : !ConstantsAddedLater.Contains(member))
                 diffs.Add($"{path}.{prop.Name}: TS has none, C# {v}");
+        }
     }
 }

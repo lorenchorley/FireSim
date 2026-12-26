@@ -13,6 +13,7 @@ export function create(root, map, dotnet) {
   const q = (sel) => root.querySelector(sel);
   const call = (name, ...args) => dotnet.invokeMethodAsync(name, ...args).catch((e) => console.error(e));
   let dead = false;
+  let latest = null; // of the specs' hook
   const sceneHost = q('.scene-host');
   const annotations = q('svg.annotations');
   const drawLayer = q('.draw-layer');
@@ -674,17 +675,38 @@ export function create(root, map, dotnet) {
     vibrate(pattern) {
       navigator.vibrate?.(pattern);
     },
-    /** The test hook of the browser specs: what the run shows, readable as `window.__firesim.session.state.get()`. */
-    publish(value) {
+    /**
+     * The test hook of the browser specs: what the run shows, readable as `window.__firesim.session.state.get()`.
+     * value: the small state; records: a frame with the whole records (SpecHook.Records); hook: the calls back.
+     */
+    publish(value, records, hook) {
       const w = window;
       if (value.speed === -1) value.speed = Infinity;
-      if (!w.__firesim?.session) {
-        let now = value;
-        w.__firesim = {
-          ...w.__firesim,
-          session: { state: { get: () => now }, set: (v) => (now = v), seek: (t) => call('DebugSeek', t), debugForcePace: (level) => call('DebugForcePace', level) },
-        };
-      } else w.__firesim.session.set(value);
+      const now = { ...value, ...map.decode(records) };
+      const invoke = (name, ...args) => hook.invokeMethodAsync(name, ...args);
+      latest = now;
+      w.__firesim = {
+        ...w.__firesim,
+        session: w.__firesim?.session ?? {
+          // The snapshot is the one the map holds (with its arrays): the small state only says that there is one.
+          state: { get: () => ({ ...latest, snapshot: latest.snapshot && (w.__firesim.snapshot ?? latest.snapshot) }) },
+          seek: (t) => call('DebugSeek', t),
+          debugForcePace: (level) => call('DebugForcePace', level),
+          play: () => invoke('Play'),
+          pause: () => invoke('Pause'),
+          edit: (e) => invoke('EditWind', e.id, e.x, e.y, e.radius, e.speed, e.dir, e.time),
+          setWindDirection: (id, dir) => invoke('SetWindDirection', id, dir),
+          removeWindDirection: (id) => invoke('RemoveWindDirection', id),
+          windWeather: () => latest.windWeather,
+          visibleInsights: () => latest.visibleInsights,
+          mapInsights: () => latest.mapInsights,
+          controller: {
+            setQuality: (tier) => invoke('SetQuality', tier),
+            on: (event, cb) => (event === 'snapshot' ? map.tapSnapshots(cb) : undefined),
+          },
+        },
+        app: { sim: { showLayer: (t) => invoke('ShowLayer', t.overlay ?? null, t.sceneKey ?? null) } },
+      };
     },
     dispose() {
       dead = true;

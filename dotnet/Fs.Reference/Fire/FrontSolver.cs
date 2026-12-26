@@ -14,6 +14,12 @@ public sealed record FrontOptions
     /// <summary>Limit of dt·(ax + ay)/h; the scheme allows 2.</summary>
     public double Courant { get; init; } = 1.5;
 
+    /// <summary>
+    /// The arrival is also recorded at the centres of blocks of this many cells (1 or an even number). For an even number these centres are corners between cells: the function is read there with the cubic
+    /// through 16 cells. So lattices of different cells are compared at the same places, without reading between arrival times, which have a kink at the first burning area.
+    /// </summary>
+    public int Block { get; init; } = 1;
+
     public int MaxThreads { get; init; } = Environment.ProcessorCount;
 }
 
@@ -33,7 +39,7 @@ public sealed partial class FrontSolver
     public readonly FrontOptions Options;
     readonly int stride, rows;
     readonly double far;
-    readonly double[] phi, stage, arrival;
+    readonly double[] phi, stage, arrival, blocks, rate;
     readonly ParallelOptions par;
 
     int[] band = [];
@@ -59,7 +65,46 @@ public sealed partial class FrontSolver
         stride = nx + 2 * Rim; rows = ny + 2 * Rim; far = (Options.Band + Shell + 1) * cell;
         phi = new double[stride * rows]; stage = new double[phi.Length]; arrival = new double[nx * ny];
         Array.Fill(phi, far); Array.Fill(stage, far); Array.Fill(arrival, double.PositiveInfinity);
+        int b = Options.Block;
+        if (b < 1 || b > 1 && (b % 2 != 0 || nx % b != 0 || ny % b != 0)) throw new ArgumentException("the block must be 1 or an even part of the lattice");
+        blocks = b == 1 ? arrival : new double[nx / b * (ny / b)]; rate = b == 1 ? [] : new double[phi.Length];
+        Array.Fill(blocks, double.PositiveInfinity);
         par = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Options.MaxThreads) };
+    }
+
+    /// <summary>Time the front reached the centre of a block; infinity where it has not.</summary>
+    public double BlockArrival(int i, int j) => blocks[j * (Nx / Options.Block) + i];
+
+    /// <summary>Value at the corner south-west of the cell o, from the cubic through the 16 cells around it.</summary>
+    double Corner(double[] f, int o)
+    {
+        double s = 0;
+        for (int q = -2; q < 2; q++)
+        {
+            int r = o + q * stride;
+            s += (q is -1 or 0 ? 9 : -1) * (9 * (f[r - 1] + f[r]) - f[r - 2] - f[r + 1]);
+        }
+        return s / 256;
+    }
+
+    /// <summary>Block centres that the front crosses in this step: the parabola in time through both values and the slope at the start.</summary>
+    void AcceptBlocks(double dt)
+    {
+        int b = Options.Block, nx = Nx / b;
+        for (int n = 0; n < count; n++) rate[band[n]] = l1[n];
+        Over(count, (from, to) =>
+        {
+            for (int n = from; n < to; n++)
+            {
+                int o = band[n], j = o / stride - Rim, i = o % stride - Rim;
+                if (i < 0 || j < 0 || i >= Nx || j >= Ny || i % b != b / 2 || j % b != b / 2) continue;
+                double p0 = Corner(phi, o), p1 = Corner(stage, o);
+                if (!(p0 > 0 && p1 <= 0)) continue;
+                double m0 = dt * Corner(rate, o), lo = 0, hi = 1;
+                for (int it = 0; it < 50; it++) { double s = 0.5 * (lo + hi); if (p0 + s * (m0 + s * (p1 - p0 - m0)) > 0) lo = s; else hi = s; }
+                blocks[j / b * nx + i / b] = Time + hi * dt;
+            }
+        });
     }
 
     int At(int i, int j) => (j + Rim) * stride + i + Rim;
@@ -83,6 +128,10 @@ public sealed partial class FrontSolver
                 phi[o] = Math.Min(phi[o], shape(X(i), Y(j)));
                 if (phi[o] <= 0 && i >= 0 && j >= 0 && i < Nx && j < Ny) arrival[j * Nx + i] = Math.Min(arrival[j * Nx + i], Time);
             }
+        int b = Options.Block;
+        for (int j = b / 2; j < Ny && b > 1; j += b)
+            for (int i = b / 2; i < Nx; i += b)
+                if (shape(X0 + i * Cell, Y0 + j * Cell) <= 0) blocks[j / b * (Nx / b) + i / b] = Math.Min(blocks[j / b * (Nx / b) + i / b], Time);
         Rebuild();
         Dt = 0;
     }
@@ -212,6 +261,7 @@ public sealed partial class FrontSolver
 
     void Accept(ISpeedField field, double dt)
     {
+        if (Options.Block > 1) AcceptBlocks(dt);
         // arrival: cubic in time through the values and slopes at both ends of the step
         Over(count, (a, b) =>
         {
@@ -241,7 +291,7 @@ public sealed partial class FrontSolver
     public void Save(BinaryWriter to)
     {
         to.Write(Nx); to.Write(Ny); to.Write(Cell); to.Write(Time); to.Write(Dt); to.Write(moved); to.Write(Steps); to.Write(Rejected); to.Write(Rebuilds); to.Write(ReachedEdge);
-        Binary.Write(to, phi); Binary.Write(to, arrival); to.Write(count);
+        Binary.Write(to, phi); Binary.Write(to, arrival); Binary.Write(to, blocks); to.Write(count);
         for (int n = 0; n < count; n++) to.Write(band[n]);
     }
 
@@ -249,7 +299,7 @@ public sealed partial class FrontSolver
     {
         if (from.ReadInt32() != Nx || from.ReadInt32() != Ny || from.ReadDouble() != Cell) throw new InvalidDataException("the restart file has another fire lattice");
         Time = from.ReadDouble(); Dt = from.ReadDouble(); moved = from.ReadDouble(); Steps = from.ReadInt32(); Rejected = from.ReadInt32(); Rebuilds = from.ReadInt32(); ReachedEdge = from.ReadBoolean();
-        Binary.Read(from, phi); Binary.Read(from, arrival); Array.Copy(phi, stage, phi.Length);
+        Binary.Read(from, phi); Binary.Read(from, arrival); Binary.Read(from, blocks); Array.Copy(phi, stage, phi.Length);
         count = from.ReadInt32(); band = new int[count]; speeds = new Speed[count];
         l1 = new double[count]; l2 = new double[count]; l3 = new double[count]; l4 = new double[count];
         for (int n = 0; n < count; n++) band[n] = from.ReadInt32();

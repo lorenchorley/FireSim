@@ -86,4 +86,27 @@ public class CoupledTests
         // Assert
         CollectionAssert.AreEqual(arrival, read);
     }
+
+    /// <summary>
+    /// What:  the wind read at a height between two levels, and below the lowest one, when the wind follows the logarithm of the height.
+    /// Why:   a straight line between the levels gave 2.4 % too little wind on the first grid and 0.2 % on the third, so the levels of detail did not agree.
+    /// ELI18: The wind grows with the height by a known rule. The program must read the correct wind between two levels.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Coupled run")]
+    [DataRow(50.0)]
+    [DataRow(10.0)]
+    public void WindAt_LogarithmicWind_IsExact(double height)
+    {
+        // Arrange
+        var c = Cases.GrassFire(false);
+        var air = new AirBoxes(c, Cases.FirstLevel, new AirGround(c), 100, 1);
+        var u = new double[air.Inner.G.Nx * air.Inner.G.Ny]; var v = new double[u.Length];
+
+        // Act
+        air.WindAt(height, u, v);
+
+        // Assert
+        Assert.AreEqual(c.Wind(height).Item1, u[u.Length / 2], 1e-9);
+    }
 }

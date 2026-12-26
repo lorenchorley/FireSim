@@ -1,7 +1,7 @@
 /**
  * The Data sets screen of .NET (e2e/datasets.spec.ts) on a recorded inventory: the mock engine of .NET has none yet, so
- * the test page /dev/u4 puts tests/fixtures/datasets/katoomba-bundled.json into the run. Not carried over: "Show on map"
- * and the run going on underneath (they need the simulation screen), and the planned data (it needs the data lanes).
+ * the test page /dev/u4 puts tests/fixtures/datasets/katoomba-bundled.json into the run. "Show on map"
+ * and the run going on underneath are in live-datasets.spec.ts, the planned data in originals.config.ts.
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -106,9 +106,8 @@ test('data sets in the dark theme, and before any run', async ({ page }) => {
   await page.goto('/dev/u4?mock=1&theme=dark');
   await page.getByTestId('dev-datasets').click();
   const screen = page.getByTestId('datasets-screen');
-  // No shell registers the data planner yet (ISetupData): the screen says so in the TypeScript's words.
-  await expect(screen.getByTestId('datasets-summary')).toContainText('The data plan is not available right now.');
-  await expect(screen.getByTestId('datasets-storage')).toContainText('could not be read on this phone');
+  await expect(screen.getByTestId('datasets-summary')).toContainText('Planned data for this run');
+  await expect(screen.getByTestId('datasets-storage')).not.toContainText('could not be read on this phone');
   await shot(page, 'datasets-empty');
   await page.getByTestId('datasets-close').click();
   await expect(screen).toHaveCount(0);

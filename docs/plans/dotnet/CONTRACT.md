@@ -63,7 +63,7 @@ The C# maths library gives the same bits as Node 22 in 23.4 million calls ([`1-f
 | **C** | Cliffs from photos (section 7) | - |
 | **W** | The Windows program: its window, the engine inside it, packaging | U1, P8 |
 | **A** | The Android application in MAUI | W |
-| **G** | Last goal: 20 graphical improvements to pick from (section 11) | W, V |
+| **G** | Last goal: a page of 20 graphical styles to pick from, then the picks in the application (section 11) | page: -; picks: W, V |
 
 ## 5. The reference simulation
 
@@ -127,6 +127,8 @@ In this order, each behind a parameter so that the comparison with the TypeScrip
 3. The limits (0.7, 60 degrees, 0.3) are varied once, to know how much the result depends on them.
 4. The wording changes of the study go in: legend of landforms, coarse terrain warning, and a line in the help that says that a cliff stops the simulated fire but not always a real one.
 
+**Warnings: one difference from the TypeScript, in the C# application now.** When a card and its more severe repeat arrive in one picture, the TypeScript shows only the milder one. C# shows both, because a training application must not lose the more severe of two warnings. The simulation is the same: only the list of cards differs. Details: [`PORT-NOTES.md`](../../../dotnet/reports/PORT-NOTES.md).
+
 ## 9. The gate
 
 A merge into `develop` that changes `dotnet/` needs, in the container: a build with no error, all tests of the projects it touches passed, and for solver code the comparison with the recorded samples. The old gate stays for the frozen TypeScript, which nobody changes.
@@ -137,4 +139,4 @@ The old plan stopped because C# was only 4 to 9 % faster than the best TypeScrip
 
 ## 11. The last goal: 20 graphical improvements
 
-When the desktop application runs a whole fire on the map, 20 graphical improvements are built, from cartoon to as real as possible, and shown in a gallery where the owner picks. They cover every part of the picture, above all the fire, the smoke and the embers. The list, the rules and the lanes are in [`GRAPHICS.md`](GRAPHICS.md).
+First a page of 20 moving sketches, from cartoon to as real as possible, where the owner picks. Only the picks are built into the application, when it runs a whole fire on the map. They cover every part of the picture, above all the fire, the smoke and the embers. The list, the rules and the lanes are in [`GRAPHICS.md`](GRAPHICS.md).

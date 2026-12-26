@@ -3,7 +3,7 @@
  * steps that need the Layers and Wind panels are skipped by name (`ported(...)`) until those panels are in; they start to run
  * by themselves once the panels exist.
  *
- * End-to-end tests of the field UI with the mock engine (?mock=1): the collapsed chrome and its menus, the speed options,
+ * End-to-end tests of the field UI with the real engine on the 2-D map (doors.ts): the collapsed chrome and its menus, the speed options,
  * the timeline (jump anywhere, back, cancel, picture interval), "nothing ever pops up and the run never stops by itself",
  * the opt-in pause on Danger cards, and settings/theme plus the belt weather kit.
  */
@@ -28,6 +28,7 @@ import {
   watchPopups,
   zoomView,
 } from '../../e2e/helpers';
+import { APP } from './doors';
 
 /** False while another lane's part is still a slot: the step is reported in the test's annotations, not silently dropped. */
 async function ported(what: string, present: () => Promise<boolean>): Promise<boolean> {
@@ -36,8 +37,14 @@ async function ported(what: string, present: () => Promise<boolean>): Promise<bo
   return false;
 }
 
-async function buildMock(page: Page): Promise<void> {
-  await page.goto('/?mock=1&theme=light');
+/** The Saver profile: the engine's fast tier. For the tests that need hours of fire, which the real engine must compute. */
+async function saver(page: Page): Promise<void> {
+  test.setTimeout(240_000);
+  await page.addInitScript(() => localStorage.setItem('firesim.settings', JSON.stringify({ performance: 'battery' })));
+}
+
+async function build(page: Page): Promise<void> {
+  await page.goto(`/?${APP}&theme=light`);
   await expect(page.getByTestId('training-badge')).toBeVisible();
   await acceptNotice(page);
   await page.getByTestId('site-katoomba').click();
@@ -65,7 +72,7 @@ test('notice → Katoomba → build → mark fire → play → insight → why h
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await watchPopups(page);
-  await buildMock(page);
+  await build(page);
   await armPopupWatch(page);
 
   // Mark a fire with the crosshair, from the Tools menu.
@@ -105,7 +112,7 @@ test('notice → Katoomba → build → mark fire → play → insight → why h
 });
 
 test('the chrome is collapsed by default; every menu opens on demand and collapses after a pick', async ({ page }) => {
-  await buildMock(page);
+  await build(page);
 
   // Nothing is open: two round buttons, the dock's tab row, the timeline. No Live button anywhere.
   for (const id of ['tools-menu', 'view-menu']) await expect(page.getByTestId(id)).toHaveAttribute('aria-expanded', 'false');
@@ -166,7 +173,7 @@ test('the chrome is collapsed by default; every menu opens on demand and collaps
 });
 
 test('speed options: presets, any speed with the slider, a custom value, and "as fast as possible"', async ({ page }) => {
-  await buildMock(page);
+  await build(page);
   await page.getByTestId('speed').click();
   const pop = page.getByTestId('speed-popover');
   await expect(pop).toBeVisible();
@@ -220,7 +227,8 @@ test('speed options: presets, any speed with the slider, a custom value, and "as
 test('timeline: jump anywhere (forward beyond the computed range, back), cancel a fast-forward, change the picture interval', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await buildMock(page);
+  await saver(page);
+  await build(page);
   await markFire(page);
   const D = await scenarioDuration(page);
   await expect(page.getByTestId('live')).toHaveCount(0);
@@ -321,7 +329,8 @@ test('nothing pops up and the run never stops by itself: a whole scenario at max
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await watchPopups(page);
-  await buildMock(page);
+  await saver(page);
+  await build(page);
   await armPopupWatch(page);
   await markFire(page);
   const D = await scenarioDuration(page);
@@ -359,7 +368,7 @@ test('nothing pops up and the run never stops by itself: a whole scenario at max
 });
 
 test('"Pause when a Danger card appears" is opt-in: when switched on, a Danger card stops the run', async ({ page }) => {
-  await buildMock(page);
+  await build(page);
   await markFire(page);
   await page.getByTestId('menu').click();
   await page.getByTestId('menu-settings').click();
@@ -383,7 +392,7 @@ test('"Pause when a Danger card appears" is opt-in: when switched on, a Danger c
 });
 
 test('settings switch to the night theme; belt kit computes RH live', async ({ page }) => {
-  await page.goto('/?mock=1&theme=light');
+  await page.goto(`/?${APP}&theme=light`);
   await acceptNotice(page);
   await page.getByTestId('open-settings').click();
   await expect(page.getByTestId('settings')).toBeVisible();
@@ -407,7 +416,7 @@ test('settings switch to the night theme; belt kit computes RH live', async ({ p
 });
 
 test('the dock tabs share one scrolling body: each tab opens at its top; a glossary gloss sits under its term, never behind a stray separator', async ({ page }) => {
-  await buildMock(page);
+  await build(page);
   const body = page.locator('[data-testid=sheet] .sheet-body');
   // Help, the tallest tab, scrolled to the bottom.
   await page.getByTestId('tab-help').click();
@@ -456,7 +465,7 @@ test('the dock tabs share one scrolling body: each tab opens at its top; a gloss
 });
 
 test('Help: the how-to list and the glossary carry the 0.3.0 features (icons, night lighting, picture quality, cliffs and rock, the slow-run button, the debug statistics) the 0.4.0 Air slices words and the 0.5.0 wind arrows words; the icon words are a list under their text and fit the screen', async ({ page }) => {
-  await buildMock(page);
+  await build(page);
   await page.getByTestId('tab-help').click();
   await page.getByTestId('sheet-grip').click();
   await page.getByTestId('sheet-grip').click();
@@ -500,7 +509,7 @@ test('Help: the how-to list and the glossary carry the 0.3.0 features (icons, ni
 test('the TRAINING strip keeps its full wording wherever it fits (360 px phones too), never clips, and shortens only when it must', async ({ page }) => {
   const strip = async (vw: number, vh: number, query: string, scale = 1) => {
     await page.setViewportSize({ width: vw, height: vh });
-    await page.goto(`/?mock=1&${query}`);
+    await page.goto(`/?${APP}&${query}`);
     await expect(page.getByTestId('training-badge')).toBeVisible();
     if (scale !== 1) {
       await page.evaluate((k) => {
@@ -547,7 +556,7 @@ test('the View card is never under the Tools button: every row, the zoom buttons
   for (const c of cases) {
     const what = `${c.vw}x${c.vh} ${c.query} text x${c.scale}`;
     await page.setViewportSize({ width: c.vw, height: c.vh });
-    await page.goto(`/?mock=1&${c.query}`);
+    await page.goto(`/?${APP}&${c.query}`);
     await expect(page.getByTestId('notice').or(page.getByTestId('site-katoomba')).first()).toBeVisible(); // the notice is shown once per device
     if (await page.getByTestId('notice').isVisible()) await acceptNotice(page);
     await page.getByTestId('site-katoomba').click();
@@ -599,7 +608,7 @@ test('at 200 % text on a short landscape screen the fire can still be added: the
   ] as const) {
     const what = `${vw}x${vh} at 200 % text`;
     await page.setViewportSize({ width: vw, height: vh });
-    await page.goto('/?mock=1&theme=light');
+    await page.goto(`/?${APP}&theme=light`);
     await expect(page.getByTestId('notice').or(page.getByTestId('site-katoomba')).first()).toBeVisible();
     if (await page.getByTestId('notice').isVisible()) await acceptNotice(page);
     await page.getByTestId('site-katoomba').click();
@@ -647,7 +656,7 @@ test('the safety notice opens at its top on a short screen (title and first line
     [360, 640],
   ] as const) {
     await page.setViewportSize({ width: vw, height: vh });
-    await page.goto('/?mock=1&theme=light');
+    await page.goto(`/?${APP}&theme=light`);
     await expect(page.getByTestId('notice')).toBeVisible();
     await page.waitForTimeout(400); // the focus lands one frame after the dialog opens
     const open = await page.evaluate(() => {

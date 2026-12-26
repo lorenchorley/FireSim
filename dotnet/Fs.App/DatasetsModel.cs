@@ -132,7 +132,7 @@ public static partial class DatasetsModel
     private static DateTime? Zoned(double? ms, string tz)
     {
         if (!IsNum(ms) || ms <= 0) return null;
-        return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UnixEpoch.AddMilliseconds(Math.Truncate(ms!.Value)), Format.Zone(tz));
+        return Format.Local(ms!.Value, tz);
     }
 
     /// <summary>Epoch ms as "30 Sep 2026" in a time zone; "" when not a time.</summary>
@@ -165,7 +165,7 @@ public static partial class DatasetsModel
     public static readonly IReadOnlyDictionary<string, OriginClassInfo> ORIGIN_CLASS_INFO = new Dictionary<string, OriginClassInfo>
     {
         ["live"] = new("Live", "ok", "Downloaded from the provider while this model was built."),
-        ["saved"] = new("Saved on device", "s4", "A copy this phone kept from an earlier download, or an area you saved for offline use."),
+        ["saved"] = new("Saved on device", "s4", $"A copy this {ThisDevice.Noun} kept from an earlier download, or an area you saved for offline use."),
         ["bundled"] = new("Bundled with the app", "s1", "Files that ship inside the app (the demo sites), so they work with no signal."),
         ["synthetic"] = new("Estimated or synthetic", "watch", "Worked out, designed or made up by the app where no real data were available."),
         ["user"] = new("Your edits", "s2", "Typed, drawn or chosen by you."),
@@ -307,11 +307,11 @@ public static partial class DatasetsModel
             return new SummaryHeaderModel(
                 "planned",
                 "Planned data for this run",
-                $"{Plural(n, "data set")} planned · {(net > 0 ? $"≈ {D.FormatBytes(net)} to download" : "nothing to download")} · {D.FormatBytes(onDevice)} already on this phone",
-                [countStat, new("downloaded", net > 0 ? "≈" : "", dv, du, "to download"), new("stored", "", sv, su, "already on this phone")],
+                $"{Plural(n, "data set")} planned · {(net > 0 ? $"≈ {D.FormatBytes(net)} to download" : "nothing to download")} · {D.FormatBytes(onDevice)} already on this {ThisDevice.Noun}",
+                [countStat, new("downloaded", net > 0 ? "≈" : "", dv, du, "to download"), new("stored", "", sv, su, $"already on this {ThisDevice.Noun}")],
                 [
                     "Planned before anything is downloaded: ≈ sizes are estimates of the uncompressed answers (the services usually send less); bundled sizes are exact.",
-                    missing.Length > 0 ? $"Needs a signal for: {string.Join(", ", missing)}." : "Works with no signal: everything is on this phone.",
+                    missing.Length > 0 ? $"Needs a signal for: {string.Join(", ", missing)}." : $"Works with no signal: everything is on this {ThisDevice.Noun}.",
                 ]);
         }
 
@@ -321,9 +321,9 @@ public static partial class DatasetsModel
             return new SummaryHeaderModel(
                 "empty",
                 "No model built yet",
-                $"No model built yet · {D.FormatBytes(storedOnPhoneBytes ?? 0)} stored on this phone",
-                [new("stored", "", ev, eu, "stored on this phone")],
-                ["Build a model to see every data set it uses. What the app keeps on this phone is listed below."]);
+                $"No model built yet · {D.FormatBytes(storedOnPhoneBytes ?? 0)} stored on this {ThisDevice.Noun}",
+                [new("stored", "", ev, eu, $"stored on this {ThisDevice.Noun}")],
+                [$"Build a model to see every data set it uses. What the app keeps on this {ThisDevice.Noun} is listed below."]);
         }
 
         var t = summary?.Totals;
@@ -344,12 +344,12 @@ public static partial class DatasetsModel
         (double B, string Caption)? read = network > 0 ? null : cached > 0 ? (cached, "from stored copies, nothing downloaded") : bundled > 0 ? (bundled, "from the app, nothing downloaded") : null;
         var (rv, ru) = read is { } rd ? SplitBytes(rd.B) : (nv, nu);
         var notes = new List<string>();
-        if (upTo) notes.Add($"Up to: the phone did not report the compressed size of {D.FormatBytes(unmeasured)} of the download, so its uncompressed size is counted; the real download was that much or less.");
+        if (upTo) notes.Add($"Up to: the {ThisDevice.Noun} did not report the compressed size of {D.FormatBytes(unmeasured)} of the download, so its uncompressed size is counted; the real download was that much or less.");
         if (decoded is { } dec && dec != network && D.FormatBytes(dec) != D.FormatBytes(network)) notes.Add($"{D.FormatBytes(dec)} once uncompressed: the services compress their answers.");
         var from = new List<string>();
         if (network > 0 || (cached > 0 && bundled > 0))
         {
-            if (cached > 0 && !(read is { } a && a.B == cached)) from.Add($"{D.FormatBytes(cached)} from copies stored on this phone");
+            if (cached > 0 && !(read is { } a && a.B == cached)) from.Add($"{D.FormatBytes(cached)} from copies stored on this {ThisDevice.Noun}");
             if (bundled > 0 && !(read is { } b && b.B == bundled)) from.Add($"{D.FormatBytes(bundled)} from files bundled with the app");
         }
 
@@ -359,12 +359,12 @@ public static partial class DatasetsModel
         return new SummaryHeaderModel(
             "built",
             name.Length > 0 ? name : "This model",
-            $"{Plural(n, "data set")} · {(upTo ? "up to " : "")}{D.FormatBytes(network)} downloaded · {D.FormatBytes(memory)} in memory · {D.FormatBytes(stored)} newly saved on this phone",
+            $"{Plural(n, "data set")} · {(upTo ? "up to " : "")}{D.FormatBytes(network)} downloaded · {D.FormatBytes(memory)} in memory · {D.FormatBytes(stored)} newly saved on this {ThisDevice.Noun}",
             [
                 countStat,
                 new("downloaded", upTo ? "up to" : "", rv, ru, read?.Caption ?? "downloaded"),
                 new("memory", "", mv, mu, "data in memory"),
-                new("stored", "", stv, stu, "newly saved on this phone"),
+                new("stored", "", stv, stu, $"newly saved on this {ThisDevice.Noun}"),
             ],
             [.. notes]);
     }
@@ -436,7 +436,7 @@ public static partial class DatasetsModel
 
     private static string TierWords(string tier) => tier switch
     {
-        "auto" => "Auto: the 3-D atmosphere unless this phone is far too slow for it, decided when the run starts (then Fast: the forecast wind fitted to the terrain)",
+        "auto" => $"Auto: the 3-D atmosphere unless this {ThisDevice.Noun} is far too slow for it, decided when the run starts (then Fast: the forecast wind fitted to the terrain)",
         "fast" => "Fast: the forecast wind fitted to the terrain (no air flow simulated through time)",
         "standard" => "Standard: 3-D atmosphere",
         "high" => "High: finer 3-D atmosphere",
@@ -446,8 +446,8 @@ public static partial class DatasetsModel
     private static string TierCauseWords(TierCause c) => c switch
     {
         TierCause.Requested => "asked for when the run started",
-        TierCause.AutoTune => "chosen by Auto after timing this phone",
-        TierCause.AutoPending => "Auto is still timing this phone",
+        TierCause.AutoTune => $"chosen by Auto after timing this {ThisDevice.Noun}",
+        TierCause.AutoPending => $"Auto is still timing this {ThisDevice.Noun}",
         TierCause.AutoDefault => "Auto without a timing",
         TierCause.Changed => "changed during the run",
         _ => "in force now",
@@ -606,14 +606,14 @@ public static partial class DatasetsModel
             var b = RowBytes(r);
             if (b <= 0) return ("", "");
             var exact = p.LowBytes == p.HighBytes && p.NetworkBytes == 0;
-            return ($"{(exact ? "" : "≈ ")}{D.FormatBytes(b)}", p.NetworkBytes > 0 ? $"about {D.FormatBytes(b)} to download (estimate)" : $"{D.FormatBytes(b)} already on this phone");
+            return ($"{(exact ? "" : "≈ ")}{D.FormatBytes(b)}", p.NetworkBytes > 0 ? $"about {D.FormatBytes(b)} to download (estimate)" : $"{D.FormatBytes(b)} already on this {ThisDevice.Noun}");
         }
 
         var z = r.Sizes;
         if (z.TransferredBytes <= 0) return ("", "");
         var s = $"{(Or(z.NetworkUnmeasuredBytes) > 0 ? "up to " : "")}{D.FormatBytes(z.TransferredBytes)}";
         var where = z.NetworkBytes >= z.TransferredBytes ? "downloaded"
-            : z.CachedBytes >= z.TransferredBytes ? "read from a copy stored on this phone"
+            : z.CachedBytes >= z.TransferredBytes ? $"read from a copy stored on this {ThisDevice.Noun}"
             : z.NetworkBytes > 0 || z.CachedBytes > 0 ? "obtained"
             : "read from files bundled with the app";
         return (s, $"{s} {where}");
@@ -809,13 +809,13 @@ public static partial class DatasetsModel
     private static string PlannedFrom(DatasetOrigin o) => o switch
     {
         DatasetOrigin.Live => "A download while the model is built",
-        DatasetOrigin.Cache => "A copy already stored on this phone",
+        DatasetOrigin.Cache => $"A copy already stored on this {ThisDevice.Noun}",
         DatasetOrigin.AreaPack => "An area you saved for offline use",
         DatasetOrigin.Bundled => "Files bundled with the app",
         DatasetOrigin.Synthetic => "Made up by the app",
         DatasetOrigin.Preset => "Designed by the app",
         DatasetOrigin.User => "Entered by you",
-        DatasetOrigin.Derived => "Worked out on the phone from the other data",
+        DatasetOrigin.Derived => $"Worked out on the {ThisDevice.Noun} from the other data",
         DatasetOrigin.None => "Nothing",
         _ => D.OriginTitles[o],
     };
@@ -830,8 +830,8 @@ public static partial class DatasetsModel
         if (r.Plan is { } p)
         {
             if (p.NetworkBytes > 0) Add(facts, "Planned download", $"≈ {D.FormatBytes(p.NetworkBytes)}", $"Uncompressed; likely {D.FormatBytes(p.LowBytes)} to {D.FormatBytes(p.HighBytes)}. The services usually send less.");
-            else Add(facts, "Planned download", "Nothing", p.OnDevice || r.Origin == DatasetOrigin.Bundled ? "Already on this phone." : "");
-            if (p.NetworkBytes == 0 && z.TransferredBytes > 0) Add(facts, "On this phone", D.FormatBytes(z.TransferredBytes), "Exact: the size of the files.");
+            else Add(facts, "Planned download", "Nothing", p.OnDevice || r.Origin == DatasetOrigin.Bundled ? $"Already on this {ThisDevice.Noun}." : "");
+            if (p.NetworkBytes == 0 && z.TransferredBytes > 0) Add(facts, $"On this {ThisDevice.Noun}", D.FormatBytes(z.TransferredBytes), "Exact: the size of the files.");
             Add(facts, "Likely from", PlannedFrom(p.LikelyOrigin));
             if (z.Requests > 0) Add(facts, "Requests", Count(z.Requests));
             Add(facts, "With no signal", p.OfflineOk ? "Works" : "Needs a signal", p.OfflineNote);
@@ -841,12 +841,12 @@ public static partial class DatasetsModel
 
         var upTo = Or(z.NetworkUnmeasuredBytes) > 0;
         var bundled = Math.Max(0, z.TransferredBytes - Math.Min(z.NetworkBytes, z.TransferredBytes) - z.CachedBytes);
-        Add(facts, "Obtained for this build", $"{(upTo ? "up to " : "")}{D.FormatBytes(z.TransferredBytes)}", "From the network, copies stored on this phone and files bundled with the app.");
+        Add(facts, "Obtained for this build", $"{(upTo ? "up to " : "")}{D.FormatBytes(z.TransferredBytes)}", $"From the network, copies stored on this {ThisDevice.Noun} and files bundled with the app.");
         if (z.NetworkBytes > 0)
         {
             var extra = new List<string>();
             if (IsNum(z.NetworkDecodedBytes) && D.FormatBytes(z.NetworkDecodedBytes) != D.FormatBytes(z.NetworkBytes)) extra.Add($"{D.FormatBytes(z.NetworkDecodedBytes)} once uncompressed.");
-            if (upTo) extra.Add(z.NetworkUnmeasuredBytes >= z.NetworkBytes ? "At most: the phone did not report the compressed size, so the uncompressed size is counted." : $"{D.FormatBytes(z.NetworkUnmeasuredBytes)} of it is counted uncompressed: the phone did not report its compressed size.");
+            if (upTo) extra.Add(z.NetworkUnmeasuredBytes >= z.NetworkBytes ? $"At most: the {ThisDevice.Noun} did not report the compressed size, so the uncompressed size is counted." : $"{D.FormatBytes(z.NetworkUnmeasuredBytes)} of it is counted uncompressed: the {ThisDevice.Noun} did not report its compressed size.");
             if (z.NetworkBytes > z.TransferredBytes) extra.Add("Includes requests that failed or were retried.");
             Add(facts, "Over the network", $"{(upTo ? "up to " : "")}{D.FormatBytes(z.NetworkBytes)}", string.Join(' ', extra));
             parts.Add(new("network", "Downloaded", Math.Min(z.NetworkBytes, z.TransferredBytes), "ok"));
@@ -854,7 +854,7 @@ public static partial class DatasetsModel
 
         if (z.CachedBytes > 0)
         {
-            Add(facts, "From copies stored on this phone", D.FormatBytes(z.CachedBytes));
+            Add(facts, $"From copies stored on this {ThisDevice.Noun}", D.FormatBytes(z.CachedBytes));
             parts.Add(new("stored", "Stored copy", z.CachedBytes, "s4"));
         }
 
@@ -866,7 +866,7 @@ public static partial class DatasetsModel
 
         if (IsNum(z.DecodedBytes)) Add(facts, "Unpacked", D.FormatBytes(z.DecodedBytes), "The text or pixels after decompression and decoding.");
         if (IsNum(z.MemoryBytes)) Add(facts, "In memory while the app runs", D.FormatBytes(z.MemoryBytes), z.MemoryBytes > 0 ? "Its grids, counted on the screen side and in the simulation worker, which keeps its own copy." : "");
-        if (IsNum(z.StoredOnDeviceBytes)) Add(facts, "Saved on this phone by the build", D.FormatBytes(z.StoredOnDeviceBytes), z.StoredOnDeviceBytes > 0 ? "Kept so this place can be run again with no signal." : "");
+        if (IsNum(z.StoredOnDeviceBytes)) Add(facts, $"Saved on this {ThisDevice.Noun} by the build", D.FormatBytes(z.StoredOnDeviceBytes), z.StoredOnDeviceBytes > 0 ? "Kept so this place can be run again with no signal." : "");
         var counts = new List<string>();
         if (z.Tiles is > 0 and var tiles) counts.Add(Plural(tiles, "tile"));
         if (IsNum(z.Features)) counts.Add(Plural(z.Features!.Value, "shape"));
@@ -883,7 +883,7 @@ public static partial class DatasetsModel
         if (IsNum(z.NetworkDecodedBytes)) Push("Uncompressed", z.NetworkDecodedBytes);
         else Push("Unpacked", z.DecodedBytes);
         Push("In memory", z.MemoryBytes);
-        Push("Saved on this phone", z.StoredOnDeviceBytes);
+        Push($"Saved on this {ThisDevice.Noun}", z.StoredOnDeviceBytes);
         return new SizeBreakdown([.. facts], [.. parts], [.. bars]);
     }
 
@@ -1042,10 +1042,10 @@ public static partial class DatasetsModel
             ],
             [
                 new("Downloaded", "What came over the network while the model was built. Services compress their answers, so it is often smaller than the data once unpacked."),
-                new("Up to", "The phone did not report the compressed size, so the unpacked size is shown: the real download was that much or less."),
+                new("Up to", $"The {ThisDevice.Noun} did not report the compressed size, so the unpacked size is shown: the real download was that much or less."),
                 new("≈ (estimate)", "A planned size, worked out before anything is downloaded; the basis is shown with each data set."),
                 new("In memory", "What the data take while the app runs, unpacked into grids. The screen and the simulation worker each keep a copy, so it is often bigger than the download."),
-                new("Saved on this phone", "What the app keeps for next time (stored copies and saved areas), so a place can be run again with no signal."),
+                new($"Saved on this {ThisDevice.Noun}", "What the app keeps for next time (stored copies and saved areas), so a place can be run again with no signal."),
             ]);
     }
 }

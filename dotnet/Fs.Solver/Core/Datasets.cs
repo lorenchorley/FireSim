@@ -598,11 +598,7 @@ public static class Datasets
     public static string LocalDay(double? ms, string timeZone = "Australia/Sydney")
     {
         if (!IsNum(ms) || !(ms!.Value > 0)) return "";
-        // Windows without ICU (InvariantGlobalization) does not know the IANA names.
-        if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var zone)
-            && !(timeZone.StartsWith("Australia/", StringComparison.Ordinal) && TimeZoneInfo.TryFindSystemTimeZoneById("AUS Eastern Standard Time", out zone)))
-            return IsoDate(ms);
-        return TimeZoneInfo.ConvertTimeFromUtc(Utc(ms.Value), zone).ToString("yyyy'-'MM'-'dd", Inv);
+        return CivilTime.OffsetMinutes(ms.Value, timeZone) is { } minutes ? IsoString(Math.Truncate(ms.Value) + minutes * 60000)[..10] : IsoDate(ms);
     }
 
     /// <summary>Epoch ms as "yyyy-mm-dd hh:mm UTC"; "" for a non-finite time.</summary>

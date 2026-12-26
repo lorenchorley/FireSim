@@ -1,7 +1,7 @@
 /**
  * The validation card of .NET (the second test of e2e/validity-engines.spec.ts) from the test page /dev/u4: "How sure are
- * we?" shows the figures of Fs.App/validity-card.json, the file that the application embeds. Not carried over: the card
- * of a run (it needs the simulation screen) and the golden scenarios in a Web Worker (the .NET engine is not in the page).
+ * we?" shows the figures of Fs.App/validity-card.json, the file that the application embeds. The card
+ * of a run is in originals.config.ts. Not carried over: the golden scenarios in a Web Worker (the .NET engine is not in the page).
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

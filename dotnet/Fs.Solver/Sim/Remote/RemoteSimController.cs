@@ -60,6 +60,9 @@ public sealed class RemoteConnectOptions
 public sealed partial class RemoteSimController : ProtocolController
 {
     public const int Protocol = Link.LinkProtocol;
+    /// <summary>The Origin header of the engine link, for a program that stands where an app of a known origin stood
+    /// (the phone application: the host lets it in under "allow the app" only). Null: none is sent.</summary>
+    public static string? Origin { get; set; }
     const int Open = 1;
     const double WelcomeTimeoutMs = 10_000;
     const double PingEveryMs = 5_000;
