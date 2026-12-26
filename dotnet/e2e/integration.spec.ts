@@ -133,9 +133,14 @@ test('every way into Data sets and How this simulation works, in Setup and in th
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/?mock=1&debug=1&theme=light');
+  // (The real engine, not the demo engine: the .NET demo engine has no data inventory yet, dotnet/reports/WIRING.md.)
+  await page.goto('/?debug=1&theme=light');
   await acceptNotice(page);
   await page.getByTestId('site-katoomba').click();
+  await page.getByTestId('weather-source').getByRole('radio', { name: 'Preset' }).check();
+  await page.getByTestId('preset-hot-nw-sw-change').click();
+  const online = page.getByTestId('online').getByRole('switch');
+  if (await online.isChecked()) await page.getByTestId('online').click();
   const datasets = page.getByTestId('datasets-screen');
   const card = page.getByTestId('model-card');
 
@@ -198,7 +203,7 @@ test('every way into Data sets and How this simulation works, in Setup and in th
 
   // ── Into the run ──
   await page.getByTestId('build').click();
-  await expect(page.getByTestId('sim')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('sim')).toBeVisible({ timeout: 180_000 });
   await page.waitForFunction(() => { const f = (window as unknown as { __firesim?: { view?: unknown; scenario?: unknown; session?: unknown } }).__firesim; return !!(f?.view && f.scenario && f.session); }, undefined, { timeout: 60_000 });
   await markFire(page);
   await setSpeed(page, 60);
