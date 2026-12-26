@@ -161,7 +161,12 @@
     [JSInvokable] public Task OnEscape() => InvokeAsync(() =>
     {
         // Escape on Setup closes nothing; the first-run notice can only be accepted.
-        if (!FirstRunNotice && (Back.Depth > 0 || _scenario is not null || _building is not null)) Back.Back();
+        // In a simulation with nothing open it never offers to leave: that is only for Back (src/ui/app.ts, the capturing keydown).
+        if (!FirstRunNotice)
+        {
+            if (Back.Depth > 0 || _building is not null) Back.Back();
+            else _sim?.Back();
+        }
         StateHasChanged();
     });
     [JSInvokable] public Task OnSystemTheme(bool dark) => InvokeAsync(() => { _systemDark = dark; return ApplyAppearance(); });

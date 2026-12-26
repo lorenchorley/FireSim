@@ -1,7 +1,7 @@
 /**
  * The Data sets screen of .NET (e2e/datasets.spec.ts) on a recorded inventory: the mock engine of .NET has none yet, so
- * the test page /dev/u4 puts tests/fixtures/datasets/katoomba-bundled.json into the run. Not carried over: "Show on map"
- * and the run going on underneath (they need the simulation screen), and the planned data (it needs the data lanes).
+ * the test page /dev/u4 puts tests/fixtures/datasets/katoomba-bundled.json into the run. "Show on map"
+ * and the run going on underneath are in live-datasets.spec.ts, the planned data in originals.config.ts.
  */
 import { expect, test, type Page } from '@playwright/test';
 
