@@ -72,9 +72,9 @@ export class VolumeLook implements Look {
     const smokeNow = this.smokeOn && inside.layers.smoke && this.fields.smoke !== null;
     this.u.uFlamesOn!.value = this.flamesOn && inside.layers.flames && this.fields.flames > 0;
     this.u.uSmokeOn!.value = smokeNow;
-    // Far from the fire flames are small and smoke is soft: a smaller picture and fewer steps show the same.
+    // Far from the fire flames are small and smoke is soft: a slightly smaller picture shows the same.
     const far = this.farness(frame);
-    const scale = Math.min(detail.scale, Math.sqrt(detail.maxPixels / (width * height))) * (1 - 0.3 * far);
+    const scale = Math.min(detail.scale, Math.sqrt(detail.maxPixels / (width * height))) * (1 - 0.1 * far);
     const w = Math.max(1, Math.round(width * scale));
     const h = Math.max(1, Math.round(height * scale));
     this.target.setSize(w, h);
@@ -85,7 +85,7 @@ export class VolumeLook implements Look {
     (uVolumeSize!.value as THREE.Vector2).set(w, h);
     this.u.uSteps!.value = detail.steps;
     this.u.uStride!.value = DETAIL[0]!.steps / detail.steps;
-    this.u.uSmokeSteps!.value = Math.round(detail.smokeSteps * (1 - 0.35 * far));
+    this.u.uSmokeSteps!.value = detail.smokeSteps;
     uShadeOn!.value = smokeNow;
     const sun = inside.smoke.uniforms.uSunI!.value as number;
     const sky = inside.smoke.uniforms.uAmbI!.value as number;

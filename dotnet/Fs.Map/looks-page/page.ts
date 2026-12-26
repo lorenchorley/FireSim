@@ -35,9 +35,13 @@ async function main(): Promise<void> {
     keepSitePhoto(site, URL.createObjectURL(new Blob([bytes(jpg)], { type: 'image/jpeg' })));
   }
   // A fixed number of pixels, whatever the window and the zoom of the screen: figures of two computers can then be compared.
+  let view: any = null;
   const setSize = (text: string): void => {
     const size = text.split('x').map(Number);
-    Object.assign(el('map').style, size.length === 2 ? { inset: 'auto', left: '0', top: '0', width: `${size[0]! / devicePixelRatio}px`, height: `${size[1]! / devicePixelRatio}px` } : { inset: '0', width: '', height: '' });
+    const ratio = view ? view.renderer.getPixelRatio() : devicePixelRatio;
+    // The view lowers its own number of pixels when it is slow: not while a size is asked for.
+    if (view) view.opts.fixedDpr = size.length === 2;
+    Object.assign(el('map').style, size.length === 2 ? { inset: 'auto', left: '0', top: '0', width: `${size[0]! / ratio}px`, height: `${size[1]! / ratio}px` } : { inset: '0', width: '', height: '' });
   };
   setSize(params.get('size') ?? '');
   const map = createMap(el('map'), { kind: '3d', quality: (params.get('quality') as 'low' | null) ?? 'high', assetBase: base, debug: true, looks: [] }, null);
@@ -45,7 +49,8 @@ async function main(): Promise<void> {
   const scenario = init.scenario ?? init;
   await map.setScenario(encodeValue({ scenario, demoSiteId: packed.photo?.site }));
   map.setLayers({ insightMarkers: false, isochroneMinutes: 0, wind: 'off', embers: params.get('embers') !== '0', vegetation: params.get('trees') !== '0' } as any);
-  const view = (window as any).__firesim.view as SceneView;
+  view = (window as any).__firesim.view as SceneView;
+  setSize(params.get('size') ?? '');
   // The recorded runs start at noon.
   const setNight = (on: boolean): void => view.setStartTime(scenario.startTime + (on ? 12 * 3600e3 : 0));
   if (params.get('night')) setNight(true);
