@@ -109,4 +109,27 @@ public class CoupledTests
         // Assert
         Assert.AreEqual(c.Wind(height).Item1, u[u.Length / 2], 1e-9);
     }
+
+    /// <summary>
+    /// What:  area, head and width that are read from a map of arrival times with cells of 5 m and of 30 m, for a circle that grows at 0.5 m/s.
+    /// Why:   both programs are measured with this; an error in it would look like an error of the application, whose cells are 30 m.
+    /// ELI18: The fire is a circle that grows. We know its size at each time. The size that we read from the map must be the same.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Coupled run")]
+    [DataRow(5.0)]
+    [DataRow(30.0)]
+    public void Shape_GrowingCircle_IsTheCircle(double cell)
+    {
+        // Arrange
+        const double radius = 60, speed = 0.5, time = 120, exact = radius + speed * time;
+        int n = (int)(600 / cell);
+        var arrival = Enumerable.Range(0, n * n).Select(k => Math.Max(0, (Math.Sqrt(Math.Pow((k % n + 0.5) * cell - 300, 2) + Math.Pow((k / n + 0.5) * cell - 300, 2)) - radius) / speed)).ToArray();
+
+        // Act
+        var s = new ArrivalMap(arrival, n, n, cell, cell / 2 - 300, cell / 2 - 300, radius).Shape(time);
+
+        // Assert
+        Assert.AreEqual(0, Math.Max(Math.Abs(s.Head / exact - 1), Math.Max(Math.Abs(s.Width / 2 / exact - 1), Math.Abs(s.Hectares * 10_000 / (Math.PI * exact * exact) - 1))), 0.02);
+    }
 }

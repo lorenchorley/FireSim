@@ -2,7 +2,10 @@ using Fs.Reference.Fire;
 
 namespace Fs.Reference.Coupled;
 
-public sealed record AreaAt(double Time, double Hectares, double HeatMegawatt, double StrongestUpdraught);
+/// <param name="Most">largest change of the 10 m wind by the fire, anywhere in the inner box (m/s)</param>
+/// <param name="Upwind">wind the fire makes at 10 m, towards the fire, 400 m from its middle: against the wind, to the side (mean of both), down the wind</param>
+/// <param name="Without">10 m wind without the fire at the middle (m/s)</param>
+public sealed record AreaAt(double Time, double Hectares, double HeatMegawatt, double StrongestUpdraught, double Most, double Upwind, double Side, double Downwind, double Without);
 
 /// <summary>Result of one level: arrival time for each cell of the coarsest fire lattice (s after the ignition, NaN = not reached), row by row from the south-west.</summary>
 public sealed record LevelResult(Level Level, int Nx, int Ny, double Cell, double[] Arrival, IReadOnlyList<AreaAt> History, double[] MeanU, double[] MeanV, double GroundChanged, bool ReachedEdge, long OuterSteps, int FrontSteps, double Seconds);
@@ -14,7 +17,7 @@ public sealed record LevelResult(Level Level, int Nx, int Ny, double Cell, doubl
 /// </summary>
 public sealed class CoupledRun
 {
-    const string Magic = "FsReference restart 4";
+    const string Magic = "FsReference restart 5";
 
     readonly Case c;
     readonly Level level;
@@ -103,7 +106,7 @@ public sealed class CoupledRun
         front.AdvanceTo(s + 1 == steps ? Time : Time + level.Step / 2, new Speeds(this));
         double perMinute = 60 / level.Step;
         if ((s + 1) % Math.Max(1, (int)Math.Round(perMinute)) == 0 || s + 1 == steps)
-            history.Add(new(front.Time, front.Area() / 10_000, total / 1e6, with.Inner.MaxSpeed().W));
+            history.Add(new(front.Time, front.Area() / 10_000, total / 1e6, with.Inner.MaxSpeed().W, MadeMost(), Made(-400, 0), 0.5 * (Made(0, 400) + Made(0, -400)), Made(400, 0), Without()));
     }
 
     /// <summary>
@@ -143,7 +146,7 @@ public sealed class CoupledRun
     {
         public bool Steady => run.c.Rule != WindRule.AsApplication;
 
-        double Between(double[] a, double x, double y)
+        public double Between(double[] a, double x, double y)
         {
             var g = run.with.Inner.G; double cell = run.level.InnerCell;
             double p = (x + run.c.InnerMargin) / cell - 0.5, q = (y + run.c.InnerMargin) / cell - 0.5; int i = (int)Math.Floor(p), j = (int)Math.Floor(q), o = j * g.Nx + i;
@@ -177,6 +180,17 @@ public sealed class CoupledRun
         }
     }
 
+    double MadeMost() { double m = 0; for (int n = 0; n < u.Length; n++) m = Math.Max(m, Math.Sqrt((u[n] - ub[n]) * (u[n] - ub[n]) + (v[n] - vb[n]) * (v[n] - vb[n]))); return m; }
+
+    /// <summary>Wind the fire makes at a place (from the middle of the first burning area), towards that middle.</summary>
+    double Made(double dx, double dy)
+    {
+        var s = new Speeds(this); double x = c.Centre.X + dx, y = c.Centre.Y + dy, r = Math.Sqrt(dx * dx + dy * dy);
+        return -((s.Between(u, x, y) - s.Between(ub, x, y)) * dx + (s.Between(v, x, y) - s.Between(vb, x, y)) * dy) / r;
+    }
+
+    double Without() { var s = new Speeds(this); double a = s.Between(ub, c.Centre.X, c.Centre.Y), b = s.Between(vb, c.Centre.X, c.Centre.Y); return Math.Sqrt(a * a + b * b); }
+
     LevelResult Result()
     {
         int m = resultCell, nx = front.Nx / m, ny = front.Ny / m; var a = new double[nx * ny];
@@ -205,7 +219,7 @@ public sealed class CoupledRun
             without.Save(to); with.Save(to); front.Save(to);
             Binary.Write(to, energy); Binary.Write(to, given); Binary.Write(to, sumU); Binary.Write(to, sumV);
             to.Write(history.Count);
-            foreach (var h in history) { to.Write(h.Time); to.Write(h.Hectares); to.Write(h.HeatMegawatt); to.Write(h.StrongestUpdraught); }
+            foreach (var h in history) { to.Write(h.Time); to.Write(h.Hectares); to.Write(h.HeatMegawatt); to.Write(h.StrongestUpdraught); to.Write(h.Most); to.Write(h.Upwind); to.Write(h.Side); to.Write(h.Downwind); to.Write(h.Without); }
         }
         File.Move(part, path, true);
     }
@@ -219,7 +233,7 @@ public sealed class CoupledRun
         without.Load(from); with.Load(from); front.Load(from);
         Binary.Read(from, energy); Binary.Read(from, given); Binary.Read(from, sumU); Binary.Read(from, sumV);
         history.Clear();
-        for (int n = from.ReadInt32(); n > 0; n--) history.Add(new(from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble()));
+        for (int n = from.ReadInt32(); n > 0; n--) history.Add(new(from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble()));
         if (spun) Winds();
     }
 }

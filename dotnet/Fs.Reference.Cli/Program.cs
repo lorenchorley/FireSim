@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Fs.Reference.Air;
 using Fs.Reference.Checks;
+using Fs.Reference.Cli;
 using Fs.Reference.Coupled;
 using Fs.Reference.Fire;
 
@@ -12,6 +13,7 @@ using Fs.Reference.Fire;
 //   narrow cells|levels FOLDER   does the change of the arrival get smaller when the inner air cells go down to 12.5 m
 //   explain FOLDER CASE [options of run]   from the level files of a finished run: how much of the change between levels the wind without the fire explains
 //   split [none|application|all] [fire step lowest levels air air+levels all]   which part of level 3 makes the change from level 2
+//   compare FOLDER [levels]  the application's engine against the levels of `run grass-flat --minutes 4.5 --folder FOLDER` (DESIGN.md section 10)
 //   front                what sets the error of the front, on the circle
 //   rest [turbulence]    what sets the false wind of A2
 //   steps                order of the steps with and without the filters of DESIGN.md 2.4
@@ -114,6 +116,45 @@ if (args.Length > 0 && args[0] == "split")
         var head = Mean((x, y) => x > Math.Abs(y)); var flank = Mean((x, y) => Math.Abs(y) >= Math.Abs(x));
         Console.WriteLine($"{rule}, level 2 with {name} of level 3: head {head.Average():F3} s (size {head.Average(Math.Abs):F3}), flank {flank.Average():F3} s (size {flank.Average(Math.Abs):F3}); area {start.History[^1].Hectares:F4} to {r.History[^1].Hectares:F4} ha; {r.Seconds:F0} s");
     }
+    return 0;
+}
+if (args.Length > 1 && args[0] == "compare")
+{
+    int count = args.Length > 2 ? int.Parse(args[2]) : 2; const double radius = 60;
+    var site = Cases.GrassFire(false, 4.5); var level = Cases.FirstLevel;
+    var refs = new List<(LevelResult R, ArrivalMap Map)>();
+    for (int n = 0; n < count; n++, level = level.Finer())
+    {
+        var run = new CoupledRun(site, level, Cases.FirstLevel); run.Load(Path.Combine(args[1], $"level{level.Number}.restart"));
+        var r = run.Finish(); refs.Add((r, new(r.Arrival, r.Nx, r.Ny, r.Cell, r.Cell / 2 - site.Centre.X, r.Cell / 2 - site.Centre.Y, radius)));
+    }
+    static string Row(string name, ArrivalMap map, IEnumerable<string> winds) => $"{name,-44} " + string.Join(" | ", new[] { 60, 120, 180, 240 }.Select(t => { var s = map.Shape(t); return $"{s.Hectares:F3} {s.Head:F1} {s.Width:F1}"; })) + " | " + string.Join(" ", winds);
+    static string Diff(ArrivalMap a, ArrivalMap b) { var d = ArrivalMap.Difference(a, b, 240); return $"   arrival, {d.Count} places: mean {d.Mean:F2} s ({100 * d.MeanShare:F1} %), 90 % {d.Ninety:F2} s ({100 * d.NinetyShare:F1} %), with sign {d.Signed:F2} s"; }
+    Console.WriteLine("area (ha), head (m from the middle), width (m) at 1 | 2 | 3 | 4 minutes | at 4 minutes: wind without fire at 10 m; made by the fire: most, upwind, side, downwind (m/s, towards the fire)");
+    foreach (var (r, map) in refs)
+    {
+        var h = r.History.First(x => Math.Abs(x.Time - 240) < 1e-6);
+        Console.WriteLine(Row($"reference level {r.Level.Number}", map, new[] { h.Without, h.Most, h.Upwind, h.Side, h.Downwind }.Select(x => $"{x:F3}")) + $"  (own area {h.Hectares:F3})");
+    }
+    for (int n = 1; n < refs.Count; n++) Console.WriteLine($"level {n} against {n + 1}" + Diff(refs[n - 1].Map, refs[n].Map));
+    var best = refs[^1].Map; var fuel = Cases.Grass(8);
+    Console.WriteLine($"head rate at 4 m/s in the reference {FireModel.SpeedOf(fuel, 4, 0, 0, 0, false).Along(1, 0):F5} m/s");
+    void App(TierRequest tier, double cell, SlowStart start, bool coupled, bool exact)
+    {
+        var a = AppRun.Start(tier, cell, start, coupled, exact); var h = a.Minutes[3];
+        Console.WriteLine(Row($"{tier}, {cell} m, start {start}{(coupled ? "" : ", no fire wind")}{(exact ? "" : ", circle as drawn")}", a.Map, new[] { h.Without, h.Most, h.Upwind, h.Side, h.Downwind }.Select(x => $"{x:F3}"))
+            + $"  (own area {string.Join(" ", a.Minutes.Take(4).Select(m => $"{m.OwnHectares:F3}"))}; head rate {a.HeadRate:F5}, moisture {a.Moisture:F2}, availability {a.Availability:F2}; {a.Seconds:F0} s)");
+        if (coupled) { Console.WriteLine(Diff(a.Map, best)); return; }
+        // the front alone, in the wind that the application has here
+        var front = new FrontSolver(480, 480, 2.5, 0, 0) ; front.Ignite((x, y) => Math.Sqrt((x - 350) * (x - 350) + (y - 600) * (y - 600)) - radius);
+        front.AdvanceTo(480, new SpeedFunction((_, _, _) => FireModel.SpeedOf(fuel, h.Without, 0, 0, 0, false), true));
+        var alone = new ArrivalMap([.. Enumerable.Range(0, 480 * 480).Select(k => front.Arrival(k % 480, k / 480))], 480, 480, 2.5, 1.25 - 350, 1.25 - 600, radius);
+        Console.WriteLine(Row("   the reference's front in this steady wind", alone, []) + "\n" + Diff(a.Map, alone));
+    }
+    TierRequest[] tiers = [TierRequest.Fast, TierRequest.Standard, TierRequest.High];
+    foreach (double cell in new[] { 30.0, 10 }) foreach (var tier in tiers) App(tier, cell, SlowStart.Off, false, true);
+    foreach (double cell in new[] { 30.0, 10 }) foreach (var tier in tiers) foreach (var start in new[] { SlowStart.Off, SlowStart.ByWidthAndFuel, SlowStart.Old }) App(tier, cell, start, true, true);
+    foreach (var tier in tiers) App(tier, 30, SlowStart.Off, true, false);
     return 0;
 }
 if (args.Length > 2 && args[0] == "narrow")

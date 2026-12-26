@@ -1,0 +1,94 @@
+using Fs.Explain;
+using Fs.Reference.Coupled;
+using Fs.Solver.Core;
+using Fs.Solver.Fire.Spread;
+using Fs.Solver.Fuel;
+using Fs.Solver.Sim;
+using Fs.Solver.Terrain;
+
+namespace Fs.Reference.Cli;
+
+/// <summary>How a new fire of the application gets to its full speed.</summary>
+public enum SlowStart { Off, ByWidthAndFuel, Old }
+
+/// <summary>What the application gives at one minute, in the words of <see cref="AreaAt"/>, and the area it shows itself (whole cells).</summary>
+public sealed record AppMinute(double Time, double OwnHectares, double Most, double Upwind, double Side, double Downwind, double Without);
+
+/// <summary>
+/// The case grass-flat in the application's own engine, through its public interface: the same flat ground, fuel, moisture, wind and first burning circle, whose middle is the
+/// middle of the map. Off, because the reference has none of it: embers, heating of the ground by the sun, mountain effects.
+/// </summary>
+public sealed class AppRun
+{
+    public required ArrivalMap Map { get; init; }
+    public required IReadOnlyList<AppMinute> Minutes { get; init; }
+
+    /// <summary>Head rate (m/s) at a 10 m wind of 4 m/s with the fuel that the application burns: it must be that of the reference.</summary>
+    public required double HeadRate { get; init; }
+    public required double Moisture { get; init; }
+    public required double Availability { get; init; }
+    public required double Seconds { get; init; }
+
+    /// <param name="exactCircle">false: the circle is given as a user draws it, and the application adds its margin of 0.75 cells</param>
+    public static AppRun Start(TierRequest tier, double cell, SlowStart start, bool coupled, bool exactCircle = true, double minutes = 8)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        const double radius = 60, moisture = 8, wind = 4, extent = 6000;
+        var origin = new LatLon { Lat = -33.7, Lon = 150.3 };
+        GridSpec grid = Fs.Solver.Core.Grid.MakeGridSpec(origin, extent, cell); int n = grid.Nx * grid.Ny;
+        float[] Nan() { var a = new float[n]; Array.Fill(a, float.NaN); return a; }
+        var ground = new float[n]; Array.Fill(ground, 100f);
+        var type = new byte[n]; Array.Fill(type, (byte)FuelType.Grassland);
+        var curing = new float[n]; Array.Fill(curing, 100f);
+        var fuel = new FuelMap
+        {
+            Grid = grid, Type = type, SurfaceHazard = Nan(), NearSurfaceHazard = Nan(), NearSurfaceHeight = Nan(), ElevatedHazard = Nan(), ElevatedHeight = Nan(), BarkHazard = Nan(), SurfaceLoad = Nan(),
+            NearSurfaceLoad = Nan(), ElevatedLoad = Nan(), BarkLoad = Nan(), CanopyHeight = Nan(), CanopyCover = Nan(), Curing = curing, TimeSinceFire = Nan(), LastFireKind = new byte[n], Sources = ["made up"],
+        };
+        double begin = (new DateTime(2025, 12, 20, 2, 0, 0, DateTimeKind.Utc) - DateTime.UnixEpoch).TotalMilliseconds;
+        // 303 K at the ground, as in the reference
+        WeatherHour[] hours = [.. Enumerable.Range(-72, 80).Select(h => new WeatherHour { Time = begin + h * 3.6e6, Temperature = 29.85, RelativeHumidity = 20, WindSpeed10 = wind, WindDir10 = 270, CloudCover = 0, Precipitation = 0 })];
+        var options = SimOptions.Default();
+        options.Embers = false; options.MountainPhenomena = false; options.Tier = tier; options.FireCellSize = cell; options.Coupling = coupled ? 1 : 0;
+        // the application adds 0.75 cells around an area that is lit
+        double drawn = exactCircle ? radius - 0.75 * cell : radius;
+        var circle = Enumerable.Range(0, 72).Select(k => (drawn * Math.Cos(k * Math.PI / 36), drawn * Math.Sin(k * Math.PI / 36))).ToArray();
+        var scenario = new ScenarioData
+        {
+            Id = "grass-flat", Name = "grass-flat", Origin = origin, Extent = extent, Terrain = Analysis.BuildTerrain(grid, ground, "made up"), Fuel = fuel,
+            Weather = new WeatherSeries { Kind = WeatherSourceKind.Manual, Source = "made up", Location = origin, SourceElevation = 100, Timezone = "Australia/Sydney", Hours = hours, Kbdi = 100, DroughtFactor = 10 },
+            StartTime = begin, Duration = 3600, Edits = [], Options = options,
+            Ignitions = [new Ignition { Id = "a", Kind = IgnitionKind.Area, Points = circle, Time = 0, Origin = IgnitionOrigin.Observed }],
+        };
+        var sim = new Simulation(scenario, new SimulationOptions
+        {
+            Tier = tier, Threads = Math.Min(8, Environment.ProcessorCount), ExplainFactory = InsightEngine.Create, Hooks = new SimulationHooks { Snapshot = _ => { } },
+            TestHooks = new SimulationTestHooks { SurfaceHeating = false, Moisture = (field, _, _) => Array.Fill(field, (float)moisture) },
+            Spread = p => { p.Build.ByWidthAndFuel = start == SlowStart.ByWidthAndFuel; if (start == SlowStart.Off) p.Build.MinBuild = 1; },
+        });
+        sim.SpinUp();
+        var rows = new List<AppMinute>();
+        double At(float[] f, double x, double y)
+        {
+            double p = (x - grid.X0) / cell, q = (y - grid.Y0) / cell; int i = (int)Math.Floor(p), j = (int)Math.Floor(q), k = j * grid.Nx + i; p -= i; q -= j;
+            return (1 - q) * ((1 - p) * f[k] + p * f[k + 1]) + q * ((1 - p) * f[k + grid.Nx] + p * f[k + grid.Nx + 1]);
+        }
+        for (int m = 1; m <= minutes; m++)
+        {
+            sim.Advance(60 * m);
+            var s = sim.StateView();
+            double Made(double x, double y) => -(At(s.FireIndU, x, y) * x + At(s.FireIndV, x, y) * y) / Math.Sqrt(x * x + y * y);
+            double most = 0;
+            for (int k = 0; k < n; k++) most = Math.Max(most, Math.Sqrt((double)s.FireIndU[k] * s.FireIndU[k] + (double)s.FireIndV[k] * s.FireIndV[k]));
+            double without = coupled ? Math.Sqrt(Math.Pow(At(s.WindBgU, 0, 0), 2) + Math.Pow(At(s.WindBgV, 0, 0), 2)) : Math.Sqrt(Math.Pow(At(s.WindU, 0, 0), 2) + Math.Pow(At(s.WindV, 0, 0), 2));
+            rows.Add(new(60 * m, s.Fire.ArrivalTime.Count(t => t <= 60 * m) * cell * cell / 10_000, most, Made(-400, 0), 0.5 * (Made(0, 400) + Made(0, -400)), Made(400, 0), without));
+        }
+        var end = sim.StateView(); int middle = Fs.Solver.Core.Grid.CellAt(grid, 0, 0);
+        var burnt = new Fuel(FuelMapExt.FuelParamsAt(sim.Fuel, middle), end.Moisture[middle], end.Availability[middle], end.DroughtFactor);
+        return new()
+        {
+            Map = new([.. end.Fire.ArrivalTime.Select(t => (double)t)], grid.Nx, grid.Ny, cell, grid.X0, grid.Y0, radius), Minutes = rows, Moisture = end.Moisture[middle], Availability = end.Availability[middle],
+            HeadRate = FireModel.SpeedOf(burnt, wind, 0, 0, 0, false).Along(1, 0), Seconds = clock.Elapsed.TotalSeconds,
+        };
+    }
+}
