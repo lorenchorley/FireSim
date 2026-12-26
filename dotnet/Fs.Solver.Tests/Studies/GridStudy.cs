@@ -1,14 +1,14 @@
 // Is the grid the cause of the difference between directions? A point fire on flat ground, in a constant wind at several angles to the grid, against the exact
 // front of the same rates: in a uniform field the front is the ignition disc enlarged by the sum of the small ellipses of every step (Huygens), so its distance
 // in the direction psi from the wind is r0 + sum of dt * R(psi). The coefficients of R are read from the run itself.
-using System.Diagnostics;
 using Fs.Solver.Core;
 using Fs.Solver.Fire.Spread;
 using Fs.Solver.Tests.FireSpread;
-using Scenario = Fs.Solver.Tests.FireSpread.Scenario;
-using Terrain = Fs.Solver.Core.Terrain;
 
 namespace Fs.Solver.Tests.Studies;
+
+using Scenario = Fs.Solver.Tests.FireSpread.Scenario;
+using Terrain = Fs.Solver.Core.Terrain;
 
 [TestClass]
 [DoNotParallelize]
