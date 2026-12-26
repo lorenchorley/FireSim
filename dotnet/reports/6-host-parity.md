@@ -179,7 +179,27 @@ One run each on 2026-12-26 in a shared, loaded container: an indication, not a b
 | synthetic 10 m, no hold | C# | closed for slowness after 14 s | 5.9 / 11.6 s | none | 1,086 MiB |
 | | Node | closed for slowness after 15 s | 5.3 / 10.8 s | none | 920 MiB |
 
-The flow control does the same on both. On the 10 m grid the C# host holds about 300 MiB more. At 10 Mbit/s the synthetic run with the hold did
+The flow control does the same on both. This table is from before the correction below: the peaks of the C# host are lower now.
+
+### The 300 MiB more on a 10 m grid: found and corrected
+
+Both hosts hold the same: about 540 MiB after a forced collection (`measure.mjs 6000 fast 900 10`: C# 544 MiB of heap, Node 530). The rest
+was garbage. Each picture leaves 15 MiB of arrays and a frame of 15 MiB in the large object heap, and .NET did not collect that heap once in the
+last 570 MiB of allocations. Other settings of the collector did less: not concurrent 1,079 to 1,102 MiB, conserve memory 957 to 988, both 880.
+Now the host asks for a collection in the background after each 64 MiB (`PictureMemory.cs`). After the last session it gives the memory back.
+
+`link.mjs`, loopback, hold 8:4, 900 s of fire, fast tier, the three hosts in turns in a loaded container, resident memory:
+
+| Ground | | C# before | C# now | Node |
+|---|---|---|---|---|
+| synthetic 10 m, 3 turns | peak | 1,100 to 1,107 MiB | 771 to 811 MiB | 757 to 776 MiB |
+| | 2 s after the page left | 1,101 to 1,108 MiB | 131 to 160 MiB | 556 to 575 MiB |
+| Katoomba 30 m, 2 turns | peak | 232 to 238 MiB | 223 MiB | 263 to 269 MiB |
+| | 2 s after the page left | 233 to 240 MiB | 106 to 107 MiB | 193 to 209 MiB |
+
+The times of the runs differ more from turn to turn than between before and now, so they show no cost. `real-session.mjs` still says EQUAL.
+
+At 10 Mbit/s the synthetic run with the hold did
 not end within the 80 s it was given on either host (its scenario alone is 30 MiB), so there is no figure for that link.
 
 ## Not tested

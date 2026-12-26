@@ -4,7 +4,6 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 
 | From | To connect |
 |---|---|
-| Host | On a fine grid (10 m cells over 6 km, `conformance/link.mjs`) the C# host peaks at about 1,070 MiB where Node peaks at 760 to 770: find out why, or show that the collector gives it back under pressure. At 30 m cells it uses less than Node |
 | Screens | Delete the stand-ins `Core/Units.cs`, `Core/Grids.cs`, `WeatherSeries.cs`, `MockWindDirection` once no lane uses them (the demo engine, the simulation screen, the air views and the desktop link still do); move `ScenarioRequest` and `BuildProgress` to `Fs.Scenario` (`LocalEngine.cs` translates them until then) |
 | Shells | Call `Assets.SetNodePublicDir` with the folder of the bundled data and `Cache.SetCacheFolder` before the first build (`Fs.Web/Program.cs`). The aerial photos ship with `Fs.Map` |
 | Shells | Register `NativeShortLinkTransport` as `IShortLinkTransport`: without it Setup says that a short link needs the application |
