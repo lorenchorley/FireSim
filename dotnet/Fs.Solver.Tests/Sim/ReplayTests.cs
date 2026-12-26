@@ -18,7 +18,7 @@ public sealed class ReplayTests
     /// ELI18: The test gives the engine the same orders as the application. It writes down the burnt area and the fire times.
     /// </summary>
     [TestMethod]
-    [TestCategory("Simulation")]
+    [TestCategory("Sim")]
     public void Replay_RecordedMessages_WritesTheFigures()
     {
         // Arrange
