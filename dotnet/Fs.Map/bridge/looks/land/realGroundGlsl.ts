@@ -95,14 +95,14 @@ vec2 rgCliffFire(vec2 uv, vec2 p, float z, vec2 way) {
   return sum;
 }
 
-/** Sparks that rise along the wall, seen against it: one in some fields of 1.1 x 3 m, slower and redder as they climb. */
+/** Sparks that rise along the wall, seen against it: one in every sixth field of 1.1 x 3 m, slower and redder as they climb. */
 float rgSparks(vec2 p, float z, vec2 way, float pxm) {
   float a = (way.x > 0.5 ? p.x : p.y) + 0.35 * sin(z * 0.6 + 0.5 * uMove);
   float col = floor(a / 1.1), own = gbHash(vec2(col, 77.0));
   vec2 q = vec2(a / 1.1, (z - (1.8 + 1.8 * own) * uMove) / 3.0 + 9.0 * own), i = floor(q), f = q - i;
   float h = gbHash(i + 41.0), size = max(0.045, 0.8 * pxm);
   vec2 d = (f - vec2(0.2 + 0.6 * gbHash(i + 7.0), 0.2 + 0.6 * fract(h * 31.0))) * vec2(1.1, 3.0) * vec2(1.0, 0.45);
-  return step(0.74, h) * exp(-dot(d, d) / (size * size)) * min(1.0, 0.06 / size) * (1.0 - smoothstep(0.2, 0.7, pxm));
+  return step(0.84, h) * exp(-dot(d, d) / (size * size)) * min(1.0, 0.06 / size) * (1.0 - smoothstep(0.2, 0.7, pxm));
 }
 `;
 
