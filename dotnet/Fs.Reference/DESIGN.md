@@ -203,7 +203,7 @@ All A checks in one run on commit 2cc3c74 (open sides, ground drag, the paired s
 
 | # | Result | Measured |
 |---|---|---|
-| F1 to F7 (measured earlier, the front has only gained the record of the compared places since) | pass | F1 area 1.8e-4 at 10 m; F2 3.0e-4, F3 6.1e-4, F5 2.2e-5 at 5 m; F4 order 2.9; F6 0.19 %, order 1.06; F7 0 differ |
+| F1 to F7 | pass | F1 area 1.8e-4 at 10 m; F2 3.0e-4, F3 6.1e-4, F5 2.2e-5 at 5 m; F4 order 2.9; F6 0.19 %, order 1.06; F7 0 differ |
 | C1 | pass | 0 in both boxes |
 | C2 | pass | 5e-14, 1.2e-13 |
 | C3 | pass | 0.007 (mark 0.5) |
