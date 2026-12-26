@@ -83,7 +83,8 @@ function timeIt(f: () => void, n: number, limit: number, rounds: number): { p50:
   return { ...best!, p95s };
 }
 
-describe('slice update cost', { tags: ['speed'] }, () => {
+// Not tagged `speed`: the allocation test below failed now and then (5859 bytes a call against 50) when these three did not run before it.
+describe('slice update cost', () => {
   for (const [name, n, cell, nz, kind] of [
     ['standard tier, 6 km (45 x 45 x 20, 133 m)', 45, 133, 20, 'prognostic'],
     ['high tier, 6 km (60 x 60 x 24, 100 m)', 60, 100, 24, 'prognostic'],
@@ -161,8 +162,6 @@ describe('slice update allocation', () => {
   it('sampleSlice into a reused SliceData allocates nothing: bytes per call, with a lattice of 5000 points', () => {
     // Arrange
     const out = sampleSlice(sampler, terrain, spec)!;
-    // The cost tests above gave V8 at least this many calls before this test; they run apart now (npm run test:speed), so it makes them itself.
-    for (let i = 0; i < 2160; i++) sampleSlice(sampler, terrain, spec, out);
     // Act
     const bytes = bytesPerCall(() => sampleSlice(sampler, terrain, spec, out), 41, 100, 50);
     log(`sampleSlice into a reused SliceData: ${bytes.toFixed(1)} bytes per call (a lattice of ${out.columns * out.rows} points and ${out.cells!.count} model columns)`);
