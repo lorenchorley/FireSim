@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Times whole recorded runs of Fs.Solver against the TypeScript in Node (perf.mjs). Not a solver project and not in the
-       solution: build it by its own path. -->
+  <!-- Times whole recorded runs of Fs.Solver: against the TypeScript in Node (perf.mjs), or on a computer without Node
+       (publish-win.sh, then run.cmd). Not a solver project. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
