@@ -18,6 +18,7 @@
         <button type="button" data-testid="dev-places" @onclick="SamplePlaces">Sample places</button>
         <button type="button" data-testid="dev-near" @onclick="() => Fly(550)">Near</button>
         <button type="button" data-testid="dev-far" @onclick="() => Fly(2600)">Far</button>
+        <button type="button" data-testid="dev-top" @onclick="Top">From above</button>
         <button type="button" data-testid="dev-other" @onclick="Other">Other area</button>
     </div>
     <div class="dev-side">
@@ -129,6 +130,23 @@
         var wall = bins.Values.MaxBy(x => x.Area);
         await _view!.SetHeading((Math.Atan2(-wall.Nx, -wall.Ny) * 180 / Math.PI + 360) % 360);
         await _view.FlyTo(wall.X / wall.Area, wall.Y / wall.Area, distance);
+    }
+
+    /// <summary>Straight down on the points that were reshaped.</summary>
+    private async Task Top()
+    {
+        if (_panel?.Session is not { Current.Mesh: { } mesh }) return;
+        double x = 0, y = 0;
+        var count = 0;
+        for (var v = 0; v < mesh.VertexCount; v++)
+        {
+            if (mesh.Sure[v] == Confidence.Terrain) continue;
+            (x, y, count) = (x + mesh.Positions[v * 3], y + mesh.Positions[v * 3 + 1], count + 1);
+        }
+
+        if (count == 0) return;
+        await _view!.SetViewMode("top");
+        await _view.FlyTo(x / count, y / count, 2200);
     }
 
     private static string RepositoryRoot()

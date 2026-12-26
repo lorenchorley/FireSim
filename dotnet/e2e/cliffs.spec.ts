@@ -98,11 +98,12 @@ test.describe('desktop light', () => {
     await page.getByTestId('cliff-ask').click();
     await page.getByTestId('cliff-send-yes').click();
     await expect(page.getByTestId('cliff-surface')).toContainText('recorded answer', { timeout: 300_000 });
-    await page.getByTestId('dev-far').click();
+    await page.getByTestId('dev-top').click();
     await flip(page, 'cliff-by-confidence');
     await expect(page.getByTestId('cliff-legend')).toBeVisible();
     await expect.poll(async () => (await state(page))?.byConfidence).toBe(true);
-    await page.waitForTimeout(3000);
+    // A frame without a graphics card takes seconds.
+    await page.waitForTimeout(20_000);
     await shot(page, 'confidence-desktop-light');
     expect(errors).toEqual([]);
   });
