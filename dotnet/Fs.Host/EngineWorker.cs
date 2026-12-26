@@ -55,6 +55,7 @@ internal sealed class WorkerEngineSession : IEngineSession, IEngineCorePort
         _factory = factory;
         _options = options;
         _gate = new HoldGate(() => _wakes++);
+        PictureMemory.Shared.SessionStarted();
         new Thread(Run) { IsBackground = true, Name = "firesim-session" }.Start();
     }
 
@@ -108,10 +109,8 @@ internal sealed class WorkerEngineSession : IEngineSession, IEngineCorePort
                     while (_messages.TryDequeue(out var m)) batch.Add(m);
                 }
                 if (_stop.IsCancellationRequested) return;
-                for (var i = 0; i < batch.Count; i++)
+                foreach (var m in batch)
                 {
-                    var m = batch[i];
-                    batch[i] = default; // a scenario is 30 MiB on a fine grid: do not hold its frame while the simulation is made
                     if (m.Frame is null) _gate.Hold(m.Hold);
                     else Take(core, m.Frame);
                     if (_stop.IsCancellationRequested) return;
@@ -192,9 +191,7 @@ internal sealed class WorkerEngineSession : IEngineSession, IEngineCorePort
             Refuse("a message: this scenario keeps as many fires and changes as a session may", WorkerEngines.TooManyChangesMessage);
             return;
         }
-        var type = frame.Type;
-        frame.Dispose(); // lets go of the bytes
-        core.Handle(type, bytes);
+        core.Handle(frame.Type, bytes);
     }
 
     private void Refuse(string what, string message)

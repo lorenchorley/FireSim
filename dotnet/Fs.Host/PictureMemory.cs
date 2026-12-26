@@ -9,16 +9,22 @@ internal sealed class PictureMemory
     public const long EveryBytes = 64 * MemoryBound.Mib;
 
     /// <summary>One heap for all sessions, so one count.</summary>
-    public static readonly PictureMemory Shared = new(() => GC.GetTotalAllocatedBytes(), () => GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false));
+    public static readonly PictureMemory Shared = new(() => GC.GetTotalAllocatedBytes(), () => GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false),
+        () => GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true));
 
     private readonly Func<long> _allocated;
     private readonly Action _collect;
+    private readonly Action _giveBack;
     private long _last;
+    private int _sessions;
 
-    public PictureMemory(Func<long> allocated, Action collect)
+    /// <param name="collect">Collect beside the running simulations.</param>
+    /// <param name="giveBack">Collect and give the free memory back to the system. Everything waits for it.</param>
+    public PictureMemory(Func<long> allocated, Action collect, Action giveBack)
     {
         _allocated = allocated;
         _collect = collect;
+        _giveBack = giveBack;
         _last = allocated();
     }
 
@@ -30,10 +36,16 @@ internal sealed class PictureMemory
         if (now - last >= EveryBytes && Interlocked.CompareExchange(ref _last, now, last) == last) _collect();
     }
 
-    /// <summary>A session ended: what it held goes now, because an idle host allocates nothing and would never collect.</summary>
+    public void SessionStarted() => Interlocked.Increment(ref _sessions);
+
+    /// <summary>
+    /// A session ended: what it held goes now, because an idle host allocates nothing and would never collect. After the last one
+    /// the memory goes back to the system too; before that the pause would be felt in the other simulations.
+    /// </summary>
     public void SessionEnded()
     {
         Volatile.Write(ref _last, _allocated());
-        _collect();
+        if (Interlocked.Decrement(ref _sessions) == 0) _giveBack();
+        else _collect();
     }
 }

@@ -6,8 +6,9 @@ public class PictureMemoryTests
 {
     private long _allocated;
     private int _collections;
+    private int _givenBack;
 
-    private PictureMemory Make() => new(() => _allocated, () => _collections++);
+    private PictureMemory Make() => new(() => _allocated, () => _collections++, () => _givenBack++);
 
     /// <summary>
     /// What:  a picture sent after less memory than the limit was used.
@@ -53,21 +54,43 @@ public class PictureMemoryTests
     }
 
     /// <summary>
-    /// What:  the end of a session that used little memory since the last collection.
-    /// Why:   an idle host would keep the memory of the last simulation until the next one.
-    /// ELI18: The simulation is over. The host cleans at once.
+    /// What:  the end of the only session.
+    /// Why:   an idle host would keep the memory of the last simulation, 650 MiB on a fine grid, until the next one.
+    /// ELI18: No simulation is left. The host gives the memory back to the computer.
     /// </summary>
     [TestMethod]
     [TestCategory("HostEngine")]
-    public void SessionEnded_BelowTheLimit_Collects()
+    public void SessionEnded_NoOtherSession_GivesTheMemoryBack()
     {
         // Arrange
         var memory = Make();
+        memory.SessionStarted();
 
         // Act
         memory.SessionEnded();
 
         // Assert
-        Assert.AreEqual(1, _collections);
+        Assert.AreEqual((0, 1), (_collections, _givenBack));
+    }
+
+    /// <summary>
+    /// What:  the end of one session while another one runs.
+    /// Why:   to give the memory back stops every simulation for a moment, which the other user would see.
+    /// ELI18: One simulation stays. The host cleans, but it does not stop that simulation.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("HostEngine")]
+    public void SessionEnded_WithAnotherSession_OnlyCollects()
+    {
+        // Arrange
+        var memory = Make();
+        memory.SessionStarted();
+        memory.SessionStarted();
+
+        // Act
+        memory.SessionEnded();
+
+        // Assert
+        Assert.AreEqual((1, 0), (_collections, _givenBack));
     }
 }

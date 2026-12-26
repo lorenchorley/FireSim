@@ -12,11 +12,7 @@ internal sealed class Frame(JsonDocument header, ReadOnlyMemory<byte> body, stri
     public JsonElement Root => header.RootElement;
     public ReadOnlyMemory<byte> Body => body;
     public string Type => type;
-    public void Dispose()
-    {
-        header.Dispose();
-        body = default;
-    }
+    public void Dispose() => header.Dispose();
 }
 
 internal static class FrameCodec
