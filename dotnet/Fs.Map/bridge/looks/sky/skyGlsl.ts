@@ -2,7 +2,7 @@
 import { NOISE_READ, SMOKE_READ } from '../fieldsGlsl';
 import { VIEW_GLSL } from '../viewGlsl';
 import { SKY_H, SKY_W } from './airLight';
-import { LOST, SMOKE_TINT } from './smokeShade';
+import { LOST } from './smokeShade';
 
 const f = (n: number): string => n.toFixed(5);
 
@@ -19,7 +19,10 @@ vec3 skyLight(vec3 d) {
   vec2 at = (vec2(side, high) * vec2(${f(SKY_W - 1)}, ${f(SKY_H - 1)}) + 0.5) / vec2(${f(SKY_W * 2)}, ${f(SKY_H)});
   vec3 air = textureLod(uSkyTable, at, 0.0).rgb, haze = textureLod(uSkyTable, at + vec2(0.5, 0.0), 0.0).rgb;
   float m = 1.0 + mu * mu;
-  return air * 0.0596831 * m + haze * 0.0504195 * m / (2.5776 * pow(1.5776 - 1.52 * mu, 1.5));
+  float glare = 0.0504195 * m / (2.5776 * pow(1.5776 - 1.52 * mu, 1.5));
+  // Softer than real close to the sun: a true glare would hide a large part of the map in the evening.
+  glare /= 1.0 + glare * 3.0;
+  return air * 0.0596831 * m + haze * glare;
 }
 vec3 skyShown(vec3 light) { return 1.0 - exp(-light * uSkyGain - uSkyNight); }
 `;
@@ -91,14 +94,18 @@ void main() {
 
 export const SKY_PIECE = /* glsl */ `
 uniform bool uSkyAir;            // haze of G19 in front of the ground
-uniform bool uSkyDay;            // H9 and J6
+uniform bool uSkyDay;            // H9 or J6
 uniform vec3 uSkyHaze;           // loss per km
 uniform vec4 uSkyDisc;           // colour of the sun on the screen, and whether it is up
 uniform sampler2D uSkyLoss;      // loss towards the sun and towards the sky: now, and with the snapshot before
 uniform vec3 uSkySunPart;        // the light that today's ground is drawn with
 uniform vec3 uSkySkyPart;
+uniform vec4 uSkyTint;           // how much of each colour smoke holds back; w 1: it also makes the place darker
 uniform float uSkyOpen;          // the eye opens in the dark
-vec3 skyLeft(float loss) { return exp(-${f(LOST)} * loss * vec3(${SMOKE_TINT.map(f).join(', ')})); }
+vec3 skyLeft(float loss) {
+  vec3 l = exp(-${f(LOST)} * loss * uSkyTint.rgb);
+  return uSkyTint.w > 0.5 ? l : l / dot(l, vec3(0.2126, 0.7152, 0.0722));
+}
 vec3 skyGround(vec3 c, vec3 place, float dist) {
   if (uSkyDay) {
     vec2 uv = (place.xy - uSmokePlace.xy) / uSmokePlace.zw;

@@ -1,8 +1,8 @@
 /**
- * G19 [real sky] and H9 with J6 [the day turned dark or copper by smoke]: one sky with the right light.
+ * G19 [real sky], H9 [the day turned to night by smoke] and J6 [copper light]: one sky with the right light.
  * G19 takes the height of the sun, the clouds and the humidity from the simulation, and computes from them the sky, the sunlight on
- * ground, trees and smoke, and the haze before far ground. H9 takes the simulated smoke, and leaves on each place only the light that
- * comes through it. What is decoration is listed in LOOKS.md.
+ * ground, trees and smoke, and the haze before far ground. H9 and J6 take the simulated smoke: H9 leaves on each place only the light that
+ * comes through it, J6 gives that light its colour. What is decoration is listed in LOOKS.md.
  *
  * The materials of src/render get the light of G19 for the one drawing of the scene; `march`, which follows it, puts today's values back.
  */
@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import type { SceneInside } from '../../air/sceneInside';
 import type { LookFields } from '../fields';
 import type { LookId } from '../looks';
+import { prepareShaders } from '../prepare';
 import type { ComposePiece, FieldName, Look, TodayPart } from '../lookTypes';
 import type { SmokeField } from '../volume/smokeField';
 import { luminance, SKY_H, SKY_W, type Rgb } from './airLight';
@@ -26,13 +27,12 @@ const USED_TO_S = 0.8;
 const OPENS = 0.38;
 const OPENS_MOST = 2;
 
-const left = (loss: number, c: number): number => Math.exp(-LOST * loss * SMOKE_TINT[c]!);
-
 export class SkyLook implements Look {
-  readonly ids: readonly LookId[] = ['g19', 'h9'];
+  readonly ids: readonly LookId[] = ['g19', 'h9', 'j6'];
   readonly compose: ComposePiece;
   private skyOn = false;
-  private dayOn = false;
+  private dark = false;
+  private copper = false;
   private compiling: 'no' | 'yes' | 'done' = 'no';
   private readonly dome: THREE.Mesh;
   private readonly material: THREE.RawShaderMaterial;
@@ -57,7 +57,7 @@ export class SkyLook implements Look {
     this.u = {
       uSkyTable: v(this.table), uSkySun: v(new THREE.Vector3(0, 0, 1)), uSkyGain: v(new THREE.Vector3(1, 1, 1)), uSkyNight: v(new THREE.Vector3()),
       uCover: v(0), uCloudSun: v(new THREE.Vector3()), uCloudSky: v(new THREE.Vector3()), uFarGround: v(new THREE.Vector3()), uHazeLoss: v(new THREE.Vector3()), uEyeHigh: v(1),
-      uSkyAir: v(false), uSkyDay: v(false), uSkyDisc: v(new THREE.Vector4()), uSkyLoss: v(this.loss), uSkySunPart: v(new THREE.Vector3(1, 1, 1)), uSkySkyPart: v(new THREE.Vector3(1, 1, 1)), uSkyOpen: v(1),
+      uSkyAir: v(false), uSkyDay: v(false), uSkyDisc: v(new THREE.Vector4()), uSkyLoss: v(this.loss), uSkySunPart: v(new THREE.Vector3(1, 1, 1)), uSkySkyPart: v(new THREE.Vector3(1, 1, 1)), uSkyOpen: v(1), uSkyTint: v(new THREE.Vector4(1, 1, 1, 1)),
     }; // prettier-ignore
     this.u.uSkyHaze = this.u.uHazeLoss!;
     this.material = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, uniforms: { ...view, ...this.u }, side: THREE.BackSide, depthWrite: false });
@@ -70,11 +70,15 @@ export class SkyLook implements Look {
 
   setOn(on: ReadonlySet<LookId>): void {
     this.skyOn = on.has('g19');
-    this.dayOn = on.has('h9');
+    this.dark = on.has('h9');
+    this.copper = on.has('j6');
+    const [r, g, b] = this.copper ? SMOKE_TINT : [1, 1, 1];
+    (this.u.uSkyTint!.value as THREE.Vector4).set(r!, g!, b!, this.dark ? 1 : 0);
   }
 
   needs(): readonly FieldName[] {
-    return this.dayOn ? ['smoke'] : [];
+    // Also for the sky alone: smoke hides the sun.
+    return ['smoke'];
   }
 
   replaces(on: ReadonlySet<LookId>): readonly TodayPart[] {
@@ -86,7 +90,7 @@ export class SkyLook implements Look {
       this.compiling = 'yes';
       const scene = new THREE.Scene();
       scene.add(new THREE.Mesh(this.dome.geometry, this.material));
-      void renderer.compileAsync(scene, camera).then(() => (this.compiling = 'done'));
+      void prepareShaders(renderer, scene, camera).then(() => (this.compiling = 'done'));
     }
     return this.fields.noiseReady() && this.compiling === 'done';
   }
@@ -98,7 +102,7 @@ export class SkyLook implements Look {
     this.lastMs = now;
     const night = view.uNight!.value as number;
     const toSun = this.toSun(view.uToSun!.value as THREE.Vector3, night);
-    const smoke = this.dayOn && inside.layers.smoke ? this.fields.smoke : null;
+    const smoke = inside.layers.smoke ? this.fields.smoke : null;
     this.shade(smoke, toSun, view.uCameraPlace!.value as THREE.Vector3, dt);
     // The coloured layers keep the colours of their keys: while one is shown the ground stays as today draws it.
     const coloured = inside.layers.overlay !== 'none' || inside.layers.zones || (inside.layers.vegetation && inside.layers.canopyStyle === 'coded');
@@ -125,37 +129,42 @@ export class SkyLook implements Look {
       // The smoke knows one colour and one thickness of haze (fogPart in viewGlsl.ts): the same loss as here at 8 km.
       (view.uFogColour!.value as THREE.Color).setRGB(...(day.horizon.map((x, c) => (x + NIGHT_SKY[c]! * night) / (view.uLightExposure!.value as number)) as Rgb));
       view.uFogDensity!.value = Math.sqrt(8 * h[1]) / 8000;
-      const seen = smoke ? this.eye.sun : 0;
+      const seen = this.eye.sun;
       const clear = 1 - 0.97 * smoothstep(0.35, 0.95, cover);
       const d = this.u.uSkyDisc!.value as THREE.Vector4;
-      const disc = day.table.sun.map((x, c) => 1 - Math.exp(-x * 900 * clear * Math.exp(-seen * SMOKE_TINT[c]!)));
+      const disc = day.table.sun.map((x, c) => 1 - Math.exp(-x * 300 * clear * Math.exp(-seen * SMOKE_TINT[c]!)));
       d.set(disc[0]!, disc[1]!, disc[2]!, toSun[2] > -0.02 ? 1 : 0);
       this.dome.visible = true;
       if (this.dome.parent !== inside.scene) inside.scene.add(this.dome);
     } else (this.u.uSkyDisc!.value as THREE.Vector4).set(0, 0, 0, 0);
 
     // Light under the smoke at the eye: everything seen from here is brighter for an eye that is used to the dark.
-    const at = (c: number): number => (sun[c]! * 0.7 * left(this.eye.sun, c) + sky[c]! * left(this.eye.sky, c)) / Math.max(1e-6, sun[c]! * 0.7 + sky[c]!);
-    const dim: Rgb = smoke ? [at(0), at(1), at(2)] : [1, 1, 1];
-    const open = Math.min(OPENS_MOST, Math.pow(Math.max(luminance(dim), 1e-3), -OPENS));
+    // `night` ends at 12 degrees under the horizon: the last glow is gone there, or it would stay all night.
+    const dusk = 1 - smoothstep(0.6, 1, night);
+    const day = this.dark || this.copper;
+    const bySun = this.left(this.eye.sun);
+    const bySky = this.left(this.eye.sky);
+    const at = (c: number): number => (sun[c]! * 0.7 * bySun[c]! + sky[c]! * bySky[c]!) / Math.max(1e-6, sun[c]! * 0.7 + sky[c]!);
+    const dim: Rgb = smoke && day ? [at(0), at(1), at(2)] : [1, 1, 1];
+    const open = !this.dark ? 1 : Math.min(OPENS_MOST, Math.pow(Math.max(luminance(dim), 1e-3), -OPENS));
     this.u.uSkyOpen!.value = open;
-    this.u.uSkyDay!.value = smoke !== null && !coloured;
+    this.u.uSkyDay!.value = smoke !== null && day && !coloured;
     this.u.uSkyAir!.value = this.skyOn && !coloured;
     set(this.u.uSkySunPart!, sun.map((x) => x * 0.7 + 1e-5));
     set(this.u.uSkySkyPart!, sky.map((x) => x + 1e-5));
-    if (smoke) {
-      const near = [0, 1, 2].map((c) => left(this.eye.sky * 0.6, c) * open);
+    if (smoke && day) {
+      const near = this.left(this.eye.sky * 0.6).map((x) => x * open);
       (view.uSkyLight!.value as THREE.Color).setRGB(sky[0] * near[0]!, sky[1] * near[1]!, sky[2] * near[2]!);
       (view.uSunLight!.value as THREE.Color).setRGB(sun[0] * open, sun[1] * open, sun[2] * open);
-      set(view.uSmokeRed!, SMOKE_TINT.map((t) => LOST * t));
-      view.uSmokeShade!.value = coloured ? 1 : 0;
+      if (this.copper) set(view.uSmokeRed!, SMOKE_TINT.map((t) => LOST * t));
+      view.uSmokeShade!.value = coloured || !this.dark ? 1 : 0;
       const fog = view.uFogColour!.value as THREE.Color;
       fog.setRGB(fog.r * near[0]!, fog.g * near[1]!, fog.b * near[2]!);
-      if (this.skyOn && this.day) set(this.u.uSkyGain!, near.map((x) => x * this.day!.gain));
+      if (this.skyOn && this.day) set(this.u.uSkyGain!, near.map((x) => x * this.day!.gain * dusk));
     } else {
       (view.uSkyLight!.value as THREE.Color).setRGB(...sky);
       (view.uSunLight!.value as THREE.Color).setRGB(...sun);
-      if (this.day) set(this.u.uSkyGain!, [this.day.gain, this.day.gain, this.day.gain]);
+      if (this.day) set(this.u.uSkyGain!, [1, 1, 1].map((x) => x * this.day!.gain * dusk));
     }
   }
 
@@ -168,6 +177,13 @@ export class SkyLook implements Look {
     // Last change first: two layers may share one uniform.
     while (this.kept.length > 0) this.kept.pop()!();
     this.dome.visible = false;
+  }
+
+  /** Light that comes through smoke, in the three colours: skyLeft of skyGlsl.ts. */
+  private left(loss: number): Rgb {
+    const t = this.u.uSkyTint!.value as THREE.Vector4;
+    const l = [t.x, t.y, t.z].map((x) => Math.exp(-LOST * loss * x)) as Rgb;
+    return this.dark ? l : (l.map((x) => x / luminance(l)) as Rgb);
   }
 
   /** Direction of the sun with its real height: the view stops at 2 degrees under the horizon, `night` goes on from there to 12 degrees. */
@@ -280,7 +296,7 @@ export class SkyLook implements Look {
   }
 
   get moving(): boolean {
-    return this.settling || (this.dayOn && this.fields.smoke !== null && (this.fields.u.uSmokeMix!.value as number) < 1);
+    return this.settling || (this.lossOf.smoke !== null && (this.fields.u.uSmokeMix!.value as number) < 1);
   }
 
   dispose(): void {

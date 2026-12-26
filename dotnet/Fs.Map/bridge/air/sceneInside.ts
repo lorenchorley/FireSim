@@ -3,7 +3,7 @@
  * named here once; `insideOf` says at once when one of them is missing instead of failing later in a drawn frame.
  */
 import type * as THREE from 'three';
-import type { FireField, SimSnapshot } from '../../../../src/core/types';
+import type { FireField, FuelMap, SimSnapshot } from '../../../../src/core/types';
 import type { LayerState } from '../../../../src/render/layers';
 import type { OverlayField } from '../../../../src/render/fields';
 import type { OverlayScale } from '../../../../src/render/legends';
@@ -25,6 +25,7 @@ export interface SceneInside {
   readonly terrainLayer: { readonly group: THREE.Object3D; setOverlay(field: OverlayField | null, scale: OverlayScale | null, fireDerived: boolean): void } | null;
   readonly snap: SimSnapshot | null;
   readonly fire: FireField | null;
+  readonly fuel: FuelMap | null;
   readonly layers: LayerState;
   /** Height above sea level of the lowest ground of the air model. */
   readonly atmBase: number;
@@ -49,7 +50,7 @@ export interface SceneInside {
   readonly measuring: boolean;
 }
 
-const NEEDED = ['renderer', 'scene', 'u', 'hf', 'terrainLayer', 'snap', 'layers', 'atmBase', 'heldStill', 'dirty', 'displayTime', 'timeFrom', 'timeTo', 'timeT0', 'timeDur', 'flames', 'smoke', 'embers', 'sky', 'vegetation', 'sampler', 'measuring'];
+const NEEDED = ['renderer', 'scene', 'u', 'hf', 'terrainLayer', 'snap', 'fuel', 'layers', 'atmBase', 'heldStill', 'dirty', 'displayTime', 'timeFrom', 'timeTo', 'timeT0', 'timeDur', 'flames', 'smoke', 'embers', 'sky', 'vegetation', 'sampler', 'measuring'];
 
 export function insideOf(view: object): SceneInside {
   const missing = NEEDED.filter((k) => !(k in view));

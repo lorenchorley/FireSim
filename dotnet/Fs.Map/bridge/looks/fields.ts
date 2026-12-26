@@ -4,14 +4,16 @@
  * them is in fieldsGlsl.ts. The snapshot is read and never written.
  */
 import * as THREE from 'three';
+import { airHas } from '../../../../src/core/airView';
 import { fireCentroid } from '../../../../src/render/fields';
 import { plumeColumn } from '../../../../src/render/smokeLayer';
-import type { FireField, SimSnapshot } from '../../../../src/core/types';
+import type { FireField, FuelMap, SimSnapshot } from '../../../../src/core/types';
 import type { SceneInside } from '../air/sceneInside';
 import type { FieldName } from './lookTypes';
 import { flameField } from './volume/flameField';
 import { NoiseMaker } from './volume/noise3d';
-import { carryOver, LEVELS, lightSmoke, smokeFromAir, smokeFromPuffs, type SmokeField } from './volume/smokeField';
+import { carryOver, LEVELS, lightSmoke, REFERENCE, smokeFromAir, smokeFromPuffs, TRACE, type SmokeField } from './volume/smokeField';
+import { smokeSources, smokeTones } from './volume/smokeKinds';
 
 /** The new smoke comes in over this many seconds, as today's puffs do. */
 const FADE_S = 1.2;
@@ -47,7 +49,7 @@ export class LookFields {
     this.noiseTex.unpackAlignment = 1;
     this.time = floats(new Float32Array(4), 1, 1, THREE.RGBAFormat);
     this.body = floats(new Float32Array(4), 1, 1, THREE.RGBAFormat);
-    this.free = floats(new Float32Array([1e6]), 1, 1, THREE.RedFormat, THREE.NearestFilter);
+    this.free = floats(new Float32Array([1e6]), 1, 1, THREE.RedFormat);
     this.smokeGround = floats(new Float32Array(1), 1, 1, THREE.RedFormat);
     this.smokeTex = bytes3d(new Uint8Array(4), 1, 1, 1);
     const v = (value: unknown): THREE.IUniform => ({ value });
@@ -89,7 +91,7 @@ export class LookFields {
       (this.u.uGroundPlace!.value as THREE.Vector4).set(g.x0 - g.cellSize / 2, g.y0 - g.cellSize / 2, g.nx * g.cellSize, g.ny * g.cellSize);
       this.smoke = null;
     }
-    if (needs.has('flames')) this.setFlames(snap.fire, inside.timeFrom, inside.timeTo);
+    if (needs.has('flames')) this.setFlames(snap.fire, inside.fuel, inside.timeFrom, inside.timeTo);
     else this.flames = 0;
     if (needs.has('smoke')) this.setSmoke(inside, snap);
     else this.smoke = null;
@@ -111,21 +113,23 @@ export class LookFields {
     }
   }
 
-  private setFlames(fire: FireField, from: number, to: number): void {
-    const f = flameField(fire, Math.min(from, to), to);
+  private setFlames(fire: FireField, fuel: FuelMap | null, from: number, to: number): void {
+    const f = flameField(fire, Math.min(from, to), to, fuel);
     this.flames = f.cells;
     this.u.uTallest!.value = f.tallest;
     this.u.uFlameHeat!.value = f.cells > 0 ? 0.35 + 0.65 * f.heat : 0;
     if (f.cells === 0) return;
     this.time = this.swap('uFlameTime', this.time, f.time, f.width, f.height, THREE.RGBAFormat);
     this.body = this.swap('uFlameBody', this.body, f.body, f.width, f.height, THREE.RGBAFormat);
-    this.free = this.swap('uFree', this.free, f.free, f.freeW, f.freeH, THREE.RedFormat, THREE.NearestFilter);
+    this.free = this.swap('uFree', this.free, f.free, f.freeW, f.freeH, THREE.RedFormat);
     this.u.uFlameZero!.value = f.zero;
     (this.u.uFlamePlace!.value as THREE.Vector4).set(...f.place);
   }
 
   private setSmoke(inside: SceneInside, snap: SimSnapshot): void {
-    let f = snap.atmosphere ? smokeFromAir(snap.atmosphere, inside.atmBase) : null;
+    const air = snap.atmosphere;
+    const sources = air && airHas(air, 'smoke') ? smokeSources(snap.fire, inside.fuel, snap.moisture, air, snap.time) : null;
+    let f = air ? smokeFromAir(air, inside.atmBase, sources && smokeTones(air, sources, TRACE * REFERENCE)) : null;
     if (!f && inside.hf && inside.sampler) {
       const c = fireCentroid(snap.fire, snap.time);
       const hf = inside.hf;

@@ -8,7 +8,7 @@ import { smokeFromAir } from '../volume/smokeField';
 import { SkyLook } from './skyLook';
 
 /** A view and a scene with today's light, a sun of the given height, and an eye on the ground in the shade of the smoke. */
-function stage(more: { elevation?: number; layers?: object; weather?: object; on?: LookId[]; nightLighting?: number } = {}) {
+function stage(more: { elevation?: number; layers?: object; weather?: object; smoke?: number; on?: LookId[]; nightLighting?: number } = {}) {
   const u = (value: unknown): THREE.IUniform => ({ value });
   const el = ((more.elevation ?? 60) * Math.PI) / 180;
   const colour = (r: number, g: number, b: number): THREE.IUniform => u(new THREE.Color(r, g, b));
@@ -24,9 +24,9 @@ function stage(more: { elevation?: number; layers?: object; weather?: object; on
     u: { ...light, uGroundAmb: colour(0.1, 0.1, 0.1), uFogDensity: u(0.0001), uShadowGain: u(more.nightLighting ?? 1) },
     layers: { smoke: true, overlay: 'none', zones: false, vegetation: true, canopyStyle: 'real', ...more.layers },
   } as unknown as SceneInside; // prettier-ignore
-  const fields = { noiseReady: () => true, smoke: smokeFromAir(smokyAir(), 600), u: { uSmokeMix: u(1) } } as unknown as LookFields;
+  const fields = { noiseReady: () => true, smoke: smokeFromAir(smokyAir(more.smoke), 600), u: { uSmokeMix: u(1) } } as unknown as LookFields;
   const look = new SkyLook(view, fields);
-  look.setOn(new Set(more.on ?? ['g19', 'h9']));
+  look.setOn(new Set(more.on ?? ['g19', 'h9', 'j6']));
   const uniforms = look.compose.uniforms;
   const lit = (): string => JSON.stringify([Object.values(inside.u), Object.values(inside.smoke.uniforms)].map((a) => a.map((x) => x.value as unknown)));
   return { view, inside, look, lit, uniforms, fields, dome: () => scene.getObjectByName('look-sky') };
@@ -79,7 +79,7 @@ describe('SkyLook', () => {
    *  ELI18: You look at the sun through smoke. The sun must look red. */
   it('SkyLook shows a redder sun when smoke stands before it', () => {
     // Arrange
-    const [clear, smoky] = [stage({ on: ['g19'] }), stage()];
+    const [clear, smoky] = [stage({ layers: { smoke: false } }), stage({ smoke: 2e-3 })];
     // Act
     const ratio = [clear, smoky].map((s) => {
       s.look.light(s.view, s.inside);
@@ -125,5 +125,17 @@ describe('SkyLook', () => {
     // Assert
     const c = s.inside.u.uSunColour!.value as THREE.Color;
     expect([c.r, c.g, c.b].map((v) => v * (s.inside.u.uSunI!.value as number))).toEqual([1.3, 1.3, 1.3]);
+  });
+
+  /** What:  copper light alone changes the colour of the shade but takes no light away.
+   *  Why:   the switch "Copper light" would also darken the map, which is the work of another switch.
+   *  ELI18: One switch gives colour. The other switch makes it dark. Copper alone must not make it dark. */
+  it("SkyLook leaves G9's shade in place when only copper light is on", () => {
+    // Arrange
+    const s = stage({ on: ['j6'] });
+    // Act
+    s.look.light(s.view, s.inside);
+    // Assert
+    expect([s.view.uSmokeShade.value, (s.uniforms.uSkyTint!.value as THREE.Vector4).w, s.uniforms.uSkyOpen!.value]).toEqual([1, 0, 1]);
   });
 });
