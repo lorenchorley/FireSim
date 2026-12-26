@@ -1,5 +1,4 @@
 // src/explain/text.ts: the insight card texts (spec §10.1–§10.2). Safety texts: the words are those of the TypeScript.
-using System.Collections.Concurrent;
 
 namespace Fs.Explain;
 
@@ -81,46 +80,12 @@ public static class Text
         return w.Length > 0 ? w + "-facing" : "flat";
     }
 
-    static readonly ConcurrentDictionary<string, TimeZoneInfo?> Zones = new(StringComparer.Ordinal);
-
-    /// <summary>The Windows names of the Australian zones: .NET finds an IANA name on Windows only with ICU, which is off.</summary>
-    static readonly Dictionary<string, string> WindowsZones = new(StringComparer.Ordinal)
-    {
-        ["Australia/Sydney"] = "AUS Eastern Standard Time",
-        ["Australia/Melbourne"] = "AUS Eastern Standard Time",
-        ["Australia/Canberra"] = "AUS Eastern Standard Time",
-        ["Australia/Brisbane"] = "E. Australia Standard Time",
-        ["Australia/Adelaide"] = "Cen. Australia Standard Time",
-        ["Australia/Broken_Hill"] = "Cen. Australia Standard Time",
-        ["Australia/Darwin"] = "AUS Central Standard Time",
-        ["Australia/Perth"] = "W. Australia Standard Time",
-        ["Australia/Hobart"] = "Tasmania Standard Time",
-        ["Australia/Lord_Howe"] = "Lord Howe Standard Time",
-        ["GMT"] = "UTC",
-    };
-
-    static TimeZoneInfo? TryZone(string id)
-    {
-        try
-        {
-            return TimeZoneInfo.FindSystemTimeZoneById(id);
-        }
-        catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException or ArgumentException or System.Security.SecurityException)
-        {
-            return null;
-        }
-    }
-
-    static TimeZoneInfo? FindZone(string id) => TryZone(id) ?? (WindowsZones.TryGetValue(id, out var w) ? TryZone(w) : null);
-
     /// <summary>Civil clock time "3:05 pm" in the scenario time zone (default Australia/Sydney, DST-aware; spec §0.2).</summary>
     public static string Clock(double ms, string timeZone = "Australia/Sydney")
     {
         if (!double.IsFinite(ms)) return "an unknown time";
-        TimeZoneInfo? zone = Zones.GetOrAdd(timeZone, FindZone);
-        // Without the zone: fixed AEST (UTC+10).
-        DateTime d = DateTime.UnixEpoch.AddMilliseconds(Math.Truncate(zone != null ? ms : ms + 10 * 3.6e6));
-        if (zone != null) d = TimeZoneInfo.ConvertTimeFromUtc(d, zone);
+        // A zone that nobody knows: fixed AEST (UTC+10).
+        DateTime d = DateTime.UnixEpoch.AddMilliseconds(Math.Truncate(ms) + (CivilTime.OffsetMinutes(ms, timeZone) ?? 600) * 60000);
         int h = d.Hour;
         return $"{Js.Str(h % 12 == 0 ? 12 : h % 12)}:{(d.Minute < 10 ? "0" : "")}{Js.Str(d.Minute)} {(h < 12 ? "am" : "pm")}";
     }

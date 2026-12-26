@@ -5,9 +5,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, jumpWithPopover, pickTool, session, waitForSeekEnd } from '../../e2e/helpers';
+import { APP } from './doors';
 
 async function burntRun(page: Page): Promise<void> {
-  await page.goto('/?mock=1&theme=light');
+  await page.goto(`/?${APP}&theme=light`);
   await acceptNotice(page);
   await page.getByTestId('site-katoomba').click();
   await page.getByTestId('build').click();

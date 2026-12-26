@@ -19,14 +19,10 @@ public sealed class SceneView : IAsyncDisposable
         (_module, _map, _events, _self, Kind) = (module, map, events, self, kind);
     }
 
-    /// <summary>The bundle and the map object, for the calls of bridge/panels.ts.</summary>
-    public IJSObjectReference JsModule => _module;
-    public IJSObjectReference JsMap => _map;
-
     /// <summary>"3d" or "2d": the 2-D map is also the fallback when WebGL is not there.</summary>
     public string Kind { get; }
 
-    /// <summary>The JavaScript map, for a collocated module that works with it (taps, measuring, drawing).</summary>
+    /// <summary>The JavaScript map, for a collocated module (taps, measuring, drawing) and the calls of bridge/panels.ts.</summary>
     public IJSObjectReference Handle => _map;
 
     public event Action<MapTap>? Tapped { add => _events.Tapped += value; remove => _events.Tapped -= value; }

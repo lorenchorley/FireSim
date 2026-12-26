@@ -1,0 +1,72 @@
+/**
+ * The layers, wind and air panels, the legend and the Wind detail sheet on the real screen with the real engine, on a
+ * phone in the dark theme and on a desktop in the light one. Nothing in the console. With FS_SHOTS, one picture of each:
+ * the same spec runs against the TypeScript application, so the pictures can be laid side by side.
+ */
+import { expect, test } from '../../e2e/fixtures';
+import { acceptNotice, jumpWithPopover, pickTool, waitForSeekEnd } from '../../e2e/helpers';
+import { simReady } from './netKit';
+
+const shots = process.env.FS_SHOTS;
+
+const looks = [
+  { name: 'phone-dark', theme: 'dark', size: null },
+  { name: 'desktop-light', theme: 'light', size: { width: 1280, height: 800 } },
+] as const;
+
+for (const look of looks) {
+  test(`the panels on the real screen: ${look.name}`, async ({ page }) => {
+    test.setTimeout(600_000);
+    if (look.size) await page.setViewportSize(look.size);
+    const shot = async (name: string): Promise<void> => {
+      if (shots) await page.screenshot({ path: `${shots}/${look.name}-${name}.png` });
+    };
+    await page.goto(`/?debug=1&theme=${look.theme}`);
+    await acceptNotice(page);
+    await page.getByTestId('site-katoomba').click();
+    await page.getByTestId('detail').getByRole('radio', { name: /^Fast/ }).check({ force: true });
+    await page.getByTestId('weather-source').getByRole('radio', { name: 'Preset' }).check();
+    await page.getByTestId('preset-hot-nw-sw-change').click();
+    const online = page.getByTestId('online').getByRole('switch');
+    if (await online.isChecked()) await page.getByTestId('online').click();
+    await page.getByTestId('build').click();
+    await expect(page.getByTestId('sim')).toBeVisible({ timeout: 180_000 });
+    await simReady(page);
+    await pickTool(page, 'fire');
+    await page.getByTestId('use-crosshair').click();
+    await page.getByTestId('confirm-fire').click();
+    await page.getByTestId('fire-panel').getByRole('button', { name: 'Close tool' }).click();
+    await jumpWithPopover(page, 3600);
+    await waitForSeekEnd(page, 240_000);
+
+    await pickTool(page, 'layers');
+    const layers = page.getByTestId('layers-panel');
+    await expect(layers.getByTestId('maptype-terrain')).toBeVisible();
+    await shot('layers');
+    await layers.getByTestId('overlay-slope').click();
+    await expect(layers.getByTestId('legend')).toBeVisible();
+    await shot('layers-slope');
+    await layers.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByTestId('map-legend')).toBeVisible();
+    await shot('map-legend');
+
+    await page.getByTestId('wind-detail').click();
+    await expect(page.getByTestId('wind-detail-sheet')).toBeVisible();
+    await shot('wind-detail');
+    await page.getByTestId('wind-detail-sheet').getByRole('button', { name: 'Close' }).click();
+
+    await pickTool(page, 'wind');
+    await expect(page.getByTestId('wind-panel').getByTestId('apply-wind')).toBeVisible();
+    await shot('wind');
+    await page.getByTestId('wind-panel').getByRole('button', { name: 'Close tool' }).click();
+
+    await page.getByTestId('tools-menu').click();
+    await page.getByTestId('tool-air').click();
+    const air = page.getByTestId('air-panel');
+    await expect(air.getByTestId('slice-controls')).toBeVisible();
+    await air.getByTestId('slice-presets-toggle').click();
+    await air.getByTestId('slice-preset-along').click();
+    await expect(air.getByTestId('slice-keep')).toBeVisible();
+    await shot('air');
+  });
+}

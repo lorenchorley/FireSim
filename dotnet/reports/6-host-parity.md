@@ -158,9 +158,29 @@ Also equal on the high tier at 9 km, 600 s, with 1 and with 3 threads (20 messag
 
 Node 22 is the reference. With Node 24 as the TypeScript host one value of the vertical wind differs in its last bit.
 
-## Not ported
+## Memory and a slow link
 
-- `linkMeasure.ts` and `measureSession.ts` (both need the simulation). `throttle.ts` is ported (`Throttle.cs`).
+One run each on 2026-12-26 in a shared, loaded container: an indication, not a benchmark. `conformance/measure.mjs` against
+`desktop/measure.mjs`, Katoomba, 6 km, 30 m cells, 900 s of fire, resident memory of the process:
+
+| Tier | C#, after init | C#, after 900 s | Node, after init | Node, after 900 s | Wall time C# / Node |
+|---|---|---|---|---|---|
+| fast | 134 MiB | 137 MiB | 210 MiB | 217 MiB | 2.2 s / 2.5 s |
+| standard | 147 MiB | 158 MiB | 219 MiB | 241 MiB | 6.0 s / 6.1 s |
+
+`conformance/link.mjs`, the same client in front of each host, 900 s of fire on the fast tier, a link of 100 Mbit/s with 10 ms:
+
+| Scenario, hold | Host | Run | Ping, median / 95 % | Pause answered | Host peak |
+|---|---|---|---|---|---|
+| Katoomba 30 m, 8:4 MiB | C# | 3.3 s | 0.50 / 1.25 s | 1.3 s | 246 MiB |
+| | Node | 3.2 s | 0.47 / 0.96 s | 0.9 s | 271 MiB |
+| synthetic 10 m, 8:4 MiB | C# | 20.1 s | 0.97 / 1.61 s | 1.4 s | 1,072 MiB |
+| | Node | 20.5 s | 0.85 / 1.51 s | 1.4 s | 773 MiB |
+| synthetic 10 m, no hold | C# | closed for slowness after 14 s | 5.9 / 11.6 s | none | 1,086 MiB |
+| | Node | closed for slowness after 15 s | 5.3 / 10.8 s | none | 920 MiB |
+
+The flow control does the same on both. On the 10 m grid the C# host holds about 300 MiB more. At 10 Mbit/s the synthetic run with the hold did
+not end within the 80 s it was given on either host (its scenario alone is 30 MiB), so there is no figure for that link.
 
 ## Not tested
 

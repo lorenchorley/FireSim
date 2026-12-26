@@ -161,7 +161,12 @@
     [JSInvokable] public Task OnEscape() => InvokeAsync(() =>
     {
         // Escape on Setup closes nothing; the first-run notice can only be accepted.
-        if (!FirstRunNotice && (Back.Depth > 0 || _scenario is not null || _building is not null)) Back.Back();
+        // In a simulation with nothing open it never offers to leave: that is only for Back (src/ui/app.ts, the capturing keydown).
+        if (!FirstRunNotice)
+        {
+            if (Back.Depth > 0 || _building is not null) Back.Back();
+            else _sim?.Back();
+        }
         StateHasChanged();
     });
     [JSInvokable] public Task OnSystemTheme(bool dark) => InvokeAsync(() => { _systemDark = dark; return ApplyAppearance(); });
@@ -197,8 +202,11 @@
 
     // ── overlays ──
 
+    private readonly HashSet<string> _opening = [];
+
     private async Task Open(string id, string? argument = null)
     {
+        if (_opening.Contains(id)) return; // a second quick tap, while the first waits for the page
         var existing = _overlays.Find(o => o.Id == id);
         if (existing is not null)
         {
@@ -206,7 +214,16 @@
             Close(existing);
         }
 
-        await Page.Invoke("saveFocus");
+        _opening.Add(id);
+        try
+        {
+            await Page.Invoke("saveFocus");
+        }
+        finally
+        {
+            _opening.Remove(id);
+        }
+
         var overlay = new Overlay(id, argument);
         overlay.Remove = Back.Push(new BackLayer(id, () => Close(overlay), () => (overlay.Screen as IOverlayScreen)?.Back() ?? false));
         _overlays.Add(overlay);

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What of the phone application can be tested without a phone: the plain C# of Fs.Shell/Shared (compiled here, so that
+       no Android workload is needed), its manifest against the Capacitor application's, and, when FS_APK names one, the
+       contents of a built package. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <EnableMSTestRunner>true</EnableMSTestRunner>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" Version="4.5.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Fs.Shell\Shared\*.cs" LinkBase="Shell" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fs.App\Fs.App.csproj" />
+    <!-- The desktop host, started in-process: does it still let the phone in only when it allows the app? -->
+    <ProjectReference Include="..\Fs.Host\Fs.Host.csproj" />
+  </ItemGroup>
+
+</Project>
