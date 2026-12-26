@@ -98,7 +98,7 @@ vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, f
     }
     // Small relief: a side of a lump that looks at the sun is lighter.
     float e = 0.06;
-    vec2 g = vec2(gbNoise((p + vec2(e, 0)) * 4.3), gbNoise((p + vec2(0, e)) * 4.3)) - gbNoise(p * 4.3);
+    vec2 g = vec2(gbNoise((p + vec2(e, 0)) * 4.3), gbNoise((p + vec2(0, e)) * 4.3)) - n3;
     c *= mix(1.0, clamp(1.0 - 2.6 * dot(g, sunWay) / (e * 4.3), 0.35, 1.7), fine * 0.55);
   }
 
@@ -182,10 +182,13 @@ const CALL = /* glsl */ `
           col = col * (1.0 - 0.45 * gbWet) + gbFilm * ((uSkyAmb * uAmbI / LIGHT_REF + 0.6 * glowLight) * gbMirror + 0.12 * uSunColour * uSunI / LIGHT_REF * gbGlint);
         }
         if (uLeftOn > 0.5) {
-          vec4 gbK = gbCrowns(p, gbBurn, gbNatural, gbPxm);
-          gbK.w *= max(smoothstep(0.7, 2.4, gbPxm), smoothstep(0.80, 0.97, gbWay.y)) * smoothstep(90.0, 700.0, dt);
-          col = mix(col, gbK.rgb * (light + glowLight), gbK.w);
-          gbGlow *= 1.0 - 0.75 * gbK.w;
+          float gbShare = max(smoothstep(0.7, 2.4, gbPxm), smoothstep(0.80, 0.97, gbWay.y)) * smoothstep(90.0, 700.0, dt);
+          if (gbShare * (gbBurn.r + gbBurn.g) > 0.002) {
+            vec4 gbK = gbCrowns(p, gbBurn, gbNatural, gbPxm);
+            gbK.w *= gbShare;
+            col = mix(col, gbK.rgb * (light + glowLight), gbK.w);
+            gbGlow *= 1.0 - 0.75 * gbK.w;
+          }
         }
         emit = gbGlow;
       }

@@ -290,7 +290,7 @@ With G9 on, H9 takes the place of the shade that G9 puts on the ground (`uSmokeS
 | From the simulation | Decoration |
 |---|---|
 | Only when the eye stands in simulated smoke: how thick it is along the first 700 m of each view, and how pale or dark | The banks that drift past. They move with the wind of G9 |
-| The daylight that gets through the smoke to the eye, with its colour: an orange sun | At least 40 % of what lies behind stays visible, also where the simulated smoke would hide all: a person must be able to find the fire |
+| The daylight that gets through the smoke to the eye, with its colour | At least 40 % of what lies behind stays visible, also where the simulated smoke would hide all: a person must be able to find the fire |
 | The place of the nearest flames | How far their glow reaches in the smoke (90 m) |
 
 **H8, sunbeams through smoke** (`sky/sunTop.ts`, `beamAt` in `fieldsGlsl.ts`; needs G9 or G10)
@@ -308,6 +308,8 @@ Trees throw no beams: single trees are not in the simulation.
 |---|---|
 | Where the fire burns and its power: they give the strength of the red light | How far the light reaches in the smoke (420 m to the side, 260 m up), and that a fire of 3000 MW lights as strongly as any |
 | Cloud over the fire only when the weather has cloud (with G19) | The height of that cloud: 1.9 km over the fire. The weather does not give it |
+
+**H19, storm made by the fire**: not built, because the simulation never gets there (measured on 26 December 2026). The simulation has its own test: the top of the plume (`plumeTopASL`) stands 500 m or more over the height where its air gives cloud (`plumeLclASL`); its warning card uses the same limit. In eight runs the plume never reached that height at all: Katoomba 3 km for 30 minutes in the weather `hot-nw-sw-change` and `catastrophic-black-summer`, and Katoomba and the Warrumbungles 6 km for 4 hours in these two and in `mild-spring-hr`, all in the fast tier. The strongest fire had 202 GW. The card "Fire thunderstorm possible" does appear in the recorded 30-minute runs, but it speaks of unstable air, not of a cloud that is there: it must not switch the look on. Before anybody builds H19, a run must pass the test, and the two heights must be added to the snapshot, which does not carry them.
 
 While a coloured layer, the zones or coded trees are shown, G10 is off, and G19, H9 and J6 leave ground and trees as today draws them (rule 3). Only the sky and the smoke change.
 
@@ -336,7 +338,7 @@ A fire with flames as tall as the trees leaves a bare black tree with its branch
 
 G15 and H3 draw plants and nothing on the ground: burnt ground, soot and light on the ground belong to the looks of the ground.
 
-**How it is drawn.** All plants are in five small pictures (`land/plantStore.ts`); a new snapshot changes only the one of the fire. The nearest 170 have a close mesh, the next 1,600 a simple one, the others are pictures of the close mesh that the graphics card makes when the look is first used (`land/plantPictures.ts`). At most 2,600 flames, the nearest first.
+**How it is drawn.** All plants are in five small pictures (`land/plantStore.ts`); a new snapshot changes only the one of the fire. The nearest 170 have a close mesh, the next 1,600 a simple one, the others are pictures of the close mesh that the graphics card makes when the look is first used (`land/plantPictures.ts`). At most 2,600 flames, the nearest first. Only plants that can be in the picture go to the graphics card (`inPicture`), again each time the camera turns.
 
 All of it is made in pieces of about 6 ms for each frame, and today's trees stand until it is ready.
 
@@ -362,7 +364,18 @@ Everything is computed: there is no photo of a real cliff in it, because none wi
 
 With a coloured layer or the plain ground on, both leave the ground as today (rule 3).
 
-**How it is drawn.** `land/realGroundGlsl.ts` adds its text to the text of `ground/groundGlsl.ts`: one material, one object (`GroundLook`), one switch for each look. Not measured on a graphics card yet.
+**How it is drawn.** `land/realGroundGlsl.ts` adds its text to the text of `ground/groundGlsl.ts`: one material, one object (`GroundLook`), one switch for each look. Where burnt ground or rock covers today's ground completely, the noise of today's ground is left out.
+
+**Order of drawing.** While any look is on, the depth of the ground is drawn first (`land/groundFirst.ts`, no colour), then the plants, then the ground. Colours are worked out only for what is seen. The picture is the same.
+
+**Cost.** Measured on the owner's computer (Intel Arc 140T, 1280 x 720, minute 24, detail 0) at commit 39134814, before the order of drawing and the shorter lists were changed. Whole frame (ms):
+
+| View | Today | G15 | G17 | G17, H16 | G16, J12 | G16, J12, G17, H16 | All with H3 |
+|---|---|---|---|---|---|---|---|
+| Below the cliff | 12.0 | 20.2 | 19.0 | 20.2 | 17.5 | 20.6 | 27.4 |
+| Near | 10.8 | 18.0 | 15.4 | 15.6 | 16.2 | 17.2 | 21.2 |
+| Inside | 11.6 | 17.3 | 15.3 | 16.8 | 17.0 | 18.4 | 20.3 |
+| Wide | 10.9 | 12.9 | 14.6 | 15.0 | 13.8 | 16.0 | 16.8 |
 
 **G6, hot air** (`looks/camera/hotAirLook.ts`)
 

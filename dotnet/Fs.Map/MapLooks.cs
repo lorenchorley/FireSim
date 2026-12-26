@@ -56,7 +56,7 @@ public static class MapLooks
         new("g9", "Smoke with volume", true, LookGroup.Smoke, LookControl.Style, LookFrom.Balanced, "Smoke in full depth, with sunlight inside it.", Smoke),
         new("h10", "Real smoke, light version", false, LookGroup.Smoke, LookControl.Style, LookFrom.Light, "Close to smoke with volume, for less work.", Smoke),
         new("g8", "Soft smoke column", false, LookGroup.Smoke, LookControl.Style, LookFrom.OnlyByHand, "Many soft puffs with a bright and a dark side.", Smoke),
-        new("g10", "Inside the smoke", true, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "Haze and an orange sun when you stand in the smoke."),
+        new("g10", "Inside the smoke", true, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "Banks of smoke drift past when you stand in the smoke."),
         new("h6", "Smoke that shows the fuel", true, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "White, grey or black, from what burns."),
         new("h7", "Smoke in the valley", true, LookGroup.Smoke, LookControl.Switch, LookFrom.Everything, "In the evening the smoke sinks into the low ground."),
         new("j5", "The long plume", true, LookGroup.Smoke, LookControl.Switch, LookFrom.Everything, "Strong wind bends the smoke flat over the ridges."),
