@@ -134,7 +134,8 @@ test('Layers panel: every catalog layer once, availability, (i), radio heat maps
   // ── Reset ──
   await panel.getByTestId('layers-reset').click();
   await expect(panel.getByTestId('maptype-photo')).toHaveAttribute('aria-checked', 'true');
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('firesim.layers'))).toBeNull();
+  // forgotten: the .NET store has no remove, so what stays of the record is the text "null", which reads as no record
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('firesim.layers') ?? 'null')).toBe('null');
   expect(errors).toEqual([]);
 });
 
@@ -335,7 +336,8 @@ test('Arrows and flow lines: a switch row with the seven Wind height chips (What
   await expect(sw.getByRole('switch')).not.toBeChecked();
   await expect(chips).toBeHidden();
   expect(await layersOf(page)).toMatchObject({ windGlyphs: false, windHeight: 'felt' });
-  expect(await page.evaluate(() => localStorage.getItem('firesim.layers'))).toBeNull();
+  // forgotten: the .NET store has no remove, so what stays of the record is the text "null", which reads as no record
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('firesim.layers') ?? 'null')).toBe('null');
   expect((await session(page)).error).toBeNull();
   expect(errors).toEqual([]);
 });
