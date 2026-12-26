@@ -373,3 +373,9 @@ Written before its runs. Section 11 found that the wind towards the fire in `sta
 - *step of 3 s with the limits held at the values of a 12 s step* (`CapH`, `CapV` = 0.25): if the wind stays as it is, the limit acts and not the step;
 - *no limit up* (that part is solved implicitly and is stable without one); *no limit across*, with that part of the step cut into pieces short enough to be stable (at most 0.2 cell² per piece; the bound for the scheme is 0.25); *neither*;
 - the share of the cells in the plume (more than 1 K warmer) whose mixing is cut by the limit, and the mean step.
+
+**Third round, chosen after the second was read** (without the limit across, W1 is met; the limit up, the pressure solve, the strip and the drag do nothing). Being near the reference is not enough: without the limit the plume in the application is also slower (3 m/s against 7) and ends lower. So two more questions, with a mark each:
+- S5: *is the result without the limits settled?* With the limits off, a step of 3 s, air cells of 100 m and of 67 m must each leave the inflow within 10 % at both places. If so, the limit was the numerical fault and the equations of the application give this wind by themselves; if not, the agreement with the reference at 133 m is luck, and that is said.
+- *The same turbulence in both programs*: the length of the reference with the limits off, in the application, at 133, 100 and 67 m. If the inflow then still differs by more than a third, something other than turbulence differs too.
+- The limit across at 0.25 instead of 0.1 (the bound of the scheme, one piece) is tried as the cheapest form.
+- The rest of the first list: domain (4.8 and 9.2 km, so that the cell stays 133 m), lowest level 15 and 60 m, top 5 km, cells 67 m, no pull, and `fast`.
