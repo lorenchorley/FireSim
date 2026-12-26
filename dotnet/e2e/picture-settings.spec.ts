@@ -187,7 +187,7 @@ for (const [name, size, query] of [['graphics', COMPUTER, '&device=computer'], [
       await section.scrollIntoViewIfNeeded();
       await animationsDone(page);
       await page.screenshot({ path: `${shots}/${name}-${look}.png`, scale: 'css' });
-      await page.setViewportSize({ width: size.width, height: 2600 }); // the whole section in one picture
+      await page.setViewportSize({ width: size.width, height: 4000 }); // the whole section in one picture
       await section.screenshot({ path: `${shots}/${name}-${look}-all.png`, scale: 'css' });
       // Every control can be hit with a finger: 44 px.
       const small = await section.evaluate((el) =>
