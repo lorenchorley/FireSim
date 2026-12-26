@@ -33,6 +33,10 @@ const ROOM_MS = 12;
 const PAUSE_MS = 1500;
 
 export class DetailControl {
+  /** The finest level that was asked for: it never goes finer by itself. */
+  private finest = 0;
+  /** Below this it is slow: less when fewer pictures were asked for. */
+  private slowFps = SLOW_FPS;
   private slowFor = 0;
   private roomFor = 0;
   private best = 0;
@@ -46,6 +50,24 @@ export class DetailControl {
   fixed: number | null = null;
 
   constructor(private level = 0) {}
+
+  /** Start again from this level, the finest one from now on. */
+  begin(level: number): void {
+    this.finest = this.level = Math.min(DETAIL.length - 1, Math.max(0, level));
+    this.forget();
+  }
+
+  /** So many pictures per second are drawn at most now (null: 30): fewer than that is slow, not the smaller number itself. */
+  expect(cap: number | null): void {
+    this.slowFps = SLOW_FPS * Math.min(1, (cap ?? 30) / 30);
+    this.slowFor = this.roomFor = this.mean = 0;
+    this.settle = SETTLE_S;
+  }
+
+  /** Too slow for what was asked for. */
+  get slow(): boolean {
+    return this.fps > 0 && this.fps < this.slowFps;
+  }
 
   get index(): number {
     return this.fixed ?? this.level;
@@ -68,7 +90,7 @@ export class DetailControl {
     this.mean = this.mean > 0 ? this.mean + (ms - this.mean) * 0.1 : ms;
     if (this.fixed !== null) return false;
     const s = ms / 1000;
-    if (this.fps < SLOW_FPS) {
+    if (this.fps < this.slowFps) {
       this.slowFor += s;
       this.roomFor = 0;
     } else {
@@ -88,7 +110,7 @@ export class DetailControl {
       this.settle = SETTLE_S;
       return true;
     }
-    this.tooSlow &&= this.fps < SLOW_FPS;
+    this.tooSlow &&= this.fps < this.slowFps;
     if (this.roomFor >= UP_AFTER_S && this.level > this.best) {
       this.roomFor = 0;
       this.mean = 0;
@@ -101,7 +123,7 @@ export class DetailControl {
 
   /** Another scenario or window size: what was too slow before says nothing now. */
   forget(): void {
-    this.best = 0;
+    this.best = this.finest;
     this.slowFor = this.roomFor = this.mean = this.settle = 0;
     this.tooSlow = false;
   }

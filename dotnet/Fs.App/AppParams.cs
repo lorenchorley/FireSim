@@ -12,6 +12,11 @@ public sealed record AppParams
     /// <summary>"3d" or "2d" chooses the map. Without it the demo engine has the 2-D map and the real one the 3-D map.</summary>
     public string? Scene { get; init; }
 
+    /// <summary>"computer" or "phone": which of the two picture sections Settings shows. Without it, what the shell says of itself.</summary>
+    public string? Device { get; init; }
+
+    public bool OnComputer => Device is null ? ThisDevice.Noun == "computer" : Device == "computer";
+
     public string MapKind => Scene is "2d" or "3d" ? Scene : Mock ? "2d" : "3d";
 
     public static AppParams Parse(string url)
@@ -35,6 +40,7 @@ public sealed record AppParams
             Notice = values.ContainsKey("notice"),
             Debug = values.ContainsKey("debug"),
             Scene = values.GetValueOrDefault("scene"),
+            Device = values.GetValueOrDefault("device") is "computer" or "phone" ? values["device"] : null,
         };
     }
 }

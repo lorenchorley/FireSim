@@ -1,0 +1,158 @@
+@* Settings, "Performance": the picture of the map on a phone. New in .NET (docs/plans/dotnet/GRAPHICS.md). What each choice
+   gives is in PhoneModel; the map hears of it through PictureControl. *@
+@implements IAsyncDisposable
+@inject SettingsStore Settings
+@inject Prefs Prefs
+@inject OpenMap OpenMap
+@inject IPhoneWarmth Warmth
+@inject IClipboard Clipboard
+
+@{
+    var s = Settings.Get();
+    var now = PhoneModel.Resolve(s, _test, Phone?.Tier);
+    var p = now.Picture;
+}
+<link rel="stylesheet" href="_content/Fs.App/css/settings.css" />
+<CardSection Title="Performance" Icon="gauge" Id="settings-performance" TestId="phone-picture">
+    <p class="hint" data-testid="phone-truth">These settings change the picture, never the fire. How finely the fire is calculated is set below, in Simulation.</p>
+    <fieldset class="settings-plain" disabled="@_busy">
+        <legend class="sr-only">Performance</legend>
+        <Segmented TValue="PhoneQuality" Label="Quality" Options="Qualities(s.Phone, now.Quality)" Columns="2" Value="now.Quality" ValueChanged="@(q => Settings.Set(x => PhoneModel.Choose(x, q)))" TestId="phone-quality" />
+        <p class="hint" data-testid="phone-why">@Why(now)</p>
+        <Segmented TValue="int" Label="Pictures per second" Options="Rates" Value="p.Fps" ValueChanged="@(v => Change(now, x => x with { Fps = v }))" TestId="phone-fps" />
+        <p class="hint">Fewer pictures save battery. While your finger moves the map there are more, so that it follows you.</p>
+        <Segmented TValue="int" Label="Sharpness" Options="Sharpnesses" Value="p.Sharpness" ValueChanged="@(v => Change(now, x => x with { Sharpness = v }))" TestId="phone-sharpness" />
+        @foreach (var part in Enum.GetValues<PhonePart>())
+        {
+            var levels = PhoneLooks.Levels(part);
+            if (levels.Count < 2) continue;
+            <Segmented @key="part" TValue="PartLevel" Label="@PartWord(part)" Options="Levels(levels)" Value="PhoneLooks.Drawn(part, p.Of(part))" ValueChanged="@(v => Change(now, x => x.With(part, v)))" TestId="@($"part-{part.ToString().ToLowerInvariant()}")" />
+        }
+        <p class="hint">What is off here is off when a run starts. Layers can still show it. More or fewer trees apply to the next model you build.</p>
+        @{ var heavy = Phone is null || now.Tier != "high" ? null : SettingsScreenModel.PictureQualityNote(PictureQuality.High, s.Performance, Phone); }
+        <p class="hint" data-testid="phone-land-note" aria-live="polite" hidden="@(heavy is null)">@heavy</p>
+        <div class="list card-list">
+            <Toggle Label="@($"Simpler picture when the {ThisDevice.Noun} gets warm")" Description="@WarmWords()" Value="s.Phone.LowerWhenWarm"
+                    ValueChanged="@(on => Settings.Set(x => x with { Phone = x.Phone with { LowerWhenWarm = on } }))" TestId="phone-warm" />
+            <Toggle Label="Fewer pictures when you do not touch the map" Description="@($"{PhoneModel.REST_FPS} per second after ten seconds. A touch brings them back.")" Value="s.Phone.FewerUntouched"
+                    ValueChanged="@(on => Settings.Set(x => x with { Phone = x.Phone with { FewerUntouched = on } }))" TestId="phone-rest" />
+        </div>
+    </fieldset>
+
+    <h3 class="section-header settings-sub">Test this @ThisDevice.Noun</h3>
+    <p class="hint">@(OpenMap.Current is null ? "To test, open a map with a fire on it first, then come back here." : "It draws the open map as fast as it can for 20 seconds, then proposes a quality. Have a fire on the map: without one there is little to draw.")</p>
+    @if (_busy)
+    {
+        <Button Label="Stop" Variant="tonal" OnClick="Stop" TestId="phone-test-stop" />
+    }
+    else
+    {
+        <Button Label="@($"Test this {ThisDevice.Noun}")" Icon="gauge" Variant="tonal" OnClick="Test" Disabled="OpenMap.Current is null" TestId="phone-test" />
+    }
+    <p class="hint" role="status" data-testid="phone-test-state">@(_busy ? "Testing. This takes 20 seconds…" : _said)</p>
+    @if (_test is { } test && !_busy)
+    {
+        var (quality, picture) = PhoneModel.Propose(test.Costs);
+        <p class="card-text" data-testid="phone-proposal">Proposal: <strong>@PhoneModel.Words(quality, picture)</strong>.@(now.Quality == PhoneQuality.Automatic ? " Automatic uses it." : "")</p>
+        <div class="settings-actions">
+            @if (now.Quality != PhoneQuality.Automatic)
+            {
+                <Button Label="Use it" Variant="primary" OnClick="@(() => Settings.Set(x => PhoneModel.Choose(x, PhoneQuality.Automatic)))" TestId="phone-use" />
+            }
+            <Button Label="Copy the result" Icon="copy" OnClick="Copy" TestId="phone-copy" />
+        </div>
+    }
+</CardSection>
+
+@code {
+    /// <summary>What the page says of the phone; null until it is known.</summary>
+    [Parameter] public PhoneGuess? Phone { get; set; }
+
+    private static readonly IReadOnlyList<Option<int>> Rates = [.. PhoneModel.FPS.Select(v => new Option<int>(v, $"{v}"))];
+    private static readonly IReadOnlyList<Option<int>> Sharpnesses = [.. PhoneModel.SHARPNESS.Select(v => new Option<int>(v, $"{v} %"))];
+
+    private PhoneTest? _test;
+    private PictureControl? _testing;
+    private bool _busy;
+    private string? _said;
+    private bool _gone;
+
+    protected override void OnInitialized()
+    {
+        _test = PhoneTest.Load(Prefs);
+        OpenMap.Changed += Redraw;
+        Warmth.Changed += Redraw;
+    }
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    private void Change(PhoneNow now, Func<PhonePicture, PhonePicture> change) => Settings.Set(x => PhoneModel.Change(x, now, change));
+
+    private static IReadOnlyList<Option<PhoneQuality>> Qualities(PhoneChoice choice, PhoneQuality now) =>
+        [.. Enum.GetValues<PhoneQuality>().Where(q => q != PhoneQuality.Own || choice.Own is not null || now == PhoneQuality.Own).Select(q => new Option<PhoneQuality>(q, PhoneModel.QualityWord(q)))];
+
+    private static IReadOnlyList<Option<PartLevel>> Levels(IReadOnlyList<PartLevel> levels) => [.. levels.Select(l => new Option<PartLevel>(l, l.ToString()))];
+
+    private static string PartWord(PhonePart part) => part switch { PhonePart.Land => "Land and trees", PhonePart.Sky => "Light and sky", _ => part.ToString() };
+
+    private string Why(PhoneNow now) => now.Quality switch
+    {
+        PhoneQuality.Automatic when _test is null => $"Automatic: the {ThisDevice.Noun} is not tested yet, so it starts with Balanced.",
+        PhoneQuality.Automatic => $"Automatic: from the test of this {ThisDevice.Noun}.",
+        PhoneQuality.Own => "My own: you changed one of the settings below.",
+        _ => "Change one of the settings below, and this becomes “My own”.",
+    };
+
+    private string WarmWords() => "The picture is lowered first, never the simulation. " + Warmth.Now switch
+    {
+        PhoneWarmth.NotKnown => $"This {ThisDevice.Noun} does not say how warm it is.",
+        PhoneWarmth.Cool => "It is not warm now.",
+        PhoneWarmth.Warm => "It is warm now.",
+        _ => "It is very warm now.",
+    };
+
+    private async Task Test()
+    {
+        if (OpenMap.Current is not { } map) return;
+        (_testing, _busy, _said) = (map, true, null);
+        try
+        {
+            var test = await map.Test();
+            _test = test ?? _test;
+            if (test is not null) _said = "Done.";
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
+        {
+            Console.Error.WriteLine($"The picture could not be tested: {e.Message}");
+            _said = "That did not work. Nothing was changed.";
+        }
+        finally
+        {
+            (_testing, _busy) = (null, false);
+        }
+    }
+
+    private async Task Stop()
+    {
+        _said = "Stopped. Nothing was changed.";
+        if (_testing is { } map) await map.Map.StopMeasuring();
+    }
+
+    private async Task Copy() => _said = await Clipboard.CopyText(_test!.AsText()) ? "The result is copied." : "Could not copy the result.";
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_gone) return;
+        _gone = true;
+        OpenMap.Changed -= Redraw;
+        Warmth.Changed -= Redraw;
+        if (_testing is not { } map) return;
+        try
+        {
+            await map.Map.StopMeasuring();
+        }
+        catch (Exception e) when (e is JSDisconnectedException or ObjectDisposedException)
+        {
+        }
+    }
+}

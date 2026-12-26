@@ -10,7 +10,7 @@ import { composeMaterial } from './composePass';
 import { GpuTimer } from './gpuTimer';
 import type { Look, LookFrame, TodayPart } from './lookTypes';
 import { cleanLooks, type LookId } from './looks';
-import { DetailControl, SLOW_FPS } from './stepDown';
+import { DetailControl } from './stepDown';
 import { VolumeLook } from './volume/volumeLook';
 
 /** From this drawing order on, things lie over the smoke: arrows, names, icons (renderOrder in src/render). */
@@ -70,6 +70,7 @@ export class LookHost {
   private last = 0;
   private wasMoving = false;
   private split = false;
+  private frameMs = FRAME_MS;
   private drawn: Look[] = [];
   private nudge: ReturnType<typeof setTimeout> | null = null;
   private readonly unavailable: string | null;
@@ -125,6 +126,12 @@ export class LookHost {
   setDetail(level: number | null): void {
     this.control.fixed = level;
     this.inside.dirty = true;
+  }
+
+  /** At most so many pictures per second from now on (picture.ts); null: as the view does by itself. */
+  pace(cap: number | null): void {
+    this.frameMs = cap !== null && cap > 30 ? 1000 / cap - 2 : FRAME_MS;
+    this.control.expect(cap);
   }
 
   private draw(camera: THREE.PerspectiveCamera): void {
@@ -201,7 +208,7 @@ export class LookHost {
     const moving = !inside.heldStill && !inside.motionQuery?.matches && ready.some((l) => l.moving);
     const loops = inside.flames.mesh.visible && inside.flames.count > 0;
     this.wasMoving = !inside.heldStill && (moving || loops);
-    if (moving && !loops) this.again(FRAME_MS);
+    if (moving && !loops) this.again(this.frameMs);
   }
 
   /** One more frame after a short while. */
@@ -316,7 +323,7 @@ export class LookHost {
       composeMs: this.timer.ms('compose'),
       detail: c.index,
       drops: c.drops,
-      tooSlow: c.tooSlow || (c.fixed !== null && c.fps > 0 && c.fps < SLOW_FPS),
+      tooSlow: c.tooSlow || (c.fixed !== null && c.slow),
       volume: this.on.has('g4') || this.on.has('g9') ? this.volume.facts() : null,
     };
   }
@@ -324,24 +331,34 @@ export class LookHost {
   /**
    * The cost of each look alone, of today's drawing and of all together: `frames` frames each, one after the other, each waited
    * for until the graphics card has finished it. The choice of the user is put back. `drawFrame` draws one frame now.
+   * `detail`: the level of detail for all of it. `maxMs`: go on to the next one after this time, with 5 frames at least.
+   * `onStep` hears how many are done; `stop` ends it, with an empty answer.
    */
-  async measure(drawFrame: () => void, frames = 40, sets?: LookId[][]): Promise<LookCost[]> {
+  async measure(drawFrame: () => void, frames = 40, sets?: LookId[][], more: { detail?: number; maxMs?: number; onStep?: (done: number, of: number) => void; stop?: () => boolean } = {}): Promise<LookCost[]> {
+    if (this.unavailable) return [];
     const chosen = this.chosen;
+    const fixed = this.control.fixed;
+    if (more.detail !== undefined) this.control.fixed = more.detail;
     const all = cleanLooks(this.looks.flatMap((l) => l.ids));
     const gl = this.inside.renderer.getContext() as WebGL2RenderingContext;
     const pixel = new Uint8Array(4);
     const out: LookCost[] = [];
     try {
-      for (const set of sets ?? [[], ...all.map((id) => [id]), all]) {
-        this.setLooks(set);
+      const todo = sets ?? [[], ...all.map((id) => [id]), all];
+      for (const [n, asked] of todo.entries()) {
+        more.onStep?.(n, todo.length);
+        const set = this.setLooks(asked);
         const until = performance.now() + 120_000;
-        while (set.length > 0 && this.drawn.length === 0) {
+        while (set.length > 0 && this.report().drawn.length < set.length) {
+          if (this.disposed || more.stop?.()) return [];
           if (performance.now() > until) throw new Error(`The look ${set.join(', ')} was not ready after two minutes.`);
           drawFrame();
           await new Promise((done) => setTimeout(done, 20));
         }
         const times: number[] = [];
-        for (let i = 0; i < frames + 5; i++) {
+        const from = performance.now();
+        for (let i = 0; i < frames + 5 && !(i >= 10 && performance.now() - from > (more.maxMs ?? Infinity)); i++) {
+          if (this.disposed || more.stop?.()) return [];
           const t0 = performance.now();
           drawFrame();
           gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
@@ -352,6 +369,7 @@ export class LookHost {
         out.push({ looks: set, frameMs: times[times.length >> 1]!, p95Ms: times[Math.floor(times.length * 0.95)]!, gpuMs: set.length > 0 ? this.gpuMs() : null });
       }
     } finally {
+      this.control.fixed = fixed;
       this.setLooks(chosen);
     }
     return out;

@@ -67,6 +67,32 @@ describe('DetailControl', () => {
     expect(c.drops).toBe(1);
   });
 
+  /** What:  fewer pictures that were asked for do not count as slow.
+   *  Why:   a phone that saves battery would lose detail although it is fast.
+   *  ELI18: The person wants 15 pictures per second. The map draws 15. This is not slow. */
+  it('DetailControl keeps the detail when 15 pictures per second were asked for and come', () => {
+    // Arrange
+    const c = new DetailControl();
+    c.expect(15);
+    // Act
+    run(c, 30, 67);
+    // Assert
+    expect(c.index).toBe(0);
+  });
+
+  /** What:  the detail never gets finer than the one that was asked for.
+   *  Why:   a person who chose a light picture would get a heavy one after a quiet time.
+   *  ELI18: The person chose a simple drawing. The program must not make it finer by itself. */
+  it('DetailControl stays at the level it began with when there is room for a finer one', () => {
+    // Arrange
+    const c = new DetailControl();
+    c.begin(2);
+    // Act
+    run(c, 60, 33.4, 5);
+    // Assert
+    expect(c.index).toBe(2);
+  });
+
   /** What:  a pause between two frames is not measured.
    *  Why:   coming back from another window would lower the detail without a reason.
    *  ELI18: The window was hidden for a while. This is a pause and not a slow picture. */
