@@ -244,7 +244,8 @@ public sealed class CoupledRun
 
     // ---- restart ----
 
-    string Key => $"{c.Name}|{level}|{c.Width}|{c.Height}|{c.InnerMargin}|{c.OuterMargin}|{c.AirTop}|{c.SpinUp}|{c.Duration}|{c.Roughness}|{c.WindHeight}|{c.HeatDepth}|{c.WarmShare}|{c.Rule}|{c.RatesOnGround}|{resultCell}";
+    string Key => $"{c.Name}|{level}|{c.Width}|{c.Height}|{c.InnerMargin}|{c.OuterMargin}|{c.AirTop}|{c.SpinUp}|{c.Duration}|{c.Roughness}|{c.WindHeight}|{c.HeatDepth}|{c.WarmShare}|{c.Rule}|{c.RatesOnGround}|{resultCell}"
+        + (c.SmagorinskyConstant == 0.18 && c.WallLength && c.GroundDrag ? "" : $"|{c.SmagorinskyConstant}|{c.WallLength}|{c.GroundDrag}");
 
     /// <summary>Save everything needed to go on with the same bits. Written beside the target first, then renamed.</summary>
     public void Save(string path)
