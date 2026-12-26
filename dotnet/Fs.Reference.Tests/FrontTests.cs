@@ -202,4 +202,33 @@ public class FrontTests
         // Assert
         Assert.AreEqual(Math.Cos(Math.PI / 6), along, 1e-12);
     }
+
+    /// <summary>
+    /// What:  the arrival at the centres of blocks of 4 cells, for a circle that grows at 1 m/s, close to its start and far from it.
+    /// Why:   the levels of detail are compared at these places; a mean of the cells beside them gave errors of 25 s next to the first burning area.
+    /// ELI18: The fire grows as a circle. The time at a place is its distance from the circle, divided by the speed. The recorded times must agree with this.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Fire front")]
+    public void BlockArrival_CircleConstantSpeed_IsDistanceOverSpeed()
+    {
+        // Arrange
+        const double cell = 2.5, radius = 60, centre = 200;
+        static double Distance(double x, double y) => Math.Sqrt((x - centre) * (x - centre) + (y - centre) * (y - centre)) - radius;
+        var front = new FrontSolver(160, 160, cell, 0, 0, new FrontOptions { Block = 4 });
+        front.Ignite(Distance);
+
+        // Act
+        front.AdvanceTo(60, new SpeedFunction((_, _, _) => Speed.Circle(1), true));
+
+        // Assert
+        double most = 0;
+        for (int j = 0; j < 40; j++)
+            for (int i = 0; i < 40; i++)
+            {
+                double exact = Math.Max(0, Distance((i + 0.5) * 4 * cell, (j + 0.5) * 4 * cell));
+                if (exact < 59) most = Math.Max(most, Math.Abs(front.BlockArrival(i, j) - exact));
+            }
+        Assert.IsLessThan(0.02, most);
+    }
 }

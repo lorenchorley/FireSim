@@ -1,0 +1,212 @@
+{
+ "parts": [
+  "Fire",
+  "Smoke",
+  "Embers",
+  "Light and sky",
+  "Land",
+  "Views"
+ ],
+ "sketches": [
+  {
+   "id": "P1",
+   "part": "Fire",
+   "name": "Living flames",
+   "file": "fire",
+   "text": "Flames from small prepared pictures that move and lean with the wind.",
+   "from": "G4, H5",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P2",
+   "part": "Fire",
+   "name": "Tall flames in the trees",
+   "file": "fire",
+   "text": "The same flames, higher and darker at the tips, where the fire burns the crowns.",
+   "from": "H1, H3",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P3",
+   "part": "Fire",
+   "name": "Fire seen from afar",
+   "file": "fire",
+   "text": "From far away the fire is a bright, uneven line with a glow, and no single flames.",
+   "from": "J1, J3, J18",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P4",
+   "part": "Fire",
+   "name": "Glowing burnt edge",
+   "file": "fire",
+   "text": "Behind the flames the ground glows and fades slowly to black.",
+   "from": "G16",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P5",
+   "part": "Smoke",
+   "name": "Soft smoke",
+   "file": "smoke",
+   "text": "About a hundred soft puffs with a bright side and a dark side.",
+   "from": "G8, G9, H10",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P6",
+   "part": "Smoke",
+   "name": "The bent plume",
+   "file": "smoke",
+   "text": "In strong wind the puffs form one long plume over the ridges.",
+   "from": "J5",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P7",
+   "part": "Smoke",
+   "name": "Smoke colour from the fuel",
+   "file": "smoke",
+   "text": "Dark smoke over thick bush, pale smoke over grass.",
+   "from": "H6",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P8",
+   "part": "Smoke",
+   "name": "Smoke in the valley",
+   "file": "smoke",
+   "text": "One flat sheet of smoke that lies in the low ground.",
+   "from": "H7, J7",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P9",
+   "part": "Embers",
+   "name": "Glowing embers",
+   "file": "fire",
+   "text": "Bright points with a short tail, that cool from yellow to red.",
+   "from": "G12, G13",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P10",
+   "part": "Embers",
+   "name": "Embers that start fires",
+   "file": "fire",
+   "text": "The few embers that land and light something are larger and leave a small glow.",
+   "from": "H11, J9",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P11",
+   "part": "Light and sky",
+   "name": "Firelight on the ground",
+   "file": "light",
+   "text": "The ground and the smoke near the front take a warm light.",
+   "from": "G5",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P12",
+   "part": "Light and sky",
+   "name": "Copper and dark day",
+   "file": "light",
+   "text": "The colours of the whole picture change when smoke covers the sun.",
+   "from": "H9, J6",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P13",
+   "part": "Light and sky",
+   "name": "Night with a red glow",
+   "file": "light",
+   "text": "A dark land, a red light under the smoke, and the lines of fire.",
+   "from": "J3",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P14",
+   "part": "Light and sky",
+   "name": "Storm cloud over the fire",
+   "file": "light",
+   "text": "The high cloud as one prepared picture that grows and turns.",
+   "from": "H19, G19",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P15",
+   "part": "Land",
+   "name": "Four states of the ground",
+   "file": "land",
+   "text": "Not burnt, burning, glowing, burnt: seen at a glance.",
+   "from": "G16, J12",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P16",
+   "part": "Land",
+   "name": "Trees that turn brown and black",
+   "file": "land",
+   "text": "Every tree changes colour when the fire has passed; no single leaves.",
+   "from": "G15, H17",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P17",
+   "part": "Land",
+   "name": "Wind in the grass",
+   "file": "land",
+   "text": "Light waves run through the grass and the trees sway a little.",
+   "from": "H18",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P18",
+   "part": "Land",
+   "name": "Rain and steam",
+   "file": "land",
+   "text": "Simple lines of rain, darker ground, a few puffs of steam.",
+   "from": "J13",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P19",
+   "part": "Views",
+   "name": "Heat camera",
+   "file": "land",
+   "text": "The picture of a heat camera; it costs less than the normal picture.",
+   "from": "H20, J19",
+   "ms": null,
+   "simulated": ""
+  },
+  {
+   "id": "P20",
+   "part": "Views",
+   "name": "Training lines",
+   "file": "land",
+   "text": "Thin clear lines: the front now, and where it was.",
+   "from": "J20",
+   "ms": null,
+   "simulated": ""
+  }
+ ]
+}
