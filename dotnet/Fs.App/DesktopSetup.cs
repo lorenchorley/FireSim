@@ -11,7 +11,13 @@ public sealed class DesktopSetup(DesktopSlot slot, DesktopDetailChoice detail) :
 
     public string? ChosenDetailRefusal(double extentKm) => detail.ChosenDetailRefusal(extentKm);
 
-    public ScenarioRequest ApplyDetail(ScenarioRequest request, DesktopDetailLevel level) => DesktopDetailChoice.ApplyDetail(request, level);
+    public ScenarioRequest ApplyDetail(ScenarioRequest request, DesktopDetailLevel level)
+    {
+        var made = DesktopDetailChoice.ApplyDetail(request, level);
+        // A desktop engine takes the tier of Settings as it is; this program's own engine leaves out a tier that is too slow for the level.
+        if (detail.Own) made.Options!.Tier = OwnDetail.TierFor(detail.State.Get().Level, request.Extent / 1000, made.Options.Tier);
+        return made;
+    }
 
     public Task<bool> BeforeBuild(string? demoSiteId) => slot.Get().Host?.BeforeBuild(demoSiteId) ?? Task.FromResult(true);
 

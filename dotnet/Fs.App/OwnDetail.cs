@@ -45,18 +45,38 @@ public static class OwnDetail
             instead, $"Go on with {CellWords(instead)}");
     }
 
+    // ───────────────────────────── the tiers that are bearable ─────────────────────────────
+
+    /// <summary>
+    /// The High 3-D air with a finer level, only where an hour of fire was calculated in well under a minute: with 10 m cells over 3 km (16 s in
+    /// the second hour) and with 20 m cells over 6 km (22 s). With 10 m cells over 6 km the second hour took 51 s and later ones take longer.
+    /// </summary>
+    public static bool HighIsBearable(DetailChoice level, double extentKm) =>
+        level == DetailChoice.Standard || extentKm <= 3 || (level == DetailChoice.Finer && extentKm <= 6);
+
+    /// <summary>The tier a run is built with: High where it is bearable, else the standard 3-D air.</summary>
+    public static TierRequest? TierFor(DetailChoice level, double extentKm, TierRequest? asked) =>
+        asked == TierRequest.High && !HighIsBearable(level, extentKm) ? TierRequest.Standard : asked;
+
+    /// <summary>The sentence under the chips; it says when the High 3-D air of Settings is left out.</summary>
+    public static string Hint(DetailChoice level, RunPlan plan)
+    {
+        var hint = DesktopDetail.LevelHint(level);
+        return TierFor(level, plan.ExtentKm, plan.Tier) == plan.Tier ? hint
+            : Inv($"{hint} The High 3-D air of Settings is too slow for these cells over {plan.ExtentKm}{NB}km: this run uses the standard 3-D air.");
+    }
+
     // ───────────────────────────── the expected calculation time ─────────────────────────────
 
-    /// <summary>Seconds of calculation for an hour of fire on the measured computer: a part for every run and a part for each million fire cells.</summary>
+    /// <summary>
+    /// Seconds of calculation for an hour of fire on the measured computer (the mean of the first two hours of a fire that grows): the
+    /// burning edge (more cells in a finer grid), the whole grid, and the air over the area.
+    /// </summary>
     private static double MeasuredHourS(double cellM, double extentKm, QualityTier tier)
     {
         var millions = Math.Pow(extentKm * 1000 / cellM, 2) / 1e6;
-        return tier switch
-        {
-            QualityTier.Fast => 0.3 + 6.5 * millions,
-            QualityTier.High => 10 + 10 * millions,
-            _ => 4 + 7 * millions,
-        };
+        var air = tier switch { QualityTier.Fast => 0, QualityTier.High => 1 + 0.6 * extentKm * extentKm, _ => 1 + 0.12 * extentKm * extentKm };
+        return 60 / cellM + 16 * millions + air;
     }
 
     /// <summary>"about 40 s", "about 3 min": as much as an estimate is worth.</summary>
@@ -73,6 +93,6 @@ public static class OwnDetail
         var own = measured(plan.CellM, plan.ExtentKm * 1000, tier);
         var seconds = own is { } speed ? plan.Hours * 3600 / speed : plan.Hours * MeasuredHourS(plan.CellM, plan.ExtentKm, tier);
         var from = own is null ? "measured on one computer; this one can be faster or slower" : "measured in your last run of this kind";
-        return Inv($"Expected calculation time: {About(seconds)} for {plan.Hours}{NB}h of fire ({from}). You can watch the fire while it is calculated.");
+        return Inv($"Expected calculation time: {About(seconds)} for {plan.Hours}{NB}h of fire ({from}). A large fire takes longer. You can watch it while it is calculated.");
     }
 }

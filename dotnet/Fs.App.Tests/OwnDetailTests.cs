@@ -137,6 +137,29 @@ public sealed class OwnDetailTests
     }
 
     /// <summary>
+    /// What:  the High 3-D air is kept only for the finer grids where it was measured to be bearable.
+    /// Why:   a run over a large area with 10 m cells would take longer than the fire itself is watched.
+    /// ELI18: The best air model is very slow with a very fine grid. For a large area the program uses the standard air model.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Desktop")]
+    [DataRow(DetailChoice.Finest, 3.0, TierRequest.High, TierRequest.High)]
+    [DataRow(DetailChoice.Finest, 6.0, TierRequest.High, TierRequest.Standard)]
+    [DataRow(DetailChoice.Finer, 6.0, TierRequest.High, TierRequest.High)]
+    [DataRow(DetailChoice.Finer, 9.0, TierRequest.High, TierRequest.Standard)]
+    [DataRow(DetailChoice.Finest, 9.0, TierRequest.Fast, TierRequest.Fast)]
+    [DataRow(DetailChoice.Standard, 9.0, TierRequest.High, TierRequest.High)]
+    public void TierFor_LevelAndArea_LeavesOutHighWhereItIsTooSlow(DetailChoice level, double km, TierRequest asked, TierRequest expected)
+    {
+        // Arrange
+        TierRequest? tier = asked;
+        // Act
+        var built = OwnDetail.TierFor(level, km, tier);
+        // Assert
+        Assert.AreEqual(expected, built);
+    }
+
+    /// <summary>
     /// What:  the speed that is remembered after a run of one hour of fire.
     /// Why:   Setup would never learn how fast this computer is.
     /// ELI18: After a run, the program writes down its speed for the next time.
