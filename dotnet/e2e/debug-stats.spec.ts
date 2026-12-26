@@ -1,7 +1,7 @@
 /**
  * "Simulation debug statistics" of .NET (e2e/debug-stats.spec.ts, the test before any run) from the test page /dev/u4:
- * the groups, the phone facts read by wwwroot/js/device.js, Copy as text, Escape and Back. Not carried over: the tests of a
- * run (they need the simulation screen) and the rows of the menu, Setup and Settings (their screens are other lanes).
+ * the groups, the phone facts read by wwwroot/js/device.js, Copy as text, Escape and Back. The test of a
+ * run is in live-debug-stats.spec.ts; the rows of Setup and Settings are in originals.config.ts.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

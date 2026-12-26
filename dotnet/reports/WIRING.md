@@ -4,11 +4,12 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 
 | From | To connect |
 |---|---|
-| Host | Port `linkMeasure.ts` and `measureSession.ts` (they need the simulation) |
+| Host | On a fine grid (10 m cells over 6 km, `conformance/link.mjs`) the C# host peaks at about 1,070 MiB where Node peaks at 760 to 770: find out why, or show that the collector gives it back under pressure. At 30 m cells it uses less than Node |
 | Screens | Delete the stand-ins `Core/Units.cs`, `Core/Grids.cs`, `WeatherSeries.cs`, `MockWindDirection` once no lane uses them (the demo engine, the simulation screen, the air views and the desktop link still do); move `ScenarioRequest` and `BuildProgress` to `Fs.Scenario` (`LocalEngine.cs` translates them until then) |
 | Shells | Call `Assets.SetNodePublicDir` with the folder of the bundled data and `Cache.SetCacheFolder` before the first build (`Fs.Web/Program.cs`). The aerial photos ship with `Fs.Map` |
 | Shells | Register `NativeShortLinkTransport` as `IShortLinkTransport`: without it Setup says that a short link needs the application |
-| Setup | Browser tests still marked `fixme`: picture quality (4) |
+| Simulation screen | `picture-quality.spec.ts`, "Low set in Settings ... tree sway starts off" fails until the screen calls `LayersRestore.Restore` (lane U5 has it). Run it again after that merge |
+| Simulation screen | The test hook of the page has no `pause`, `play`, `controller`, `snapshots` or `app` as in TypeScript, and its state has no engine report: the `live-*.spec.ts` of `dotnet/e2e` use the buttons instead. The tier switch while the model card stays open is therefore not tested |
 | Mock | Port `mockDatasets.ts` (`Mock/MockDatasets.cs`) once the data-set statistics and the memory model are in C#; then the demo engine has an inventory and `/dev/u4` needs no recorded one |
 | Desktop | `ModelInfo` holds a copy of `modelCardWords` of `desktopDetail.ts`; `DebugStats` takes the desktop's words as text |
 | Solver tests | The two Katoomba terrain cases, the Gospers replay and the determinism cases need the demo data loader; so do `katoomba.test.ts` and `replay.test.ts` of the moisture |
