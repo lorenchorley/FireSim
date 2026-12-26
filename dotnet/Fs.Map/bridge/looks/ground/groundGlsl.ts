@@ -33,6 +33,14 @@ vec3 gbCells(vec2 p) {
   return vec3(a, b - a, id);
 }
 
+/** Colour and light of glowing wood, 0 dull to 1 white-orange: green and blue go out first when it cools, as in a hot body. */
+vec3 gbEmber(float k) { return vec3(1.45, 0.60, 0.17) * pow(vec3(clamp(k, 0.0, 1.15)), vec3(1.5, 2.9, 4.8)); }
+/** Lumps of charcoal: 1 in the narrow cracks between them, broken off here and there. px: size of a pixel; a crack is never drawn thinner, but weaker. */
+float gbCracks(vec2 p, float wide, float px) {
+  float w = max(wide, 1.5 * px);
+  return wide / w * (1.0 - smoothstep(0.25 * w, w, gbCells(p).y)) * smoothstep(0.30, 0.62, gbNoise(p * 0.8 + 21.0));
+}
+
 /** Ground that the fire has passed: its own colour, before light. soil: 1 where soil and wood can lie, 0 on a steep face. glow: light that it gives. */
 vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, float soil, out vec3 glow) {
   float fine = 1.0 - smoothstep(0.03, 0.22, pxm);    // centimetres can be seen
@@ -47,8 +55,13 @@ vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, f
   vec3 c = mix(vec3(0.010, 0.009, 0.009), vec3(0.055, 0.045, 0.039), clamp(0.3 * n0 + 0.45 * n2 + 0.2 * n3 + 0.25 * n4 - 0.15, 0.0, 1.0));
   float settled = 0.3 + 0.7 * smoothstep(120.0, 1800.0, dt);
   float at = 0.74 - 0.24 * gone;
-  float white = mix(0.22 * gone, smoothstep(at, at + 0.13, 0.55 * n1 + 0.30 * n2 + 0.10 * n3 + 0.05 * n0), mix(0.35, 1.0, mid));
-  c = mix(c, vec3(0.30, 0.29, 0.275) * (0.72 + 0.5 * n4), white * settled * soil * 0.85);
+  float white = mix(0.22 * gone, smoothstep(at - 0.10, at + 0.22, 0.45 * n1 + 0.27 * n2 + 0.20 * n3 + 0.06 * n4 + 0.05 * n0), mix(0.35, 1.0, mid));
+  // Ash lies thin and in flakes: char shows through, more at the rim of a patch than in its middle.
+  float flakes = 0.5;
+  if (fine > 0.0) flakes = mix(0.5, 0.55 * gbNoise(p * 8.5 + 3.0) + 0.45 * gbNoise(p * 31.0), fine);
+  white *= mix(1.0, smoothstep(0.62 - 0.55 * white, 0.92 - 0.55 * white, flakes), 0.85 * fine);
+  vec3 ashy = mix(vec3(0.19, 0.175, 0.16), vec3(0.31, 0.305, 0.30), n3) * (0.72 + 0.5 * n4);
+  c = mix(c, ashy, white * settled * soil * 0.85);
 
   float young = 1.0 - smoothstep(0.0, band, dt);
   // The simulation says how long a cell burns; it glows less and less in that time, and a few logs glow on after it.
@@ -63,14 +76,16 @@ vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, f
       float half1 = 0.8 + 1.7 * gbHash(sq + 23.0), r = 0.08 + 0.13 * gbHash(sq + 29.0);
       float along = dot(q, way), across = dot(q, vec2(-way.y, way.x)) + 0.10 * (n2 - 0.5) * along;
       float d = length(vec2(max(abs(along) - half1, 0.0), across)) - r;
-      c = mix(c, vec3(0.36, 0.35, 0.335) * (0.7 + 0.5 * n4), 0.7 * fine * settled * (1.0 - smoothstep(0.0, 0.7, d + 1.1 * (n2 - 0.3))));
+      c = mix(c, vec3(0.36, 0.35, 0.335) * (0.7 + 0.5 * n4), 0.7 * fine * settled * smoothstep(0.30, 0.62, flakes + 0.12) * (1.0 - smoothstep(0.0, 0.7, d + 1.1 * (n2 - 0.3) + 0.5 * (n3 - 0.5))));
       float wood = fine * (1.0 - smoothstep(-0.02, 0.02, d));
       if (wood > 0.0) {
         float side = clamp(across / r, -1.0, 1.0);
         float lit = clamp(0.62 + 0.75 * side * dot(vec2(-way.y, way.x), sunWay), 0.15, 1.5);
         vec3 crack = gbCells(vec2(along * 7.0, side * 1.6));
         c = mix(c, mix(vec3(0.03, 0.027, 0.026), vec3(0.17, 0.165, 0.16), smoothstep(0.5, 0.95, n4)) * lit, wood);
-        logHeat = wood * (1.0 - smoothstep(0.03, 0.2, crack.y)) * smoothstep(0.35, 0.65, gbNoise(p * 1.7));
+        // Hottest at the ends, where the air comes in from three sides.
+        float end = smoothstep(half1 - 0.45, half1 + 0.05, abs(along));
+        logHeat = wood * (1.0 - smoothstep(0.02, 0.14, crack.y)) * max(smoothstep(0.45, 0.72, gbNoise(p * 1.7)), end * smoothstep(0.25, 0.5, n4));
       }
     }
     // Small relief: a side of a lump that looks at the sun is lighter.
@@ -79,24 +94,29 @@ vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, f
     c *= mix(1.0, clamp(1.0 - 2.6 * dot(g, sunWay) / (e * 4.3), 0.35, 1.7), fine * 0.55);
   }
 
-  // Glow. Close: beds of embers and cracks. Far: spots that stay as large as a few pixels allow, fewer as it dies down.
+  // Glow. How much of the ground glows, and where, is the same at every distance: beds behind the front, later spots, fewer as it dies down.
   float breath = 0.8 + 0.2 * sin(uMove * 1.1 + 6.28 * n1);
   float bed = smoothstep(0.40, 0.72, 0.55 * n2 + 0.45 * n3) * young * young;
-  float crackHeat = 0.0;
-  if (fine > 0.0) {
-    vec3 v = gbCells(p * 2.6 + 0.6 * n2);
-    crackHeat = fine * (1.0 - smoothstep(0.02, 0.15, v.y)) * smoothstep(0.50, 0.75, 0.5 * n1 + 0.6 * n2) * (0.35 * ember + 0.9 * young);
-  }
   float spots = smoothstep(0.80 - 0.18 * ember, 0.93, gbNoise(p / 3.1 + 9.0)) * ember;
-  spots = mix(0.10 * ember * ember, spots, 1.0 - smoothstep(3.0, 9.0, pxm)) * (1.0 - 0.55 * fine);
-  // Close by a spot is not one red patch: points and short lines of embers in dark char.
-  if (mid > 0.0) {
+  spots = mix(0.10 * ember * ember, spots, 1.0 - smoothstep(3.0, 9.0, pxm));
+  float hot = (bed + 0.8 * spots) * (0.15 + 0.85 * soil);
+  // Some metres away: points and short lines. Close: only the cracks between lumps of charcoal glow, in two sizes, with a dark crust and thin ash over most of them.
+  float grain = 1.0;
+  if (mid > 0.0 && hot > 0.004) {
     vec3 v = gbCells(p * 1.9 + 1.3 * n2);
-    float line = 1.0 - smoothstep(0.03, 0.20, v.y), point = smoothstep(0.60, 0.90, n3) * step(0.45, v.z);
-    spots *= mix(1.0, 1.9 * max(line * smoothstep(0.35, 0.65, n2), point), mid);
+    float line = (1.0 - smoothstep(0.03, 0.20, v.y)) * smoothstep(0.35, 0.65, n2), point = smoothstep(0.60, 0.90, n3) * step(0.45, v.z);
+    grain = mix(1.0, 1.7 * max(line, point), mid);
   }
-  float heat = (bed + crackHeat + 0.9 * logHeat * max(ember, young) + 0.8 * spots) * (0.15 + 0.85 * soil);
-  glow = mix(vec3(0.85, 0.10, 0.012), vec3(1.25, 0.46, 0.075), clamp(young + 0.25 * heat, 0.0, 1.0)) * heat * breath * (0.55 + 0.9 * n4) * 1.5;
+  if (fine > 0.0 && hot > 0.004) {
+    float crust = smoothstep(0.42, 0.70, gbNoise(p * 6.5 + 40.0));
+    float cracks = max(gbCracks(p * 7.0 + 0.8 * n3, 0.16, pxm * 7.0), 0.75 * gbCracks(p * 19.0, 0.20, pxm * 19.0));
+    grain = mix(grain, 1.9 * cracks * crust * (1.0 - 0.6 * flakes * settled), fine);
+    // No ash lies light where it glows: a red light on pale ground would look like paint.
+    c = mix(c, vec3(0.013, 0.011, 0.010) * (0.6 + 0.8 * n4), fine * smoothstep(0.05, 0.45, hot));
+  }
+  float heat = hot * grain + 1.1 * fine * logHeat * max(ember, young);
+  // Behind the front flames still lick over the bed: hotter than what glows on later.
+  glow = gbEmber(sqrt(max(heat, 0.0)) * (0.72 + 0.28 * young)) * breath * (0.7 + 0.6 * n4) * (1.0 + 0.6 * young);
   return c;
 }
 
@@ -137,6 +157,8 @@ const CALL = /* glsl */ `
           vec3 gbC = gbGround(gbP, dt, gbBurn, gbPxm, uBurnBand, gbSun, gbSoil, gbGlow);
           gbC = mix(gbC, gbNatural * 0.3, 0.7 * smoothstep(0.3, 0.9, rock)); // rock keeps its bands under the soot
           gbGlow *= 0.35 + 0.65 * fw;
+          // Embers are much weaker than sunlit ground: the brighter the place, the less is seen of them. Flames right behind the front are not so weak.
+          gbGlow /= 1.0 + 7.0 * dot(light, vec3(0.3, 0.59, 0.11)) * (1.0 - 0.8 * smoothstep(0.55, 1.0, 1.0 - dt / uBurnBand));
           col = mix(gbBefore, gbC * (light * 0.95 + glowLight + 0.02) * 1.15, smoothstep(0.0, 45.0, dt));
         }
         if (uLeftOn > 0.5) {

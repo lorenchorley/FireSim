@@ -1,11 +1,14 @@
 // Fs.Desktop.Check zones            civil times and days of Sydney as the program writes them: run it on Linux and on Windows, compare the texts
 // Fs.Desktop.Check run FOLDER [N] [TIMES]   a recorded run (dotnet/ts-export) calculated again on N threads (default 1), its hashes compared;
 //                                  TIMES: that many runs in this process (the first one also compiles the code)
+// Fs.Desktop.Check speed PUBLIC KM LEVEL TIER THREADS HOURS   Katoomba on a hot day, built from the folder "public" of the program without the
+//                                  network, a fire line of 300 m west of the middle: the time of each hour of fire. LEVEL standard, finer or finest; TIER fast, standard or high
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using Fs.App;
 using Fs.Explain;
+using Fs.Scenario.Data;
 using Fs.Solver;
 using Fs.Solver.Core;
 using Fs.Solver.Sim;
@@ -16,12 +19,15 @@ return args switch
     ["zones"] => Zones(),
     ["run", var folder, .. var n] when n.Length <= 2 && n.All(x => int.TryParse(x, out var v) && v > 0) =>
         Enumerable.Range(0, n.Length == 2 ? int.Parse(n[1], CultureInfo.InvariantCulture) : 1).Max(_ => Run(folder, n.Length > 0 ? int.Parse(n[0], CultureInfo.InvariantCulture) : 1)),
+    ["speed", var data, var km, var level, var tier, var threads, var hours] => await Speed(data, Number(km), level, Enum.Parse<TierRequest>(tier, true), (int)Number(threads), Number(hours)),
     _ => Usage(),
 };
 
+static double Number(string text) => double.Parse(text, CultureInfo.InvariantCulture);
+
 static int Usage()
 {
-    Console.Error.WriteLine("Fs.Desktop.Check zones | run FOLDER [threads] [times]");
+    Console.Error.WriteLine("Fs.Desktop.Check zones | run FOLDER [threads] [times] | speed PUBLIC KM LEVEL TIER THREADS HOURS");
     return 2;
 }
 
@@ -100,6 +106,43 @@ static int Run(string folder, int threads)
     Console.WriteLine($"{(OperatingSystem.IsWindows() ? "Windows" : "Linux")}, {threads} threads: {same} pictures of {expected.Count} the same, {different} different; {cells} of {arrival.Length} arrival times different; "
         + FormattableString.Invariant($"start {ready.TotalMilliseconds:0} ms, {runTo} s of fire in {(end - ready).TotalMilliseconds:0} ms; memory {Environment.WorkingSet / 1048576} MiB"));
     return same == expected.Count && different == 0 && cells == 0 ? 0 : 1;
+}
+
+static async Task<int> Speed(string data, double km, string level, TierRequest tier, int threads, double hours)
+{
+    Assets.SetNodePublicDir(data);
+    var setup = SetupModel.RestoreSetup(null, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) with { ExtentKm = (int)km, Online = false, Weather = WeatherChoice.Preset, PresetId = "hot-nw-sw-change", DurationH = (int)Math.Ceiling(hours) };
+    setup = SetupModel.WithSite(setup, "katoomba");
+    var request = SetupModel.BuildRequest(setup, new Settings(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+    request.Options!.Tier = tier;
+    request = DesktopDetailChoice.ApplyDetail(request, DesktopDetailChoice.Level(Enum.Parse<DetailChoice>(level, true)));
+    var clock = Stopwatch.StartNew();
+    var scenario = await new ScenarioBuilder().BuildScenario(request, _ => { });
+    var built = clock.Elapsed.TotalSeconds;
+
+    var pictures = 0;
+    SimSnapshot? last = null;
+    var sim = new Simulation(scenario, new SimulationOptions
+    {
+        MinSnapshotWallMs = 0, Threads = threads, ExplainFactory = InsightEngine.Create, Hooks = new SimulationHooks { Snapshot = s => (pictures, last) = (pictures + 1, s) },
+    });
+    clock.Restart();
+    sim.SpinUp();
+    var ready = clock.Elapsed.TotalSeconds;
+    sim.Ignite(new Ignition { Id = "f", Kind = IgnitionKind.Line, Points = [(-180 * km, 0), (-180 * km, 300)], Time = 0, Origin = IgnitionOrigin.Observed });
+    var each = new List<double>();
+    for (var h = 1; h <= hours; h++)
+    {
+        clock.Restart();
+        sim.Advance(h * 3600);
+        each.Add(clock.Elapsed.TotalSeconds);
+    }
+
+    clock.Restart();
+    var bytes = new FrameEncoder().Encode(last!).Length;
+    Console.WriteLine(FormattableString.Invariant($"{km} km, {level} ({scenario.Terrain.Grid.CellSize} m), {tier} (runs as {last!.Engine?.Tier}), {threads} threads: built in {built:0.0} s, start {ready:0.0} s, an hour of fire in {string.Join(" / ", each.Select(s => s.ToString("0.0", CultureInfo.InvariantCulture)))} s; ")
+        + FormattableString.Invariant($"{pictures} pictures of {bytes / 1048576.0:0.0} MiB, encoded in {clock.Elapsed.TotalMilliseconds:0} ms; burnt {last.Stats.BurntAreaHa:0} ha; peak {Process.GetCurrentProcess().PeakWorkingSet64 / 1048576} MiB"));
+    return 0;
 }
 
 /// <summary>FNV-1a over texts.</summary>

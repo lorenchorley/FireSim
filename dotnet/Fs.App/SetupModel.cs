@@ -408,6 +408,10 @@ public static partial class SetupModel
         return $"{built.CellM.ToString(CultureInfo.InvariantCulture)} m cells · {count} cells{why}";
     }
 
+    /// <summary>The run as its cost depends on it (the Fast detail is the fast tier).</summary>
+    public static RunPlan PlanOf(SetupState s, TierRequest? tier, DesktopDetailLevel? desktop = null) =>
+        new(s.ExtentKm, DetailCell(s.ExtentKm, s.Detail, tier, desktop).CellM, s.DurationH, s.Detail == Detail.Fast ? TierRequest.Fast : tier);
+
     /// <summary>The fire grid the builder will really make (buildRequest and the builder apply the same rule).</summary>
     public static DetailCellInfo DetailCell(int extentKm, Detail detail, TierRequest? tier = null, DesktopDetailLevel? desktop = null)
     {

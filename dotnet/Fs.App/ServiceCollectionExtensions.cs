@@ -33,6 +33,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<DesktopSlot>();
         services.TryAddScoped<DesktopDetailChoice>();
         services.TryAddScoped<DesktopStarter>();
+        services.TryAddScoped<OwnSpeeds>();
         services.TryAddScoped<ISetupDesktop, DesktopSetup>();
         return services;
     }

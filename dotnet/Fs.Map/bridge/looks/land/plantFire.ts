@@ -49,17 +49,24 @@ export function plantFire(fire: FireField | null, fuel: FuelMap | null, plants: 
     if (!burnt(fire, k)) continue;
     out[o] = arrivalAt(fire, k, u - ci, v - cj);
     out[o + 1] = fire.flameHeight[k]!;
-    // The height of the trees in this cell, as the ground takes it; which single tree is gone, brown or green is chance.
-    const tall = known && fuel.canopyHeight[k]! > 2 ? fuel.canopyHeight[k]! : places[i * stride + 3]!;
-    const c = crowns(fire.intensity[k]!, fire.flameHeight[k]!, tall);
     const chance = shapes[i * stride + 1]!;
+    // The height of the trees in the cell, as the ground takes it; which single tree is gone, brown or green is chance.
+    // The crown takes the state of this cell or of one beside it, each as often as the ground mixes them (a linear read of the same
+    // values): the border between brown and black forest is then ragged as in nature, and not the edge of a cell.
+    const di = Math.round(u + (part(chance * 7.31) - 0.5)) - ci;
+    const dj = Math.round(v + (part(chance * 13.7 + shapes[i * stride + 2]!) - 0.5)) - cj;
+    const beside = k + dj * g.nx + di;
+    const s = ci + di >= 0 && ci + di < g.nx && cj + dj >= 0 && cj + dj < g.ny && burnt(fire, beside) ? beside : k;
+    const tall = known && fuel.canopyHeight[s]! > 2 ? fuel.canopyHeight[s]! : places[i * stride + 3]!;
+    const c = crowns(fire.intensity[s]!, fire.flameHeight[s]!, tall);
     out[o + 2] = chance < c.gone ? Crown.Gone : chance < c.gone + c.brown ? Crown.Brown : Crown.Green;
-    out[o + 3] = scorchHeight(fire.intensity[k]!);
+    out[o + 3] = scorchHeight(fire.intensity[s]!);
     reached++;
   }
   return reached;
 }
 
+const part = (v: number): number => v - Math.floor(v);
 const burnt = (fire: FireField, k: number): boolean => fire.burnState[k] !== BurnState.Unburnt && Number.isFinite(fire.arrivalTime[k]!);
 
 /**

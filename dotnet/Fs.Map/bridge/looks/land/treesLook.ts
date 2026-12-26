@@ -35,6 +35,8 @@ const BARK: Record<number, [string, string, string]> = {
 const ASPECT = [0.5, 0.45, 0.5, 0.26, 0.72, 0.85, 0.36, 1.1, 0.9, 1];
 /** Grass is not drawn from far away: the ground has its colour. */
 const FAR = Array.from({ length: VEG_GROUP_COUNT }, (_, g) => g !== VegGroup.Grass);
+/** Work for one frame while the look is being prepared (ms). */
+const WORK_MS = 6;
 /** Burning or glowing at most this long (GLOW in plantsGlsl.ts). */
 const GLOWS_S = 420;
 const LIMITS: Record<'low' | 'medium' | 'high', PlanLimits> = {
@@ -52,7 +54,8 @@ export class TreesLook implements Look {
   readonly ids: readonly LookId[] = ['g15'];
   readonly group = new THREE.Group();
   private on = false;
-  private state: 'no' | 'compiling' | 'pictures' | 'done' = 'no';
+  private work: Generator<boolean, void> | null = null;
+  private done = false;
   private readonly u: Record<string, THREE.IUniform> = {};
   private leaf: THREE.DataTexture | null = null;
   private readonly close: THREE.BufferGeometry[] = [];
@@ -104,9 +107,16 @@ export class TreesLook implements Look {
     if (!light) return false;
     this.share(light);
     this.share(this.inside.vegetation.uniforms, ['uPxPerRad', 'uNearFade', 'uTopFade', 'uSway', 'uWindDir', 'uSwayAmp', 'uThinStart']);
-    if (this.state === 'no') this.begin(renderer, camera);
-    if (this.state === 'pictures' && this.pictures!.step(renderer)) this.state = 'done';
-    return this.state === 'done';
+    if (this.done) return true;
+    // A few milliseconds for each frame: today's trees stand until all of it is there.
+    this.work ??= this.make(renderer, camera);
+    const until = performance.now() + WORK_MS;
+    do {
+      const next = this.work.next();
+      if (next.done) this.done = true;
+      else if (next.value) break;
+    } while (!this.done && performance.now() < until);
+    return this.done;
   }
 
   /** The uniforms of the scene are read, never written: a new scenario brings new ones. */
@@ -114,12 +124,15 @@ export class TreesLook implements Look {
     for (const k of names) (this.u[k] ??= { value: null }).value = from[k]!.value;
   }
 
-  private begin(renderer: THREE.WebGLRenderer, camera: THREE.Camera): void {
-    this.state = 'compiling';
+  /** Everything that is made once, in pieces. True: wait for the next frame. */
+  private *make(renderer: THREE.WebGLRenderer, camera: THREE.Camera): Generator<boolean, void> {
     this.leaf = TreesLook.leaves();
+    yield false;
     for (let g = 0; g < VEG_GROUP_COUNT; g++) {
       this.close.push(geometryOf(plantMesh(g, 0)));
+      yield false;
       this.simple.push(geometryOf(plantMesh(g, 1)));
+      yield false;
     }
     this.pictures = new PlantPictures(FAR.flatMap((yes, g) => (yes ? [{ geometry: this.close[g]!, aspect: ASPECT[g]! }] : [])), this.leaf);
     let kind = 0;
@@ -132,10 +145,18 @@ export class TreesLook implements Look {
         this.mesh(this.card, this.material(FAR_VERT, FAR_FRAG, { ...own, uTile: { value: this.pictures.tilesOf(kind++) }, uTiles: { value: this.pictures.tiles }, uAspect: { value: ASPECT[g]! }, uPictures: { value: this.pictures.target.texture } }));
       } else this.mesh(this.simple[g]!, near);
     }
+    // The pictures for far away are drawn while the shaders of the forest are still being prepared.
+    let forest = false;
+    let small = false;
+    void this.pictures.compile(renderer).then(() => (small = true));
+    yield true;
     this.group.visible = true;
-    const compiled = [prepareShaders(renderer, new THREE.Scene().add(this.group), camera), this.pictures.compile(renderer)];
+    const all = prepareShaders(renderer, new THREE.Scene().add(this.group), camera);
     this.group.visible = false;
-    void Promise.all(compiled).then(() => (this.state = 'pictures'));
+    void all.then(() => (forest = true));
+    while (!small) yield true;
+    while (!this.pictures.step(renderer)) yield true;
+    while (!forest) yield true;
   }
 
   private material(vertexShader: string, fragmentShader: string, own: Record<string, THREE.IUniform>): THREE.ShaderMaterial {

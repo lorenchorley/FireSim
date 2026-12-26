@@ -25,6 +25,7 @@ import { insideOf } from './air/sceneInside';
 import { LookHost } from './looks/lookHost';
 import { cleanLooks, LOOKS, type LookId } from './looks/looks';
 import { chipName, PictureDriver, type PictureRequest } from './looks/picture';
+import { holdFirstPicture } from './firstPicture';
 
 export { sliceDraw, slicePanelModel, driverColour };
 export { modelLayers, siteNames } from './modelLayers';
@@ -72,6 +73,9 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       view = new MockSceneView(container);
     }
   } else view = new MockSceneView(container);
+
+  // The first picture waits for its shader programs without stopping the page (firstPicture.ts).
+  const first = kind === '3d' ? holdFirstPicture(container, view) : null;
 
   let scenario: Any = null;
   let snapshot: Any = null;
@@ -148,6 +152,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       ignitions = scenario.ignitions ?? [];
       view.setIgnitions(ignitions, []);
       expose();
+      void first?.ready();
       return imagery?.attribution ?? null;
     },
     refreshFuel(frame: Uint8Array): void {
@@ -275,6 +280,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       disposed = true;
       picture?.dispose();
       looks?.dispose();
+      first?.end();
       air?.dispose();
       offSlice?.();
       resizer.disconnect();

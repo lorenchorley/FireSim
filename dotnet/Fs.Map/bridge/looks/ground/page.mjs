@@ -46,6 +46,12 @@ const extra = () => {
         const hot = cells().filter((c) => c.age < 90 && good(from(c), c)).sort((a, b) => b.i - a.i)[0] ?? cells()[0], eye = from(hot);
         place([...eye, Math.max(high(...eye), high(hot.x, hot.y)) + num(q, 'up', 30)], [hot.x, hot.y, high(hot.x, hot.y) + 5]);
       },
+      // Anywhere: eye=EAST,NORTH,UP,AZIMUTH,DOWN as on the looks page (metres, metres over the ground, degrees).
+      free(q) {
+        const [x, y, up, azimuth, down] = (q?.eye ?? params.get('eye') ?? '0,0,50,0,20').split(',').map(Number), a = (azimuth * Math.PI) / 180, d = (down * Math.PI) / 180;
+        const z = high(x, y) + up;
+        place([x, y, z], [x + 20 * Math.sin(a) * Math.cos(d), y + 20 * Math.cos(a) * Math.cos(d), z - 20 * Math.sin(d)]);
+      },
       // A person on ground that the fire passed some time ago (age, minutes), looking at the front.
       burnt(q) {
         const all = cells(), want = 60 * num(q, 'age', 12);
