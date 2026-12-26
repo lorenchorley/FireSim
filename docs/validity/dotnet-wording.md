@@ -35,7 +35,8 @@ Finding F3, claim `C-HEAD-TILE`. **Closed in C#.**
 - **Why not zero as soon as nothing burns?** A slow fire can be between two cells. "No active head" on a fire that still creeps would be the unsafe error.
 - **Comparison.** `SimulationOptions.HeadFire = AsInTypeScript` gives the old figure.
 - **Check.** `HeadFireStopTests`: the 560 random stress cases of 0.10.0 were run on the C# engine on 2026-12-26. With the old rule the speed stays in 13 cases, the same number as in the TypeScript. With the new rule it stays in none. In none does a picture say "no active head" and the fire then grow in the next minute, apart from a new ignition or a spot fire.
-- **Not changed.** The insight cards work out their own head fire (`Fs.Explain/Context.cs`) and can still use the old speed in the night card and in the spotting distance.
+- **The insight cards.** They work out their own head fire and had the same leftover. They now follow the same rule, once nothing burns. When the fire has stopped, *Night slowdown* gives no card, and *Embers landing far ahead* leaves out the estimate of the operational model, which needs a speed. It does not say "0 km".
+- **What the cards still do.** The variant on stringybark looks at the whole edge, also where nothing burns any more. It can say that bark "is shedding burning strips" on a fire that is out.
 
 ## Cliffs
 

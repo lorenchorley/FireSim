@@ -322,6 +322,11 @@ public sealed class SimStateView
     public required Func<int, SpreadFactors> FactorsAt { get; set; }
     /// <summary>The method <c>evaluateCell(k)</c>.</summary>
     public required Func<int, CellEvaluation> EvaluateCell { get; set; }
+    /// <summary>
+    /// Not in the TypeScript. For a fire without a burning cell: the cell from which the edge can go on fastest, and that speed (m/s);
+    /// −1 and 0 when the fire has stopped. Null: the head fire keeps its last speed, as in the TypeScript.
+    /// </summary>
+    public Func<(int Cell, double Ros)>? HeadOnceNothingBurns { get; set; }
 }
 
 public enum TierCause

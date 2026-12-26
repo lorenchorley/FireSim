@@ -86,7 +86,7 @@ static int Run(string folder, int threads)
 
     var sim = new Simulation(init.Scenario, new SimulationOptions
     {
-        MinSnapshotWallMs = 0, Threads = threads, ExplainFactory = InsightEngine.Create, Hooks = new SimulationHooks { Snapshot = Compare },
+        MinSnapshotWallMs = 0, Threads = threads, HeadFire = HeadFireRule.AsInTypeScript, ExplainFactory = InsightEngine.Create, Hooks = new SimulationHooks { Snapshot = Compare },
     });
     Compare(sim.Snapshot());
     sim.SpinUp();
