@@ -105,6 +105,28 @@ public sealed class HeatTests
     }
 
     /// <summary>
+    /// What:  the size of the saved state of the cells with every option on, with the limit of the test without them.
+    /// Why:   the first version kept four numbers for every cell the fire had touched and went over the limit, so the history for going back in time would
+    ///        fill the memory.
+    /// ELI18: The options need a little more memory in a saved state. It stays under the limit.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("FireSpread")]
+    public void Checkpoint_EveryOption_StaysWithinTheSizeLimit()
+    {
+        // Arrange
+        Scenario s = StateTests.Busy(@params: GrassFireStudy.Rules["everything"]);
+        SpreadKit.Run(s, 600);
+
+        // Act
+        FireSpreadCheckpoint saved = s.Model.Checkpoint();
+
+        // Assert
+        long bytes = saved.Cells.Arrays.Values.Sum(v => (long)Buffer.ByteLength(v)) + 12L * saved.Growth!.Cells.Length + 4L * saved.Heat!.Entered.Length + 16L * saved.Heat.Share.Length;
+        Assert.IsLessThan((long)s.G.Nx * s.G.Ny * 30 + saved.Cells.Touched.Length * 260L, bytes);
+    }
+
+    /// <summary>
     /// What:  the share of a cell behind a straight front, for fronts along the cells and at 45 degrees.
     /// Why:   a wrong share gives the heat too early or too late.
     /// ELI18: A line cuts a square. We know how large each part is.

@@ -4,6 +4,16 @@ namespace Fs.Solver.Fire.Spread;
 
 using Fs.Solver.Fire.Models;
 
+/// <summary>The cells that the front has entered but not reached the centre of, and the numbers of the burning cells followed by those of the entered ones.</summary>
+public sealed class HeatPass
+{
+    public required int[] Entered { get; init; }
+    public required float[] Share { get; init; }
+    public required float[] Caught { get; init; }
+    public required float[] ToGive { get; init; }
+    public required float[] OnRate { get; init; }
+}
+
 public sealed partial class FireSpreadModel
 {
     private readonly bool _followsFront;
@@ -16,6 +26,31 @@ public sealed partial class FireSpreadModel
     // Cells that the front has entered but whose centre it has not reached: they are not in _active yet.
     private readonly int[] _entered;
     private int _enteredCount;
+
+    // Only these cells still need their numbers: a cell that has given all its heat is never looked at again.
+    private HeatPass SaveHeat()
+    {
+        int[] cells = [.. _active.AsSpan(0, _activeCount), .. _entered.AsSpan(0, _enteredCount)];
+        float[] Of(float[] all) => Array.ConvertAll(cells, k => all[k]);
+        return new HeatPass { Entered = _entered.AsSpan(0, _enteredCount).ToArray(), Share = Of(_share), Caught = Of(_caught), ToGive = Of(_toGive), OnRate = Of(_onRate) };
+    }
+
+    /// <summary>After the restore of _active.</summary>
+    private void RestoreHeat(HeatPass? s)
+    {
+        if (s is null) throw new ArgumentException("FireSpreadModel.restore: a checkpoint without the heat of the cells");
+        _enteredCount = s.Entered.Length;
+        s.Entered.CopyTo(_entered, 0);
+        void Put(float[] from, float[] all)
+        {
+            Array.Clear(all);
+            for (int a = 0; a < from.Length; a++) all[a < _activeCount ? _active[a] : _entered[a - _activeCount]] = from[a];
+        }
+        Put(s.Share, _share);
+        Put(s.Caught, _caught);
+        Put(s.ToGive, _toGive);
+        Put(s.OnRate, _onRate);
+    }
 
     /// <summary>
     /// Share of a square of side 1 behind a straight front with the normal (nx, ny), when the centre is <paramref name="depth"/> behind the front

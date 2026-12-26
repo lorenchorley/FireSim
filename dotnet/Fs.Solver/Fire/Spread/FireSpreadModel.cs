@@ -96,8 +96,8 @@ public sealed class FireSpreadCheckpoint
     public required FireSpreadScalars Scalars { get; set; }
     /// <summary>Growth numbers of the pass that is not over yet (<see cref="BuildParams.ByWidthAndFuel"/>); null without that rule.</summary>
     public GrowthPass? Growth { get; set; }
-    /// <summary>Cells that the front has entered and whose centre it has not reached (<see cref="HeatParams.FollowsFront"/>); null without that rule.</summary>
-    public int[]? Entered { get; set; }
+    /// <summary>Cells that are giving heat or that the front has entered (<see cref="HeatParams.FollowsFront"/>); null without that rule.</summary>
+    public HeatPass? Heat { get; set; }
 }
 
 public sealed partial class FireSpreadModel
@@ -441,10 +441,10 @@ public sealed partial class FireSpreadModel
         _grow = _byWidth ? reg.Touched("grow", Filled(n, NoGrowth), NoGrowth) : [];
         _growT = _byWidth ? reg.Touched("growT", new double[n], 0.0) : [];
         _followsFront = _p.Heat.FollowsFront;
-        _share = _followsFront ? reg.Touched("heatShare", new float[n], 0f) : [];
-        _caught = _followsFront ? reg.Touched("heatCaught", new float[n], 0f) : [];
-        _toGive = _followsFront ? reg.Touched("heatToGive", new float[n], 0f) : [];
-        _onRate = _followsFront ? reg.Touched("heatOnRate", new float[n], 0f) : [];
+        _share = _followsFront ? new float[n] : [];
+        _caught = _followsFront ? new float[n] : [];
+        _toGive = _followsFront ? new float[n] : [];
+        _onRate = _followsFront ? new float[n] : [];
         _entered = _followsFront ? new int[n] : [];
         // Arrival records.
         _fBase = reg.Touched("fBase", new float[n], 0f);
