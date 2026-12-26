@@ -345,7 +345,9 @@ function half(from: Uint8Array, size: number): Uint8Array<ArrayBuffer> {
       for (const k of at) sum += from[k + c]! * (from[k + 3]! + 1);
       out[(j * s + i) * 4 + c] = sum / (a + 4);
     }
-    out[(j * s + i) * 4 + 3] = a / 4;
+    // Mostly the cover of one of the four points, not their mean: with the mean the gaps between leaves close and a twig looks like one big leaf.
+    const one = from[at[(Math.imul(i, 7919) ^ Math.imul(j, 104729) ^ ((i * j) >> 2)) & 3]! + 3]!;
+    out[(j * s + i) * 4 + 3] = 0.3 * (a / 4) + 0.7 * one;
   } // prettier-ignore
   return out;
 }

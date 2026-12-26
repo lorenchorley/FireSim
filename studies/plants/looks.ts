@@ -22,10 +22,10 @@ const blend = (a: string, b: string, t: number): string => hexOf(parts(a).map((v
 
 /** What the drawing needs and the facts do not hold as a number: how strong marks and relief are, how far up the wood is black. */
 const EXTRA: Record<string, Partial<Look>> = {
-  T1: { black: 0.2, shoot: '#869d92', mark: '#d8c48e', marks: [0, 0.5] },
+  T1: { black: 0.2, shoot: '#7b978e', mark: '#d8c48e', marks: [0, 0.5] },
   T2: { black: 0.72, shoot: '#6a8062' },
   T3: { black: 0.72, shoot: '#647e56', relief: [0.05, 0.004] },
-  T4: { black: 0.4, shoot: '#71846a', mark: '#5b3a22', marks: [0.95, 0.95] },
+  T4: { black: 0.4, shoot: '#657859', mark: '#5b3a22', marks: [0.95, 0.95] },
   T5: { black: 0.6, shoot: '#66883f', young: '#a03c3a', mark: '#a4502c', marks: [0.4, 0.4], relief: [0.012, 0.012] },
   T6: { black: 1, roughB: '#8d6450', mark: '#5e1f16', marks: [0.55, 0.55] },
   T7: { black: 1, relief: [0.05, 0.004] },

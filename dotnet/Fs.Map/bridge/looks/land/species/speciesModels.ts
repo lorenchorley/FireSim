@@ -42,7 +42,7 @@ const SPIRE: Spire = { maker: 'spire', trunk: 0.018, crooked: 0.015, clear: 0.1,
 
 export const SPECIES: readonly SpeciesModel[] = [
   {
-    id: 'T1', group: VegGroup.Ribbonbark, metres: 26, wide: 9, seed: 101, back: 'dead', later: { seeds: [900, 0.2, 4.3] }, bark: { rough: Bark.Fine, smooth: Bark.Smooth, roughTo: 4 / 26, roughThin: 0.1 },
+    id: 'T1', group: VegGroup.Ribbonbark, metres: 26, wide: 9, seed: 101, back: 'dead', later: { seeds: [900, 0.33, 4] }, bark: { rough: Bark.Fine, smooth: Bark.Smooth, roughTo: 4 / 26, roughThin: 0.1 },
     recipe: { ...GUM, trunk: 0.0165, crooked: 0.02, clear: 0.55, top: 0.86, limbs: 7, rise: [0.75, 1.3], subs: 3, crown: { y: 0.77, high: 0.23, wide: 0.165, low: -0.75 }, clumpR: 0.067, dense: 4.9, strips: 20 },
   },
   {
@@ -70,7 +70,7 @@ export const SPECIES: readonly SpeciesModel[] = [
     recipe: { ...GUM, trunk: 0.022, flare: 0.3, crooked: 0.05, clear: 0.36, top: 0.78, limbs: 8, rise: [0.6, 1.2], subs: 3, crown: { y: 0.69, high: 0.31, wide: 0.225, low: -0.8 }, tile: SpeciesTile.GumNarrow, clumpR: 0.084, dense: 5.4, most: 900 },
   },
   {
-    id: 'T8', group: VegGroup.Ribbonbark, metres: 34, wide: 16, seed: 808, back: 'base', later: { foot: [150, 0.8, 1.9], stem: [260, 0.42], seeds: [60, 0.2, 5] }, bark: { rough: Bark.Fine, smooth: Bark.Smooth, roughTo: 4 / 34, roughThin: 0.1 },
+    id: 'T8', group: VegGroup.Ribbonbark, metres: 34, wide: 16, seed: 808, back: 'base', later: { foot: [170, 1, 2.2], stem: [330, 0.48], seeds: [60, 0.2, 5] }, bark: { rough: Bark.Fine, smooth: Bark.Smooth, roughTo: 4 / 34, roughThin: 0.1 },
     recipe: { ...GUM, trunk: 0.017, crooked: 0.03, clear: 0.42, top: 0.8, limbs: 7, rise: [0.7, 1.25], subs: 3, crown: { y: 0.71, high: 0.29, wide: 0.235, low: -0.65 }, tile: SpeciesTile.GumNarrow, clumpR: 0.084, dense: 4.4, strips: 34 },
   },
   {

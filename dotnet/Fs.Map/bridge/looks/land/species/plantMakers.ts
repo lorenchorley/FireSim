@@ -259,7 +259,7 @@ function footShoots(j: Job, count: number, half: number, wide: number, tile: Spe
     const e = r() * TURN;
     // The twigs of a she-oak hang from the top of their picture; its young plants stand: the picture is turned over.
     const over = tile === SpeciesTile.Sheoak ? -1 : 1;
-    j.b.card({ at: add([Math.cos(a) * d, 0, Math.sin(a) * d], mul(up, h * 0.96)), right: unit(cross(up, [Math.cos(e), 0, Math.sin(e)])), up: mul(up, over), half: [h * 0.85, h], tile, fold: (r() - 0.5) * 0.7, from: [0, -3 * h, 0], clump: (q % 40) + 1, order: r() });
+    j.b.card({ at: add([Math.cos(a) * d, 0, Math.sin(a) * d], mul(up, h * 0.96)), right: unit(cross(up, [Math.cos(e), 0, Math.sin(e)])), up: mul(up, over), half: [h * (seeds ? 1.05 : 0.85), h], tile, fold: (r() - 0.5) * 0.7, from: [0, -3 * h, 0], clump: (q % 40) + 1, order: r() });
   }
 }
 

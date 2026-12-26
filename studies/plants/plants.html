@@ -1465,7 +1465,8 @@ function ge(e, t) {
 			for (let n of o) c += e[n + t] * (e[n + 3] + 1);
 			r[(i * n + a) * 4 + t] = c / (s + 4);
 		}
-		r[(i * n + a) * 4 + 3] = s / 4;
+		let c = e[o[(Math.imul(a, 7919) ^ Math.imul(i, 104729) ^ a * i >> 2) & 3] + 3];
+		r[(i * n + a) * 4 + 3] = s / 4 * .3 + .7 * c;
 	}
 	return r;
 }
@@ -2077,7 +2078,7 @@ function Be(e, t, n, r, i, a) {
 				Math.sin(p)
 			])),
 			up: O(d, m),
-			half: [f * .85, f],
+			half: [f * (a ? 1.05 : .85), f],
 			tile: i,
 			fold: (o() - .5) * .7,
 			from: [
@@ -2632,8 +2633,8 @@ var B = {
 		back: "dead",
 		later: { seeds: [
 			900,
-			.2,
-			4.3
+			.33,
+			4
 		] },
 		bark: {
 			rough: P.Fine,
@@ -2880,11 +2881,11 @@ var B = {
 		back: "base",
 		later: {
 			foot: [
-				150,
-				.8,
-				1.9
+				170,
+				1,
+				2.2
 			],
-			stem: [260, .42],
+			stem: [330, .48],
 			seeds: [
 				60,
 				.2,
@@ -3429,7 +3430,7 @@ var rt = (e) => [
 ].map((t) => parseInt(e.slice(t, t + 2), 16)), it = (e) => "#" + e.map((e) => Math.max(0, Math.min(255, Math.round(e))).toString(16).padStart(2, "0")).join(""), at = (e, t) => it(rt(e).map((e) => e * t)), ot = (e, t, n) => it(rt(e).map((e, r) => e * (1 - n) + rt(t)[r] * n)), st = {
 	T1: {
 		black: .2,
-		shoot: "#869d92",
+		shoot: "#7b978e",
 		mark: "#d8c48e",
 		marks: [0, .5]
 	},
@@ -3444,7 +3445,7 @@ var rt = (e) => [
 	},
 	T4: {
 		black: .4,
-		shoot: "#71846a",
+		shoot: "#657859",
 		mark: "#5b3a22",
 		marks: [.95, .95]
 	},
@@ -4142,7 +4143,7 @@ void main() {
     n = bent;
     open = mix(open, 1.0, 0.25) * mix(0.55, 1.0, smoothstep(0.0, 0.5, vAt.y - 0.0));
   } else {
-    vec4 t = texture(uSheet, vUv);
+    vec4 t = texture(uSheet, vUv, -0.7);
     cover = clamp((t.a - 0.5) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0);
     if (cover < 0.06) discard;
     if (vMat.x > 1.5) {
