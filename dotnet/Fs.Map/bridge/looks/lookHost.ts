@@ -1,0 +1,374 @@
+/**
+ * The seam between today's map (src/render, frozen) and the chosen looks. It stands around one call of the view,
+ * `renderer.render(scene, camera)`: with no look on, that call goes through untouched; with a look on, the same scene is drawn
+ * into a picture with its depth, the looks work on it, and embers, arrows, names and icons are drawn over the result.
+ * src/render is not changed and knows nothing of this. See LOOKS.md.
+ */
+import * as THREE from 'three';
+import type { SceneInside } from '../air/sceneInside';
+import { composeMaterial } from './composePass';
+import { GpuTimer } from './gpuTimer';
+import type { Look, LookFrame, TodayPart } from './lookTypes';
+import { cleanLooks, type LookId } from './looks';
+import { DetailControl, SLOW_FPS } from './stepDown';
+import { VolumeLook } from './volume/volumeLook';
+
+/** From this drawing order on, things lie over the smoke: arrows, names, icons (renderOrder in src/render). */
+const OVER_ORDER = 9;
+const BEHIND = 1;
+const FRONT = 2;
+/** With less motion asked for, decoration moves this much slower. */
+const CALM = 0.15;
+const FRAME_MS = 31;
+
+export interface LookReport {
+  /** Why no look can be drawn on this device, or null. */
+  unavailable: string | null;
+  on: LookId[];
+  /** Looks that are on and really drawn: the others are still being prepared, and today's look stands in for them. */
+  drawn: LookId[];
+  fps: number | null;
+  /** Time on the graphics card (ms) of today's scene, of the reduced pictures and of putting it all together; null when it cannot be measured. */
+  sceneMs: number | null;
+  marchMs: number | null;
+  composeMs: number | null;
+  /** 0 is the finest detail. */
+  detail: number;
+  drops: number;
+  /** The coarsest detail is still below 30 pictures per second. */
+  tooSlow: boolean;
+  volume: ReturnType<VolumeLook['facts']> | null;
+}
+
+/** One line of the measurement: what was on, and the time of one frame (ms). */
+export interface LookCost {
+  looks: LookId[];
+  /** Median time from the start of a frame until the graphics card has finished it. */
+  frameMs: number;
+  p95Ms: number;
+  /** Median of the time on the graphics card alone, where the browser gives it. */
+  gpuMs: number | null;
+}
+
+export class LookHost {
+  private on: ReadonlySet<LookId> = new Set();
+  private readonly looks: Look[];
+  private readonly volume: VolumeLook;
+  private readonly timer: GpuTimer;
+  readonly control: DetailControl;
+  private readonly view: Record<string, THREE.IUniform>;
+  private readonly today: THREE.WebGLRenderer['render'];
+  private picture: THREE.WebGLRenderTarget | null = null;
+  private readonly size = new THREE.Vector2();
+  private readonly quad: THREE.Mesh;
+  private readonly quadScene = new THREE.Scene();
+  private readonly quadCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private compose: { key: string; material: THREE.RawShaderMaterial; ready: boolean } | null = null;
+  private composeNext: { key: string; material: THREE.RawShaderMaterial; ready: boolean } | null = null;
+  private readonly seen = new Map<Look, { snap: unknown; hf: unknown; from: number }>();
+  private clock = 0;
+  private last = 0;
+  private wasMoving = false;
+  private split = false;
+  private drawn: Look[] = [];
+  private nudge: ReturnType<typeof setTimeout> | null = null;
+  private readonly unavailable: string | null;
+  private disposed = false;
+
+  constructor(private readonly inside: SceneInside, tier: 'low' | 'medium' | 'high' = 'high') {
+    const r = inside.renderer;
+    const gl = r.getContext() as WebGL2RenderingContext;
+    this.unavailable = !gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float') ? 'The graphics card cannot draw into a picture with fine steps.'
+      : !gl.getExtension('OES_texture_float_linear') ? 'The graphics card cannot blend pictures with fine steps.' : null; // prettier-ignore
+    this.timer = new GpuTimer(gl);
+    this.control = new DetailControl(tier === 'high' ? 0 : tier === 'medium' ? 1 : 2);
+    const v = (value: unknown): THREE.IUniform => ({ value });
+    const { u, smoke } = inside;
+    this.view = {
+      uPicture: v(null), uDepth: v(null), uInvProjection: v(new THREE.Matrix4()), uCameraWorld: v(new THREE.Matrix4()), uCameraPlace: v(new THREE.Vector3()),
+      uVex: u.uVex!, uClock: v(0), uTime: u.uTime!, uNight: u.uNight!, uToSun: v(new THREE.Vector3(0, 0, 1)), uSunLight: v(new THREE.Color()), uSkyLight: v(new THREE.Color()),
+      uLightExposure: smoke.uniforms.uExposure!, uFogColour: u.uFogColour!, uFogDensity: u.uFogDensity!,
+    }; // prettier-ignore
+    this.volume = new VolumeLook(this.view);
+    this.looks = [this.volume];
+    const triangle = new THREE.BufferGeometry();
+    triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+    this.quad = new THREE.Mesh(triangle);
+    this.quad.frustumCulled = false;
+    this.quadScene.add(this.quad);
+    this.quadScene.matrixWorldAutoUpdate = false;
+    this.today = r.render;
+    r.render = (scene, camera) => {
+      if (scene === inside.scene && this.on.size > 0 && !this.unavailable && r.getRenderTarget() === null) this.draw(camera as THREE.PerspectiveCamera);
+      else {
+        if (scene === inside.scene) this.whole();
+        this.today.call(r, scene, camera);
+      }
+    };
+  }
+
+  get chosen(): LookId[] {
+    return cleanLooks([...this.on]);
+  }
+
+  setLooks(ids: readonly unknown[]): LookId[] {
+    this.on = new Set(cleanLooks(ids));
+    for (const l of this.looks) l.setOn(this.on);
+    this.timer.reset();
+    this.control.forget();
+    if (this.on.size === 0) this.drawn = [];
+    this.inside.dirty = true;
+    return this.chosen;
+  }
+
+  /** A fixed level of detail (0 is the finest), or null for the automatic one. */
+  setDetail(level: number | null): void {
+    this.control.fixed = level;
+    this.inside.dirty = true;
+  }
+
+  private draw(camera: THREE.PerspectiveCamera): void {
+    const { inside } = this;
+    const r = inside.renderer;
+    const now = performance.now();
+    const ms = this.last ? now - this.last : 0;
+    this.last = now;
+    if (camera.parent === null) camera.updateMatrixWorld();
+
+    // A look is drawn when it is prepared; until then the frame is today's.
+    const wanted = this.looks.filter((l) => l.ids.some((id) => this.on.has(id)));
+    const ready = wanted.filter((l) => l.prepare(r, camera));
+    if (ready.length < wanted.length) this.again(16);
+    const compose = ready.length > 0 ? this.composeFor(ready, camera) : null;
+    this.drawn = compose ? ready : [];
+    if (!compose) {
+      this.whole();
+      return this.today.call(r, inside.scene, camera);
+    }
+
+    for (const l of ready) {
+      const s = this.seen.get(l);
+      if (inside.snap && (s?.snap !== inside.snap || s.hf !== inside.hf || s.from !== inside.timeFrom)) {
+        this.seen.set(l, { snap: inside.snap, hf: inside.hf, from: inside.timeFrom });
+        l.data(inside, inside.snap);
+      }
+    }
+
+    this.timer.collect();
+    if (inside.measuring && this.wasMoving && this.control.sample(ms, this.gpuMs())) this.timer.reset();
+    const dt = Math.min(0.1, ms / 1000) * (inside.heldStill ? 0 : inside.motionQuery?.matches ? CALM : 1);
+    this.clock += dt;
+
+    r.getDrawingBufferSize(this.size);
+    const picture = this.pictureOf(this.size.x, this.size.y);
+    this.fillView(camera, picture);
+    const parts = new Set(ready.flatMap((l) => l.replaces(this.on)));
+    const info = r.info;
+    const autoReset = info.autoReset;
+    const autoClear = r.autoClear;
+    const before = inside.scene.onBeforeRender;
+    info.autoReset = false;
+    info.reset();
+    this.layer();
+    const hidden = this.hide(parts);
+    try {
+      camera.layers.mask = BEHIND;
+      r.setRenderTarget(picture);
+      this.timer.time('scene', () => this.today.call(r, inside.scene, camera));
+      const frame: LookFrame = {
+        inside, camera, clock: this.clock, dt: Math.min(0.1, ms / 1000), width: this.size.x, height: this.size.y, scene: { picture: picture.texture, depth: picture.depthTexture! },
+        view: this.view, detail: this.control.detail, pass: (material, target) => this.pass(material, target),
+      }; // prettier-ignore
+      this.timer.time('march', () => {
+        for (const l of ready) l.march?.(frame);
+      });
+      this.timer.time('compose', () => this.pass(compose, null));
+      // Over it all: the parts that lie over the smoke. The air views step their particles at the start of a scene: only once.
+      inside.scene.onBeforeRender = () => undefined;
+      camera.layers.mask = FRONT;
+      r.autoClear = false;
+      this.today.call(r, inside.scene, camera);
+    } finally {
+      r.setRenderTarget(null);
+      r.autoClear = autoClear;
+      info.autoReset = autoReset;
+      inside.scene.onBeforeRender = before;
+      camera.layers.mask = BEHIND;
+      for (const o of hidden) o.visible = true;
+    }
+
+    // Today's loop draws by itself while there are flames. Smoke alone moves too: ask for the next picture, at the same pace.
+    const moving = !inside.heldStill && !inside.motionQuery?.matches && ready.some((l) => l.moving);
+    const loops = inside.flames.mesh.visible && inside.flames.count > 0;
+    this.wasMoving = !inside.heldStill && (moving || loops);
+    if (moving && !loops) this.again(FRAME_MS);
+  }
+
+  /** One more frame after a short while. */
+  private again(ms: number): void {
+    if (this.nudge !== null || this.disposed) return;
+    this.nudge = setTimeout(() => {
+      this.nudge = null;
+      this.inside.dirty = true;
+    }, ms);
+  }
+
+  private composeFor(ready: readonly Look[], camera: THREE.Camera): THREE.RawShaderMaterial | null {
+    const key = ready.map((l) => l.ids.join('+')).join(' ');
+    if (this.compose?.key === key) return this.compose.material;
+    if (this.composeNext?.key !== key) {
+      this.composeNext?.material.dispose();
+      const next = { key, material: composeMaterial(ready.flatMap((l) => l.compose ?? []), this.view), ready: false };
+      this.composeNext = next;
+      const scene = new THREE.Scene();
+      scene.add(new THREE.Mesh(this.quad.geometry, next.material));
+      void this.inside.renderer.compileAsync(scene, camera).then(() => (next.ready = true));
+    }
+    if (!this.composeNext.ready) {
+      this.again(16);
+      return null;
+    }
+    this.compose?.material.dispose();
+    this.compose = this.composeNext;
+    this.composeNext = null;
+    return this.compose.material;
+  }
+
+  private pictureOf(w: number, h: number): THREE.WebGLRenderTarget {
+    if (!this.picture) {
+      const depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
+      this.picture = new THREE.WebGLRenderTarget(w, h, { samples: 4, depthTexture, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+      // The materials of src/render write colours ready for the screen. With this mark three.js lets them do the same here: the
+      // same programs run (nothing is prepared again) and the picture is the one that today's look puts on the screen.
+      (this.picture as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+      this.picture.texture.colorSpace = THREE.SRGBColorSpace;
+      this.picture.texture.internalFormat = 'RGBA8';
+    } else if (this.picture.width !== w || this.picture.height !== h) {
+      this.picture.setSize(w, h);
+      this.control.forget();
+    }
+    return this.picture;
+  }
+
+  private fillView(camera: THREE.PerspectiveCamera, picture: THREE.WebGLRenderTarget): void {
+    const { view, inside } = this;
+    const vex = inside.u.uVex!.value as number;
+    const light = inside.smoke.uniforms;
+    view.uPicture!.value = picture.texture;
+    view.uDepth!.value = picture.depthTexture;
+    (view.uInvProjection!.value as THREE.Matrix4).copy(camera.projectionMatrixInverse);
+    (view.uCameraWorld!.value as THREE.Matrix4).copy(camera.matrixWorld);
+    (view.uCameraPlace!.value as THREE.Vector3).set(camera.position.x, -camera.position.z, camera.position.y / vex);
+    view.uClock!.value = this.clock;
+    const s = inside.sky.uniforms.uSunDir!.value as THREE.Vector3;
+    (view.uToSun!.value as THREE.Vector3).set(s.x, -s.z, s.y);
+    (view.uSunLight!.value as THREE.Color).copy(light.uSunColour!.value as THREE.Color).multiplyScalar(light.uSunI!.value as number);
+    (view.uSkyLight!.value as THREE.Color).copy(light.uSkyAmb!.value as THREE.Color).multiplyScalar(light.uAmbI!.value as number);
+  }
+
+  /** Marks what lies behind the smoke and what lies over it. three.js draws an object when its layer is one of the camera's. */
+  private layer(): void {
+    this.split = true;
+    const embers = this.inside.embers.group;
+    this.inside.scene.traverse((o) => {
+      let front = o.renderOrder >= OVER_ORDER;
+      for (let p: THREE.Object3D | null = o; p && !front; p = p.parent) front = p === embers;
+      o.layers.mask = front ? FRONT : BEHIND;
+    });
+  }
+
+  /** Back to one drawing of everything, as src/render expects. */
+  private whole(): void {
+    if (!this.split) return;
+    this.split = false;
+    this.inside.scene.traverse((o) => (o.layers.mask = BEHIND));
+  }
+
+  private hide(parts: ReadonlySet<TodayPart>): THREE.Object3D[] {
+    const { flames, smoke, embers, sky } = this.inside;
+    const of: Record<TodayPart, THREE.Object3D> = { flames: flames.mesh, smoke: smoke.mesh, embers: embers.group, sky: sky.mesh };
+    const hidden = [...parts].map((p) => of[p]).filter((o) => o.visible);
+    for (const o of hidden) o.visible = false;
+    return hidden;
+  }
+
+  private pass(material: THREE.Material, target: THREE.WebGLRenderTarget | null): void {
+    const r = this.inside.renderer;
+    this.quad.material = material;
+    r.setRenderTarget(target);
+    this.today.call(r, this.quadScene, this.quadCamera);
+  }
+
+  private gpuMs(): number | null {
+    const parts = ['scene', 'march', 'compose'].map((p) => this.timer.ms(p));
+    return parts.some((p) => p === null) ? null : parts.reduce<number>((a, b) => a + b!, 0);
+  }
+
+  report(): LookReport {
+    const c = this.control;
+    return {
+      unavailable: this.unavailable,
+      on: this.chosen,
+      drawn: this.chosen.filter((id) => this.drawn.some((l) => l.ids.includes(id))),
+      fps: this.on.size > 0 && c.fps > 0 ? c.fps : null,
+      sceneMs: this.timer.ms('scene'),
+      marchMs: this.timer.ms('march'),
+      composeMs: this.timer.ms('compose'),
+      detail: c.index,
+      drops: c.drops,
+      tooSlow: c.tooSlow || (c.fixed !== null && c.fps > 0 && c.fps < SLOW_FPS),
+      volume: this.on.has('g4') || this.on.has('g9') ? this.volume.facts() : null,
+    };
+  }
+
+  /**
+   * The cost of each look alone, of today's drawing and of all together: `frames` frames each, one after the other, each waited
+   * for until the graphics card has finished it. The choice of the user is put back. `drawFrame` draws one frame now.
+   */
+  async measure(drawFrame: () => void, frames = 40, sets?: LookId[][]): Promise<LookCost[]> {
+    const chosen = this.chosen;
+    const all = cleanLooks(this.looks.flatMap((l) => l.ids));
+    const gl = this.inside.renderer.getContext() as WebGL2RenderingContext;
+    const pixel = new Uint8Array(4);
+    const out: LookCost[] = [];
+    try {
+      for (const set of sets ?? [[], ...all.map((id) => [id]), all]) {
+        this.setLooks(set);
+        const until = performance.now() + 120_000;
+        while (set.length > 0 && this.drawn.length === 0) {
+          if (performance.now() > until) throw new Error(`The look ${set.join(', ')} was not ready after two minutes.`);
+          drawFrame();
+          await new Promise((done) => setTimeout(done, 20));
+        }
+        const times: number[] = [];
+        for (let i = 0; i < frames + 5; i++) {
+          const t0 = performance.now();
+          drawFrame();
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+          if (i >= 5) times.push(performance.now() - t0);
+          await new Promise((done) => setTimeout(done, 0));
+        }
+        times.sort((a, b) => a - b);
+        out.push({ looks: set, frameMs: times[times.length >> 1]!, p95Ms: times[Math.floor(times.length * 0.95)]!, gpuMs: set.length > 0 ? this.gpuMs() : null });
+      }
+    } finally {
+      this.setLooks(chosen);
+    }
+    return out;
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    if (this.nudge !== null) clearTimeout(this.nudge);
+    this.inside.renderer.render = this.today;
+    this.whole();
+    for (const l of this.looks) l.dispose();
+    this.compose?.material.dispose();
+    this.composeNext?.material.dispose();
+    this.picture?.depthTexture?.dispose();
+    this.picture?.dispose();
+    this.quad.geometry.dispose();
+    this.timer.dispose();
+  }
+}

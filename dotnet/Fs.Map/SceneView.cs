@@ -92,6 +92,13 @@ public sealed class SceneView : IAsyncDisposable
     public ValueTask SetCovered(bool covered) => _map.InvokeVoidAsync("setCovered", covered);
     public ValueTask Resize() => _map.InvokeVoidAsync("resize");
 
+    /// <summary>Switches these looks on and all others off. Returns those that are on: an unknown look, or one that is not built, is left out.</summary>
+    public ValueTask<string[]> SetLooks(IEnumerable<string> ids) => _map.InvokeAsync<string[]>("setLooks", (object)MapLooks.Clean(ids));
+    /// <summary>Null until the first look is switched on.</summary>
+    public ValueTask<LookStats?> LookStats() => _map.InvokeAsync<LookStats?>("lookStats");
+    /// <summary>The cost of each look alone and of all together. Takes some seconds, and the picture changes meanwhile.</summary>
+    public ValueTask<LookCost[]> MeasureLooks(int frames = 40) => _map.InvokeAsync<LookCost[]>("measureLooks", TimeSpan.FromMinutes(5), frames);
+
     /// <summary>A small north-up picture of one heat map of the current scenario, drawn into an element (datasetViz).</summary>
     public ValueTask<bool> HeatPreview(object hostElement, string overlay, string title) => _map.InvokeAsync<bool>("heatPreview", hostElement, overlay, title);
 

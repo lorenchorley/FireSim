@@ -184,6 +184,7 @@
             Kind = Host.Params.MapKind,
             Quality = SettingsModel.ResolveRenderQuality(settings.PictureQuality, settings.Performance),
             Debug = Host.Params.Debug || Host.Params.Mock,
+            Looks = Fs.Map.MapLooks.Clean(Prefs.GetPref(Fs.Map.MapLooks.PreferenceKey, Array.Empty<string>())),
         });
         if (_disposed)
         {

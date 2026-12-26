@@ -1,0 +1,238 @@
+/**
+ * One walk along each ray, through flames (G4) and smoke (G9) together, so that each hides the other where it should.
+ * Far from both the walk takes long steps: `uFree` says how many metres around a place hold no flame.
+ */
+import { DARKNESS, LEVELS, MOST } from './smokeField';
+import { VIEW_GLSL } from '../viewGlsl';
+
+const f = (n: number): string => n.toFixed(5);
+
+/** Reading the smoke picture: also used by the shade on the ground. */
+export const SMOKE_READ = /* glsl */ `
+uniform sampler3D uSmoke;
+uniform sampler2D uSmokeGround;
+uniform vec4 uSmokePlace;        // west edge, south edge, width, height
+uniform float uSmokeTop;
+uniform float uSmokeMix;         // 0: the snapshot before, 1: this one
+vec4 smokeRead(vec3 p, out float above) {
+  vec2 uv = (p.xy - uSmokePlace.xy) / uSmokePlace.zw;
+  above = p.z - textureLod(uSmokeGround, uv, 0.0).r;
+  return textureLod(uSmoke, vec3(uv, sqrt(max(above, 0.0) / uSmokeTop)), 0.0);
+}
+`;
+
+export const MARCH_FRAG = /* glsl */ `
+${VIEW_GLSL}
+${SMOKE_READ}
+uniform sampler3D uNoise;
+uniform sampler2D uGround;       // height of the drawn ground (m)
+uniform vec4 uGroundPlace;
+uniform bool uFlamesOn;
+uniform sampler2D uFlameTime;    // arrival, how long the high flame stands, life, burning
+uniform sampler2D uFlameBody;    // height, heat, spread rate
+uniform sampler2D uFree;
+uniform vec4 uFlamePlace;
+uniform float uFlameZero;
+uniform float uTallest;
+uniform float uFlameHeat;
+uniform float uLeastAngle;       // as today: a flame is never smaller on the screen than this
+uniform vec2 uLean;              // metres downwind per metre of height
+uniform bool uSmokeOn;
+uniform vec3 uBoxLow;
+uniform vec3 uBoxHigh;           // the box of the smoke; heights above sea level
+uniform vec3 uDrift;             // the way that the billows have moved (m)
+uniform int uSteps;
+uniform float uSmokeSteps;
+uniform vec2 uFullSize;
+uniform vec2 uLowSize;
+out vec4 result;                 // light, and how much of the picture behind stays visible
+
+float groundAt(vec2 p) { return textureLod(uGround, (p - uGroundPlace.xy) / uGroundPlace.zw, 0.0).r; }
+
+/** Metres to the nearest place that can hold a flame, seen from above; 0 or less: here. */
+float freeAround(vec2 p) {
+  vec2 half2 = uFlamePlace.zw * 0.5;
+  vec2 away = max(abs(p - uFlamePlace.xy - half2) - half2, 0.0);
+  float out2 = length(away);
+  return out2 > 0.0 ? out2 + 1.0 : textureLod(uFree, (p - uFlamePlace.xy) / uFlamePlace.zw, 0.0).r;
+}
+
+/** Light of hot soot: 0 is dull red (about 900 K), 1 is yellow white (about 1500 K). */
+vec3 glow(float k) { return vec3(1.75, 0.80, 0.24) * pow(vec3(k), vec3(1.5, 2.7, 4.6)); }
+
+/** Folds of the flame at one size (the noise repeats after 2^k metres), and the slow change that lets tongues rise and tear off. */
+vec2 folds(vec2 q, float h, float k, float lift) {
+  float size = exp2(k), up = uClock * 1.05 / sqrt(size);
+  vec3 n = vec3(q.x * 0.94 + q.y * 0.34, q.y * 0.94 - q.x * 0.34, h * 0.52) / size - vec3(0.0, 0.0, up);
+  vec4 broad = textureLod(uNoise, n * vec3(0.41, 0.41, 0.55) + vec3(0.0, 0.3, 0.0), 0.0);
+  n.xy += (broad.ba - 0.5) * (0.10 + 0.22 * lift);
+  return vec2(textureLod(uNoise, n, 0.0).r, broad.r);
+}
+
+/** How much burning gas is at p. "tall" is the flame height that is drawn here. */
+float flame(vec3 p, float t, out float heat, out float tall) {
+  heat = 0.0;
+  tall = 1.0;
+  vec2 q = p.xy - uLean * max(p.z - groundAt(p.xy), 0.0) * 0.85;
+  float h = p.z - groundAt(q);
+  vec2 uv = (q - uFlamePlace.xy) / uFlamePlace.zw;
+  vec4 a = textureLod(uFlameTime, uv, 0.0), b = textureLod(uFlameBody, uv, 0.0);
+  tall = max(max(b.x, 0.5), t * uLeastAngle * (0.3 + 0.7 * b.y));
+  float since = uTime - uFlameZero - a.x;
+  float here = smoothstep(0.5, 0.75, a.w) * smoothstep(0.0, 20.0, since) * (1.0 - smoothstep(a.z * 0.55, a.z * 1.35, since));
+  if (here <= 0.0 || h > 1.6 * tall || h < -3.0) return 0.0;
+  h = max(h, 0.0);
+  // The front: a high wall that stands as deep as it is tall, more or less. Behind it low flames, here and there.
+  float high = clamp(max(a.y, 0.75 * tall / max(b.z, 0.003)), 1.0, a.z * 0.9);
+  float lead = 1.0 - smoothstep(0.55, 1.35, since / high);
+  float k = log2(2.6 * tall), k0 = floor(k), part = k - k0;
+  vec2 n = mix(folds(q, h, k0, h / tall), folds(q, h, k0 + 1.0, h / tall), part);
+  float spots = smoothstep(0.50, 0.62, n.y);
+  float top = tall * mix(0.30 * spots, 1.0, lead);
+  if (h > 1.5 * top) return 0.0;
+  float u = h / max(top, 0.05);
+  float fold = 1.0 - abs(2.0 * n.x - 1.0) * 3.2;
+  float room = 1.0 - smoothstep(0.15, 1.15, u + 2.2 * (0.5 - n.y)) * 1.7 - (1.0 - here) * 1.2;
+  float g = clamp(fold + room * 0.7 - 0.70 + 0.25 * (1.0 - smoothstep(0.0, 0.3, u)), 0.0, 1.0);
+  heat = clamp(0.10 + 0.92 * g + 0.34 * (1.0 - u) * (1.0 - u) - 0.12 * u, 0.0, 1.15) * (0.80 + 0.20 * b.y) * (0.72 + 0.28 * lead);
+  return g;
+}
+
+/** Smoke at p: thickness 0 to about 1, sunlight that reaches it, warmth. The billows only take away from the simulated smoke. */
+float smoke(vec3 p, float t, out vec4 s, out float above) {
+  s = smokeRead(p, above);
+  float before = s.r * s.r, now = s.g * s.g;
+  float amount = mix(before, now, uSmokeMix) * ${f(MOST)};
+  if (amount < 0.002) return 0.0;
+  vec3 q = p - uDrift;
+  float n = textureLod(uNoise, q / 1150.0, 0.0).g * 0.62 + textureLod(uNoise, (q - uDrift * 0.35).yzx / 290.0, 0.0).g * 0.38;
+  float close = 1.0 - smoothstep(300.0, 1400.0, t);
+  if (close > 0.0) n = mix(n, textureLod(uNoise, (q - uDrift * 0.8).zxy / 74.0, 0.0).g, 0.30 * close);
+  float shape = 1.0 - exp(-1.7 * amount);
+  float body = smoothstep(0.0, 0.42, shape * 1.08 - (1.0 - n) * 0.86);
+  return body * (0.35 + 0.65 * shape) * max(1.0, amount) + 0.05 * amount;
+}
+
+vec3 smokeColour(vec3 p, vec3 rd, vec4 s, float d, float above, float t) {
+  // Billows shade each other: a second look a little nearer to the sun.
+  vec4 s2; float a2;
+  float toward = smoke(p + uToSun * 85.0, t + 1.0e4, s2, a2);
+  float shade = exp(-(d * 30.0 + toward * 95.0) * ${f(DARKNESS)});
+  float mu = dot(rd, uToSun);
+  float phase = 0.62 + 0.85 * pow(max(mu, 0.0), 6.0) + 0.22 * max(-mu, 0.0);
+  // Dark near the fire, where the air is hot; pale where it has cooled.
+  float soot = clamp(s.b * 1.25, 0.0, 1.0);
+  vec3 body = mix(vec3(0.80, 0.78, 0.75), vec3(0.16, 0.14, 0.13), soot);
+  vec3 light = uSunLight * phase * s.a * (shade + 0.14) + uSkyLight * (0.55 + 0.45 * s.a);
+  vec3 c = body * light * uLightExposure / 1.45;
+  if (uFlameHeat > 0.0) {
+    float side = max(freeAround(p.xy), 0.0);
+    c += vec3(1.5, 0.42, 0.07) * uFlameHeat * (0.25 + 0.75 * uNight) * exp(-side / 55.0 - max(above, 0.0) / 70.0);
+  }
+  return c;
+}
+
+void main() {
+  vec2 full = (floor(gl_FragCoord.xy) + 0.5) / uLowSize;
+  float dist;
+  vec3 rd = viewRay(full, texelFetch(uDepth, ivec2(full * uFullSize), 0).r, dist);
+  vec3 ro = uCameraPlace;
+  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec3 light = vec3(0.0);
+  float through = 1.0;
+
+  // The part of the ray inside the smoke.
+  float s0 = 1.0, s1 = 0.0;
+  if (uSmokeOn) {
+    vec3 a = (uBoxLow - ro) / rd, b = (uBoxHigh - ro) / rd, lo = min(a, b), hi = max(a, b);
+    s0 = max(max(lo.x, lo.y), max(lo.z, 0.0));
+    s1 = min(min(hi.x, hi.y), min(hi.z, dist));
+  }
+  bool smoky = s1 > s0;
+  float slab = max((s1 - s0) / uSmokeSteps, 4.0), next = smoky ? s0 : 1.0e9;
+
+  // The part where flames can be: under the highest flame over the highest ground is not known here, so the walk itself finds it.
+  float lean = length(uLean) * 0.85;
+  float t = uFlamesOn ? 0.0 : s0, end = min(dist, max(uFlamesOn ? 3.0e4 : 0.0, s1)), start = jitter;
+  if (!uFlamesOn && !smoky) end = -1.0;
+  for (int i = 0; i < uSteps; i++) {
+    if (t >= end || through < 0.02) break;
+    vec3 p = ro + rd * t;
+    float jump = 1.0e9;
+    if (uFlamesOn) {
+      float highest = max(uTallest, t * uLeastAngle) * 1.6;
+      float gap = freeAround(p.xy) - lean * highest;
+      if (gap <= 0.0) gap = (p.z - groundAt(p.xy) - highest) * 0.6;
+      if (gap > 0.0) jump = max(gap, 0.5) * (0.85 + 0.15 * jitter);
+      else {
+        float heat, tall;
+        float g = flame(p, t, heat, tall);
+        float dt = (0.055 * tall + 0.0011 * t) * (g > 0.0 ? 1.0 : 1.6) * (i == 0 ? jitter : 1.0) + 0.02;
+        dt = min(dt, max(next - t, 0.05));
+        if (g > 0.0) {
+          float stop = 1.0 - exp(-g * dt * 11.0 / tall);
+          light += through * stop * glow(heat) * 1.25;
+          through *= 1.0 - stop;
+        }
+        jump = dt;
+      }
+    }
+    if (t >= next && t < s1) {
+      vec4 s; float above;
+      vec3 q = ro + rd * (t + slab * start);
+      float d = smoke(q, t, s, above);
+      if (d > 0.002) {
+        float stop = 1.0 - exp(-d * slab * ${f(DARKNESS)});
+        vec3 c = smokeColour(q, rd, s, d, above, t);
+        light += through * stop * mix(c, uFogColour * uLightExposure, fogPart(t));
+        through *= 1.0 - stop;
+      }
+      next = t + slab;
+    }
+    jump = min(jump, t < next && next < s1 ? next - t : 1.0e9);
+    t += jump;
+  }
+  result = vec4(light, through);
+}
+`;
+
+/** Puts the reduced picture over the full one: of the four nearest pixels those at the same distance count, so that edges stay sharp. */
+export const OVER_GLSL = /* glsl */ `
+${SMOKE_READ}
+uniform sampler2D uVolume;
+uniform vec2 uVolumeSize;
+uniform vec2 uVolumeFull;
+uniform bool uShadeOn;
+uniform float uShadeSun;         // part of the daylight that comes straight from the sun
+float volumeDist(vec2 uv) { float d; viewRay(uv, texelFetch(uDepth, ivec2(uv * uVolumeFull), 0).r, d); return d; }
+vec3 volumeOver(vec3 c, vec2 uv, float dist) {
+  vec2 at = uv * uVolumeSize - 0.5, base = floor(at), part = at - base;
+  vec4 sum = vec4(0.0);
+  float all = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec2 o = vec2(float(i & 1), float(i >> 1));
+    vec2 texel = clamp(base + o, vec2(0.0), uVolumeSize - 1.0);
+    vec2 w2 = mix(1.0 - part, part, o);
+    float d = volumeDist((texel + 0.5) / uVolumeSize);
+    float w = (w2.x * w2.y + 0.001) / (0.02 + abs(d - dist) / min(d, dist));
+    sum += w * texelFetch(uVolume, ivec2(texel), 0);
+    all += w;
+  }
+  sum /= all;
+  vec3 x = c * sum.a + sum.rgb;
+  vec3 soft = min(x, vec3(0.8)) + 0.2 * (1.0 - exp(-max(x - 0.8, 0.0) / 0.35));
+  return mix(x, soft, clamp((1.0 - sum.a) * 8.0, 0.0, 1.0));
+}
+vec3 volumeShade(vec3 c, vec3 place, float dist) {
+  if (!uShadeOn) return c;
+  vec2 uv = (place.xy - uSmokePlace.xy) / uSmokePlace.zw;
+  if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return c;
+  float above;
+  float sun = smokeRead(place + vec3(0.0, 0.0, 2.0), above).a;
+  vec2 rim = min(uv, 1.0 - uv) * 12.0;
+  sun = mix(1.0, sun, clamp(min(rim.x, rim.y), 0.0, 1.0));
+  return c * mix(vec3(1.0), mix(vec3(0.62, 0.70, 0.86), vec3(1.0), sun) * mix(1.0 - uShadeSun, 1.0, sun), step(0.001, uShadeSun));
+}
+`;
+
+export const SMOKE_LEVELS = LEVELS;

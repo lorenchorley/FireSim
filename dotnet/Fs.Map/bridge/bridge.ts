@@ -21,6 +21,9 @@ import { availabilityContext } from '../../../src/render/layerCatalog';
 import * as sliceDraw from '../../../src/ui/screens/sim/sliceDraw';
 import * as slicePanelModel from '../../../src/ui/screens/sim/slicePanelModel';
 import { panelsApi } from './panels';
+import { insideOf } from './air/sceneInside';
+import { LookHost } from './looks/lookHost';
+import { cleanLooks, LOOKS, type LookId } from './looks/looks';
 
 export { sliceDraw, slicePanelModel, driverColour };
 export { modelLayers, siteNames } from './modelLayers';
@@ -38,6 +41,8 @@ export interface MapOptions {
   assetBase: string;
   /** Put the view and the scenario on window.__firesim, as src/ui/app.ts does for the tests. */
   debug: boolean;
+  /** The graphical looks to start with (looks/looks.ts); none: today's drawing. */
+  looks?: string[] | null;
 }
 
 // The frames carry plain objects of the shapes of src/core/types.ts.
@@ -72,6 +77,16 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   const taps: ((snapshot: Any) => void)[] = [];
   let disposed = false;
   let air: AirViewHandle | null = null;
+  let looks: LookHost | null = null;
+  /** The looks are made when the first one is switched on: without them nothing of the map changes. */
+  const setLooks = (ids: readonly unknown[]): LookId[] => {
+    if (kind !== '3d' || disposed) return [];
+    if (!looks && cleanLooks(ids).length === 0) return [];
+    looks ??= new LookHost(insideOf(view), view.renderQuality);
+    if (opts.debug) (window as unknown as { __firesimLooks?: LookHost }).__firesimLooks = looks;
+    return looks.setLooks(ids);
+  };
+  if (opts.looks?.length) setLooks(opts.looks);
   const expose = (): void => {
     if (!opts.debug) return;
     const w = window as unknown as { __firesim?: Record<string, unknown> };
@@ -203,9 +218,25 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       return air;
     },
 
+    /** Every look with its name, whether the application can draw it, and whether it is on. */
+    looks: () => LOOKS.map((l) => ({ ...l, on: looks?.chosen.includes(l.id) ?? false })),
+    /** Switch these looks on and all others off. Returns those that are on: a look that is not built is left out. */
+    setLooks,
+    /** What the looks do now: drawn or still being prepared, speed, time on the graphics card, level of detail. */
+    lookStats: () => looks?.report() ?? null,
+    /** 0 (finest) to 3, or null: chosen from the measured speed. */
+    setLookDetail: (level: number | null) => looks?.setDetail(level),
+    /** The cost of each look alone and of all together (ms for one frame). Takes some seconds; the picture changes meanwhile. */
+    async measureLooks(frames?: number | null) {
+      if (kind !== '3d') return [];
+      looks ??= new LookHost(insideOf(view), view.renderQuality);
+      return looks.measure(() => (view as unknown as SceneView).renderNow(), frames ?? undefined);
+    },
+
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      looks?.dispose();
       air?.dispose();
       offSlice?.();
       resizer.disconnect();

@@ -8,6 +8,11 @@ import type { LayerState } from '../../../../src/render/layers';
 import type { OverlayField } from '../../../../src/render/fields';
 import type { OverlayScale } from '../../../../src/render/legends';
 import type { HeightField } from '../../../../src/render/heightfield';
+import type { FlameLayer } from '../../../../src/render/fireLayer';
+import type { SmokeLayer } from '../../../../src/render/smokeLayer';
+import type { EmberLayer } from '../../../../src/render/emberLayer';
+import type { SkyDome } from '../../../../src/render/skyDome';
+import type { AtmosphereSampler } from '../../../../src/render/atmosphereSampler';
 
 export interface SceneInside {
   readonly renderer: THREE.WebGLRenderer;
@@ -32,9 +37,17 @@ export interface SceneInside {
   timeTo: number;
   timeT0: number;
   timeDur: number;
+  // What the looks (bridge/looks) stand in for, and where they read today's light, lean and smallest flame.
+  readonly flames: FlameLayer;
+  readonly smoke: SmokeLayer;
+  readonly embers: EmberLayer;
+  readonly sky: SkyDome;
+  readonly sampler: AtmosphereSampler | null;
+  /** False while a frame is drawn out of turn (renderNow): such a frame says nothing about the speed. */
+  readonly measuring: boolean;
 }
 
-const NEEDED = ['renderer', 'scene', 'u', 'hf', 'terrainLayer', 'snap', 'layers', 'atmBase', 'heldStill', 'dirty', 'displayTime', 'timeFrom', 'timeTo', 'timeT0', 'timeDur'];
+const NEEDED = ['renderer', 'scene', 'u', 'hf', 'terrainLayer', 'snap', 'layers', 'atmBase', 'heldStill', 'dirty', 'displayTime', 'timeFrom', 'timeTo', 'timeT0', 'timeDur', 'flames', 'smoke', 'embers', 'sky', 'sampler', 'measuring'];
 
 export function insideOf(view: object): SceneInside {
   const missing = NEEDED.filter((k) => !(k in view));

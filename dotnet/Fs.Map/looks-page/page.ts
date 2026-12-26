@@ -1,0 +1,155 @@
+/**
+ * The page that shows and measures the looks with recorded values of a run, in one file without a network (build-looks-page.mjs).
+ * In the address, after #: looks=g4,g9  t=900 (nearest recorded time)  view=near|wide|inside  detail=0..3  night=1  measure=1  bar=0
+ */
+import { createMap } from '../bridge/bridge';
+import type { SceneView } from '../../../src/render/SceneView';
+import { fireCentroid } from '../../../src/render/fields';
+import { decodeValue, encodeValue } from '../../../src/sim/remote/codec';
+import { keepSitePhoto } from '../../../src/ui/imagery';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+interface Packed {
+  run: string;
+  init: string;
+  snaps: { t: number; data: string }[];
+  photo: { site: string; meta: unknown; jpg: string } | null;
+}
+declare const __RUN__: Packed;
+
+const bytes = (b64: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const open = async (b64: string): Promise<Uint8Array> => new Uint8Array(await new Response(new Blob([bytes(b64)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+const el = (id: string): HTMLElement => document.getElementById(id)!;
+const say = (text: string): void => void (el('facts').textContent = text);
+
+const params = new URLSearchParams(location.hash.slice(1));
+
+async function main(): Promise<void> {
+  const packed = __RUN__;
+  const base = 'https://photo.invalid/';
+  if (packed.photo) {
+    const { site, meta, jpg } = packed.photo;
+    const read = window.fetch.bind(window);
+    window.fetch = (input, init) => (String(input).startsWith(base) ? Promise.resolve(String(input).endsWith('imagery.json') && String(input).includes(site) ? new Response(JSON.stringify(meta)) : new Response(null, { status: 404 })) : read(input, init));
+    keepSitePhoto(site, URL.createObjectURL(new Blob([bytes(jpg)], { type: 'image/jpeg' })));
+  }
+  const map = createMap(el('map'), { kind: '3d', quality: (params.get('quality') as 'low' | null) ?? 'high', assetBase: base, debug: true, looks: [] }, null);
+  const init = decodeValue(await open(packed.init)) as any;
+  const scenario = init.scenario ?? init;
+  if (params.get('night')) scenario.startTime += 12 * 3600e3;
+  await map.setScenario(encodeValue({ scenario, demoSiteId: packed.photo?.site }));
+  map.setLayers({ insightMarkers: false, isochroneMinutes: 0 } as any);
+  const view = (window as any).__firesim.view as SceneView;
+  const snaps = await Promise.all(packed.snaps.map(async (s) => {
+    const m = decodeValue(await open(s.data)) as any;
+    return { t: s.t, snap: m.snapshot ?? m };
+  })); // prettier-ignore
+
+  let at = 0;
+  const show = (i: number): void => {
+    at = i;
+    map.update(encodeValue(snaps[i]!.snap));
+    el('time').textContent = `${Math.round(snaps[i]!.t / 60)} min`;
+    (el('slider') as HTMLInputElement).value = String(i);
+  };
+  const look = (kind: string): void => {
+    const s = snaps[at]!.snap;
+    const c = fireCentroid(s.fire, s.time) ?? { x: 0, y: 0 };
+    let best = -1;
+    let x = c.x;
+    let y = c.y;
+    // The hottest burning place, seen from the side of the wind.
+    const g = s.fire.grid;
+    for (let k = 0; k < g.nx * g.ny; k++) {
+      if (s.fire.burnState[k] !== 1 || s.fire.intensity[k] <= best) continue;
+      best = s.fire.intensity[k];
+      x = g.x0 + (k % g.nx) * g.cellSize;
+      y = g.y0 + Math.floor(k / g.nx) * g.cellSize;
+    }
+    const rig = (view as any).rig;
+    const ground = (view as any).hf.heightAt(x, y) as number;
+    const [far, high] = kind === 'near' ? [120, 38] : kind === 'inside' ? [420, 160] : [2100, 900];
+    const angle = ((Number(params.get('from') ?? 200)) * Math.PI) / 180;
+    const ex = x + far * Math.sin(angle);
+    const ey = y + far * Math.cos(angle);
+    const eye = Math.max(ground + high, (view as any).hf.heightAt(ex, ey) + 12);
+    rig.controls.target.set(x, ground + (kind === 'near' ? 6 : kind === 'inside' ? 60 : 250), -y);
+    rig.camera.position.set(ex, eye, -ey);
+    rig.controls.update();
+  };
+
+  const names = map.looks();
+  const chosen = new Set((params.get('looks') ?? 'g4,g9').split(',').filter(Boolean));
+  for (const l of names.filter((n) => n.built)) {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = chosen.has(l.id);
+    box.onchange = () => {
+      if (box.checked) chosen.add(l.id);
+      else chosen.delete(l.id);
+      map.setLooks([...chosen]);
+    };
+    label.append(box, ` ${l.id.toUpperCase()} ${l.name}`);
+    el('looks').append(label);
+  }
+  map.setLooks([...chosen]);
+  if (params.get('detail')) map.setLookDetail(Number(params.get('detail')));
+  const slider = el('slider') as HTMLInputElement;
+  slider.max = String(snaps.length - 1);
+  slider.oninput = () => show(Number(slider.value));
+  const wanted = Number(params.get('t') ?? snaps[snaps.length - 1]!.t);
+  show(snaps.reduce((b, s, i) => (Math.abs(s.t - wanted) < Math.abs(snaps[b]!.t - wanted) ? i : b), 0));
+  look(params.get('view') ?? 'near');
+  for (const k of ['near', 'inside', 'wide']) el(`v-${k}`).onclick = () => look(k);
+  let playing: ReturnType<typeof setInterval> | null = null;
+  el('play').onclick = () => {
+    if (playing) {
+      clearInterval(playing);
+      playing = null;
+    } else playing = setInterval(() => show((at + 1) % snaps.length), 1500);
+    el('play').textContent = playing ? 'Stop' : 'Play';
+  };
+  if (params.get('bar') === '0') el('bar').style.display = 'none';
+
+  const f = (v: number | null | undefined): string => (v === null || v === undefined ? '-' : v.toFixed(1));
+  let measuring = false;
+  setInterval(() => {
+    if (measuring) return;
+    const s = map.lookStats();
+    const q = map.stats() as { fps: number };
+    say(s ? `drawn: ${s.drawn.join(' ') || 'today'} | ${f(s.fps ?? q.fps)} pictures/s | card: scene ${f(s.sceneMs)} ms, volume ${f(s.marchMs)} ms, joining ${f(s.composeMs)} ms | detail ${s.detail}, ${s.volume?.width}x${s.volume?.height} | ready after ${f(s.volume?.readyMs)} ms, data ${f(s.volume?.dataMs)} ms` : `today | ${q.fps} pictures/s`);
+  }, 500);
+
+  const measure = async (): Promise<unknown> => {
+    measuring = true;
+    const out: unknown[] = [];
+    const info = (view as any).renderer.getContext();
+    const ext = info.getExtension('WEBGL_debug_renderer_info');
+    const card = ext ? String(info.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+    try {
+      for (const kind of ['near', 'inside', 'wide']) {
+        look(kind);
+        for (const detail of [0, 2]) {
+          map.setLookDetail(detail);
+          say(`Measuring ${kind}, detail ${detail} ...`);
+          for (const c of await map.measureLooks(Number(params.get('frames') ?? 40))) out.push({ view: kind, detail, ...c });
+        }
+      }
+    } finally {
+      map.setLookDetail(params.get('detail') ? Number(params.get('detail')) : null);
+      measuring = false;
+    }
+    const cv = (view as any).renderer.domElement as HTMLCanvasElement;
+    const result = { card, picture: `${cv.width}x${cv.height}`, readyMs: map.lookStats()?.volume?.readyMs ?? null, lines: out };
+    (window as any).__looksMeasured = result;
+    el('result').textContent = JSON.stringify(result, null, 1);
+    (el('result') as HTMLElement).style.display = 'block';
+    return result;
+  };
+  el('measure').onclick = () => void measure();
+  (window as any).__looksPage = { map, view, show, look, measure };
+  if (params.get('measure')) void measure();
+}
+
+main().catch((e: unknown) => say(String((e as Error)?.stack ?? e)));
