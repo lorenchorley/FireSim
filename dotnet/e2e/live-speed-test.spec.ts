@@ -179,13 +179,17 @@ const HASH_SOURCE = `(() => {
     return h;
   }
   return (s) => {
-    const skip = new Set(['stats.msPerSimMinute', 'engine', 'layers.landing']);
+    // 'insights': the engine drops a picture that comes too soon after the last one and hands its cards to the next (simulation.ts), so which
+    // picture carries a card is a matter of the wall clock. The cards of the whole run are compared instead.
+    const skip = new Set(['stats.msPerSimMinute', 'engine', 'layers.landing', 'insights']);
     return { all: hv(0x811c9dc5, s, skip, ''), arrival: hv(0x811c9dc5, s.fire.arrivalTime, new Set(), ''), burntHa: s.stats.burntAreaHa, spots: s.stats.spotFires };
   };
 })()`;
 
 interface Fingerprint {
   tier: string;
+  /** Every card of the run: its time, severity and title. */
+  cards: string[];
   at: Record<string, { all: number; arrival: number; burntHa: number; spots: number }>;
 }
 
@@ -204,7 +208,12 @@ async function fingerprint(page: Page, times: number[]): Promise<Fingerprint> {
     at[String(t)] = one.hash;
     tier = one.tier;
   }
-  return { tier, at };
+  const cards = await page.evaluate(() => {
+    type Card = { time: number; severity: string; title: string };
+    const s = (window as unknown as { __firesim: { session: { state: { get(): { insights: Card[] } } } } }).__firesim.session.state.get();
+    return s.insights.map((i) => `${i.time} ${i.severity} ${i.title}`).sort();
+  });
+  return { tier, cards, at };
 }
 
 /** One run: build, play at 600 x to 10 minutes, pause, (optionally run the speed test), play on at Max to the end, and fingerprint the history. */
@@ -241,6 +250,8 @@ test('a run paused part way, tested, and played on has exactly the snapshots of 
   const untested = await runAndFingerprint(page, false);
   const tested = await runAndFingerprint(page, true);
   expect(tested.tier).toBe(untested.tier);
+  expect(untested.cards.length, 'the run has cards').toBeGreaterThan(0);
+  expect(tested.cards).toEqual(untested.cards);
   expect(untested.at['3600']!.burntHa, 'the fire burnt something, so the hashes say something').toBeGreaterThan(0);
   for (const t of Object.keys(untested.at)) {
     const a = untested.at[t]!;
