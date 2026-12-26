@@ -1,6 +1,6 @@
-# Start of fires, their size, the shape of the front, two corrections and the distance on slopes
+# Start of fires, their size, the shape of the front, their heat, two corrections and the distance on slopes
 
-Seven parameters of the C# fire spread, all **off** by default. Off, the engine gives the recorded results of the TypeScript, bit for bit.
+Eight parameters of the C# fire spread, all **off** by default. Off, the engine gives the recorded results of the TypeScript, bit for bit.
 
 | Parameter (`Fs.Solver/Fire/Spread/Params.cs`) | What it does | Recommendation |
 |---|---|---|
@@ -8,6 +8,7 @@ Seven parameters of the C# fire spread, all **off** by default. Off, the engine 
 | `Junction.OnlyClosing` | One fire alone is no longer taken for two fires that meet (section 6) | **On** |
 | `Build.ByWidthAndFuel` | Slow start by the width of what was lit and by the fuel (D44) | **On, only together with the two above and the one below.** Alone, condition 1 is not met and small drawn fires get worse |
 | `LevelSet.AreaAsDrawn` | A drawn area starts with the size drawn (section 7) | **On, together with `ByWidthAndFuel`** |
+| `Heat.FollowsFront` | A cell gives its heat while the front crosses it (section 8) | **On** |
 | `NoFireWindWhereNoSpread` | A cell that cannot burn now has no share of fire-made wind | **On** |
 | `KeepFarDistances` | A checkpoint keeps every distance that an ignition set | **On** |
 | `RatesAlongGround` | The rates hold along the ground, the front moves on the map | **Off.** The sources do not settle it |
@@ -122,6 +123,30 @@ The same whole run with a parameter off and on. "Middle difference" is that of t
 - With embers, any change of the fire changes which embers start a spot fire. One run then says little about a parameter: only the first scenario has no such chance in it.
 - Going back to 15 minutes and running again gives the same last picture in all 25 runs, but for the list of insights. That list also differs with every parameter off. The reason was not looked for.
 
+**The recommended parameters together.** `all` = every recommended parameter but the heat; `everything` = with the heat.
+
+| Scenario | Parameters | Burnt area | Spot fires | Head speed shown at the end |
+|---|---|---|---|---|
+| Katoomba 3 km, fast | none | 34.3 ha | 6 | 9.42 km/h |
+| | `Heat.FollowsFront` | 29.7 ha | 5 | 9.66 |
+| | all | 33.0 ha | 4 | 2.75 |
+| | everything | 31.9 ha | 2 | 4.37 |
+| Katoomba 3 km, standard | none | 38.8 ha | 1 | 14.59 |
+| | `Heat.FollowsFront` | 37.1 ha | 1 | 11.74 |
+| | all | 35.5 ha | 1 | 4.78 |
+| | everything | 35.7 ha | 1 | 3.31 |
+| Katoomba 6 km, 4 hours | none | 1,495 ha | 22 | 2.86 |
+| | `Heat.FollowsFront` | 1,678 ha | 22 | 6.40 |
+| | all | 1,400 ha | 23 | 4.31 |
+| | everything | 1,260 ha | 18 | 14.83 |
+| Warrumbungles 6 km, 4 hours | none | 2,871 ha | 3 | 2.31 |
+| | `Heat.FollowsFront` | 2,864 ha | 3 | 0.95 |
+| | all | 2,603 ha | 3 | 0.50 |
+| | everything | 2,603 ha | 0 | 0.51 |
+
+- These four runs have embers. The differences of area between two rows of Katoomba are partly chance, and one run of each cannot say how much.
+- The head speed shown is that of one cell. It jumps from one picture to the next, so it says little about a parameter. Section 6 explains it for the Warrumbungle fire, where the heat alone already takes it from 2.31 to 0.95 km/h with the same area.
+
 ## 4. The two faults
 
 **The wind of another cell.** For a cell that cannot burn, the model kept the share of fire-made wind of the cell that it had calculated before. The only reader is the list of factors of a cell (`FactorsAt`). The spread does not use it. The correction sets it to 0.
@@ -201,6 +226,15 @@ The same hills without embers, one first circle of 60 m, before the edge is reac
 
 The corrected fire changes by 1 to 5 % with smaller cells, so it is not small because its cells are too large. These runs cannot say which of the two fires is right, because no exact fire is known on hills. The table on flat ground says it: there the corrected one is right. How much of the 35 % comes from the hills was not separated.
 
+**Cost in time.** Whole runs, five of each in turn, on a computer with other work, so single times vary by a third:
+
+| Scenario | Today | `Heat.FollowsFront` | Front corrected | All recommended parameters |
+|---|---|---|---|---|
+| Katoomba 3 km, standard | 1.44 s | 1.46 s | 1.40 s | 1.54 s |
+| Katoomba 6 km, fast, 4 hours | 6.9 s | 6.5 s | **10.9 s (+58 %)** | **11.5 s (+67 %)** |
+
+On standard the air takes most of the time, and no cost can be seen. On fast, with a long front, the corrected front costs more than half as much again. That is 2.9 s for an hour of fire, where the budget of that level is 3.75 s. The reason was not measured. Known differences: the corrected front has no vector form, and burnt cells near the front now count in the length of the time step.
+
 **What the corrections change elsewhere.**
 
 - Young fires are a little too small instead of too large. After 30 minutes, 30 m cells, new rule: area -11 to -17 %, today +1 to +7 %. The ground burnt wrongly or missed is less: 7 to 14 %, today 11 to 21 %.
@@ -234,6 +268,16 @@ The corrected fire changes by 1 to 5 % with smaller cells, so it is not small be
 - With cells of 10 m, both options and the corrected front, the circles are within 1 % of the exact area.
 - **Limit.** An area narrower than a cell is too small at first with the corrected front: the grid cannot hold its shape. The error is still smaller than with the margin, but for the square of 10 m today, which is right at 4 minutes by chance.
 
+**The reference simulation agrees.** It moves its front in another way and was not used to choose the option. A circle of 60 m in grass after 4 minutes, level standard, no slow start, reference 3.775 ha (`dotnet/Fs.Reference/COMPARISON.md` on the branch of the reference, commit ebd6c881):
+
+| Cells | With the margin | As drawn |
+|---|---|---|
+| 10 m | 4.270 ha (+13 %) | 3.721 ha (-1 %) |
+| 20 m | 4.795 ha (+27 %) | 3.654 ha (-3 %) |
+| 30 m | 5.244 ha (+39 %) | 3.610 ha (-4 %) |
+
+The reference has no slow start. Against it the area with cells of 10 m is -1 % without one, -6 % with the corrected one and -20 % with today's.
+
 **Points and lines have the same excess, and keep it.** Burnt area against a fire that starts from a true point or line, cells of 30 m, corrected slow start and front:
 
 | Lit | At the start | 4 min | 10 min | 30 min |
@@ -242,3 +286,30 @@ The corrected fire changes by 1 to 5 % with smaller cells, so it is not small be
 | Point | a disc of 22.5 m, 0.16 ha | 3.1 times (0.41 for 0.13 ha) | +49 % | +14 % |
 
 The head of the point fire is right or a little behind (6 m behind after 10 minutes, 19 m after 30): the excess is in the width. For a real point fire of 0.13 ha one cell of 30 m (0.09 ha) is too coarse. Smaller cells are the cure, not a smaller margin.
+
+## 8. The heat of a slow fire on large cells
+
+**The fault.** A cell gives all its heat from the moment at which the front reaches its centre. In a slow fire whole rows of large cells are reached together, so the heat into the air comes in pulses, and with it the plume and the smoke. Found by the reference simulation. The TypeScript has the same fault.
+
+**The option.** With `Heat.FollowsFront` the front cuts each cell along a straight line. Only the part behind the line has caught fire, and it gives its heat over the flame time of the fuel. A cell therefore starts to warm the air before its centre is reached, and goes on after it. Where the fire goes is decided as before.
+
+**The test.** Heath, flat ground, wind of 2 m/s, a drawn circle of 60 m, no slow start, corrected front. Heat into the air in MW at the end of each minute. The reference stays between 1033 and 1257 MW in minutes 2 to 7. The mark was written before the first run: that band, a quarter wider on each side (775 to 1571 MW). Study: `CalmHeathStudy`.
+
+| Level, cells | Heat | Minute 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| standard, 30 m | today | 1139 | 880 | 395 | 620 | 659 | 31 |
+| | `FollowsFront` | 1046 | 1026 | 1085 | 1197 | 1196 | 1205 |
+| standard, 20 m | today | 1359 | 802 | 733 | 1350 | 1871 | 1826 |
+| | `FollowsFront` | 999 | 1001 | 1090 | 1136 | 1223 | 1268 |
+| standard, 10 m | today | 720 | 913 | 1390 | 1091 | 954 | 1146 |
+| | `FollowsFront` | 997 | 993 | 1094 | 1158 | 1182 | 1239 |
+| fast, 30 m | today | 1544 | 1029 | 435 | 610 | 1332 | 142 |
+| | `FollowsFront` | 1123 | 1045 | 1035 | 1100 | 1139 | 1127 |
+| high, 30 m | today | 1294 | 709 | 342 | 539 | 639 | 36 |
+| | `FollowsFront` | 1017 | 1031 | 1072 | 1175 | 1217 | 1259 |
+
+- The mark is met on the levels fast and standard, the two that the test checks. High meets it in the study.
+- With all options on, slow start included, it is 966 to 1161 MW (standard, 30 m). A slow start is not in the reference, so a little less heat is expected.
+- The heat of each cell over the whole fire is the same as without the option, to one part in 100,000 (stored numbers have 7 digits). This holds for every cell that burns.
+- A saved state holds the heat numbers of the burning cells only. A first version held them for every cell the fire had touched, and went 3 % over the size limit of the checkpoint.
+- **Limit.** Where the front stops for good inside a cell, the part that it entered has given its heat, although the map does not show the cell as burnt.
