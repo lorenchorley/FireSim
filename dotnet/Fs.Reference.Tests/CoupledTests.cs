@@ -132,4 +132,26 @@ public class CoupledTests
         // Assert
         Assert.AreEqual(0, Math.Max(Math.Abs(s.Head / exact - 1), Math.Max(Math.Abs(s.Width / 2 / exact - 1), Math.Abs(s.Hectares * 10_000 / (Math.PI * exact * exact) - 1))), 0.02);
     }
+
+    /// <summary>
+    /// What:  the mean wind towards the middle, read from a map where the air flows in with 0.01 m/s for each metre of distance.
+    /// Why:   the wind of the fire in both programs is judged with this number; a wrong sign or a wrong place would look like a fault of the application.
+    /// ELI18: The air moves to the middle from all sides. We know how fast at each distance. The reading must give this speed.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Coupled run")]
+    public void Ring_AirFlowsInEvenly_IsTheSpeedAtThatDistance()
+    {
+        // Arrange
+        const int n = 40; const double cell = 25, rate = 0.01, distance = 300;
+        double Place(int i) => (i + 0.5) * cell - 500;
+        var u = Enumerable.Range(0, n * n).Select(k => -rate * Place(k % n)).ToArray();
+        var v = Enumerable.Range(0, n * n).Select(k => -rate * Place(k / n)).ToArray();
+
+        // Act
+        double all = new WindMap(u, v, n, n, cell, Place(0), Place(0)).Ring(distance).All;
+
+        // Assert
+        Assert.AreEqual(rate * distance, all, 1e-9);
+    }
 }

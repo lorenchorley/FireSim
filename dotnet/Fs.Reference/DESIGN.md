@@ -295,3 +295,29 @@ With levels 1 and 2 only, the uncertainty is the one change between them, and th
 - **C6, C6b** (no order in the coupling step with the application's wind rule): 0.02 s in the arrival times, inside the uncertainty above.
 - **Arrival times of all levels together have no order** (section 9). That is why the rule above uses the change itself and not a calculated error.
 
+
+## 11. Second case for the application: heath in a weak wind
+
+Written before its first run. The question: **is the wind that the fire makes in the application right enough, for each of its tiers?** The case `grass-flat` hardly tests it, because its front moves almost the same without that wind.
+
+**The case `heath-calm`.** Heath of the application's table (20 t/ha, 1.3 m tall, 8 % moisture), 10 m wind of 2 m/s from the west, flat ground, a first burning circle of 60 m radius, 6 minutes (run to 6.5 so that minute 6 is measured like the others). Site of 800 m, air 3.2 km wide around it at the finer cells and 5.6 km at the coarser ones, 3 km high. The air is evenly mixed up to 1500 m and gets 3.3 K warmer for each km above: this is what the application takes by day when it has no sounding. First level: 20 levels in the air with the lowest 60 m thick, else as for grass. Levels 1 and 2 first.
+
+**Expected strength of the coupling.** (From the command `strength`, before the first run.)
+
+**Why flat ground.** The reference can stand still over a slope (A1, C1), and this air has no inversion inside the lowest 1500 m. But from about 18 degrees on, the application adds rules that the reference does not have (gullies, attached flames, lee slopes), and the wind without fire over a hill is not the same in both programs. A difference could then not be given to the wind of the fire. A slope needs its own case, after this one.
+
+**What is different in the inputs and stays so.** The wind without fire follows the logarithm of the height up to 500 m in the reference and a power of 0.14 in the application. Both have the same 10 m wind: the application gets the mean over 6 minutes of the wind that the reference has without its fire. The slow start is off. The circle is given so that it starts with 60 m.
+
+**What is measured**
+- The wind that the fire makes at 10 m, the part towards the middle of the first circle, as a mean from minute 3 to minute 6, because a plume in a weak wind pulses. At 200, 300, 400 and 600 m: against the wind, to the side, down the wind, and the mean of 24 directions (the inflow on all sides).
+- Burnt area, head and width at 2, 4 and 6 minutes, and the arrival times up to 6 minutes, as in section 10.
+- The effect of that wind on the spread: the area and the head with it against those without it. Without it is, in the reference, its front alone in its own wind without fire; in the application, the coupling set to 0.
+
+**Marks.** They are choices, not values from a source. A number is judged only when the difference is more than three times the change between the levels (section 10). It is then "right enough" when
+- W1: the inflow on all sides at 300 m and at 400 m is within one third of the reference;
+- W2: against the wind, to the side and down the wind, at 300 m and at 400 m, the sign is that of the reference, where the reference itself is further from zero than its limit;
+- W3: the change of the burnt area and of the head by the wind of the fire, at 6 minutes, is within 10 % of the area and of the head in the reference.
+
+W3 is the one that matters for a user: where the fire is. W1 and W2 say whether it is right for the right reason, and they matter for smoke, embers and a second fire nearby.
+
+**Limits known before the run.** Both programs spread the heat over the same depth of 50 m and use the same rule for what the head feels, so an error in these is not seen. A6 (section 9) says that the reference's strongest downward winds can be 6.5 % too weak. Whether the heath formula holds in a wind this weak is not asked here; both programs use the same one.

@@ -17,7 +17,7 @@ public sealed record LevelResult(Level Level, int Nx, int Ny, double Cell, doubl
 /// </summary>
 public sealed class CoupledRun
 {
-    const string Magic = "FsReference restart 5";
+    const string Magic = "FsReference restart 6", Before = "FsReference restart 5";
 
     readonly Case c;
     readonly Level level;
@@ -35,7 +35,7 @@ public sealed class CoupledRun
 
     /// <summary>For each fire cell: heat it gives in all (J/m²), and the part of it that the air has received.</summary>
     readonly double[] energy, given;
-    readonly double[] power, u, v, ub, vb, sumU, sumV;
+    readonly double[] power, u, v, ub, vb, sumU, sumV, madeU, madeV;
     readonly List<AreaAt> history = [];
     readonly double toTen;
     readonly int resultCell, threads;
@@ -61,7 +61,7 @@ public sealed class CoupledRun
         fuel = new Fuel?[nx * ny]; slope = new (double, double)[nx * ny]; energy = new double[nx * ny]; given = new double[nx * ny];
         for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) { fuel[j * nx + i] = c.Fuel(front.X(i), front.Y(j)); slope[j * nx + i] = c.Slope(front.X(i), front.Y(j)); }
         var g = with.Inner.G; int n = g.Nx * g.Ny;
-        power = new double[n]; u = new double[n]; v = new double[n]; ub = new double[n]; vb = new double[n]; sumU = new double[n]; sumV = new double[n];
+        power = new double[n]; u = new double[n]; v = new double[n]; ub = new double[n]; vb = new double[n]; sumU = new double[n]; sumV = new double[n]; madeU = new double[n]; madeV = new double[n];
         toTen = Math.Log(10 / c.Roughness) / Math.Log(c.WindHeight / c.Roughness);
     }
 
@@ -103,6 +103,7 @@ public sealed class CoupledRun
         Time = (s + 1) * level.Step;
         Winds();
         for (int n = 0; n < u.Length; n++) { sumU[n] += u[n] * level.Step; sumV[n] += v[n] * level.Step; }
+        if (Time > c.WindFrom + 1e-9 && Time <= c.WindTo + 1e-9) for (int n = 0; n < u.Length; n++) { madeU[n] += (u[n] - ub[n]) * level.Step; madeV[n] += (v[n] - vb[n]) * level.Step; }
         front.AdvanceTo(s + 1 == steps ? Time : Time + level.Step / 2, new Speeds(this));
         double perMinute = 60 / level.Step;
         if ((s + 1) % Math.Max(1, (int)Math.Round(perMinute)) == 0 || s + 1 == steps)
@@ -180,6 +181,13 @@ public sealed class CoupledRun
         }
     }
 
+    /// <summary>10 m wind that the fire made, on the inner columns, mean between <see cref="Case.WindFrom"/> and <see cref="Case.WindTo"/> (m/s).</summary>
+    public (double[] U, double[] V) MeanMade()
+    {
+        double time = Math.Min(Time, c.WindTo) - c.WindFrom;
+        return time > 0 ? ([.. madeU.Select(a => a / time)], [.. madeV.Select(a => a / time)]) : throw new InvalidOperationException("the run has not reached the time from which the wind is averaged");
+    }
+
     double MadeMost() { double m = 0; for (int n = 0; n < u.Length; n++) m = Math.Max(m, Math.Sqrt((u[n] - ub[n]) * (u[n] - ub[n]) + (v[n] - vb[n]) * (v[n] - vb[n]))); return m; }
 
     /// <summary>Wind the fire makes at a place (from the middle of the first burning area), towards that middle.</summary>
@@ -217,7 +225,7 @@ public sealed class CoupledRun
         {
             to.Write(Magic); to.Write(Key); to.Write(Time); to.Write(seconds); to.Write(spun); to.Write(HeatGiven);
             without.Save(to); with.Save(to); front.Save(to);
-            Binary.Write(to, energy); Binary.Write(to, given); Binary.Write(to, sumU); Binary.Write(to, sumV);
+            Binary.Write(to, energy); Binary.Write(to, given); Binary.Write(to, sumU); Binary.Write(to, sumV); Binary.Write(to, madeU); Binary.Write(to, madeV);
             to.Write(history.Count);
             foreach (var h in history) { to.Write(h.Time); to.Write(h.Hectares); to.Write(h.HeatMegawatt); to.Write(h.StrongestUpdraught); to.Write(h.Most); to.Write(h.Upwind); to.Write(h.Side); to.Write(h.Downwind); to.Write(h.Without); }
         }
@@ -227,11 +235,14 @@ public sealed class CoupledRun
     public void Load(string path)
     {
         using var from = new BinaryReader(File.OpenRead(path));
-        if (from.ReadString() != Magic) throw new InvalidDataException("not a restart file of this version");
+        string magic = from.ReadString();
+        if (magic != Magic && magic != Before) throw new InvalidDataException("not a restart file of this version");
         if (from.ReadString() != Key) throw new InvalidDataException("the restart file belongs to another case or level");
         Time = from.ReadDouble(); seconds = from.ReadDouble(); spun = from.ReadBoolean(); HeatGiven = from.ReadDouble();
         without.Load(from); with.Load(from); front.Load(from);
         Binary.Read(from, energy); Binary.Read(from, given); Binary.Read(from, sumU); Binary.Read(from, sumV);
+        // the version before had no averaged wind; its cases did not ask for one
+        if (magic == Magic) { Binary.Read(from, madeU); Binary.Read(from, madeV); }
         history.Clear();
         for (int n = from.ReadInt32(); n > 0; n--) history.Add(new(from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble()));
         if (spun) Winds();

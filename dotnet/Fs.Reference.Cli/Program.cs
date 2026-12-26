@@ -15,6 +15,9 @@ using TierRequest = Fs.Solver.Core.TierRequest;
 //   explain FOLDER CASE [options of run]   from the level files of a finished run: how much of the change between levels the wind without the fire explains
 //   split [none|application|all] [fire step lowest levels air air+levels all]   which part of level 3 makes the change from level 2
 //   compare FOLDER [levels] [own|same]  own: the application with 4 m/s; same: with the mean wind that the reference has. The application's engine against the levels of `run grass-flat --minutes 4.5 --folder FOLDER` (DESIGN.md section 10)
+//   strength             heat of the head and convective number of the two cases that are compared with the application
+//   calm FOLDER [levels] the application's engine against the levels of `run heath-calm --folder FOLDER` (DESIGN.md section 11)
+//   margin               size of a drawn fire in the application with and without the margin around an area that is lit
 //   front                what sets the error of the front, on the circle
 //   rest [turbulence]    what sets the false wind of A2
 //   steps                order of the steps with and without the filters of DESIGN.md 2.4
@@ -62,7 +65,7 @@ if (args.Length > 0 && args[0] == "run")
 {
     // run CASE [--minutes m] [--spinup s] [--rule none|application|all] [--level n] [--folder path] [--out path]; Ctrl+C stops, and the same command goes on when there is a folder
     string? Option(string name) { int n = Array.IndexOf(args, name); return n >= 0 && n + 1 < args.Length ? args[n + 1] : null; }
-    if (args.Length < 2) { Console.Error.WriteLine("use: run grass-flat|grass-hill [options]"); return 2; }
+    if (args.Length < 2) { Console.Error.WriteLine("use: run grass-flat|grass-hill|grass-wide|heath-calm [options]"); return 2; }
     var site = Cases.ByName(args[1]);
     if (Option("--minutes") is { } minutes) site = site with { Duration = 60 * double.Parse(minutes, System.Globalization.CultureInfo.InvariantCulture) };
     if (Option("--spinup") is { } spin) site = site with { SpinUp = double.Parse(spin, System.Globalization.CultureInfo.InvariantCulture) };
@@ -75,9 +78,9 @@ if (args.Length > 0 && args[0] == "run")
     {
         if (Option("--level") is { } only)
         {
-            var level = Cases.FirstLevel;
+            var level = site.First;
             for (int n = int.Parse(only); level.Number < n;) level = level.Finer();
-            var run = new CoupledRun(site, level, Cases.FirstLevel);
+            var run = new CoupledRun(site, level, site.First);
             string? file = folder == null ? null : Path.Combine(folder, $"level{level.Number}.restart");
             if (file != null && File.Exists(file)) run.Load(file);
             LevelResult r;
@@ -88,7 +91,7 @@ if (args.Length > 0 && args[0] == "run")
         }
         int shown = -1;
         var watch = new Watch(p => { int tenth = p.Level * 10 + (int)(p.Part * 10); if (tenth > shown) { shown = tenth; Console.Error.WriteLine($"level {p.Level}, {100 * p.Part:F0} %"); } });
-        var all = Series.Run(site, Cases.FirstLevel, folder, 0, watch, stop.Token);
+        var all = Series.Run(site, site.First, folder, 0, watch, stop.Token);
         if (Option("--out") is { } path) all.Write(path);
         foreach (var a in all.Area) Console.WriteLine($"{a.Time,6:F0} s  {a.Hectares.Coarse:F3}  {a.Hectares.Middle:F3}  {a.Hectares.Fine:F3} ha, error {a.Hectares.Error:F3}, order {a.Hectares.Order:F2}");
         Console.WriteLine($"arrival, {all.Arrival.Cells} cells: mean change {all.Arrival.MeanChangeCoarseToMiddle:F2} s then {all.Arrival.MeanChangeMiddleToFine:F2} s, order {all.Arrival.Order:F2}, error {all.Arrival.MeanError:F2} s; cells reached by one level only {all.Arrival.DifferCoarseToMiddle}, {all.Arrival.DifferMiddleToFine}");
@@ -148,7 +151,7 @@ if (args.Length > 1 && args[0] == "compare")
     Console.WriteLine($"10 m wind without fire in the reference: {past[0].Without:F3} m/s at {past[0].Time:F0} s, {past[^1].Without:F3} at {past[^1].Time:F0} s, mean {sum / last:F3}; given to the application: {wind:F3}");
     void App(TierRequest tier, double cell, SlowStart start, bool coupled, bool exact)
     {
-        var a = AppRun.Start(tier, cell, start, coupled, exact, 8, wind); var h = a.Minutes[3];
+        var a = AppRun.Start(tier, cell, start, coupled, new AppSetup { Wind = wind, ExactCircle = exact }); var h = a.Minutes[3];
         Console.WriteLine(Row($"{tier}, {cell} m, start {start}{(coupled ? "" : ", no fire wind")}{(exact ? "" : ", circle as drawn")}", a.Map, new[] { h.Without, h.Most, h.Upwind, h.Side, h.Downwind }.Select(x => $"{x:F3}"))
             + $"  (own area {string.Join(" ", a.Minutes.Take(4).Select(m => $"{m.OwnHectares:F3}"))}; head rate {a.HeadRate:F5}, moisture {a.Moisture:F2}, availability {a.Availability:F2}; {a.Seconds:F0} s)");
         if (coupled) { Console.WriteLine(Diff(a.Map, best)); return; }
@@ -162,6 +165,24 @@ if (args.Length > 1 && args[0] == "compare")
     foreach (double cell in new[] { 30.0, 10 }) foreach (var tier in tiers) App(tier, cell, SlowStart.Off, false, true);
     foreach (double cell in new[] { 30.0, 10 }) foreach (var tier in tiers) foreach (var start in new[] { SlowStart.Off, SlowStart.ByWidthAndFuel, SlowStart.Old }) App(tier, cell, start, true, true);
     foreach (var tier in tiers) foreach (var start in new[] { SlowStart.Off, SlowStart.ByWidthAndFuel, SlowStart.Old }) App(tier, 30, start, true, false);
+    return 0;
+}
+if (args.Length > 0 && args[0] == "strength") { CalmCompare.Strength(); return 0; }
+if (args.Length > 1 && args[0] == "calm") { CalmCompare.Run(args[1], args.Length > 2 ? int.Parse(args[2]) : 2); return 0; }
+if (args.Length > 0 && args[0] == "margin")
+{
+    // margin: grass-flat in the application, slow start off, with and without the 0.75 cells that it adds around an area that is lit
+    foreach (double wind in new[] { 3.831 })
+        foreach (double cell in new[] { 10.0, 20, 30 })
+        {
+            string line = $"{cell} m:";
+            foreach (double margin in new[] { 0.75, 0 })
+            {
+                var a = AppRun.Start(TierRequest.Standard, cell, SlowStart.Off, true, new AppSetup { Wind = wind, ExactCircle = false, MarginCells = margin }); var s = a.Map.Shape(240);
+                line += $"  margin {margin} cells: {s.Hectares:F3} ha, head {s.Head:F1} m, width {s.Width:F1} m, own area at the start and at 4 minutes {a.AtStart:F3} and {a.Minutes[3].OwnHectares:F3} ha;";
+            }
+            Console.WriteLine(line);
+        }
     return 0;
 }
 if (args.Length > 2 && args[0] == "narrow")
