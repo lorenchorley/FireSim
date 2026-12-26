@@ -1,12 +1,13 @@
-// When the host asks .NET to collect. A picture of a fine grid is 15 MiB of arrays and is sent as a frame of 15 MiB more, all in
-// the large object heap. .NET collects that heap only when it has grown by about as much as it holds, so a session that holds
-// 540 MiB went to 1,100 MiB. V8 counts these bytes and collects sooner. Nothing here changes a result.
-namespace Fs.Host;
+// When the application and the desktop host ask .NET to collect. A picture of a fine grid is 15 MiB of arrays and 15 MiB more once it is
+// encoded, all in the large object heap. .NET collects that heap only when it has grown by about as much as it holds, so a host that held
+// 540 MiB went to 1,100, and the application that held 700 went to 3,000 after three simulations. V8 counts these bytes and collects
+// sooner. Nothing here changes a result.
+namespace Fs.Solver.Sim;
 
-internal sealed class PictureMemory
+public sealed class PictureMemory
 {
     /// <summary>Allocated since the last request before the next one: about two pictures of a 10 m grid over 6 km.</summary>
-    public const long EveryBytes = 64 * MemoryBound.Mib;
+    public const long EveryBytes = 64L * 1024 * 1024;
 
     /// <summary>One heap for all sessions, so one count.</summary>
     public static readonly PictureMemory Shared = new(() => GC.GetTotalAllocatedBytes(), () => GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false),
@@ -28,8 +29,8 @@ internal sealed class PictureMemory
         _last = allocated();
     }
 
-    /// <summary>A frame was handed to the connection: collect in the background when enough was allocated since the last time.</summary>
-    public void FramePosted()
+    /// <summary>A picture was made or encoded: collect in the background when enough was allocated since the last time.</summary>
+    public void PictureMade()
     {
         var last = Volatile.Read(ref _last);
         var now = _allocated();
@@ -39,8 +40,8 @@ internal sealed class PictureMemory
     public void SessionStarted() => Interlocked.Increment(ref _sessions);
 
     /// <summary>
-    /// A session ended: what it held goes now, because an idle host allocates nothing and would never collect. After the last one
-    /// the memory goes back to the system too; before that the pause would be felt in the other simulations.
+    /// A session ended: what it held goes now, because an idle program allocates nothing and would never collect. After the last
+    /// one the memory goes back to the system too; before that the pause would be felt in the other simulations.
     /// </summary>
     public void SessionEnded()
     {

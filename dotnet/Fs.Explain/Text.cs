@@ -281,17 +281,21 @@ public static class Text
     {
         double s = Num(c, "S");
         bool bark = Str(c, "variant") == "bark";
+        // The operational model needs the speed of the fire: nothing is said of it when the fire has stopped.
+        bool stopped = Num(c, "stopped", 0) > 0;
+        string model = stopped ? "" : $" The Australian operational model says up to about {Km(s)} km for this fire.";
+        InsightFactor[] estimate = stopped ? [] : [F("Operational spotting estimate", $"about {Km(s)} km")];
         string body = bark
             ? $"Stringybark here is shedding burning strips into about {Kmh(Num(c, "u10"))} km/h of wind, with litter at about {Int(Num(c, "moisture"))} %, " +
-              $"so embers can be carried well ahead. The Australian operational model says up to about {Km(s)} km for this fire."
-            : $"Burning bark is being carried {Km(Num(c, "d"))} km ahead. The Australian operational model says up to about {Km(s)} km for this fire.";
+              $"so embers can be carried well ahead.{model}"
+            : $"Burning bark is being carried {Km(Num(c, "d"))} km ahead.{model}";
         return Card(
             "Embers landing far ahead",
             $"{body} In south-east Australia most spot fires land within about 5 km.",
             SafetyLine("Your location can be \"ahead of the fire\" even if the edge is far away; watch behind you."),
             bark
-                ? [F("Bark hazard", Short(Num(c, "bark"))), F("Wind", $"about {Kmh(Num(c, "u10"))} km/h"), F("Operational spotting estimate", $"about {Km(s)} km")]
-                : [F("Furthest ember that can light", $"about {Km(Num(c, "d"))} km"), F("Operational spotting estimate", $"about {Km(s)} km")],
+                ? [F("Bark hazard", Short(Num(c, "bark"))), F("Wind", $"about {Kmh(Num(c, "u10"))} km/h"), .. estimate]
+                : [F("Furthest ember that can light", $"about {Km(Num(c, "d"))} km"), .. estimate],
             "Storey 2020; FBI-TG eq 3.51",
             InsightConfidence.ModelEstimate,
             "embers");

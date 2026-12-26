@@ -12,6 +12,13 @@ if (args is ["measure", var file, var until, var threads])
     return;
 }
 
+if (args is ["app", var scenario, var shown, var speed, var turns, var cores, .. var webView])
+{
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    await AppMemory.Run(scenario, double.Parse(shown, inv), double.Parse(speed, inv), int.Parse(turns, inv), int.Parse(cores, inv), webView.FirstOrDefault());
+    return;
+}
+
 var options = JsonDocument.Parse(args[0]).RootElement;
 var output = new object();
 void Say(string line)
@@ -28,7 +35,8 @@ double? maxSessionBytes = options.TryGetProperty("maxSessionBytes", out var max)
 var rate = options.TryGetProperty("rateLimit", out var r)
     ? new RateLimitOptions(r.TryGetProperty("max", out var m) ? m.GetInt32() : 5, r.TryGetProperty("blockMs", out var b) ? b.GetDouble() : 60_000)
     : null;
-var simulation = new SimulationOptions { Threads = (int)Number("threads", 0), MinSnapshotWallMs = options.TryGetProperty("minSnapshotWallMs", out var wall) ? wall.GetDouble() : null };
+// This host is compared with that of the TypeScript, so it shows the same Head fire speed.
+var simulation = new SimulationOptions { HeadFire = HeadFireRule.AsInTypeScript, Threads = (int)Number("threads", 0), MinSnapshotWallMs = options.TryGetProperty("minSnapshotWallMs", out var wall) ? wall.GetDouble() : null };
 var defaults = new HostOptions { DistDir = "", Code = "XXXXXXXX", Name = "", Engines = _ => throw new InvalidOperationException() };
 
 var host = await HostServer.StartAsync(defaults with
