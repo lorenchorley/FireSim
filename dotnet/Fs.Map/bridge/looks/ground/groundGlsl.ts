@@ -97,7 +97,7 @@ vec4 gbCrowns(vec2 p, vec4 burn, vec3 natural, float pxm) {
   vec3 k = detail > 0.0 ? gbCells(p * 0.115) : vec3(0.0);
   float top = mix(0.62, clamp(1.15 - 1.25 * k.x, 0.12, 1.0), detail);
   float tone = gbNoise(p / 23.0);
-  vec3 brown = mix(vec3(0.34, 0.155, 0.055), vec3(0.23, 0.145, 0.062), tone) * (0.25 + 1.15 * top);
+  vec3 brown = mix(vec3(0.25, 0.115, 0.045), vec3(0.165, 0.105, 0.05), tone) * (0.25 + 1.15 * top);
   vec3 green = natural * (0.55 + 0.7 * top);
   // Close enough to tell crowns apart, each one is brown, green or gone; further away the parts are mixed.
   float r = mix(0.5, k.z, detail);

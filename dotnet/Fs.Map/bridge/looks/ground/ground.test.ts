@@ -241,6 +241,19 @@ describe('GroundLook', () => {
     expect(v.ground.uniforms.uFireAux!.value).toBe(v.today.aux);
   });
 
+  /** What:  no thread of smoke is drawn over a coloured layer.
+   *  Why:   grey smoke changes the colours of the layer, and they no longer read as in the key (rule 3).
+   *  ELI18: The colours of a layer have a meaning. The smoke must not lie over them. */
+  it('GroundLook hides the threads of smoke when a coloured layer is shown (rule 3)', async () => {
+    // Arrange
+    const v = look();
+    (v.ground.uniforms.uOverlayScale!.value as THREE.Vector4).z = 1;
+    // Act
+    await v.show('g16');
+    // Assert
+    expect(v.inside.scene.getObjectByName('looks-threads')?.visible).toBe(false);
+  });
+
   /** What:  the snapshot has the same bytes before and after.
    *  Why:   the drawing could change the result of the simulation (rule 1).
    *  ELI18: The look reads the snapshot. It must not write in it. */

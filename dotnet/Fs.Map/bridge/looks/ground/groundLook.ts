@@ -131,6 +131,8 @@ export class GroundLook implements Look {
     }
     if (!this.on.has('g16')) this.threads.mesh.removeFromParent();
     else if (!this.threads.mesh.parent) this.inside.scene.add(this.threads.mesh);
+    // As in groundGlsl.ts: nothing of the look lies over the colours of a layer.
+    this.threads.mesh.visible = (uniforms.uOverlayScale!.value as THREE.Vector4).z < 0.5 && (uniforms.uPlainBase!.value as number) < 0.5;
   }
 
   private auxBack(): void {

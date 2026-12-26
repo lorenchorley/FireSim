@@ -56,7 +56,7 @@ void main() {
   vec3 at = foot + vec3(lean.x * h, h, -lean.y * h) + vec3(side0.x, 0.0, -side0.y) * curl;
   vec3 look = cameraPosition - at, side = normalize(cross(vec3(lean.x, 1.0, -lean.y), look));
   float wide = mix(0.10, 1.2, big) + mix(0.10, 0.13, big) * h, least = 0.9 * uPixelMetres * dist;
-  vPart = shown * mix(0.55, 0.5 * (1.0 - smoothstep(1800.0, 4500.0, dist)), big) * min(1.0, wide / least) * (big > 0.5 ? 1.0 : near);
+  vPart = shown * mix(0.55, 0.62 * (1.0 - smoothstep(1800.0, 4500.0, dist)), big) * min(1.0, wide / least) * (big > 0.5 ? 1.0 : near);
   at += side * position.x * max(wide, least) * 2.0;
   vAt = vec2(position.x, position.y); vSeed = s; vDist = dist;
   gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
