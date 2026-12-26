@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twenty looks for the fire</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #eef0ea; --card: #fbfcf9; --ink: #1d241e; --soft: #55604f; --line: #cdd3c5; --ember: #b23a08; --on-ember: #fff;
+  --keep: #2c6b3a; --maybe: #7c5a06; --no: #5c625a; --on-choice: #fff; --shade: rgb(20 26 20 / .55);
+}
+@media (prefers-color-scheme: dark) { :root {
+  --paper: #141814; --card: #1d231e; --ink: #e9ede4; --soft: #a9b4a3; --line: #384137; --ember: #ff9158; --on-ember: #1b0d05;
+  --keep: #83cf95; --maybe: #e6bd57; --no: #b4bbb0; --on-choice: #10140f; --shade: rgb(0 0 0 / .72);
+} }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 4.5rem; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+button, input { font: inherit; }
+:focus-visible { outline: 3px solid var(--ember); outline-offset: 2px; }
+.wrap { max-width: 80rem; margin: 0 auto; padding: 0 1rem; }
+header.wrap { padding-top: 2rem; }
+h1 { font-size: clamp(1.7rem, 4.5vw, 2.6rem); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 .6rem; text-wrap: balance; }
+h2 { font-size: 1.35rem; margin: 2.4rem 0 .8rem; letter-spacing: -.01em; }
+h3 { font-size: 1.05rem; line-height: 1.3; margin: 0; }
+p { margin: .5rem 0; max-width: 62ch; }
+.truth { font-weight: 650; border-left: 4px solid var(--ember); padding: .1rem 0 .1rem .8rem; }
+.soft { color: var(--soft); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); margin-top: 1.2rem; }
+.bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding-top: .55rem; padding-bottom: .55rem; }
+.tally { font-variant-numeric: tabular-nums; margin-right: auto; }
+.btn { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: .4rem; padding: .45rem .8rem; min-height: 2.75rem; cursor: pointer; }
+.btn:hover { border-color: var(--ink); }
+.btn[aria-pressed=true], .btn.main { background: var(--ember); border-color: var(--ember); color: var(--on-ember); font-weight: 600; }
+.grid { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.card[data-choice=no] .view { filter: grayscale(.85); opacity: .55; }
+.view { position: relative; aspect-ratio: 16 / 9; background: #2a2f29; display: block; width: 100%; padding: 0; border: 0; cursor: zoom-in; overflow: hidden; }
+.view:focus-visible { outline-offset: -4px; }
+.view img, .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.view canvas { visibility: hidden; } .view.live canvas { visibility: visible; }
+.tag { position: absolute; left: .5rem; top: .5rem; background: rgb(0 0 0 / .72); color: #fff; font-size: .82rem; padding: .1rem .5rem; border-radius: .3rem; }
+.mosaic { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; position: absolute; inset: 0; } .mosaic img { position: static; }
+.body { padding: .8rem .9rem .9rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
+.body p { margin: 0; }
+.num { color: var(--soft); font-weight: 500; margin-right: .3rem; }
+.facts { font-size: .88rem; color: var(--soft); display: grid; gap: .15rem; margin-top: auto; }
+.pips { letter-spacing: .12em; color: var(--ember); }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; flex: 1 1 12rem; }
+legend, .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pick { position: relative; } .pick input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.pick span { display: grid; place-items: center; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .4rem; }
+.pick input:hover + span { border-color: var(--ink); } .pick input:focus-visible + span { outline: 3px solid var(--ember); outline-offset: 2px; }
+.pick input:checked + span { color: var(--on-choice); font-weight: 650; border-color: transparent; }
+.pick input[value=keep]:checked + span { background: var(--keep); } .pick input[value=maybe]:checked + span { background: var(--maybe); } .pick input[value=no]:checked + span { background: var(--no); }
+dialog { border: 0; padding: 0; background: var(--card); color: var(--ink); width: min(72rem, 100vw - 1.5rem); max-height: calc(100dvh - 1.5rem); border-radius: .7rem; overflow: auto; }
+dialog::backdrop { background: var(--shade); }
+dialog .view { cursor: default; max-height: 66dvh; width: min(100%, calc(66dvh * 16 / 9)); margin: 0 auto; }
+dialog .body { padding: 1rem; } dialog h2 { margin: 0; }
+textarea { width: 100%; min-height: 12rem; font: .9rem/1.45 ui-monospace, Consolas, monospace; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: .4rem; padding: .6rem; }
+.note { min-height: 1.5rem; }
+footer { padding-top: 1.5rem; padding-bottom: 3rem; }
+@media (max-width: 34rem) { .bar .soft { display: none; } .bar .tally { flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Twenty looks for the fire</h1>
+  <p class="truth">Sketches. The fire here is drawn, not simulated.</p>
+  <p>Mark each one Keep, Maybe or No. Only what you keep will be built. Press a picture to make it large. “Today” shows the present look in the same view.</p>
+  <p class="soft">Every sketch changes one thing and leaves the rest as it looks today. Realism goes from 1 (cartoon) to 5 (as real as possible). The cost is a first estimate, not a measurement.</p>
+</header>
+<div class="bar"><div class="wrap">
+  <span class="tally" id="tally"></span>
+  <button class="btn" id="motion" type="button" aria-pressed="true">Motion</button>
+  <button class="btn main" id="copy" type="button">Copy my choices</button>
+</div></div>
+<main class="wrap">
+  <p class="note" id="note" role="status"></p>
+  <div id="copied" hidden><label for="text">Your choices as text</label><textarea id="text" readonly></textarea></div>
+  <div id="parts"></div>
+</main>
+<footer class="wrap soft"><p>Your choices stay in this browser, on this computer. Nothing is sent.</p></footer>
+<dialog id="big" aria-labelledby="bigName">
+  <div class="view" id="bigView"></div>
+  <div class="body">
+    <div class="row"><h2 id="bigName"></h2></div>
+    <p id="bigText"></p><p class="facts" id="bigFacts"></p>
+    <div class="row" id="bigRow"></div>
+    <div class="row"><button class="btn" id="bigToday" type="button" aria-pressed="false">Today’s look</button><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next</button><button class="btn" id="shut" type="button">Close</button></div>
+    <p class="soft">Keys: T today’s look, arrows for the next one, K keep, M maybe, N no, Esc close.</p>
+  </div>
+</dialog>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+'use strict';
+const D = JSON.parse(document.getElementById('data').textContent);
+const $ = (id) => document.getElementById(id), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const KEY = 'graphic-styles-choices', WORD = { keep: 'Keep', maybe: 'Maybe', no: 'No' };
+let choices = {}; try { choices = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* no storage: the choices last as long as the page */ }
+const byId = Object.fromEntries(D.sketches.map((s) => [s.id, s]));
+const jpg = (key) => D.stills[key] ? 'data:image/jpeg;base64,' + D.stills[key] : '';
+const note = (t, ...more) => $('note').replaceChildren(t, ...more);
+
+// ---- choices
+function paint() {
+  const n = { keep: 0, maybe: 0, no: 0 };
+  for (const s of D.sketches) if (choices[s.id] in n) n[choices[s.id]]++;
+  $('tally').textContent = `${n.keep} keep, ${n.maybe} maybe, ${n.no} no, ${D.sketches.length - n.keep - n.maybe - n.no} still to choose`;
+  for (const r of document.querySelectorAll('.pick input')) r.checked = choices[r.dataset.id] === r.value;
+  for (const c of document.querySelectorAll('.card[data-id]')) c.dataset.choice = choices[c.dataset.id] || '';
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(choices)); } catch { /* see above */ } paint(); }
+let group = 0;
+function picker(s) {
+  const name = `c${group++}`, f = el('fieldset', {}, el('legend', { textContent: `Your choice for ${s.name}` }));
+  for (const v of ['keep', 'maybe', 'no']) {
+    const i = el('input', { type: 'radio', name, value: v }); i.dataset.id = s.id;
+    i.addEventListener('change', () => { choices[s.id] = v; save(); });
+    i.addEventListener('click', () => { if (i.was) { delete choices[s.id]; save(); } }); // a second press takes the choice away
+    i.addEventListener('pointerdown', () => { i.was = i.checked; }); i.addEventListener('keydown', () => { i.was = false; });
+    f.append(el('label', { className: 'pick' }, i, el('span', { textContent: WORD[v] })));
+  }
+  return f;
+}
+function asText() {
+  const lines = ['My choices for the look of the fire'];
+  for (const v of ['keep', 'maybe', 'no', undefined]) {
+    const l = D.sketches.filter((s) => choices[s.id] === v || (!v && !WORD[choices[s.id]]));
+    if (l.length) lines.push('', `${v ? WORD[v] : 'Not chosen yet'}:`, ...l.map((s) => `- ${s.id} ${s.name}`));
+  }
+  return lines.join('\n');
+}
+$('copy').addEventListener('click', async () => {
+  const t = asText(); $('copied').hidden = false; $('text').value = t; let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch { $('text').select(); try { ok = document.execCommand('copy'); } catch { ok = false; } }
+  note(ok ? 'Your choices are copied. Paste them where you want.' : 'The browser did not allow the copy. Take the text below.');
+});
+
+// ---- cards
+const views = []; // every place that can move: { box, canvas, img, key, big, seen }
+function makeView(tag, key, view) {
+  const img = el('img', { alt: '', src: jpg(key), decoding: 'async' }), canvas = el('canvas', { width: 320, height: 180 }), label = el('span', { className: 'tag', textContent: 'Today', hidden: true });
+  const box = el(tag, { className: 'view' }, img, canvas, label), v = { box, img, canvas, label, key, own: key, today: `today-${view}`, seen: false, drawn: '', when: 0 };
+  v.show = (today) => { v.key = today ? v.today : v.own; label.hidden = !today; img.src = jpg(v.key); if (v.drawn !== v.key) box.classList.remove('live'); };
+  views.push(v); return v;
+}
+const pips = (n) => '●'.repeat(n) + '○'.repeat(5 - n);
+function facts(s, into) {
+  into.replaceChildren(el('span', {}, el('span', { className: 'pips', ariaHidden: 'true', textContent: pips(s.realism) }), ` Realism ${s.realism} of 5`), el('span', { textContent: `Cost (estimate): ${s.computer} on a computer, ${s.phone} on a phone` }));
+  return into;
+}
+const eye = new IntersectionObserver((l) => { for (const e of l) { const v = views.find((x) => x.box === e.target); if (v) v.seen = e.isIntersecting; } }, { threshold: 0.35 });
+function card(s) {
+  const v = makeView('button', s.key, s.view); v.box.type = 'button'; v.box.setAttribute('aria-label', `${s.name}: make it large`); v.box.addEventListener('click', () => open(s.id)); eye.observe(v.box);
+  const today = el('button', { type: 'button', className: 'btn', textContent: 'Today', ariaPressed: 'false', title: 'Today’s look in the same view' });
+  today.setAttribute('aria-label', `Show today’s look in place of ${s.name}`);
+  today.addEventListener('click', () => { const on = today.ariaPressed !== 'true'; today.ariaPressed = String(on); v.show(on); });
+  const c = el('article', { className: 'card' }, v.box, el('div', { className: 'body' }, el('h3', {}, el('span', { className: 'num', textContent: s.id }), s.name), el('p', { textContent: s.text }), facts(s, el('div', { className: 'facts' })), el('div', { className: 'row' }, today, picker(s))));
+  c.dataset.id = s.id; return c;
+}
+function styleCard(s) {
+  const one = D.shaders[s.key], v = makeView('button', one ? s.key : '', s.view || 'wide'); v.box.type = 'button';
+  v.box.setAttribute('aria-label', one ? `${s.name}: make it large` : `${s.name}: look at its sketches one by one`);
+  if (one) eye.observe(v.box); else v.box.append(el('span', { className: 'mosaic' }, ...s.of.slice(0, 9).map((i) => el('img', { alt: '', src: jpg(byId[i].key) }))));
+  v.box.addEventListener('click', () => one ? open(s.id) : open(s.of[0], s.of));
+  const go = el('button', { type: 'button', className: 'btn', textContent: 'Start from this style' });
+  go.addEventListener('click', () => {
+    const old = { ...choices }; for (const x of D.sketches) choices[x.id] = s.of.includes(x.id) ? 'keep' : 'no'; save();
+    const undo = el('button', { type: 'button', className: 'btn', textContent: 'Undo' }); undo.addEventListener('click', () => { choices = old; save(); note('Your earlier choices are back.'); });
+    note(`“${s.name}” is now your choice: ${s.of.length} kept, the others no. Change what you want. `, undo); $('note').scrollIntoView({ block: 'center' });
+  });
+  const see = el('button', { type: 'button', className: 'btn', textContent: 'See its sketches' }); see.addEventListener('click', () => open(s.of[0], s.of));
+  return el('article', { className: 'card' }, v.box, el('div', { className: 'body' }, el('h3', { textContent: s.name }), el('p', { textContent: s.of.map((i) => byId[i].name).join(', ') + '.' }), el('p', { className: 'facts', textContent: s.how }), el('div', { className: 'row' }, go, see)));
+}
+const parts = $('parts');
+parts.append(el('h2', { textContent: 'Five ready-made styles' }), el('p', { className: 'soft', textContent: 'A style is a set of sketches. Start from one, then change single lines below.' }), el('div', { className: 'grid' }, ...D.styles.map(styleCard)));
+for (const p of D.parts) parts.append(el('h2', { textContent: p }), el('div', { className: 'grid' }, ...D.sketches.filter((s) => s.part === p).map(card)));
+
+// ---- one sketch, large
+const big = $('big'); let at = null, ring = D.sketches.map((s) => s.id), bigV = null;
+function open(id, among) {
+  ring = among || D.sketches.map((s) => s.id); at = id; const s = byId[id] || D.styles.find((x) => x.id === id), style = !byId[id];
+  if (bigV) views.splice(views.indexOf(bigV), 1);
+  bigV = makeView('div', s.key, s.view); bigV.big = true; bigV.seen = true; bigV.canvas.width = 640; bigV.canvas.height = 360; bigV.img.alt = s.text || s.name;
+  $('bigView').replaceWith(bigV.box); bigV.box.id = 'bigView';
+  $('bigName').textContent = style ? s.name : `${s.id} ${s.name}`; $('bigText').textContent = style ? s.of.map((i) => byId[i].name).join(', ') + '.' : s.text;
+  if (style) $('bigFacts').textContent = s.how; else facts(s, $('bigFacts'));
+  $('bigRow').replaceChildren(...(style ? [] : [picker(s)])); $('prev').hidden = $('next').hidden = style;
+  $('bigToday').ariaPressed = 'false'; paint(); if (!big.open) big.showModal(); wake();
+}
+const step = (n) => { if (byId[at]) open(ring[(ring.indexOf(at) + n + ring.length) % ring.length], ring); };
+const flip = () => { const on = $('bigToday').ariaPressed !== 'true'; $('bigToday').ariaPressed = String(on); bigV.show(on); };
+$('bigToday').addEventListener('click', flip); $('prev').addEventListener('click', () => step(-1)); $('next').addEventListener('click', () => step(1)); $('shut').addEventListener('click', () => big.close());
+big.addEventListener('close', () => { if (bigV) { bigV.seen = false; } }); big.addEventListener('click', (e) => { if (e.target === big) big.close(); });
+big.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(), v = { k: 'keep', m: 'maybe', n: 'no' }[k];
+  if (k === 't') flip(); else if (v && byId[at]) { choices[at] = v; save(); }
+  else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.type !== 'radio') { step(e.key === 'ArrowRight' ? 1 : -1); e.preventDefault(); }
+});
+
+// ---- drawing: one hidden canvas draws one view at a time and waits until the graphics card is done
+let moving = !matchMedia('(prefers-reduced-motion: reduce)').matches, gl = null, sheet = null, par = null, lost = false, slow = false, running = false, job = null, building = null;
+const programs = {}, start = performance.now(), cost = {}; let scale = 1, bigScale = 1;
+function setup() {
+  sheet = document.createElement('canvas'); gl = sheet.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
+  if (!gl) { note('This browser cannot draw the moving sketches (no WebGL 2). You see still pictures.'); return false; }
+  par = gl.getExtension('KHR_parallel_shader_compile');
+  sheet.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; for (const v of views) v.box.classList.remove('live'); note('The graphics card stopped the moving sketches. You see still pictures. Load the page again to restart them.'); });
+  return true;
+}
+function begin(key) {
+  const make = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = gl.createProgram();
+  gl.attachShader(p, make(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}'));
+  gl.attachShader(p, make(gl.FRAGMENT_SHADER, D.head + D.scene + '\n' + D.shaders[key].src + D.tail)); gl.linkProgram(p);
+  return { key, p, t: performance.now() };
+}
+function finish(b) {
+  if (!gl.getProgramParameter(b.p, gl.LINK_STATUS)) { console.error(b.key, gl.getProgramInfoLog(b.p)); programs[b.key] = { bad: true }; return; }
+  const u = (n) => gl.getUniformLocation(b.p, n); programs[b.key] = { p: b.p, res: u('uRes'), time: u('uTime'), view: u('uView') };
+}
+const same = (k) => k.startsWith('today-') ? 'today' : k;
+function middle(v) { const r = v.box.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2) + 0.2 * Math.abs(r.left + r.width / 2 - innerWidth / 2); }
+function frame(now) {
+  if (!moving || lost || document.hidden) { running = false; return; }
+  requestAnimationFrame(frame);
+  if (job) { // is the card done?
+    const s = gl.clientWaitSync(job.sync, 0, 0); if (s === gl.TIMEOUT_EXPIRED) return;
+    gl.deleteSync(job.sync); const ms = now - job.t, k = job.big ? 'big' : 'small'; cost[k] = cost[k] ? 0.7 * cost[k] + 0.3 * ms : ms; job.n = 0;
+    if (job.first) cost[k] = 0; // the first picture of a program is not typical
+    else if (job.big) { if (cost.big > 70 && bigScale > 0.4) { bigScale *= 0.75; cost.big = 0; } }
+    else if (cost.small > 45 && scale > 0.55) { scale *= 0.75; cost.small = 0; }
+    else if (cost.small > 250 && !slow) { slow = true; note('This computer draws the sketches slowly, so the cards stand still. Press one to see it move.'); }
+    job = null;
+  }
+  if (building && (!par || gl.getProgramParameter(building.p, par.COMPLETION_STATUS_KHR))) { finish(building); building = null; }
+  let list = views.filter((v) => v.seen && v.key && D.shaders[same(v.key)] && !programs[same(v.key)]?.bad);
+  list = big.open ? list.filter((v) => v.big) : slow ? [] : list.filter((v) => !v.big).sort((a, b) => middle(a) - middle(b)).slice(0, 4);
+  const need = list.find((v) => !programs[same(v.key)]); if (need && !building) building = begin(same(need.key));
+  list = list.filter((v) => programs[same(v.key)]?.p).sort((a, b) => a.when - b.when); const v = list[0]; if (!v || now - v.when < 30) return;
+  const pr = programs[same(v.key)], k = v.big ? bigScale : scale, w = Math.round((v.big ? 800 : 320) * k), h = Math.round(w * 9 / 16);
+  if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h; }
+  if (v.canvas.width !== w) { v.canvas.width = w; v.canvas.height = h; }
+  gl.viewport(0, 0, w, h); gl.useProgram(pr.p); gl.uniform2f(pr.res, w, h); gl.uniform1f(pr.time, ((now - start) / 1000 + 5) % 3600); gl.uniform1i(pr.view, D.views[D.shaders[v.key]?.view || v.key.slice(6)]);
+  gl.drawArrays(gl.TRIANGLES, 0, 3); job = { sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t: now, big: v.big, first: !pr.used }; pr.used = true; gl.flush();
+  v.canvas.getContext('2d').drawImage(sheet, 0, 0); v.when = now; v.drawn = v.key; v.box.classList.add('live');
+}
+function wake() { if (moving && !running && !lost && (gl || setup())) { running = true; requestAnimationFrame(frame); } }
+function setMotion(on) {
+  moving = on; $('motion').ariaPressed = String(on); $('motion').textContent = on ? 'Motion on' : 'Motion off';
+  if (!on) for (const v of views) v.box.classList.remove('live'); wake();
+}
+$('motion').addEventListener('click', () => { if (!moving) slow = false; setMotion(!moving); });
+document.addEventListener('visibilitychange', wake); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => setMotion(!e.matches));
+paint(); setMotion(moving);
+</script>
+</body>
+</html>

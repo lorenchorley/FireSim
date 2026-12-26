@@ -1,0 +1,32 @@
+{
+  "parts": ["Fire", "Smoke", "Embers", "Trees and ground", "Air", "Sky", "Camera"],
+  "sketches": [
+    { "id": "G1", "name": "Cartoon flames", "part": "Fire", "realism": 1, "text": "Flat, bright shapes with a dark outline. They stretch and bounce.", "computer": "light", "phone": "light" },
+    { "id": "G2", "name": "Painted flames", "part": "Fire", "realism": 2, "text": "Flames made of brush strokes, in a few warm colours.", "computer": "medium", "phone": "heavy" },
+    { "id": "G3", "name": "Layered flames", "part": "Fire", "realism": 3, "text": "Several thin sheets of flame, one behind the other, that lean with the wind.", "computer": "medium", "phone": "medium" },
+    { "id": "G4", "name": "Flames with volume", "part": "Fire", "realism": 5, "text": "Fire that fills space. The colour comes from the heat, and the tips tear off.", "computer": "heavy", "phone": "heavy" },
+    { "id": "G5", "name": "Light from the fire", "part": "Fire", "realism": 4, "text": "The fire lights the ground, the trees and the smoke. Shown at dusk, when it matters most.", "computer": "heavy", "phone": "heavy" },
+    { "id": "G6", "name": "Hot air", "part": "Fire", "realism": 4, "text": "The view trembles above the flames, which are today's. You see it only when it moves.", "computer": "medium", "phone": "heavy" },
+    { "id": "G7", "name": "Cartoon smoke", "part": "Smoke", "realism": 1, "text": "Round clouds in two or three flat tones.", "computer": "light", "phone": "light" },
+    { "id": "G8", "name": "Soft smoke column", "part": "Smoke", "realism": 3, "text": "Many soft puffs with a bright side and a dark side.", "computer": "medium", "phone": "medium" },
+    { "id": "G9", "name": "Smoke with volume", "part": "Smoke", "realism": 5, "text": "Smoke in full depth: sunlight inside it, a shadow on the ground, white to black.", "computer": "heavy", "phone": "heavy" },
+    { "id": "G10", "name": "Inside the smoke", "part": "Smoke", "realism": 4, "text": "Haze, an orange sun and a shorter view when you stand in the smoke.", "computer": "light", "phone": "light" },
+    { "id": "G11", "name": "Cartoon sparks", "part": "Embers", "realism": 1, "text": "Large sparks with a tail, easy to follow.", "computer": "light", "phone": "light" },
+    { "id": "G12", "name": "Glowing embers", "part": "Embers", "realism": 3, "text": "Each ember has its size, glow and trail, and gets darker as it cools.", "computer": "light", "phone": "medium" },
+    { "id": "G13", "name": "Ember storm", "part": "Embers", "realism": 5, "text": "Close up: burning bark, leaves and twigs that turn in the wind and glow where they land.", "computer": "medium", "phone": "heavy" },
+    { "id": "G14", "name": "Toy landscape", "part": "Trees and ground", "realism": 1, "text": "Hills and trees with few sides and flat colours, like wooden toys.", "computer": "light", "phone": "light" },
+    { "id": "G15", "name": "Trees that burn", "part": "Trees and ground", "realism": 4, "text": "A tree catches fire from below, burns up into its crown, then stays black.", "computer": "medium", "phone": "heavy" },
+    { "id": "G16", "name": "Burnt ground", "part": "Trees and ground", "realism": 4, "text": "After the front: black soil, white ash, glowing logs and thin smoke.", "computer": "medium", "phone": "medium" },
+    { "id": "G17", "name": "Real ground and rock", "part": "Trees and ground", "realism": 5, "text": "Close detail of grass, soil and layered rock. The finished one would use photos of real cliffs.", "computer": "medium", "phone": "heavy" },
+    { "id": "G18", "name": "Wind you can see", "part": "Air", "realism": 2, "text": "Drawn ribbons of wind, trees that lean, dust and leaves near the ground.", "computer": "light", "phone": "light" },
+    { "id": "G19", "name": "Real sky and storm cloud", "part": "Sky", "realism": 5, "text": "Afternoon, dusk and night with true light through the air, and the cloud that a very large fire makes.", "computer": "heavy", "phone": "heavy" },
+    { "id": "G20", "name": "Film camera", "part": "Camera", "realism": 5, "text": "Brightness that adapts to the flames, glare, soft foreground, sparks blurred by their speed.", "computer": "heavy", "phone": "heavy" }
+  ],
+  "styles": [
+    { "id": "S1", "name": "Cartoon", "of": ["G1", "G7", "G11", "G14", "G18"] },
+    { "id": "S2", "name": "Illustrated", "of": ["G2", "G7", "G12", "G14", "G18"] },
+    { "id": "S3", "name": "Clear training view", "of": ["G3", "G8", "G12", "G16", "G18"] },
+    { "id": "S4", "name": "Realistic", "of": ["G3", "G5", "G6", "G8", "G10", "G12", "G15", "G16", "G19"] },
+    { "id": "S5", "name": "Ultra realistic", "of": ["G4", "G5", "G6", "G9", "G10", "G13", "G15", "G16", "G17", "G19", "G20"] }
+  ]
+}

@@ -9,7 +9,7 @@ Everything is drawn by fragment shaders (WebGL 2, GLSL ES 3.00), with no library
 | File | What |
 |---|---|
 | `scene.glsl` | The functions below: the hillside, the trees, the fire front, the sky, today's look |
-| `sketches/g01.glsl` to `g20.glsl` | One sketch each. First line: `// view: wide`, `near` or `ground` |
+| `sketches/g01.glsl` to `g20.glsl` | One sketch each. First line: `// view: wide`, `near`, `ground`, `rock` or `sky` |
 | `list.json` | For each sketch: id, name, part, realism, one sentence, cost on a computer and on a phone (light, medium, heavy), style names |
 | `build.mjs` | Puts all in one file, `graphic-styles.html` (Node, no packages) |
 | `shots.mjs` | Pictures of every sketch at two moments, for checking by eye |
@@ -19,7 +19,7 @@ Everything is drawn by fragment shaders (WebGL 2, GLSL ES 3.00), with no library
 ```glsl
 uniform vec2 uRes;      // pixels
 uniform float uTime;    // seconds; the scene repeats after 12 s without a jump
-uniform int uView;      // 0 wide, 1 near the front, 2 on the ground
+uniform int uView;      // 0 wide, 1 near the front, 2 on the ground, 3 at the foot of the rocky step, 4 low and far, looking up
 ```
 
 A sketch defines `void mainImage(out vec4 colour, in vec2 pixel)`. It uses these functions of `scene.glsl`, whose names and meaning are fixed:
