@@ -10,11 +10,11 @@ public static class FireRules
 
     // ── spotting ──
 
-    /// <summary>AFDRS spotting envelope (m) at the head: ROS m/h, U10 km/h, surface FHS (spec §6.10).</summary>
+    /// <summary>AFDRS spotting envelope (m) at the head: ROS m/h, U10 km/h, surface FHS (spec §6.10). NaN for a fire that has stopped.</summary>
     static double HeadSpotting(CycleContext ctx)
     {
         int k = ctx.HeadK;
-        if (k < 0) return double.NaN;
+        if (k < 0 || ctx.FireStopped) return double.NaN;
         return Spotting.SpottingEnvelope(ctx.HeadRos * 3600, ctx.WindSpeed(k) * 3.6, ctx.Fuel.SurfaceHazard[k]);
     }
 

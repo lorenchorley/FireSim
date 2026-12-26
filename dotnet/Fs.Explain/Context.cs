@@ -75,6 +75,8 @@ public sealed class CycleContext
     public double HeadY;
     public double HeadDir = double.NaN;
     public double HeadRos;
+    /// <summary>Nothing burns and the edge cannot go on. Never true with the head fire rule of the TypeScript.</summary>
+    public bool FireStopped;
     public readonly float[] Scratch;
     /// <summary>Per-cell visit stamps (compare with <see cref="NextStamp"/>).</summary>
     public readonly int[] Stamp;
@@ -386,6 +388,16 @@ public sealed class CycleContext
             if (best < 0 && NFront > 0) best = Front[0];
             hk = best;
         }
+        // Not in the TypeScript: without a burning cell, the speed is that with which the edge can go on now.
+        double? rosNow = null;
+        FireStopped = false;
+        if (hk >= 0 && s.HeadOnceNothingBurns is { } now && !s.Fire.BurnState.AsSpan().Contains((byte)BurnState.Burning))
+        {
+            (int cell, double speed) = now();
+            FireStopped = cell < 0 || !(speed > 0);
+            if (!FireStopped) hk = cell;
+            rosNow = FireStopped ? 0 : speed;
+        }
         HeadK = hk;
         if (hk >= 0)
         {
@@ -395,7 +407,7 @@ public sealed class CycleContext
             HeadY = g.Y0 + j * g.CellSize;
             double sd = s.Fire.SpreadDir[hk];
             HeadDir = !double.IsNaN(sd) ? sd : GeometricNormal(hk);
-            HeadRos = ros[hk];
+            HeadRos = rosNow ?? ros[hk];
         }
         else
         {
