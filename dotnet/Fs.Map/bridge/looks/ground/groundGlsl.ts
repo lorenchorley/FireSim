@@ -129,8 +129,9 @@ const CALL = /* glsl */ `
           // On a steep face the pattern is laid on from the side, or it would run down in long streaks. The change from one side to another is uneven, so no line is seen.
           vec2 gbP = p;
           float gbEdge = gbNoise(p / 6.0) - 0.5;
-          if (slope > 1.0 + 0.3 * gbEdge) {
-            gbP = abs(grad.x) > abs(grad.y) * (1.0 + 0.5 * gbEdge) ? vec2(p.y, vZ) : vec2(p.x, vZ);
+          // The face that is really drawn decides: beside a cliff the smoothed slope can point another way.
+          if (max(slope, 0.6 * length(gbFace.xy) / max(abs(gbFace.z), 1e-6)) > 1.0 + 0.3 * gbEdge) {
+            gbP = abs(gbFace.x) > abs(gbFace.y) * (1.0 + 0.5 * gbEdge) ? vec2(p.y, vZ) : vec2(p.x, vZ);
             gbSun = vec2(0.0);
           }
           vec3 gbC = gbGround(gbP, dt, gbBurn, gbPxm, uBurnBand, gbSun, gbSoil, gbGlow);
@@ -162,7 +163,7 @@ export function burntGroundText(today: string): string {
   return text
     .replace(BEFORE_MAIN, () => PARTS + GROUND_LIGHT + BEFORE_MAIN)
     .replace(GROUND_LIT, () => GROUND_LIT_NEW)
-    .replace(NATURAL, () => `vec3 gbNatural = base;\n  ${NATURAL}`)
+    .replace(NATURAL, () => `vec3 gbNatural = base;\n  vec3 gbFace = cross(vec3(dFdx(p), dFdx(vZ)), vec3(dFdy(p), dFdy(vZ)));\n  ${NATURAL}`)
     .replace(START, () => `${START}      vec3 gbBefore = col;\n`)
     .replace(END, () => END + CALL);
 }
