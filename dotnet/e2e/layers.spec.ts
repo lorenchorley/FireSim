@@ -98,23 +98,23 @@ test('Layers panel: every catalog layer once, availability, (i), radio heat maps
   await panel.getByTestId('overlay-slope').click();
   await expect(panel.getByTestId('overlay-slope')).toHaveAttribute('aria-pressed', 'true');
   await expect(panel.getByTestId('legend')).toHaveCount(1);
-  expect(await ground(page)).toMatchObject({ imagery: false, plain: true, solo: true, canopyVisible: false });
+  await expect.poll(() => ground(page)).toMatchObject({ imagery: false, plain: true, solo: true, canopyVisible: false });
   await panel.getByTestId('overlay-aspect').click();
   await expect(panel.getByTestId('overlay-slope')).toHaveAttribute('aria-pressed', 'false');
   await expect(panel.getByTestId('overlay-aspect')).toHaveAttribute('aria-pressed', 'true');
   await panel.getByTestId('solo-heat').click();
   await expect(panel.getByTestId('solo-heat').getByRole('switch')).not.toBeChecked();
-  expect(await ground(page)).toMatchObject({ imagery: true, plain: false, solo: false });
+  await expect.poll(() => ground(page)).toMatchObject({ imagery: true, plain: false, solo: false });
   await panel.getByTestId('solo-heat').click();
   await panel.getByTestId('overlay-aspect').click();
   await expect(panel.getByTestId('overlay-aspect')).toHaveAttribute('aria-pressed', 'false');
   await expect(panel.getByTestId('legend')).toHaveCount(0);
-  expect(await ground(page)).toMatchObject({ imagery: true, plain: false, solo: false });
+  await expect.poll(() => ground(page)).toMatchObject({ imagery: true, plain: false, solo: false });
 
   // ── Map type Plain ──
   await panel.getByTestId('maptype-plain').click();
   await expect(panel.getByTestId('maptype-plain')).toHaveAttribute('aria-checked', 'true');
-  expect(await ground(page)).toMatchObject({ imagery: false, plain: true });
+  await expect.poll(() => ground(page)).toMatchObject({ imagery: false, plain: true });
 
   // ── Both forms: roads can be shown and heat-mapped ──
   await panel.getByTestId('layer-group-places').click();
@@ -134,7 +134,7 @@ test('Layers panel: every catalog layer once, availability, (i), radio heat maps
   // ── Reset ──
   await panel.getByTestId('layers-reset').click();
   await expect(panel.getByTestId('maptype-photo')).toHaveAttribute('aria-checked', 'true');
-  expect(await page.evaluate(() => localStorage.getItem('firesim.layers'))).toBeNull();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('firesim.layers'))).toBeNull();
   expect(errors).toEqual([]);
 });
 
@@ -200,6 +200,7 @@ test('Why here? says where you are: nearest road and fire trail, homes nearby, t
   await buildKatoomba(page);
   await openMenu(page, 'tools');
   await page.getByTestId('tool-why').click();
+  await expect(page.getByTestId('tools-menu')).toHaveAttribute('aria-expanded', 'false'); // else the tap on the map only closes the menu
   const p = await page.evaluate(() => (window as unknown as { __firesim: ViewHandle }).__firesim.view.projectToScreen(0, 0));
   expect(p).not.toBeNull();
   await page.mouse.click(p![0], p![1]);
