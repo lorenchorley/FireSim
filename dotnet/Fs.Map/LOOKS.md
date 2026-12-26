@@ -49,21 +49,22 @@ All looks are off until the person switches one on. *Settings* has no row for th
 
 ## Speed
 
-- The smaller picture has half the side of the map (at most 640,000 pixels). When the map stays below 30 pictures per second for one second, the detail goes one level down: a smaller picture and fewer steps. There are four levels (`stepDown.ts`), and for one second after a change nothing is judged. When the last one is still too slow, `LookStats().TooSlow` says so.
+- The smaller picture has half the side of the map (at most 640,000 pixels). When the map stays below 30 pictures per second for one second, and the graphics card is the reason, the detail goes one level down: a smaller picture and fewer, longer steps. There are four levels (`stepDown.ts`). When the last one is still too slow, `LookStats().TooSlow` says so.
+- The first four seconds after opening, and one second after each change, are not judged. After 15 seconds with room the finer level is tried again. Each time that it proves too slow, the wait doubles.
+- From far away (500 to 1500 m from the flames) the smaller picture and the number of smoke steps shrink further.
 - Today's map draws a running fire at 30 pictures per second at most, so the limit in the code is 28.
 - Noise is read from a small 3-D picture made once, a few milliseconds at a time. It is made between the frames, so a slow map does not wait longer for it. No shader computes noise.
 - No shader reads a texture with an automatic level inside a loop. On Windows that makes the preparation long.
 
-**Not measured on a real graphics card yet.** What is known comes from a browser that draws in software (recorded run *katoomba3-standard*, 640 x 360, detail 0, smaller picture 320 x 180). It says nothing about pictures per second on a real computer, only about the parts:
+Measured on the owner's computer (Intel Arc 140T, Windows, D3D11) at commit de9df009, picture 823 x 942, minute 30, detail 0, while other work kept 12 processors busy. Median time of a frame / 95 % of the frames (ms), then the time on the graphics card:
 
-| View | Today's scene (ms) | Flames and smoke (ms) | Joining (ms) | Ready after (ms) |
+| View | Today | G4 | G9 | Both |
 |---|---|---|---|---|
-| Near, minute 24, with trees | 638 | 395 | 60 | 568 |
-| In the flames, minute 8, no trees | 413 | 366 | 46 | 644 |
-| Wide, minute 8 | 1166 | 104 | 29 | 757 |
-| Middle, minute 24 | 451 | 289 | 21 | 467 |
+| Near | 11 / 14 | 17 / 22, card 12.7 | 15 / 18, card 7.8 | 11 / 28, card 6.7 |
+| Above the front | 6 / 9 | 12 / 21, card 6.4 | 12 / 17, card 7.2 | 16 / 19, card 11.7 |
+| Wide | 10 / 21 | 20 / 44, card 11.9 | 20 / 27, card 11.0 | 27 / 47, card 14.2 |
 
-A new snapshot costs 40 to 70 ms on the processor, once. The time that Windows needs to prepare the shaders is not measured.
+Ready 360 ms after the first opening. In use: 29 to 30 pictures per second at detail 1. **H1, H4 and H6 came after this measurement.**
 
 ## What is simulated and what is decoration
 
@@ -73,6 +74,7 @@ A new snapshot costs 40 to 70 ms on the processor, once. The time that Windows n
 |---|---|
 | Where flames stand: only in cells that the fire has reached, as long as today's flames | The shape and the movement of the tongues |
 | Flame height, spread rate, time of arrival, intensity (it makes the flame a little hotter) | Colour from an assumed temperature: 900 K at the tips to 1500 K at the foot |
+| **H1, crown fire:** where there are trees and the simulated flame is as high as they are, or half as high in the crown phase of the model. The height is the simulated one and is not raised | How closed the wall is there, how deep, and how uneven its tips |
 | Lean: today's rule, from the wind | How deep the high part of the front is: about as deep as it is tall. Behind it flames are low and in patches |
 | | Far away, flames are drawn larger than they are, by today's rule, so that the front stays visible |
 
@@ -82,10 +84,15 @@ A new snapshot costs 40 to 70 ms on the processor, once. The time that Windows n
 |---|---|
 | Where smoke is and how much, from the air of the standard and high detail | Billows inside a cell of the air (100 m or more). They only take smoke away, never add any |
 | Its height over the ground, and the shade on the ground from the real sun | The drift of the billows with the mean wind |
-| | Dark where the air is hot, pale where it has cooled |
+| **H6, smoke that shows the fuel:** black over the hottest flames, grey from grass, white from damp fuel. The simulated intensity, fuel type and fuel moisture of the places that burn now say which; the way back along the simulated wind says whose smoke it is | The simulation moves one kind of smoke only: its colour is worked out here. How black, grey and white it is, and that it pales as it cools |
+| **H4, flames behind dark smoke:** dark smoke holds back blue and green more than red, so fire behind it is deep red. Only where the model has smoke | Near the flames the smoke of a cell is gathered into billows with gaps, three times as thick. Their movement, and the red light in them |
 | | Smoke nearer than 700 m to the eye is drawn thinner, down to a small part of it at the eye. Drawn as it is, a person inside it would not see the fire |
 
 How thick the smoke looks comes from the model's own smoke, with a physical estimate written in `volume/smokeField.ts` (`LOSS_PER_UNIT`). The fast detail has no smoke in its air. There the same estimated column as today is drawn, and `LookStats().Volume` says `estimated`.
+
+H1, H4 and H6 have no switch of their own: they are the right use of simulated values in the same walk, and part of G4 and G9.
+
+Not drawn on purpose: trees ahead of the front that catch fire like torches, as in the sketch of H1. The simulation does not say that they burn.
 
 ## How to add a look
 
@@ -102,7 +109,7 @@ node build-looks-page.mjs RUN_FOLDER OUT.html [TIMES]      one file with a recor
 node looks-page/shoot.mjs OUT.html FOLDER NAME=HASH ...    pictures in the container
 ```
 
-The page has a switch for each look, three views, the recorded times, and *Measure*. It writes the figures on the page. `OUT.html#size=1280x720&measure=1` measures at once, with that many pixels.
+The page has a switch for each look, three views, the recorded times, the number of pixels, the detail, night, and *Measure*. It writes the figures on the page. `OUT.html#size=1280x720&measure=1` measures at once, with that many pixels.
 
 ## Who can do what side by side
 

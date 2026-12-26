@@ -44,4 +44,4 @@ public sealed record LookStats(
     string? Unavailable, string[] On, string[] Drawn, double? Fps, double? SceneMs, double? MarchMs, double? ComposeMs, int Detail, int Drops, bool TooSlow, JsonElement? Volume = null);
 
 /// <summary>The measured cost of one frame (ms) with these looks on; no look: today's drawing.</summary>
-public sealed record LookCost(string[] Looks, double FrameMs, double P95Ms, double? GpuMs);
+public sealed record LookCost(string[] Looks, double FrameMs, double P95Ms, double? GpuMs, double? SceneMs = null, double? MarchMs = null, double? ComposeMs = null);

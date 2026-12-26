@@ -72,7 +72,9 @@ export class VolumeLook implements Look {
     const smokeNow = this.smokeOn && inside.layers.smoke && this.fields.smoke !== null;
     this.u.uFlamesOn!.value = this.flamesOn && inside.layers.flames && this.fields.flames > 0;
     this.u.uSmokeOn!.value = smokeNow;
-    const scale = Math.min(detail.scale, Math.sqrt(detail.maxPixels / (width * height)));
+    // Far from the fire flames are small and smoke is soft: a smaller picture and fewer steps show the same.
+    const far = this.farness(frame);
+    const scale = Math.min(detail.scale, Math.sqrt(detail.maxPixels / (width * height))) * (1 - 0.3 * far);
     const w = Math.max(1, Math.round(width * scale));
     const h = Math.max(1, Math.round(height * scale));
     this.target.setSize(w, h);
@@ -83,12 +85,22 @@ export class VolumeLook implements Look {
     (uVolumeSize!.value as THREE.Vector2).set(w, h);
     this.u.uSteps!.value = detail.steps;
     this.u.uStride!.value = DETAIL[0]!.steps / detail.steps;
-    this.u.uSmokeSteps!.value = detail.smokeSteps;
+    this.u.uSmokeSteps!.value = Math.round(detail.smokeSteps * (1 - 0.35 * far));
     uShadeOn!.value = smokeNow;
     const sun = inside.smoke.uniforms.uSunI!.value as number;
     const sky = inside.smoke.uniforms.uAmbI!.value as number;
     uShadeSun!.value = sun > 0.05 ? (0.8 * sun) / (sun + sky) : 0;
     frame.pass(this.material, this.target);
+  }
+
+  /** 0 up to 500 m from the nearest flames, 1 from 1500 m on. */
+  private farness({ view, inside }: LookFrame): number {
+    if (this.fields.flames === 0 || !inside.hf) return 0;
+    const eye = view.uCameraPlace!.value as THREE.Vector3;
+    const [x, y, w, h] = (this.fields.u.uFlamePlace!.value as THREE.Vector4).toArray() as [number, number, number, number];
+    const side = Math.hypot(Math.max(x - eye.x, 0, eye.x - x - w), Math.max(y - eye.y, 0, eye.y - y - h));
+    const up = eye.z - inside.hf.heightAt(x + w / 2, y + h / 2);
+    return Math.min(1, Math.max(0, (Math.hypot(side, up) - 500) / 1000));
   }
 
   get moving(): boolean {

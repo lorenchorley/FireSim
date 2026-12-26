@@ -60,6 +60,10 @@ export interface LookCost {
   p95Ms: number;
   /** Median of the time on the graphics card alone, where the browser gives it. */
   gpuMs: number | null;
+  /** Of it: today's scene, the smaller pictures, putting it together. */
+  sceneMs: number | null;
+  marchMs: number | null;
+  composeMs: number | null;
 }
 
 export class LookHost {
@@ -399,7 +403,7 @@ export class LookHost {
           await new Promise((done) => setTimeout(done, 0));
         }
         times.sort((a, b) => a - b);
-        out.push({ looks: set, frameMs: times[times.length >> 1]!, p95Ms: times[Math.floor(times.length * 0.95)]!, gpuMs: set.length > 0 ? this.gpuMs() : null });
+        out.push({ looks: set, frameMs: times[times.length >> 1]!, p95Ms: times[Math.floor(times.length * 0.95)]!, gpuMs: set.length > 0 ? this.gpuMs() : null, sceneMs: this.timer.ms('scene'), marchMs: this.timer.ms('march'), composeMs: this.timer.ms('compose') });
       }
     } finally {
       this.setLooks(chosen);
