@@ -38,7 +38,7 @@ for (const look of looks) {
     await page.getByTestId('use-crosshair').click();
     await page.getByTestId('confirm-fire').click();
     await page.getByTestId('fire-panel').getByRole('button', { name: 'Close tool' }).click();
-    await jumpWithPopover(page, 3600);
+    await jumpWithPopover(page, 900); // (a quarter of an hour of fire is enough to look at, and a look then fits one job)
     await waitForSeekEnd(page, 240_000);
 
     await pickTool(page, 'layers');
