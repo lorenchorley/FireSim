@@ -202,7 +202,8 @@ test('real engine end to end: build → escarpment fire → play → insights �
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('view-menu')).toHaveAttribute('aria-expanded', 'false');
     // STALE since 0.4.0: the committed 09-menus-open.png shows six tools; the Tools list now has a seventh, Air slices. This line retakes it.
-    await composeSideBySide(page, tools, view, `${SHOTS}/09-menus-open.png`, size);
+    // (A picture, not a check: the second page that composes it cannot always be captured while the 3-D picture is drawn by software.)
+    await composeSideBySide(page, tools, view, `${SHOTS}/09-menus-open.png`, size).catch((e: unknown) => test.info().annotations.push({ type: 'no-picture', description: String(e).slice(0, 200) }));
   }
   await viewMenuAction(page, 'compass'); // north up
   await expect.poll(async () => Math.round(await page.evaluate(() => (window as unknown as { __firesim: { view: { heading: number } } }).__firesim.view.heading)) % 360, { timeout: 5000 }).toBeLessThan(3);
