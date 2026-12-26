@@ -63,8 +63,6 @@ public static class LeafParams
     public const double Latent = 2.257e6, WaterHeat = 4186, DryHeat = 1500;
     /// <summary>Longest part of a step (s) with one flame distance, chosen.</summary>
     public const double PartSeconds = 5;
-    /// <summary>Air temperature (°C) up to which one reach serves the whole step; hotter cells are always worked out (cost only, no effect on the result).</summary>
-    public const float ReachAir = 45;
     /// <summary>Height of the leaves of a cell as a share of the height of the layer: trees, shrubs and grass (chosen).</summary>
     public const double TreeLevel = 0.7, LowLevel = 0.5;
 

@@ -3,6 +3,7 @@ namespace Fs.Solver.Derived;
 
 public sealed class HotCells
 {
+    const int Block = 64;
     int[] _cells = new int[256];
 
     public int Count { get; private set; }
@@ -14,21 +15,19 @@ public sealed class HotCells
     {
         Count = 0;
         Sum = 0;
-        ReadOnlySpan<float> left = heat;
-        int at = 0;
-        while (true)
+        // Nearly all blocks hold only zeros, and that check is quick.
+        for (int from = 0; from < heat.Length; from += Block)
         {
-            int next = left.IndexOfAnyExcept(0f);
-            if (next < 0) return this;
-            at += next;
-            if (heat[at] > 0)
+            int to = Math.Min(from + Block, heat.Length);
+            if (!heat.AsSpan(from, to - from).ContainsAnyExcept(0f)) continue;
+            if (Count + Block > _cells.Length) Array.Resize(ref _cells, 2 * _cells.Length);
+            for (int k = from; k < to; k++)
             {
-                if (Count == _cells.Length) Array.Resize(ref _cells, 2 * Count);
-                _cells[Count++] = at;
-                Sum += FsConv.D(heat[at]);
+                if (!(heat[k] > 0)) continue;
+                _cells[Count++] = k;
+                Sum += FsConv.D(heat[k]);
             }
-            at++;
-            left = heat.AsSpan(at);
         }
+        return this;
     }
 }

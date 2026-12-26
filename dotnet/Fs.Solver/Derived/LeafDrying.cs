@@ -29,6 +29,9 @@ public sealed class LeafDrying
     /// <summary>The fuel of one cell. The arrays of the map hold NaN where the value of the fuel type counts, so they are never read directly.</summary>
     readonly CellFuelParams _cell = FuelMapExt.MakeCellFuelParams();
 
+    bool[] _near = [];
+    int _block, _blocksX;
+
     /// <summary>Share of the leaf water that is gone (0 to 1), one float per cell. The brown share of the green is taken as the same number (chosen).</summary>
     public float[] Lost { get; }
 
@@ -145,22 +148,15 @@ public sealed class LeafDrying
         double cell = _g.CellSize;
         int parts = FsConv.ToInt32(Math.Max(1, Math.Ceiling(dt / LeafParams.PartSeconds)));
         double part = dt / parts;
-        float topFlame = 0, topIntensity = 0;
-        foreach (int k in hot.Cells)
-        {
-            topFlame = Math.Max(topFlame, field.FlameHeight[k]);
-            topIntensity = Math.Max(topIntensity, field.Intensity[k]);
-        }
-        // Past this distance nothing dries, whatever fire of this step is near, in air up to ReachAir.
-        double reach = cell;
-        while (reach < ls.Far && CanDry(reach, FsConv.D(topFlame), FsConv.D(topIntensity), LeafParams.ReachAir)) reach += cell;
+        MarkNear(hot, ls.Far);
         float[] heatNow = fire.HeatRelease();
         for (int q = 0; q < ls.BandCount; q++)
         {
             int k = band[q];
             double d = phi[k];
-            if (!(d > 0) || Lost[k] >= 1 || (d > reach && env.AirT[k] <= LeafParams.ReachAir)) continue;
+            if (!(d > 0)) continue;
             int i = k % nx, j = k / nx;
+            if (!_near[j / _block * _blocksX + i / _block] || Lost[k] >= 1) continue;
             if (i == 0 || j == 0 || i == nx - 1 || j == ny - 1) continue;
             if (KindOf((FuelType)_fuel.Type[k]) is not { } leaf) continue;
             // Away from the front: the slope of the distance, taken on the side of the fire.
@@ -184,6 +180,28 @@ public sealed class LeafDrying
             // The front came nearer during the step: earlier parts of the step saw it farther away.
             for (int p = 0; p < parts; p++) heat += part * DryingHeat(e with { Distance = d + ros * (p + 0.5) * part }, leaf, strength);
             if (heat > 0) Lost[k] = (float)Math.Min(1, FsConv.D(Lost[k]) + heat / FullHeat(leaf, e.AirC));
+        }
+    }
+
+    /// <summary>
+    /// Marks the blocks of cells with fire in them or beside them. The burning cell that dries a leaf is at most the width of the
+    /// band and two cells away, less than a block, so an unmarked block has none. Most of a front no longer burns: this ends most cells.
+    /// </summary>
+    void MarkNear(HotCells hot, double far)
+    {
+        if (_near.Length == 0)
+        {
+            _block = FsConv.ToInt32(Math.Ceiling(far / _g.CellSize)) + 3;
+            _blocksX = (_g.Nx - 1) / _block + 1;
+            _near = new bool[_blocksX * ((_g.Ny - 1) / _block + 1)];
+        }
+        Array.Clear(_near);
+        int rows = _near.Length / _blocksX;
+        foreach (int k in hot.Cells)
+        {
+            int bx = k % _g.Nx / _block, by = k / _g.Nx / _block;
+            for (int y = Math.Max(0, by - 1); y <= Math.Min(rows - 1, by + 1); y++)
+                for (int x = Math.Max(0, bx - 1); x <= Math.Min(_blocksX - 1, bx + 1); x++) _near[y * _blocksX + x] = true;
         }
     }
 
