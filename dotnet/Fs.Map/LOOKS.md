@@ -136,8 +136,9 @@ J1, J2, J4 and J5 came after it and are not measured yet.
 | Bright: the reached cell burns, or its front is still on the way to the next cell at its simulated rate of spread | Dark: neither of the two |
 | Towards a cell that cannot burn the line stops at the border | Half a cell is the best that the grid allows there |
 | | Behind smoke, flames and trees, and in every exposure, 62 % of its strength is left. Only ground hides it, with a soft step over 7 m |
+| | A dashed ring round a fire that is smaller than 120 points in the picture: from far away the markers cover the whole line. The ring says where the fire is, not how large |
 
-While a coloured layer with a key is shown, the glow is off: only the pixels of the line itself differ (rule 3).
+While a coloured layer with a key is shown, glow and ring are off: only the pixels of the line itself differ (rule 3).
 
 `node bridge/looks/edge/check.mjs PAGE.html OUT_FOLDER` checks both in real pictures: the line behind an air full of smoke, and a coloured layer with and without it.
 

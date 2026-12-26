@@ -16,7 +16,13 @@ import { EdgeLine, PIECE } from './edgeLine';
 const PARTS = 4;
 /** The heights of so many ends are looked up at most to know which part of the picture holds the line, and the room (m) left round them. */
 const LOOKED_UP = 500;
-const ROOM = 30;
+const ROOM = 10;
+/** A line smaller than this in the picture (points of the screen, both ways) gets a ring; it comes in little by little. The markers are about 30 points wide. */
+const RING_BELOW = 120;
+const RING_FULL = 90;
+/** The ring stands so far outside the line, and is never smaller than this (points). */
+const RING_ROOM = 24;
+const RING_LEAST = 58;
 const partsFor = (pieces: number): number => (pieces < 1500 ? PARTS : pieces < 4000 ? 2 : 1);
 
 /** The arrival times that today's ground has now (private in src/render, frozen), or null when nothing has burnt. */
@@ -55,7 +61,7 @@ export class EdgeLook implements Look {
     this.mesh.frustumCulled = false;
     this.scene.add(this.mesh);
     this.scene.matrixWorldAutoUpdate = false;
-    this.compose = { glsl: EDGE_GLSL, uniforms: { uK1On: { value: false }, uK1Layers: { value: false }, uK1Line: { value: this.target.texture }, uK1Box: { value: new THREE.Vector4() } }, surface: 'k1Ground', finish: 'k1Finish' };
+    this.compose = { glsl: EDGE_GLSL, uniforms: { uK1On: { value: false }, uK1Layers: { value: false }, uK1Line: { value: this.target.texture }, uK1Box: { value: new THREE.Vector4() }, uK1Ring: { value: new THREE.Vector4() }, uK1Dot: { value: 1 } }, surface: 'k1Ground', finish: 'k1Finish' };
   }
 
   setOn(): void {
@@ -87,6 +93,8 @@ export class EdgeLook implements Look {
     m.uK1Point!.value = inside.renderer.getPixelRatio();
     m.uK1Parts!.value = partsFor(this.line.count);
     this.box(u.uK1Box!.value as THREE.Vector4, m.uK1Clip!.value as THREE.Matrix4, inside.u.uVex!.value as number, frame.width, frame.height, m.uK1Point!.value as number);
+    this.ring(u.uK1Ring!.value as THREE.Vector4, u.uK1Box!.value as THREE.Vector4, m.uK1Point!.value as number, u.uK1Layers!.value as boolean);
+    u.uK1Dot!.value = m.uK1Point!.value;
     this.target.setSize(frame.width, frame.height);
     const r = inside.renderer;
     r.getClearColor(this.clear);
@@ -111,6 +119,14 @@ export class EdgeLook implements Look {
     }
     const more = REACH * point + 1;
     out.set(out.x - more, out.y - more, out.z + more, out.w + more);
+  }
+
+  /** The ring round a fire that is small in the picture. None over a coloured layer: its colours must not change (rule 3). */
+  private ring(out: THREE.Vector4, box: THREE.Vector4, point: number, layers: boolean): void {
+    const wide = (box.z - box.x) / point - 2 * REACH;
+    const high = (box.w - box.y) / point - 2 * REACH;
+    const shows = layers ? 0 : 1 - THREE.MathUtils.smoothstep(Math.max(wide, high), RING_FULL, RING_BELOW);
+    out.set((box.x + box.z) / 2, (box.y + box.w) / 2, Math.max(RING_LEAST, Math.hypot(wide, high) / 2 + RING_ROOM) * point, shows);
   }
 
   /** Where the line lies, with the height of the ground under it. */

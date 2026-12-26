@@ -93,6 +93,8 @@ uniform bool uK1On;
 uniform bool uK1Layers;          // a coloured layer with a key is shown: only the line, no glow, so that no colour of the key changes beside it
 uniform sampler2D uK1Line;
 uniform vec4 uK1Box;             // the part of the picture (pixels) that can hold the line: the rest of it costs nothing
+uniform vec4 uK1Ring;            // middle and radius (pixels) of the ring round a fire that is small in the picture, and how much of it shows
+uniform float uK1Dot;            // pixels in a point of the screen
 const vec3 K1_LIVE = vec3(1.0, 0.50, 0.09), K1_GLOW = vec3(0.90, 0.10, 0.01), K1_OUT = vec3(0.045, 0.012, 0.008);
 /** Strength of the line where something covers it. */
 const float K1_COVERED = 0.62;
@@ -104,8 +106,18 @@ vec3 k1Ground(vec3 c, vec3 place, float dist) {
   vec4 l = k1Line();
   return mix(c, (K1_LIVE * l.r + K1_OUT * l.b) / max(l.r + l.b, 0.001), l.a);
 }
+/** A dashed ring round the place of a small fire: the markers of the map stand on the fire and would cover the line. It says "here", not how large. */
+vec3 k1Ring(vec3 c) {
+  vec2 way = gl_FragCoord.xy - uK1Ring.xy;
+  float d = abs(length(way) - uK1Ring.z) / uK1Dot;
+  if (d > 3.5) return c;
+  float dash = smoothstep(-0.45, -0.15, cos(atan(way.y, way.x) * 12.0)) * uK1Ring.w;
+  c = mix(c, K1_OUT, 0.45 * dash * (1.0 - smoothstep(1.2, 3.5, d)));
+  return mix(c, K1_LIVE, 0.9 * dash * (1.0 - smoothstep(0.8, 1.6, d)));
+}
 /** Once more on the finished picture, at a lower strength: this is what shows through smoke and trees and in every exposure. */
 vec3 k1Finish(vec3 c, vec2 uv) {
+  if (uK1On && uK1Ring.w > 0.0) c = k1Ring(c);
   if (!k1Here()) return c;
   vec4 l = k1Line();
   if (!uK1Layers) c = mix(c, K1_GLOW, 0.5 * l.g);

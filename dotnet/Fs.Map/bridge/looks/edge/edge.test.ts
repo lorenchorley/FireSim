@@ -36,6 +36,18 @@ function frameOf(more: { layers?: object; fire?: FireField } = {}) {
   return { frame, snap, drawn: () => drawn };
 }
 
+/** Puts the eye so many metres over the middle of the fire, looking down. */
+function from(frame: LookFrame, high: number): void {
+  const { camera } = frame;
+  camera.aspect = 320 / 180;
+  camera.far = 50_000;
+  camera.position.set(340, high, 60);
+  camera.up.set(0, 0, -1);
+  camera.lookAt(340, 0, 60);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
+
 describe('EdgeLine', () => {
   /** What:  the line runs round the burnt cells without a gap.
    *  Why:   a trainee would see an open line and think that the fire has no edge there.
@@ -161,13 +173,7 @@ describe('EdgeLook', () => {
     // Arrange: the eye 2000 m over the middle of the fire, looking down.
     const v = frameOf();
     const { camera } = v.frame;
-    camera.aspect = 320 / 180;
-    camera.far = 5000;
-    camera.position.set(340, 2000, 60);
-    camera.up.set(0, 0, -1);
-    camera.lookAt(340, 0, 60);
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
+    from(v.frame, 2000);
     const look = new EdgeLook({});
     // Act
     look.march(v.frame);
@@ -180,6 +186,37 @@ describe('EdgeLook', () => {
       return x < box.x + 9 || x > box.z - 9 || y < box.y + 9 || y > box.w - 9;
     });
     expect([outside.length, box.z - box.x < 320]).toEqual([0, true]);
+  });
+
+  /** What:  a fire that is small in the picture gets a ring, one that fills it gets none.
+   *  Why:   from far away the markers cover the whole fire, and a trainee would not find it.
+   *  ELI18: The fire is far away and small. A ring shows where it is. Near the fire there is no ring. */
+  it('EdgeLook puts a ring round the fire only when it is small in the picture', () => {
+    // Arrange: 300 m of fire from 20 km and from 400 m.
+    const shown = [20_000, 400].map((high) => {
+      const v = frameOf();
+      from(v.frame, high);
+      const look = new EdgeLook({});
+      // Act
+      look.march(v.frame);
+      return (look.compose.uniforms.uK1Ring!.value as THREE.Vector4).w;
+    });
+    // Assert
+    expect(shown).toEqual([1, 0]);
+  });
+
+  /** What:  no ring is drawn over a coloured layer.
+   *  Why:   it would change colours that stand for numbers, away from the fire (rule 3).
+   *  ELI18: The colours of a layer show numbers. The ring must not change them. */
+  it('EdgeLook puts no ring round a small fire when a coloured layer is shown (rule 3)', () => {
+    // Arrange
+    const v = frameOf({ layers: { overlay: 'slope' } });
+    from(v.frame, 20_000);
+    const look = new EdgeLook({});
+    // Act
+    look.march(v.frame);
+    // Assert
+    expect((look.compose.uniforms.uK1Ring!.value as THREE.Vector4).w).toBe(0);
   });
 
   /** What:  while a coloured layer is shown, the look knows it and leaves out its glow.
