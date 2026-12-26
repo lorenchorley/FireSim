@@ -140,6 +140,8 @@ J1, J2, J4 and J5 came after it and are not measured yet.
 
 While a coloured layer with a key is shown, glow and ring are off: only the pixels of the line itself differ (rule 3).
 
+**Cost.** Windows program on the owner's computer (Intel Arc 140T), 1280 x 800, fire of one hour in Katoomba, detail 0, measured beside G16 alone: 0.5 ms on the graphics card near the front, 0.3 ms in the wide view (its own picture and the joining). The limit is 0.5 ms. With all looks on, the frames differ by more than that from one measurement to the next.
+
 `node bridge/looks/edge/check.mjs PAGE.html OUT_FOLDER` checks both in real pictures: the line behind an air full of smoke, and a coloured layer with and without it.
 
 **G9, smoke with volume**
