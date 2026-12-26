@@ -11,6 +11,7 @@ public sealed class AirBoxes
     public readonly AirSolver Outer, Inner;
     readonly int i0, j0;
     readonly Level level;
+    readonly double roughness;
 
     /// <summary>South-west corners in metres from the corner of the site.</summary>
     public readonly double OuterX, InnerX;
@@ -18,7 +19,7 @@ public sealed class AirBoxes
     /// <param name="filterLength">length of the turbulence closure (m), the same at every level</param>
     public AirBoxes(Case c, Level level, AirGround ground, double filterLength, int threads)
     {
-        this.level = level;
+        this.level = level; roughness = c.Roughness;
         double d = level.OuterCell;
         OuterX = -c.OuterMargin; InnerX = -c.InnerMargin;
         i0 = j0 = Whole((c.OuterMargin - c.InnerMargin) / d, "the margins");
@@ -54,11 +55,14 @@ public sealed class AirBoxes
         public override double Theta(double z) => s.Theta(z + by);
     }
 
-    /// <summary>One step of the level, cut into equal parts when the advection needs it.</summary>
+    /// <summary>Equal parts of a step that advection and turbulence need. The rates are those of the step before, so the turbulence gets half of its limit.</summary>
+    int Parts(AirSolver air) => (int)Math.Ceiling(level.Step * Math.Max(air.LargestAdvectiveRate() / 0.9, air.LargestDiffusiveRate / 0.5));
+
+    /// <summary>One step of the level, cut into equal parts when the air needs it.</summary>
     public void Step()
     {
-        int parts = Math.Max(1, (int)Math.Ceiling(level.Step * Outer.LargestAdvectiveRate() / 0.9));
-        int inside = Math.Max(2, (int)Math.Ceiling(level.Step * Inner.LargestAdvectiveRate() / 0.9));
+        int parts = Math.Max(1, Parts(Outer));
+        int inside = Math.Max(2, Parts(Inner));
         var before = Inner.StripFrom(Outer, i0, j0);
         for (int n = 0; n < parts; n++) Outer.Step(level.Step / parts);
         var after = Inner.StripFrom(Outer, i0, j0);
@@ -72,7 +76,8 @@ public sealed class AirBoxes
     public void Save(BinaryWriter to) { Outer.Save(to); Inner.Save(to); }
     public void Load(BinaryReader from) { Outer.Load(from); Inner.Load(from); }
 
-    /// <summary>Wind of the inner box at a height above the ground, at the centres of its columns: straight line between the two levels around it.</summary>
+    /// <summary>Wind of the inner box at a height above the ground, at the centres of its columns. Between two levels it follows the logarithm of the height, as the wind near the ground does;
+    /// a straight line gave an error that depended on where the levels of a grid happen to lie (2.4 % on the first level).</summary>
     public void WindAt(double height, double[] u, double[] v)
     {
         var g = Inner.G;
@@ -81,11 +86,13 @@ public sealed class AirBoxes
             {
                 double ground = g.FaceHeight(i, j, 0), z = ground + height; int k = 0;
                 while (k < g.Nz - 2 && g.CentreHeight(i, j, k + 1) < z) k++;
-                double a = g.CentreHeight(i, j, k), b = g.CentreHeight(i, j, k + 1), s = Math.Clamp((z - a) / (b - a), 0, 1);
+                double a = g.CentreHeight(i, j, k) - ground, b = g.CentreHeight(i, j, k + 1) - ground, s = 0, below = 1;
+                if (height >= a) s = Math.Min(1, Math.Log((height + roughness) / (a + roughness)) / Math.Log((b + roughness) / (a + roughness)));
+                else below = Math.Log((height + roughness) / roughness) / Math.Log((a + roughness) / roughness);
                 // the last column on the east and north uses its own west and south face only; it lies in the strip
                 double U(int kk) => 0.5 * (Inner.U(i, j, kk) + Inner.U(Math.Min(i + 1, g.Nx - 1), j, kk));
                 double Vy(int kk) => 0.5 * (Inner.Vy(i, j, kk) + Inner.Vy(i, Math.Min(j + 1, g.Ny - 1), kk));
-                u[j * g.Nx + i] = (1 - s) * U(k) + s * U(k + 1); v[j * g.Nx + i] = (1 - s) * Vy(k) + s * Vy(k + 1);
+                u[j * g.Nx + i] = below * ((1 - s) * U(k) + s * U(k + 1)); v[j * g.Nx + i] = below * ((1 - s) * Vy(k) + s * Vy(k + 1));
             }
     }
 

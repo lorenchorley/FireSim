@@ -62,6 +62,8 @@ The command `filters` measures both choices. A layer below the top damps `w` (Kl
 
 ### 2.5 Steep ground
 - The state that is subtracted (`p̄, ρ̄, θ̄`) is the day's own sounding, evaluated at each cell's **true height**. When the air is that sounding, `p'` and `ρ'` are exactly 0 and nothing moves, on any slope. What is left is the error of the *departure* from the sounding; check A2 measures it.
+- **Pressure force across, over a slope.** Two neighbours of one level lie at different heights. The force has two parts. (1) The pressure difference of the two cells less the weight of the air between their heights, `δp' + g·δz·(mean of ρ' - δz·δ(∂ρ'/∂z)/12)`. This is the integral of the cubic through both ends, the idea of Shchepetkin and McWilliams 2003 (formula derived here; the paper was found but could not be opened). (2) The slope times the part that accelerates the air up, `∂p'/∂ζ + g·J·ρ'`, averaged with the mirror image of the weights of the slope flux. So the energy that one takes the other gives, and air in hydrostatic balance has no second part. The weight between two levels is the integral of the cubic through four levels.
+- **Why the pairing matters.** The first version took `∂p'/∂z` from the columns. Its flux of heat along a tilted level and its force were not mirror images, and a disturbance of 0.01 K in resting air of 18 K/km over the hill of A2 grew by a factor of e in about 7 minutes, whatever the step, the damping or the closure. With the pairing it does not grow (check A12).
 - The explicit part of the slope terms limits the slope to about 45° for equal cells. The ground used by the **air** is therefore smoothed until no slope is above 40°; the ground used by the **fire** is not smoothed. The report says how much the ground was changed. Cliffs steeper than that are not resolved by the air at any level, and the run says so.
 
 ### 2.6 Turbulence and the ground
@@ -93,7 +95,7 @@ One inner box with cells half as big and the same levels, around the whole site.
 The front stands half a step ahead of the air. It crosses each step with the wind of the middle of that step, and the air crosses each step with the heat of its middle. This is second order in time and nothing is done twice. (The first design moved the front twice in each step for the same order.)
 
 - **Heat into the air:** the application's heat release with time since arrival, summed over the fire cells of each air column. Each fire cell gives in each step exactly what it releases until the end of the step, less what it gave before, so no heat is lost to the step. The heat is spread upward with an e-folding depth of 50 m (the application's value, from WRF-Fire; Mandel, Beezley and Kochanski 2011). This depth is a model constant, so it does not shrink with the cells.
-- **Wind for the fire:** air speed interpolated to a fixed height above the canopy (the same at all levels of detail), brought to 10 m in the open with the logarithmic law, as the application does.
+- **Wind for the fire:** air speed at a fixed height above the canopy (the same at all levels of detail), read between two levels along the logarithm of the height (a straight line gave an error that depended on where the levels lie: 2.4 %, 0.3 % and 0.2 % at 50 m on the three grids of the made-up cases), brought to 10 m in the open with the logarithmic law, as the application does.
 - **The formulas already contain the fire's own draught**, because they were fitted to real fires. The application therefore removes the fire-made wind along the front's normal at the head. The reference runs the air twice, with and without fire, so the fire-made wind is known exactly, and offers three rules: `none`, `as the application` (default), `all`. The spread between them is a doubt about the model, reported apart from the numerical error.
 
 ## 5. Embers (step 4)
@@ -103,11 +105,13 @@ Same source strengths and fuel data as the application, own flight code (drag, t
 
 Three levels, everything halved each time: air (outer, inner), first level height, fire cell.
 
-| Level | Outer air | Inner air | Levels, lowest | Fire |
-|---|---|---|---|---|
-| 1 | 100 m | 50 m | 32, 20 m | 10 m |
-| 2 | 50 m | 25 m | 64, 10 m | 5 m |
-| 3 | 25 m | 12.5 m | 128, 5 m | 2.5 m |
+| Level | Outer air | Inner air | Levels, lowest | Fire | Step |
+|---|---|---|---|---|---|
+| 1 | 200 m | 100 m | 16, 60 m | 5 m | 2 s |
+| 2 | 100 m | 50 m | 32, 30 m | 2.5 m | 1 s |
+| 3 | 50 m | 25 m | 64, 15 m | 1.25 m | 0.5 s |
+
+These are the levels of the made-up cases, small enough for a shared machine. A real site can start at any level. Fire cells cost little and are small from the first level, because with 20 m they set the error of the arrival times (section 9). A step is cut into parts when advection or turbulence needs it.
 
 For each output: observed order `p = log2((f1-f2)/(f2-f3))` and error `1.25·|f3-f2|/(2^p-1)` (Roache 1994). If the three values do not converge evenly, the run says so and gives the spread of the three as the error instead. A turbulent plume does not converge point by point, so the outputs are burnt area, arrival times, and winds averaged over minutes.
 
@@ -147,6 +151,7 @@ Written before the first run. A mark is not changed to make a run pass; a miss i
 | A9 | Same case along x and along y | the same | relative difference < 1e-9 |
 | A10 | 1 and 6 threads | the same | same bits |
 | A11 | Steps only: dt, dt/2, dt/4 on the same grid | itself | order ≥ 1.8 |
+| A12 | A disturbance of 0.01 K in exact rest over the hill of A2, 50 m cells. Added after its cause was found and **after** the runs that showed it, so it guards the correction and proves nothing more | must not grow | size of the winds after 1 h < 2 times that after 5 min, with 18 K/km and with the sharp inversion of A2 |
 | F1 | Circle, constant speed, 10, 5, 2.5 m | exact | area error < 0.1 % at 10 m; order of the arrival time ≥ 2.5 |
 | F2 | Ellipse (length to breadth 3) on a 20° slope, head 30° off the slope | exact | area error < 0.5 % at 5 m; order ≥ 2 |
 | F3 | Wind turns by 90° half way | exact (sum of the two ellipses) | area error < 0.5 % at 5 m |
@@ -160,37 +165,88 @@ Written before the first run. A mark is not changed to make a run pass; a miss i
 | C4 | Heat of a burning circle | power that the formulas give; load times area over the whole burn | what enters each box: relative difference < 1e-12; over time < 1 % |
 | C5 | Run stopped, saved, loaded and continued | the run that was not stopped | same bits |
 | C6 | Steps of the coupling only: 4, 2, 1 s on the grid of level 1 | itself | order of the arrival time ≥ 1.5 |
+| C6b | The same with 2, 1, 0.5 s, the first step of the runs since the command `arrival` showed what matters. Added after C6 failed, before its own run on the present fire cells | itself | the mark of C6 |
 
 ## 8. Sources
-Baldauf and Brdar 2013, QJRMS 139, 1977. Chopp 2001, SIAM J. Sci. Comput. 23, 230. Clinco et al. 2024, arXiv 2404.19559. Conde, Fekete and Shadid 2018, arXiv 1806.08693. Davies 1976, QJRMS 102, 405. Gal-Chen and Somerville 1975, J. Comput. Phys. 17, 209. Hairer, Nørsett and Wanner 1993, Solving ODEs I. Jiang and Peng 2000, SIAM J. Sci. Comput. 21, 2126. Klemp 2011, MWR 139, 2163. Klemp, Dudhia and Hassiotis 2008, MWR 136, 3987. Klemp, Skamarock and Dudhia 2007, MWR 135, 2897. Lilly 1962, Tellus 14, 148. Mandel, Beezley and Kochanski 2011, GMD 4, 591. Mason and Callen 1986, JFM 162, 439. Mason and Thomson 1992, JFM 242, 51. Ooyama 1990, JAS 47, 2580. Osher and Sethian 1988, J. Comput. Phys. 79, 12. Osher and Shu 1991, SIAM J. Numer. Anal. 28, 907. Peng et al. 1999, J. Comput. Phys. 155, 410. Reddy et al. 2021, arXiv 2204.03160 (table of fronts). Restelli and Giraldo 2009, SIAM J. Sci. Comput. 31, 2231. Roache 1994, J. Fluids Eng. 116, 405. Saye 2014, Commun. Appl. Math. Comput. Sci. 9, 107. Schär et al. 2002, MWR 130, 2459. Skamarock et al. 2008, NCAR/TN-475+STR. Smagorinsky 1963, MWR 91, 99. Straka et al. 1993, Int. J. Numer. Meth. Fluids 17, 1. Wicker and Skamarock 2002, MWR 130, 2088. Zängl et al. 2015, QJRMS 141, 563.
+Baldauf and Brdar 2013, QJRMS 139, 1977. Chopp 2001, SIAM J. Sci. Comput. 23, 230. Clinco et al. 2024, arXiv 2404.19559. Conde, Fekete and Shadid 2018, arXiv 1806.08693. Davies 1976, QJRMS 102, 405. Gal-Chen and Somerville 1975, J. Comput. Phys. 17, 209. Hairer, Nørsett and Wanner 1993, Solving ODEs I. Jiang and Peng 2000, SIAM J. Sci. Comput. 21, 2126. Klemp 2011, MWR 139, 2163. Klemp, Dudhia and Hassiotis 2008, MWR 136, 3987. Klemp, Skamarock and Dudhia 2007, MWR 135, 2897. Lilly 1962, Tellus 14, 148. Mandel, Beezley and Kochanski 2011, GMD 4, 591. Mason and Callen 1986, JFM 162, 439. Mason and Thomson 1992, JFM 242, 51. Ooyama 1990, JAS 47, 2580. Osher and Sethian 1988, J. Comput. Phys. 79, 12. Osher and Shu 1991, SIAM J. Numer. Anal. 28, 907. Peng et al. 1999, J. Comput. Phys. 155, 410. Reddy et al. 2021, arXiv 2204.03160 (table of fronts). Restelli and Giraldo 2009, SIAM J. Sci. Comput. 31, 2231. Roache 1994, J. Fluids Eng. 116, 405. Saye 2014, Commun. Appl. Math. Comput. Sci. 9, 107. Schär et al. 2002, MWR 130, 2459. Shchepetkin and McWilliams 2003, J. Geophys. Res. 108(C3), 3090. Skamarock et al. 2008, NCAR/TN-475+STR. Smagorinsky 1963, MWR 91, 99. Straka et al. 1993, Int. J. Numer. Meth. Fluids 17, 1. Wicker and Skamarock 2002, MWR 130, 2088. Zängl et al. 2015, QJRMS 141, 563.
 
 Read for this design: Restelli and Giraldo 2009, Reddy et al., Clinco et al., Conde et al. (the numbers quoted above). The others are cited from knowledge of the method, not re-read.
 
 ## 9. What the checks measured
 
-Marks are in section 7. No mark was changed after a run. A2b and A7b were added after A2 and A7 missed, each before its own first run.
+Marks are in section 7. No mark was changed after a run. A2b, A7b and C6b were added after A2, A7 and C6 missed, each before its own first run. A12 was added after the runs that showed what it guards.
+
+All A checks in one run on commit 2cc3c74 (open sides, ground drag, the paired slope force of 2.5 and the limit of the turbulence on the step). The same values were measured on 65ad804. "Before" is the pressure force of the first version.
+
+| # | Result | Measured | Before |
+|---|---|---|---|
+| A1 | pass | 0 | 0 |
+| **A2** | **fail** | 0.134 m/s at 50 m (mark 0.05), ratio 2.00 (mark 3) | 1.28, 2.17 |
+| A2b | pass | 0.0052 m/s at 50 m, ratio 9.3 | 0.76, 2.14: fail |
+| A3 | pass | 2.2e-20 | 1.1e-21 |
+| A4 | pass | 0.44 %, order 1.98 | 0.43 % |
+| A5 | pass | order 2.00 (`w`), 2.02 (`θ'`) | the same |
+| **A6** | **fail, one of four** | at 5 m: `u` -4.4 %, lowest `w` -6.5 % (mark 5 %), highest `w` -0.8 %, `θ'` -3.0 % | -4.5, -6.6, -0.8, -3.1 % |
+| **A7** | **fail** | front at 15 462 m (mark 14 409 to 15 027) | 15 461 m |
+| A7b | pass | 14 771 m (mark 14 629 to 14 885) | 14 770 m |
+| A8 | pass | 5.1 % and 3.9 % | 5.5 and 4.0 % |
+| A9 | pass | 2.1e-13, 1.1e-13 | the same |
+| A10 | pass | 0 values differ | 0 |
+| **A11** | **fail** | order 1.77 for `w` (mark 1.8), 2.14 for `θ`; from half the step 1.86 and 2.01 | 1.77 |
+| A12 | pass | 1.17 (18 K/km), 1.71 (sharp inversion); the first version: 132 and 85 | |
+
+**What the four misses mean for use**
+- **A2.** The profile has two corners. A cell cannot know where in it a corner lies, so the error falls only with the first power of the cell. The day's own sounding may have corners without harm, because it is the subtracted state (A1). An inversion that the sounding does not know, for example one that the run itself makes, gives false winds of up to about 0.13 m/s at 50 m cells and 0.07 m/s at 25 m when it is sharp, and 0.005 m/s when it is smooth.
+- **A6.** All four values come closer to the published ones when the cells are halved (lowest `w` -9.4 % at 10 m, -6.5 % at 5 m). So this looks like too few cells for the thin rolls, not like a fault, but a run with smaller cells was not finished. Meaning: with 50 cells in the radius of a bubble the strongest winds are up to 7 % too weak.
+- **A7.** The published range mixes two starting states (15 K of temperature, 15 K of potential temperature). With the second one the front is inside its range (A7b).
+- **A11.** The cause was not found. From half the step the order is above the mark, so the longest step of the check is just outside the range where the order shows. The turbulence, which A11 leaves out, is applied once a step and is first order in time.
 
 | # | Result | Measured |
 |---|---|---|
-| A1 | pass | 0 |
-| **A2** | **fail** | 1.28 m/s at 50 m (mark 0.05), ratio 2.17 (mark 3). The truncation error of the pressure force over the slope turns the air when there is no friction |
-| **A2b** | **fail** | 0.76 m/s at 50 m, ratio 2.14. At 900 s: 0.85, 0.112, 0.016 m/s at 100, 50, 25 m |
-| A3 | pass | 1.1e-21 |
-| A4 | pass | 0.43 %, order 1.98 |
-| A5 | pass | order 2.00 (`w`) and 2.02 (temperature) |
-| **A6** | **fail, one of four** | lowest `w` -6.6 % at 5 m (mark 5 %); the others -4.5 %, -3.1 % and inside. The 3.33 m run was not finished |
-| **A7** | **fail** | front at 15 461 m (mark 14 409 to 15 027). The published values mix two starts |
-| A7b | pass | 14 770 m (mark 14 629 to 14 885) |
-| A8 | pass | 5.5 % and 4.0 % |
-| A9 | pass | 2.2e-13, 1.1e-13 |
-| A10 | pass | 0 values differ |
-| **A11** | **fail** | order 1.77 for `w` (mark 1.8), 2.13 for the temperature |
 | F1 to F7 | pass | F1 area 1.8e-4 at 10 m; F2 3.0e-4, F3 6.1e-4, F5 2.2e-5 at 5 m; F4 order 2.9; F6 0.19 %, order 1.06; F7 0 differ |
 | C1 | pass | 0 in both boxes |
-| C2 | pass | 3e-14, 6e-14 |
+| C2 | pass | 5e-14, 1.2e-13 |
 | C3 | pass | 0.007 (mark 0.5) |
-| C4 | pass | 1.3e-15 and 4.0e-14; -3.4e-6 over the whole burn. The first run had 360 s and failed by 2.1 %: first a loss to the step, which was corrected, then 2.2 % of the heat that was still to come |
+| C4 | pass | 1.3e-15 and 4.0e-14; over the whole burn -0.11 %, which is the heat still to come. The first run had 360 s and failed by 2.1 % |
 | C5 | pass | 0 values differ |
-| **C6** | **fail** | no order from 4, 2, 1 s: mean changes of the arrival 0.048 s then 0.058 s. The command `coupling` goes on to 0.5 s: 0.058 s then 0.016 s, order 1.85 |
+| **C6** | **fail** | from 4 s: no order, mean changes 0.013 and 0.016 s |
+| **C6b** | **fail** | from 2 s: no order, mean changes 0.016 and 0.018 s |
 
-**First coupled run, small on purpose** (`run grass-flat --minutes 1 --spinup 20`: grass, flat ground, one minute of fire, outer air cells of 200, 100 and 50 m): burnt area 1.673, 1.699, 1.715 ha, order 0.78, error 0.027 ha (1.6 %). The arrival times do **not** come closer from level to level: mean change 1.63 s, then 1.90 s, over only 16 cells of 20 m. So this run shows that the program works, not that its answer is accurate. A longer fire and smaller cells are needed. Calculation: 12 s, 63 s and 817 s in a busy container; the third level was stopped at 62 % and continued from its file.
+**C6 and C6b, the step of the coupling.** The wind rule of the application jumps: where the front runs at 0.8 of the head speed or more, the wind that the fire makes along the front's normal is left out. With this rule no order appears. With the two rules that do not jump it does (command `coupling`, arrival times of about 1,000 cells after 4 minutes, mean change; measured on commit a118e9e, before the wind was read along the logarithm):
+
+| Rule | 4 to 2 s | 2 to 1 s | 1 to 0.5 s | Order from 2 s |
+|---|---|---|---|---|
+| without the fire's wind | 0.0023 s | 0.0029 s | 0.0006 s | 2.2 |
+| all of the wind | 0.020 s | 0.025 s | 0.005 s | 2.2 |
+| as the application (C6, C6b, on 2cc3c74) | 0.013 s | 0.016 s | 0.018 s | none |
+
+So order appears from a step of **2 s**, and the runs start there. With the application's rule the coupling step still moves the arrival by about 0.02 s in the mean, a small part of what the air cells do (next table).
+
+**What sets the error of the arrival times, one thing at a time** (command `arrival`: flat grass, 2 minutes of fire, refined from the first level, 490 places 5 m apart, mean change and largest):
+
+| Refined | First halving | Second halving | Order |
+|---|---|---|---|
+| levels of the air, 16, 32, 64 | 0.76 s (6.5) | 0.38 s (1.5) | 1.0 |
+| cells of the air, 200, 100, 50 m | 0.52 s (2.7) | 0.20 s (1.0) | 1.4 |
+| fire cells, 5, 2.5, 1.25 m | 0.044 s (0.4) | 0.019 s (0.3) | 1.2 |
+| step, 2, 1, 0.5 s | 0.011 s (0.1) | 0.017 s (0.1) | none |
+
+The first small run did not converge. Four causes were found and corrected:
+1. Fire cells of 20 m were too big for a first burning area of 60 m radius (changes of 1.1 and 0.9 s from this alone, also with a steady wind). The first level now has 5 m.
+2. Only 16 places were compared.
+3. The arrival between cells was the mean of four, which is wrong beside the first burning area. The front now records the arrival at the compared places itself.
+4. The wind at 50 m was read along a straight line between two levels (section 4). This alone made most of the change at the head from level 1 to 2.
+
+**All levels together do not converge yet** (1 minute of fire after 20 s of spin-up, flat grass, commands `run` and `explain`):
+
+| Case | Area at 60 s (ha) | Mean change of the arrival, level 1 to 2, 2 to 3 |
+|---|---|---|
+| circle of 60 m radius, before point 4 | 1.692, 1.705, 1.715 | 0.89 s, 0.88 s |
+| circle of 60 m radius | 1.705, 1.708, 1.716 | 0.37 s, 0.91 s |
+| circle of 240 m radius | 19.336, 19.283, 19.304 | 1.51 s, 1.67 s |
+
+- The area is steady to 0.6 % and 0.3 % (spread of the three levels). The arrival times are not: the estimate of their error is the full change, 0.9 s and 1.7 s, after one minute of fire. No order may be claimed for them.
+- In both cases level 3 reaches the flanks about 1.6 s earlier than level 2. The wind without the fire explains 0.1 to 0.2 s, with the other sign.
+- Command `split` (level 2 with one thing of level 3, small circle), change at the flank: horizontal air cells -0.95 s, lowest layer of 15 m instead of 30 m -0.35 s, step 0.02 s, fire cells 0.01 s. With the rule `all` the lowest layer gives the same -0.35 s, so the jump in the application's rule is not its cause.
+- A fire four times as wide does not converge better, so the size of the fire against the air cells is not the cause.
+- What is left is the wind that the fire makes at the front itself. The front runs along the edge of the heated strip, which is narrower than an inner air cell on every level (100, 50, 25 m). This is the likely cause, not a proven one. A proof needs inner cells of 12.5 m.
