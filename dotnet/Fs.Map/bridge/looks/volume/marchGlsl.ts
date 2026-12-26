@@ -124,7 +124,7 @@ vec3 smokeColour(vec3 p, vec3 rd, vec4 s, float d, float above, float t) {
   float shade = exp(-(d * 30.0 + toward * 95.0) * ${f(DARKNESS)});
   float mu = dot(rd, uToSun);
   float lit = beamAt(p, s.a);
-  float phase = 0.62 + (0.85 + 0.9 * uBeams) * pow(max(mu, 0.0), 6.0) + 0.22 * max(-mu, 0.0);
+  float phase = 0.62 + (0.85 + 2.0 * uBeams) * pow(max(mu, 0.0), 6.0) + 0.22 * max(-mu, 0.0);
   vec3 body = smokeBody(s.b);
   vec3 sun = dot(uSmokeRed, uSmokeRed) > 0.0 ? pow(vec3(max(lit, 0.004)), uSmokeRed) : vec3(lit);
   vec3 light = uSunLight * phase * sun * (shade + 0.14) + uSkyLight * (0.55 + 0.45 * s.a);
@@ -132,7 +132,7 @@ vec3 smokeColour(vec3 p, vec3 rd, vec4 s, float d, float above, float t) {
   if (uFlameHeat > 0.0) {
     float side = max(freeAround(p.xy), 0.0);
     c += vec3(1.5, 0.42, 0.07) * uFlameHeat * (0.10 + 0.90 * uNight) * exp(-side / 55.0 - max(above, 0.0) / 70.0);
-    if (uFireRed > 0.0) c += vec3(1.0, 0.20, 0.028) * uFireRed * (0.35 + body) * (0.35 + 0.65 * shade) * exp(-side / 420.0 - max(above, 0.0) / 260.0);
+    if (uFireRed > 0.0) c += vec3(1.1, 0.27, 0.035) * uFireRed * (0.35 + body) * (0.35 + 0.65 * shade) * exp(-side / 420.0 - max(above, 0.0) / 260.0);
   }
   return c;
 }
@@ -212,7 +212,7 @@ void main() {
 }
 `;
 
-/** Puts the reduced picture over the full one: of the four nearest pixels those at the same distance count, so that edges stay sharp. */
+/** Puts the reduced picture over the full one: of the nearest pixels those at the same distance count, so that edges stay sharp. */
 export const OVER_GLSL = /* glsl */ `
 uniform sampler2D uVolume;
 uniform vec2 uVolumeSize;
@@ -221,32 +221,26 @@ uniform bool uShadeOn;
 uniform float uShadeSun;         // part of the daylight that comes straight from the sun
 float volumeDist(vec2 uv) { float d; viewRay(uv, texelFetch(uDepth, ivec2(uv * uVolumeFull), 0).r, d); return d; }
 vec3 volumeOver(vec3 c, vec2 uv, float dist) {
-  vec2 at = uv * uVolumeSize - 0.5, base = floor(at), part = at - base;
-  vec4 sum = vec4(0.0);
-  float all = 0.0;
-  // The walk starts at another place in each pixel, in a pattern that is even over 3 by 3 pixels: their mean hides it. Where the
-  // light changes much (flames, edges) the nearest pixel counts most, so that they stay sharp.
-  vec2 near = floor(at + 0.5);
-  vec4 mid = texelFetch(uVolume, ivec2(clamp(near, vec2(0.0), uVolumeSize - 1.0)), 0);
-  if (mid.a > 0.995 && max(mid.r, mid.g) < 0.004) {
-    // Nothing here: only the four nearest, for the edge of what stands beside it.
-    for (int i = 0; i < 4; i++) {
-      vec2 o = vec2(float(i & 1), float(i >> 1)), w2 = mix(1.0 - part, part, o);
-      vec2 texel = clamp(base + o, vec2(0.0), uVolumeSize - 1.0);
-      float d = volumeDist((texel + 0.5) / uVolumeSize), w = (w2.x * w2.y + 0.001) / (0.02 + abs(d - dist) / min(d, dist));
-      sum += w * texelFetch(uVolume, ivec2(texel), 0);
-      all += w;
-    }
-  } else for (int i = 0; i < 9; i++) {
-    vec2 texel = clamp(near + vec2(float(i % 3) - 1.0, float(i / 3) - 1.0), vec2(0.0), uVolumeSize - 1.0);
-    vec2 w2 = max(1.5 - abs(texel - at), 0.0);
+  vec2 at = uv * uVolumeSize - 0.5, near = floor(at + 0.5);
+  vec4 sharp = vec4(0.0), wide = vec4(0.0);
+  float sharpAll = 0.0, wideAll = 0.0;
+  // The walk starts at another place in each pixel, in a pattern that is even over 3 by 3 pixels: the wide mean hides it.
+  for (int i = 0; i < 9; i++) {
+    vec2 texel = clamp(near + vec2(float(i % 3) - 1.0, float(i / 3) - 1.0), vec2(0.0), uVolumeSize - 1.0), off = abs(texel - at);
+    vec2 a = max(1.0 - off, 0.0), b = max(1.5 - off, 0.0);
+    float d = volumeDist((texel + 0.5) / uVolumeSize), same = 1.0 / (0.02 + abs(d - dist) / min(d, dist));
     vec4 v = texelFetch(uVolume, ivec2(texel), 0);
-    float d = volumeDist((texel + 0.5) / uVolumeSize), other = abs(v.g - mid.g) + abs(v.a - mid.a);
-    float w = (w2.x * w2.y + 0.001) / (0.02 + abs(d - dist) / min(d, dist)) / (1.0 + 120.0 * other * other);
-    sum += w * v;
-    all += w;
+    float w = (a.x * a.y + 0.001) * same;
+    sharp += w * v;
+    sharpAll += w;
+    w = (b.x * b.y + 0.001) * same;
+    wide += w * v;
+    wideAll += w;
   }
-  sum /= all;
+  sharp /= sharpAll;
+  wide /= wideAll;
+  // Where the two differ much there is a flame or an edge, not the pattern: that stays sharp.
+  vec4 sum = mix(wide, sharp, smoothstep(0.08, 0.24, abs(wide.g - sharp.g) + abs(wide.a - sharp.a)));
   // One number says how much is held back; the picture behind gets the mean colour of smoke for it.
   vec3 x = c * pow(vec3(sum.a), vec3(0.88, 1.0, 1.18)) + sum.rgb;
 #ifdef DEVELOPED

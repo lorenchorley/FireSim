@@ -261,7 +261,8 @@ export class SkyLook implements Look {
     };
     if (coloured) return;
     const u = inside.u;
-    // Colour times strength is what the materials use: the strength of each becomes 1.
+    // Colour times strength is what the materials use. The strength of the sky light stays today's: the cut edge of the ground adds a
+    // constant times it, and would be bright at night. The strength of the sun is 0 at night: it becomes 1.
     const blend = (colour: THREE.IUniform | undefined, strength: THREE.IUniform | undefined, mine: Rgb): Rgb => {
       if (!colour || !strength) return mine;
       const c = colour.value as THREE.Color;
@@ -273,15 +274,14 @@ export class SkyLook implements Look {
     const groundNow = blend(u.uGroundAmb, u.uAmbI, ground);
     put(u.uSunColour, sunNow);
     put(u.uSunI, 1);
-    put(u.uSkyAmb, skyNow);
-    put(u.uGroundAmb, groundNow);
-    put(u.uAmbI, 1);
+    const over = (c: Rgb, strength: THREE.IUniform | undefined): Rgb => c.map((x) => x / Math.max(1e-3, (strength?.value as number | undefined) ?? 1)) as Rgb;
+    put(u.uSkyAmb, over(skyNow, u.uAmbI));
+    put(u.uGroundAmb, over(groundNow, u.uAmbI));
     put(u.uFogDensity, 0);
     const s = inside.smoke.uniforms;
     put(s.uSunColour, sun);
     put(s.uSunI, 1);
-    put(s.uSkyAmb, sky);
-    put(s.uAmbI, 1);
+    put(s.uSkyAmb, over(sky, s.uAmbI));
   }
 
   /** What G10, H8 and J3 read. Each costs something only where there is something to see. */
@@ -339,7 +339,7 @@ export class SkyLook implements Look {
     const strength = this.red && fire ? Math.min(1, Math.sqrt(fire.power / GREAT_FIRE)) * smoothstep(0.15, 0.7, night) : 0;
     view.uFireRed!.value = strength * 1.1;
     const cloud = this.u.uCloudFire!.value as THREE.Vector4;
-    if (strength > 0) cloud.set((fire!.x - eye.x) / 1000, (fire!.y - eye.y) / 1000, Math.max(0.6, 1.9 - (eye.z - (inside.hf?.heightAt(fire!.x, fire!.y) ?? 0)) / 1000), strength * 0.16);
+    if (strength > 0) cloud.set((fire!.x - eye.x) / 1000, (fire!.y - eye.y) / 1000, Math.max(0.6, 1.9 - (eye.z - (inside.hf?.heightAt(fire!.x, fire!.y) ?? 0)) / 1000), strength * 0.45);
     else cloud.set(0, 0, 1, 0);
   }
 

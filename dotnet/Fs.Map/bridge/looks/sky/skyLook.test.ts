@@ -203,4 +203,16 @@ describe('SkyLook', () => {
     // Assert
     expect(s.look.replaces()).toEqual(expected);
   });
+
+  /** What:  the strength of the sky light in the materials keeps today's value while the look draws; only the colour changes.
+   *  Why:   the cut edge of the ground adds a constant times this strength, and would shine at night.
+   *  ELI18: The side of the model must be dark at night. This number keeps it dark. */
+  it("SkyLook keeps today's strength of the sky light when it lights the scene", () => {
+    // Arrange
+    const s = stage({ night: 1, elevation: -2 });
+    // Act
+    s.look.light(s.view, s.inside);
+    // Assert
+    expect(s.inside.u.uAmbI!.value).toBe(0.5);
+  });
 });

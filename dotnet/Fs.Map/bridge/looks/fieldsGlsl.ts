@@ -60,8 +60,8 @@ uniform vec3 uBeamUp;
 float beamAt(vec3 p, float sun) {
   if (uBeams <= 0.0) return sun;
   float top = textureLod(uSunTop, (p.xy - uSunTopPlace.xy) / uSunTopPlace.zw, 0.0).r;
-  float n = textureLod(uNoise, vec3(dot(p, uBeamEast) / 640.0, dot(p, uBeamUp) / 640.0, uClock * 0.0035), 0.0).g;
-  float gaps = mix(1.0, 0.25 + 1.75 * smoothstep(0.40, 0.62, n), 3.6 * sun * (1.0 - sun));
-  return sun * mix(1.0, smoothstep(-14.0, 14.0, p.z - top) * gaps, uBeams);
+  float n = textureLod(uNoise, vec3(dot(p, uBeamEast) / 400.0, dot(p, uBeamUp) / 400.0, uClock * 0.0035), 0.0).g;
+  float gaps = mix(1.0, 0.08 + 2.2 * smoothstep(0.42, 0.60, n), smoothstep(0.01, 0.12, sun) * (1.0 - smoothstep(0.75, 0.98, sun)));
+  return min(sun * mix(1.0, smoothstep(-14.0, 14.0, p.z - top) * gaps, uBeams), 1.0);
 }
 `;

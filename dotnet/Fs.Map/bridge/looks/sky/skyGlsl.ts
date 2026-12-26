@@ -136,7 +136,7 @@ uniform vec3 uInsideSky;
 uniform vec4 uInsideFire;        // the nearest flames, and how bright they are
 /**
  * G10: the smoke within 700 m of the eye, which the walk of G9 draws thin (uSmokeNear) so that the fire can be seen. This adds most
- * of the rest, as banks that drift past. At least a quarter of what lies behind always stays visible.
+ * of the rest, as banks that drift past. At least 40 % of what lies behind always stays visible.
  */
 vec3 skyInside(vec3 c, vec2 uv, float dist) {
   if (uInside <= 0.0) return c;
@@ -145,22 +145,24 @@ vec3 skyInside(vec3 c, vec2 uv, float dist) {
   float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float mu = max(dot(d, uSkySun), 0.0), phase = 0.55 + 0.9 * pow(mu, 5.0) + 1.6 * pow(mu, 40.0), last = 0.0;
   vec3 light = vec3(0.0), through = vec3(1.0);
-  for (int i = 0; i < 7; i++) {
-    float k = float(i) + 1.0, t1 = end * k * k / 49.0, t = mix(last, t1, jitter), above;
+  for (int i = 0; i < 10; i++) {
+    float k = float(i) + 1.0, t1 = end * k * k / 100.0, t = mix(last, t1, 0.2 + 0.6 * jitter), above;
     vec3 p = uCameraPlace + way * t;
     vec4 s = smokeRead(p, above);
     float amount = mix(s.r * s.r, s.g * s.g, uSmokeMix) * ${f(MOST)};
-    float bank = textureLod(uNoise, (p - uDrift) / vec3(150.0, 150.0, 85.0), 0.0).g;
-    float missing = (1.0 - uSmokeNear) * (1.0 - smoothstep(80.0, 700.0, t)) * 0.75;
-    vec3 stop = 1.0 - exp(-amount * (0.35 + 1.3 * bank) * missing * uInside * ${f(DARKNESS)} * (t1 - last) * vec3(${SMOKE_TINT.map(f).join(', ')}));
+    vec3 q = p - uDrift;
+    float bank = textureLod(uNoise, q / vec3(330.0, 330.0, 150.0), 0.0).g * 0.6 + textureLod(uNoise, q.yxz / vec3(85.0, 85.0, 48.0), 0.0).g * 0.4;
+    bank = smoothstep(0.34, 0.66, bank);
+    float missing = (1.0 - uSmokeNear) * (1.0 - smoothstep(80.0, 700.0, t)) * 0.6;
+    vec3 stop = 1.0 - exp(-amount * (0.12 + 1.5 * bank) * missing * uInside * ${f(DARKNESS)} * (t1 - last) * vec3(${SMOKE_TINT.map(f).join(', ')}));
     vec3 away = p - uInsideFire.xyz;
     vec3 glow = vec3(1.4, 0.36, 0.05) * uInsideFire.w * exp(-length(away) / 90.0);
     float lit = uBeams > 0.0 ? beamAt(p, max(s.a, 0.02)) / max(s.a, 0.02) : 1.0;
-    light += through * stop * (mix(vec3(0.34, 0.32, 0.30), vec3(0.62, 0.60, 0.57), s.b) * (uInsideSun * phase * lit + uInsideSky) * uLightExposure + glow);
+    light += through * stop * (mix(vec3(0.34, 0.32, 0.30), vec3(0.62, 0.60, 0.57), s.b) * (uInsideSun * phase * lit + uInsideSky) * uLightExposure * (0.32 + 0.55 * bank) + glow);
     through *= 1.0 - stop;
     last = t1;
   }
-  vec3 kept = max(through, vec3(0.25));
+  vec3 kept = max(through, vec3(0.40));
   return c * kept + light * (1.0 - kept) / max(1.0 - through, vec3(1.0e-4));
 }
 /** The sun: seen through all smoke that stands before it, as a small red disc when there is much. */
