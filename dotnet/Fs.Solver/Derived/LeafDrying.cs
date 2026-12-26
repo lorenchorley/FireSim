@@ -19,6 +19,9 @@ public readonly record struct LeafExposure(double Distance, double FlameHeight, 
 public sealed class LeafDrying
 {
     static readonly double Emissive = LeafParams.FlameEmissivity * Physics.SigmaSb * FsMath.Pow(LeafParams.FlameTempK, 4);
+    /// <summary>The weakest heat exchange of any leaf: the widest one in the lowest wind.</summary>
+    static readonly double LeastH = LeafParams.PlateH * Math.Sqrt(LeafParams.MinLeafWind
+        / Math.Max(Math.Max(LeafParams.Forest.Width, LeafParams.Heath.Width), Math.Max(LeafParams.Pine.Width, LeafParams.Grass.Width)));
     static readonly double BoilK4 = FsMath.Pow(LeafParams.Boil + 273.15, 4);
 
     readonly GridSpec _g;
@@ -108,9 +111,10 @@ public sealed class LeafDrying
         // I^(2/3) < c is I² < c³, without a root.
         double c = room * d / LeafParams.PlumeK;
         if (!(intensity * intensity < c * c * c)) return true;
+        double third = FsMath.Cbrt(intensity);
         double airK = airC + 273.15;
         double air2 = airK * airK;
-        double back = 2 * LeafParams.LeafEmissivity * Physics.SigmaSb * (BoilK4 - air2 * air2);
+        double back = 2 * LeastH * (room - LeafParams.PlumeK * third * third / d) + 2 * LeafParams.LeafEmissivity * Physics.SigmaSb * (BoilK4 - air2 * air2);
         return LeafParams.Projection * LeafParams.LeafEmissivity * Radiation(d, flameHeight, 0.5 * flameHeight) > back;
     }
 
@@ -130,8 +134,9 @@ public sealed class LeafDrying
     }
 
     /// <summary>The heat of a step on the cells ahead of the front. Reads the fire, writes only <see cref="Lost"/>.</summary>
-    public void Step(double dt, FireSpreadModel fire, SpreadEnvironment env)
+    public void Step(double dt, FireSpreadModel fire, SpreadEnvironment env, HotCells hot)
     {
+        if (hot.Count == 0) return;
         var ls = fire.LevelSet;
         FireField field = fire.Field;
         int[] band = ls.Band;
@@ -140,11 +145,21 @@ public sealed class LeafDrying
         double cell = _g.CellSize;
         int parts = FsConv.ToInt32(Math.Max(1, Math.Ceiling(dt / LeafParams.PartSeconds)));
         double part = dt / parts;
+        float topFlame = 0, topIntensity = 0;
+        foreach (int k in hot.Cells)
+        {
+            topFlame = Math.Max(topFlame, field.FlameHeight[k]);
+            topIntensity = Math.Max(topIntensity, field.Intensity[k]);
+        }
+        // Past this distance nothing dries, whatever fire of this step is near, in air up to ReachAir.
+        double reach = cell;
+        while (reach < ls.Far && CanDry(reach, FsConv.D(topFlame), FsConv.D(topIntensity), LeafParams.ReachAir)) reach += cell;
+        float[] heatNow = fire.HeatRelease();
         for (int q = 0; q < ls.BandCount; q++)
         {
             int k = band[q];
             double d = phi[k];
-            if (!(d > 0) || Lost[k] >= 1) continue;
+            if (!(d > 0) || Lost[k] >= 1 || (d > reach && env.AirT[k] <= LeafParams.ReachAir)) continue;
             int i = k % nx, j = k / nx;
             if (i == 0 || j == 0 || i == nx - 1 || j == ny - 1) continue;
             if (KindOf((FuelType)_fuel.Type[k]) is not { } leaf) continue;
@@ -155,7 +170,7 @@ public sealed class LeafDrying
             if (!(gn > 0)) continue;
             gx /= gn;
             gy /= gn;
-            int src = Burning(field, FsConv.ToInt32(FsConv.Round(i - d / cell * gx)), FsConv.ToInt32(FsConv.Round(j - d / cell * gy)));
+            int src = Burning(field, heatNow, FsConv.ToInt32(FsConv.Round(i - d / cell * gx)), FsConv.ToInt32(FsConv.Round(j - d / cell * gy)));
             if (src < 0) continue;
             double flame = FsConv.D(field.FlameHeight[src]);
             if (!(flame > 0) || !CanDry(d, flame, FsConv.D(field.Intensity[src]), FsConv.D(env.AirT[k]))) continue;
@@ -195,7 +210,7 @@ public sealed class LeafDrying
         before < after ? (before < here ? here - before : 0) : (after < here ? after - here : 0);
 
     /// <summary>The burning cell with the highest intensity in the 3 by 3 cells around the nearest point of the front, or -1.</summary>
-    int Burning(FireField f, int ci, int cj)
+    int Burning(FireField f, float[] heat, int ci, int cj)
     {
         int best = -1;
         float top = 0;
@@ -203,7 +218,7 @@ public sealed class LeafDrying
             for (int i = Math.Max(0, ci - 1); i <= Math.Min(_g.Nx - 1, ci + 1); i++)
             {
                 int k = j * _g.Nx + i;
-                if (f.BurnState[k] != (byte)BurnState.Burning || !(f.Intensity[k] > top)) continue;
+                if (f.BurnState[k] != (byte)BurnState.Burning || !(f.Intensity[k] > top) || !(heat[k] > 0)) continue;
                 top = f.Intensity[k];
                 best = k;
             }

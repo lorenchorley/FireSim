@@ -9,6 +9,8 @@ public readonly struct AshInput
 {
     /// <summary>Mean heat release of the step per cell (kW/m²).</summary>
     public required float[] Heat { get; init; }
+    /// <summary>The cells of <see cref="Heat"/> that are not zero.</summary>
+    public required HotCells Hot { get; init; }
     /// <summary>Fire line intensity per cell (kW/m).</summary>
     public required float[] Intensity { get; init; }
     /// <summary>Wind (u, v, w) at local x, y and height above the ground.</summary>
@@ -99,9 +101,8 @@ public sealed class AshFall
     void Emit(double dt, in AshInput s)
     {
         float[] heat = s.Heat;
-        double sum = 0;
-        for (int k = 0; k < heat.Length; k++)
-            if (heat[k] > 0) sum += FsConv.D(heat[k]);
+        ReadOnlySpan<int> hot = s.Hot.Cells;
+        double sum = s.Hot.Sum;
         if (!(sum > 0)) return;
         // kW/m² over the step, by the heat of the fuel (kJ/kg), is kg/m² burnt.
         double lofted = sum * dt / Physics.HeatYieldKjPerKg * _g.CellSize * _g.CellSize * AshParams.AirborneShare;
@@ -117,20 +118,13 @@ public sealed class AshFall
         Held = 0;
         // One draw in each of n equal parts of the heat: the parcels follow the heat with little noise.
         double each = mass / n;
-        double seen = 0;
-        int cell = -1;
-        int last = 0;
+        double seen = FsConv.D(heat[hot[0]]);
+        int at = 0;
         for (int q = 0; q < n; q++)
         {
             double want = (q + _rng.Next()) / n * sum;
-            while (seen <= want && cell < heat.Length - 1)
-            {
-                cell++;
-                if (!(heat[cell] > 0)) continue;
-                seen += FsConv.D(heat[cell]);
-                last = cell;
-            }
-            Launch(last, each, s);
+            while (seen <= want && at < hot.Length - 1) seen += FsConv.D(heat[hot[++at]]);
+            Launch(hot[at], each, s);
         }
     }
 
@@ -235,12 +229,18 @@ public sealed class AshFall
         int a = FsConv.ToInt32(Math.Ceiling(centre - Math.Max(1, AshParams.KernelReach * sigma)));
         int b = FsConv.ToInt32(Math.Floor(centre + Math.Max(1, AshParams.KernelReach * sigma)));
         double sum = 0;
+        // Each value from the one before: exp(-(i+1-c)²/2σ²) = exp(-(i-c)²/2σ²) · step, and the step shrinks by a constant factor.
+        double per = 1 / (sigma * sigma);
+        double r = a - centre;
+        double v = FsMath.Exp(-0.5 * r * r * per);
+        double step = FsMath.Exp(-(r + 0.5) * per);
+        double shrink = FsMath.Exp(-per);
         for (int i = a; i <= b; i++)
         {
-            double r = (i - centre) / sigma;
-            double v = FsMath.Exp(-0.5 * r * r);
             sum += v;
             if (i >= 0 && i < n) w[i] = v;
+            v *= step;
+            step *= shrink;
         }
         from = Math.Max(a, 0);
         to = Math.Min(b, n - 1);

@@ -18,6 +18,8 @@ public sealed class DerivedFields
         public float[]? Lost;
     }
 
+    readonly HotCells _hot = new();
+
     public AshFall? Ash { get; }
     public LeafDrying? Leaves { get; }
 
@@ -33,8 +35,9 @@ public sealed class DerivedFields
 
     public void Step(double dt, FireSpreadModel fire, SpreadEnvironment env, WindFn wind)
     {
-        Ash?.Step(dt, new AshInput { Heat = fire.HeatRelease(), Intensity = fire.Field.Intensity, Wind = wind, AirTempC = env.Weather?.Temperature ?? 25 });
-        Leaves?.Step(dt, fire, env);
+        _hot.Read(fire.HeatRelease());
+        Ash?.Step(dt, new AshInput { Heat = fire.HeatRelease(), Hot = _hot, Intensity = fire.Field.Intensity, Wind = wind, AirTempC = env.Weather?.Temperature ?? 25 });
+        Leaves?.Step(dt, fire, env, _hot);
     }
 
     public void AddLayers(OrderedDictionary<string, float[]> layers)

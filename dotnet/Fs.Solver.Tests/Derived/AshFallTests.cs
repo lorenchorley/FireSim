@@ -18,6 +18,7 @@ public sealed class AshFallTests
         var burning = new float[N * N];
         var cold = new float[N * N];
         var intensity = new float[N * N];
+        var hot = new HotCells();
         for (int i = 0; i < 10; i++)
         {
             burning[(N / 2 + i) * N + N / 2] = (float)heat;
@@ -27,7 +28,7 @@ public sealed class AshFallTests
         {
             ash.Step(step, new AshInput
             {
-                Heat = t < 600 ? burning : cold, Intensity = intensity, AirTempC = 30,
+                Heat = t < 600 ? burning : cold, Hot = hot.Read(t < 600 ? burning : cold), Intensity = intensity, AirTempC = 30,
                 Wind = (_, _, _, w) => { w[0] = (float)windU; w[1] = 0; w[2] = 0; },
             });
         }
@@ -158,7 +159,8 @@ public sealed class AshFallTests
         // Arrange
         AshFall ash = Fire(5, 0);
         AshFall.State at = ash.Checkpoint();
-        var input = new AshInput { Heat = [.. Enumerable.Repeat(1f, N * N)], Intensity = [.. Enumerable.Repeat(5000f, N * N)], AirTempC = 30, Wind = (_, _, _, w) => w[0] = 3 };
+        float[] heat = [.. Enumerable.Repeat(1f, N * N)];
+        var input = new AshInput { Heat = heat, Hot = new HotCells().Read(heat), Intensity = [.. Enumerable.Repeat(5000f, N * N)], AirTempC = 30, Wind = (_, _, _, w) => w[0] = 3 };
         for (int i = 0; i < 100; i++) ash.Step(7, input);
         float[] first = [.. ash.Ground];
 
