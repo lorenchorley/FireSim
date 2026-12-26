@@ -2,7 +2,7 @@
  * "How this simulation works" of .NET (e2e/model-card.spec.ts) from the test page /dev/u4: the card before a run, planned
  * from the Setup form, its groups, Copy as text, Escape and Back. .NET has only the demo engine so far, so the card says
  * "Demo engine" (the words of the planned preview are checked in Fs.App.Tests). The figures of "How sure are we?" are in
- * validity-engines.spec.ts. The live card of a run is in live-model-card.spec.ts. Not carried over: a chunk that fails to load
+ * validity-engines.spec.ts. The live card of a run is in originals.config.ts. Not carried over: a chunk that fails to load
  * (.NET loads no chunk on demand).
  */
 import { expect, test, type Page } from '@playwright/test';
