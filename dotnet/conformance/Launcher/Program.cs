@@ -35,7 +35,8 @@ double? maxSessionBytes = options.TryGetProperty("maxSessionBytes", out var max)
 var rate = options.TryGetProperty("rateLimit", out var r)
     ? new RateLimitOptions(r.TryGetProperty("max", out var m) ? m.GetInt32() : 5, r.TryGetProperty("blockMs", out var b) ? b.GetDouble() : 60_000)
     : null;
-var simulation = new SimulationOptions { Threads = (int)Number("threads", 0), MinSnapshotWallMs = options.TryGetProperty("minSnapshotWallMs", out var wall) ? wall.GetDouble() : null };
+// This host is compared with that of the TypeScript, so it shows the same Head fire speed.
+var simulation = new SimulationOptions { HeadFire = HeadFireRule.AsInTypeScript, Threads = (int)Number("threads", 0), MinSnapshotWallMs = options.TryGetProperty("minSnapshotWallMs", out var wall) ? wall.GetDouble() : null };
 var defaults = new HostOptions { DistDir = "", Code = "XXXXXXXX", Name = "", Engines = _ => throw new InvalidOperationException() };
 
 var host = await HostServer.StartAsync(defaults with

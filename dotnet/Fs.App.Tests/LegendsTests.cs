@@ -8,6 +8,19 @@ public sealed class LegendsTests
 {
     private static readonly JsonObject Golden = JsonNode.Parse(Repo.Read("Fs.App.Tests/golden/legends.json"))!.AsObject();
 
+    /// <summary>The words of the TypeScript where those of the application differ (SafetyWords): for the comparison only.</summary>
+    private static readonly SafetyWords TypeScript = new(
+        new IntensityTable("Energy released per metre of fire edge — what it means for suppression.", null,
+        [
+            new(0, "#bfe3a1", "Hand tools can hold it"),
+            new(500, "#f7e36b", "Tankers and machinery"),
+            new(2000, "#f6a13a", "Limit of direct attack"),
+            new(4000, "#e4572e", "Indirect attack only"),
+            new(10000, "#a51d2d", "Crown fire likely"),
+            new(30000, "#4d0b2e", "Uncontrollable"),
+        ]),
+        "Gullies act like chimneys that fire races up, ridge tops and spurs are exposed to the wind, and cliffs and flat ground slow a fire down.");
+
     private static JsonObject Stop(LegendStop s)
     {
         var o = new JsonObject { ["colour"] = s.Colour, ["label"] = s.Label };
@@ -43,7 +56,7 @@ public sealed class LegendsTests
         Assert.IsTrue(JsonNode.DeepEquals(expected, actual), $"expected {expected?.ToJsonString()}\nbut got  {actual?.ToJsonString()}");
 
     /// <summary>
-    /// What:  every legend has the same title, unit, text, colours and words as in the TypeScript application.
+    /// What:  every legend has the same title, unit, text, colours and words as in the TypeScript application, once SafetyWords has its words.
     /// Why:   a wrong colour or word in a legend makes a person read the fire map wrongly.
     /// ELI18: The colour keys are the same in the old and the new program.
     /// </summary>
@@ -55,7 +68,7 @@ public sealed class LegendsTests
         var golden = Golden["legends"]!.AsObject();
 
         // Act
-        var actual = golden.Select(p => (p.Key, Legend: Node(Legends.LegendFor(p.Key)))).ToList();
+        var actual = golden.Select(p => (p.Key, Legend: Node(Legends.LegendFor(p.Key, TypeScript)))).ToList();
 
         // Assert
         Assert.IsGreaterThan(25, actual.Count);
@@ -170,7 +183,7 @@ public sealed class LegendsTests
         var cases = Golden["external"]!.AsArray();
 
         // Act
-        var actual = cases.Select(c => Node(Legends.FromExternalLegend(External(c!["ext"]!), Legends.LegendFor((string)c["overlay"]!)))).ToList();
+        var actual = cases.Select(c => Node(Legends.FromExternalLegend(External(c!["ext"]!), Legends.LegendFor((string)c["overlay"]!, TypeScript)))).ToList();
 
         // Assert
         Assert.HasCount(6, actual);

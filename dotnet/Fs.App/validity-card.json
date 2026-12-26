@@ -1,0 +1,102 @@
+{
+  "release": "0.10.0",
+  "run": {
+    "ranAt": "2026-12-23T17:17:25.943Z",
+    "node": "v24.20.0",
+    "platform": "linux x64"
+  },
+  "claims": {
+    "total": 65,
+    "checked": 14,
+    "partly": 35,
+    "unchecked": 5,
+    "knownGap": 11
+  },
+  "properties": {
+    "total": 15,
+    "hold": 14,
+    "findings": 1
+  },
+  "goldens": {
+    "total": 6,
+    "hold": 6,
+    "tiers": [
+      "fast",
+      "standard"
+    ]
+  },
+  "fuzz": {
+    "cases": 560,
+    "findings": 13
+  },
+  "engines": {
+    "same": false,
+    "scenariosIdentical": 5,
+    "scenarios": 6,
+    "marks": 19,
+    "browser": "Chromium 153.0.8010.12",
+    "maxRelativePct": 0
+  },
+  "convergence": [
+    {
+      "site": "Katoomba",
+      "embers": true,
+      "cellsM": [
+        30,
+        10
+      ],
+      "hours": 4,
+      "areaPct": 10,
+      "blocksPct": 83
+    },
+    {
+      "site": "Katoomba",
+      "embers": false,
+      "cellsM": [
+        30,
+        10
+      ],
+      "hours": 4,
+      "areaPct": 52,
+      "blocksPct": 67
+    },
+    {
+      "site": "Warrumbungles",
+      "embers": true,
+      "cellsM": [
+        30,
+        10
+      ],
+      "hours": 2,
+      "areaPct": 2,
+      "blocksPct": 97
+    }
+  ],
+  "tiers": {
+    "compared": 12,
+    "leastPct": 1,
+    "mostPct": 101
+  },
+  "fires": [
+    "Grass fires: the speed formula agrees with the mean speed of 120 measured fires (typical error 24 %, no lean to fast or slow). Against the full speed that the researchers worked out for the same fires, it is about 15 % too slow. These fires were used to make the formula, so this shows that it is applied well, not that it predicts new fires. A whole run does not agree: it is much too slow from the start (see “Not known, or known to be wrong”)."
+  ],
+  "studies": [],
+  "knownGaps": [
+    "The first minutes of a fire are too slow. New grass fires here ran at about 28 % of the speed of 120 real ones that lasted 1 to 7 minutes: the real fires reached their mean speed in about a minute, and a new fire here needs up to 20 minutes. Do not use this app to judge how much time you have.",
+    "In this app a cliff, or very steep ground, is a wall: fire on the ground cannot cross it, only embers do. This is our assumption, not a measurement. For fires lit below cliffs, letting only bare rock stop the fire made the burnt area 1.1 to 14 times as large after 2 hours. Real fires also get past cliffs. A plateau that stays unburnt above a cliff is not a sign of safety.",
+    "The app takes light grass for grazed or eaten out, because it decides from the fuel load. On 120 measured fires this made the speeds about 25 % too low.",
+    "On flat ground the 3-D wind matches the forecast to about 1 % on average but up to about 4 % in single cells.",
+    "How many spot fires start is a relative figure, not a real count.",
+    "No instructor has reviewed any safety advice in this app: cards, Help or map keys.",
+    "The earlier version missed its speed targets for very large fires. This version has not been timed on them, and it has not been timed on a phone.",
+    "Not validated against recorded bushfires, against another fire model, or against measured wind over hills."
+  ],
+  "sameFire": {
+    "runs": 8,
+    "hours": 4,
+    "places": [
+      "Katoomba",
+      "the Warrumbungles"
+    ]
+  }
+}

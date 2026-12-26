@@ -175,6 +175,7 @@ public sealed class SimHost
             TestHooks = extra.TestHooks,
             Spread = extra.Spread,
             Threads = extra.Threads,
+            HeadFire = extra.HeadFire,
             ExplainFactory = extra.ExplainFactory,
             Clock = _clock,
             Hooks = new SimulationHooks
