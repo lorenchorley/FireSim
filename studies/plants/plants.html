@@ -67,8 +67,8 @@ legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-pat
 .pick input:hover + span { border-color: var(--ink); } .pick input:focus-visible + span { outline: 3px solid var(--ember); outline-offset: 2px; }
 .pick input:checked + span { color: var(--on-choice); font-weight: 650; border-color: transparent; }
 .pick input[value=keep]:checked + span { background: var(--keep); } .pick input[value=maybe]:checked + span { background: var(--maybe); } .pick input[value=no]:checked + span { background: var(--no); }
-.lines { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); } .lines li { display: grid; grid-template-columns: 1fr minmax(13rem, 18rem); gap: .8rem 1.4rem; align-items: center; padding: .8rem 0; border-bottom: 1px solid var(--line); } .lines p { margin: .1rem 0; }
-@media (max-width: 40rem) { .lines li { grid-template-columns: 1fr; } }
+.lines { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); } .lines > li { display: grid; grid-template-columns: 1fr minmax(13rem, 18rem); gap: .8rem 1.4rem; align-items: center; padding: .8rem 0; border-bottom: 1px solid var(--line); } .lines p { margin: .1rem 0; }
+@media (max-width: 40rem) { .lines > li { grid-template-columns: 1fr; } }
 textarea { width: 100%; min-height: 12rem; font: .9rem/1.45 ui-monospace, Consolas, monospace; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: .4rem; padding: .6rem; }
 footer { padding-top: 1.5rem; padding-bottom: 3rem; }
 @media (max-width: 34rem) { .frame { height: 62dvh; } .btn { padding: .4rem .65rem; } }
@@ -8553,7 +8553,7 @@ function un(e) {
 			let e = Math.max(r.high * 1.2, Math.min(r.wide / cn(), r.high * 1.7)) + r.high * .1;
 			Y = [
 				Math.max(0, r.wide - e * cn()) / 2,
-				e * .27,
+				e * .22,
 				0
 			], J = {
 				target: Y,

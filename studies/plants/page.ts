@@ -169,7 +169,7 @@ function setMode(next: Mode): void {
     names = row.at;
     if (!same || only) {
       const see = Math.max(row.high * 1.2, Math.min(row.wide / shapeOfView(), row.high * 1.7)) + row.high * 0.1;
-      local = [Math.max(0, row.wide - see * shapeOfView()) / 2, see * 0.27, 0];
+      local = [Math.max(0, row.wide - see * shapeOfView()) / 2, see * 0.22, 0];
       eye = { target: local, yaw: 0, pitch: 0.045, dist: back(see), turn: 0 };
     }
   } else scene = placeScene(mode, state);
