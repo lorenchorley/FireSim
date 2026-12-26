@@ -34,14 +34,17 @@ public sealed class ArrivalMap(IReadOnlyList<double> arrival, int nx, int ny, do
     /// The size at a time can be read: all cells beside the front of that time have a time of arrival. If not, the run must go on for longer. Without this a slow flank or back was cut off
     /// at the last cell that had burnt, and the fire looked too small, most of all with large cells.
     /// </summary>
-    public bool Whole(double time)
+    public bool Whole(double time) => Gap(time) == null;
+
+    /// <summary>First place beside the front of a time that has no time of arrival (degrees from the wind, metres from the centre); null when there is none.</summary>
+    public (double Degrees, double Distance)? Gap(double time)
     {
         for (int n = 0; n < Rays; n++)
         {
             double a = 2 * Math.PI * n / Rays, r = Reach(a, time) + 1;
-            if (!double.IsFinite(At(r * Math.Cos(a), r * Math.Sin(a)))) return false;
+            if (!double.IsFinite(At(r * Math.Cos(a), r * Math.Sin(a)))) return (360.0 * n / Rays, r);
         }
-        return true;
+        return null;
     }
 
     const int Rays = 720;

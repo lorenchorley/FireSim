@@ -207,13 +207,22 @@ public sealed class CoupledRun
     {
         while (true)
         {
-            var r = Result();
-            var map = new ArrivalMap(r.Arrival, r.Nx, r.Ny, r.Cell, r.Cell / 2 - c.Centre.X, r.Cell / 2 - c.Centre.Y, radius);
+            var map = Read(radius);
             if (map.Whole(time)) return map;
-            if (front.Time > Time + 3600 || front.ReachedEdge) throw new InvalidOperationException($"the cells beside the front of {time} s are not reached");
-            front.AdvanceTo(front.Time + 60, new Speeds(this));
+            if (front.Time > Time + 3600 || front.ReachedEdge) throw new InvalidOperationException($"the cells beside the front of {time} s are not reached at {map.Gap(time)} (degrees, m) after {front.Time:F0} s; the front {(front.ReachedEdge ? "is at the edge of the site" : "is inside the site")}");
+            FrontAlone(60);
         }
     }
+
+    /// <summary>The arrival times as they are now.</summary>
+    public ArrivalMap Read(double radius)
+    {
+        var r = Result();
+        return new(r.Arrival, r.Nx, r.Ny, r.Cell, r.Cell / 2 - c.Centre.X, r.Cell / 2 - c.Centre.Y, radius);
+    }
+
+    /// <summary>The front goes on in the last wind, the air stands. The run must not be saved afterwards.</summary>
+    public void FrontAlone(double seconds) => front.AdvanceTo(front.Time + seconds, new Speeds(this));
 
     LevelResult Result()
     {

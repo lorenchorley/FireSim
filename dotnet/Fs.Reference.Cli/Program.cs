@@ -175,6 +175,20 @@ if (args.Length > 1 && args[0] == "compare")
     foreach (var tier in tiers) foreach (var start in new[] { SlowStart.Off, SlowStart.ByWidthAndFuel, SlowStart.Old }) App(tier, 30, start, true, false);
     return 0;
 }
+if (args.Length > 2 && args[0] == "after")
+{
+    // after CASE FILE: how the cells beside the last size are reached when the front goes on alone
+    var site = Cases.ByName(args[1]); if (args[1] == "grass-flat") site = site with { Duration = 270 };
+    var run = new CoupledRun(site, site.First, site.First); run.Load(args[2]); run.Finish();
+    for (int k = 0; k < 16; k++)
+    {
+        var map = run.Read(60); double t = args[1] == "grass-flat" ? 240 : 360;
+        Console.WriteLine($"front at {run.Front.Time:F0} s, edge {run.Front.ReachedEdge}, own area {run.Front.Area() / 1e4:F3} ha; first place without a time beside the front of {t} s: {map.Gap(t)}; reach at 0, 90, 180, 270 degrees "
+            + string.Join(" ", new[] { 0.0, 0.5, 1, 1.5 }.Select(q => $"{map.Reach(q * Math.PI, t):F1}")) + $"; area {map.Shape(t).Hectares:F3}; arrival behind the fire at 62, 65, 70 m: {map.At(-62, 0):F0} {map.At(-65, 0):F0} {map.At(-70, 0):F0} s");
+        run.FrontAlone(60);
+    }
+    return 0;
+}
 if (args.Length > 0 && args[0] == "strength") { CalmCompare.Strength(); return 0; }
 if (args.Length > 1 && args[0] == "calm") { CalmCompare.Run(args[1], args.Length > 2 ? int.Parse(args[2]) : 2); return 0; }
 if (args.Length > 0 && args[0] == "margin")
