@@ -42,6 +42,10 @@ const TRIED_FOR_S = 30;
 const PAUSE_MS = 1500;
 
 export class DetailControl {
+  /** The finest level that was asked for: it never goes finer by itself. */
+  private finest: number;
+  /** Below this it is slow: less when fewer pictures were asked for. */
+  private slowFps = SLOW_FPS;
   private slowFor = 0;
   private roomFor = 0;
   private wait = UP_AFTER_S;
@@ -54,10 +58,27 @@ export class DetailControl {
   drops = 0;
   /** A level chosen by hand (tests, measuring), or null. */
   fixed: number | null = null;
-  private readonly finest: number;
 
   constructor(private level = 0) {
     this.finest = level;
+  }
+
+  /** Start again from this level, the finest one from now on. */
+  begin(level: number): void {
+    this.finest = this.level = Math.min(DETAIL.length - 1, Math.max(0, level));
+    this.forget();
+  }
+
+  /** So many pictures per second are drawn at most now (null: 30): fewer than that is slow, not the smaller number itself. */
+  expect(cap: number | null): void {
+    this.slowFps = SLOW_FPS * Math.min(1, (cap ?? 30) / 30);
+    this.slowFor = this.roomFor = this.mean = 0;
+    this.settle = SETTLE_S;
+  }
+
+  /** Too slow for what was asked for. */
+  get slow(): boolean {
+    return this.fps > 0 && this.fps < this.slowFps;
   }
 
   get index(): number {
@@ -82,7 +103,7 @@ export class DetailControl {
     this.mean = this.mean > 0 ? this.mean + (ms - this.mean) * 0.1 : ms;
     if (this.fixed !== null) return false;
     this.sinceUp += s;
-    const slow = this.fps < SLOW_FPS;
+    const slow = this.slow;
     this.slowFor = slow && (gpuMs === null || gpuMs > NOT_OURS_MS) ? this.slowFor + s : 0;
     this.roomFor = !slow && (gpuMs === null || gpuMs < ROOM_MS) ? this.roomFor + s : 0;
     this.tooSlow &&= slow;

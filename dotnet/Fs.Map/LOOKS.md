@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]** and **G9 [smoke with volume]** can be drawn. The ten others have a switch that is marked as not built.
+State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]** and **J9 [small fires join]** can be drawn. H1, H4 and H6 are part of G4 and G9. The others of the plan are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -38,14 +38,36 @@ A look writes nothing back to the snapshot.
 
 | Where | What |
 |---|---|
-| `bridge/looks/looks.ts`, `MapLooks.cs` | The list. A test compares the two |
+| `MapLooks.cs`, `bridge/looks/looks.ts` | The list of all looks of the plan. A test compares the two (id, name, built, style) |
 | `SceneView.SetLooks(ids)` | Switches these on and all others off, at any time |
-| `MapOptions.Looks` | What the map starts with. The simulation screen gives it the preference `firesim.looks`, a list such as `["g4","g9"]` |
-| `MapLooks.With(ids, id, on)` | The new list after one press, for the place in *Settings* |
+| `MapOptions.Looks` | What the map starts with. The simulation screen gives it what *Settings* says (`PictureStart` in `Fs.App/PictureControl.cs`) |
+| `SceneView.SetPicture(MapPicture)`, `MapOptions.Picture` | How it is drawn: detail at the start, whether it is lowered by itself, calm picture, pictures per second, sharpness (`bridge/looks/picture.ts`) |
+| `PictureControl.ShowView(id, on)` | For a look that is another way to see the map (heat camera, helicopter): opened on the map, not in *Settings* |
 | `SceneView.LookStats()` | What is drawn now, pictures per second, time on the graphics card, level of detail |
-| `SceneView.MeasureLooks()` | The cost of each look alone and of all together |
+| `SceneView.MeasureLooks(...)` | The cost of each look alone and of all together, or of the sets that are given |
 
-All looks are off until the person switches one on. *Settings* has no row for them yet: it needs one box for each entry of `MapLooks.All` with `Built`, `Prefs.SetPref(MapLooks.PreferenceKey, ...)`, and `SetLooks` when a map is open.
+*Settings* shows a look as soon as `Built` is true. Nothing has to be added there. What a row of `MapLooks.cs` says:
+
+| Column | Meaning |
+|---|---|
+| `Group` | The heading in *Settings*: fire, smoke, embers, land, sky, camera |
+| `Control` | `Switch`: a costly look with its own switch. `Small`: one of the *Small extras*. `Style`: one way to draw the flames or the smoke. `View`: opened on the map. `Phone`: a light look of a phone |
+| `From` | The lightest quality that has it: `Light`, `Balanced`, `Everything`, or `OnlyByHand` |
+| `Style` | `flames` or `smoke`. Of two looks with the same style only the first of the list is drawn |
+
+Which quality gives what, the start value and the limits of light, medium and heavy are in `Fs.App/GraphicsModel.cs`. On a computer that is not measured, the map starts with *Balanced*.
+
+### How the settings of today and the new ones fit together
+
+- **On a computer** *Settings* has *Graphics*. The older *Picture quality* is in it as *Detail of the land*, with the same saved value.
+- **On a phone** *Settings* has *Performance*. There *Land and trees* takes the place of *Picture quality* (full is high, simple is medium or low, off is low without trees). A value saved before still holds until the person chooses a quality or the land.
+- *Performance of the simulation* (Saver, Balanced, Detail) stays under *Simulation* on both: it is the detail of the engine. On a phone where nothing was chosen yet, Saver also means *Save battery*.
+- The older list `firesim.looks` is still read, as *My own*, until something is chosen in *Graphics*. It is not written any more.
+- Which section shows depends on the kind of device, not on the size of the window. `?device=computer` or `?device=phone` chooses it for a test.
+
+### The light looks of a phone
+
+`PhoneLooks.All` in `Fs.App/PhonePicture.cs` is empty today. To add one: a row there (id, part, the level it belongs to, built), and a row with `LookControl.Phone` in `MapLooks.cs` and `looks.ts`. The level is then offered in *Settings* and the map gets the id. Today *Full* is offered for the land only, and *Light and sky* does not show.
 
 ## Speed
 
@@ -94,11 +116,41 @@ H1, H4 and H6 have no switch of their own: they are the right use of simulated v
 
 Not drawn on purpose: trees ahead of the front that catch fire like torches, as in the sketch of H1. The simulation does not say that they burn.
 
+**G12, glowing embers**
+
+| From the simulation | Decoration |
+|---|---|
+| One drawn ember for each simulated ember in the air: its place and its temperature | Its size on the screen: at least about 2 points wide, so that it stays visible from far away |
+| The way it moves: the simulated wind where it is, less today's fall through the air | Each one flies 2 to 4 seconds through its simulated place, then starts again, as in today's picture. The snapshot does not say which ember is which |
+| Colour: its temperature, yellow white while it flames, orange to dark red while it glows | A little cooling during the drawn flight, small turns, the tail, and its shape: a flake near the eye, a point from afar. Few are large and bright, many small, because the snapshot does not say of which kind each ember is |
+| Thick simulated smoke hides it, when G9 is on | The speed: 12 times the simulated one far away, down to 1.5 times near the eye. Today's is 16 times everywhere |
+
+**H11, embers that fly far**
+
+| From the simulation | Decoration |
+|---|---|
+| Only embers that lit a fire: where each came from, where it landed, how high and how long it flew | The flight is shown again and again during the first 10 minutes of the new fire |
+| The landing place, and when the fire began there | The way between the two ends: straight on the map, a smooth curve in height, over any ridge |
+| | The place glows as 2.5 m, larger from far away |
+
+A snapshot names the embers that lit a fire only afterwards. Which ember in the air will light the next one is not known, and the picture does not pretend to know: every ember of G12 can.
+
+**J9, small fires join**
+
+| From the simulation | Decoration |
+|---|---|
+| Middle, size and burning state of each small fire: the burnt cells that hang together with the place where it began | Its warm light on the ground and the trees around it, stronger at night, with a slow breath |
+| The moment when it joins an older fire, or has more than 80 cells: then its own light ends | Two small fires do not lean towards each other. The flames belong to G4 |
+
+**Cost of the embers.** G12, H11 and J9 are cheap by their making: three drawings of small rectangles, no picture of their own, and work on the processor only when a snapshot arrives. They belong together under *Small extras*. Not measured on a graphics card yet; the limit for all embers together is 3 ms at 1280 x 720 on the owner's computer. Their time is not in `SceneMs`, `MarchMs` or `ComposeMs` (they are drawn after the camera): only the time of the whole frame, `MeasureLooks()`, has it.
+
+**Real or decoration, for a trainee.** Every ember that G12 and H11 draw is a simulated one and can start a fire, or has done so. The fine embers of G13, J8 and J10, when they are built, are smaller and never land.
+
 ## How to add a look
 
 1. Write `bridge/looks/<id>/<name>Look.ts`: a class with the interface `Look` of `lookTypes.ts`.
 2. Give it a `compose` piece, a `march` (its own smaller picture), or objects of its own in the scene. An object with `renderOrder` 9 or more lies over the smoke. Start every name in your shader text with the look's id.
-3. Add it with `this.add(...)` in the constructor of `lookHost.ts`, and set `built` in `looks.ts` and `MapLooks.cs`. These three lines are the only shared ones.
+3. Add it with `this.add(...)` in the constructor of `lookHost.ts`, and set `built` to true in its rows of `looks.ts` and `MapLooks.cs`. These three lines are the only shared ones.
 4. Tests: the snapshot has the same bytes before and after (rule 1, `fingerprint` in `testRun.ts`), and nothing is shown that the simulation does not have (rule 2).
 5. Write its two columns above, look at pictures, and measure.
 
@@ -110,6 +162,8 @@ node looks-page/shoot.mjs OUT.html FOLDER NAME=HASH ...    pictures in the conta
 ```
 
 The page has a switch for each look, three views, the recorded times, the number of pixels, the detail, night, and *Measure*. It writes the figures on the page. `OUT.html#size=1280x720&measure=1` measures at once, with that many pixels.
+
+`node looks-page/ember-views.mjs OUT.html` adds two views to a finished page: *Where an ember lit a fire* and *In the embers*.
 
 ## Who can do what side by side
 

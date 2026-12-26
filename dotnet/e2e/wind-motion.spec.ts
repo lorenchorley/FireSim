@@ -99,7 +99,7 @@ async function build(page: Page, idleMs: number): Promise<void> {
   await page.evaluate((ms) => ((window as unknown as { __firesimIdleStopMs: number }).__firesimIdleStopMs = ms), idleMs);
   await page.getByTestId('open-settings').click();
   await expect(page.getByTestId('settings')).toBeVisible();
-  await page.getByTestId('picture-quality').getByRole('radio', { name: 'High' }).check();
+  await page.getByTestId('part-land').getByRole('radio', { name: 'Full' }).check();
   await page.getByTestId('close-settings').click();
   await expect(page.getByTestId('settings')).toHaveCount(0);
   await page.getByTestId('site-katoomba').click();
