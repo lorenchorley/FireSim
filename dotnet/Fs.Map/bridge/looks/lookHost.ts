@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import type { SceneInside } from '../air/sceneInside';
 import { composeMaterial } from './composePass';
+import { EmberLook } from './embers/emberLook';
 import { LookFields } from './fields';
 import { GpuTimer } from './gpuTimer';
 import type { FieldName, Look, LookFrame, TodayPart } from './lookTypes';
@@ -111,6 +112,7 @@ export class LookHost {
     }; // prettier-ignore
     this.volume = new VolumeLook(this.view, this.fields);
     this.add(this.volume);
+    this.add(new EmberLook(this.view));
     const triangle = new THREE.BufferGeometry();
     triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.quad = new THREE.Mesh(triangle);

@@ -62,12 +62,12 @@ public static class MapLooks
         new("j5", "The long plume", false, LookGroup.Smoke, LookControl.Switch, LookFrom.Everything, "Strong wind bends the smoke flat over the ridges."),
         new("j7", "Smoke under a lid", false, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "In still air the smoke spreads flat at one height."),
         // Embers
-        new("g12", "Glowing embers", false, LookGroup.Embers, LookControl.Small, LookFrom.Light, "Each ember glows, leaves a trail and gets darker."),
+        new("g12", "Glowing embers", true, LookGroup.Embers, LookControl.Small, LookFrom.Light, "Each ember glows, leaves a trail and gets darker."),
         new("g13", "Ember storm", false, LookGroup.Embers, LookControl.Switch, LookFrom.Everything, "Close up: burning bark, leaves and twigs in the wind."),
-        new("h11", "Embers that fly far", false, LookGroup.Embers, LookControl.Small, LookFrom.Light, "Embers fly ahead, and small fires start there."),
+        new("h11", "Embers that fly far", true, LookGroup.Embers, LookControl.Small, LookFrom.Light, "Embers fly ahead, and small fires start there."),
         new("h13", "Falling ash", false, LookGroup.Embers, LookControl.Switch, LookFrom.Everything, "Grey flakes sink and settle."),
         new("j8", "Embers along the ground", false, LookGroup.Embers, LookControl.Switch, LookFrom.Everything, "Strong wind rolls embers over the ground."),
-        new("j9", "Small fires join", false, LookGroup.Embers, LookControl.Small, LookFrom.Light, "Small fires ahead of the front grow into one."),
+        new("j9", "Small fires join", true, LookGroup.Embers, LookControl.Small, LookFrom.Light, "Small fires ahead of the front grow into one."),
         new("j10", "Embers over the edge", false, LookGroup.Embers, LookControl.Switch, LookFrom.Everything, "Embers fall over a cliff, and the wind lifts some again."),
         // Land and plants
         new("g15", "Trees that burn", false, LookGroup.Land, LookControl.Switch, LookFrom.Balanced, "A tree catches fire from below, then stays black."),
