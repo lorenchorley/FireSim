@@ -61,16 +61,17 @@ export async function makeEngine(canvas, data, looks, joined) {
   // What is drawn, in order: [looks of one step, the thing that draws]
   const steps = (on) => { const ids = (on.P19 ? ['P19', 'P20'] : ORDER).filter((id) => on[id] && byId[id]), land = joined ? ids.filter((id) => joined.ids.includes(id)) : [], out = []; for (const id of ids) { if (land.length > 1 && land.includes(id)) { if (id === land[0]) out.push([land, join(land)]); } else out.push([[id], look(id)]); } return out.filter((s) => s[1]); };
   const clean = (t) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.viewport(0, 0, t.w, t.h); gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(none); };
-  // scene: { view, night, time, on: { P1: 2, ... }, scale: 1 for 360 x 640, wind, still }
+  // scene: { view, night, time, on: { P1: 2, ... }, scale: 1 for 360 x 640, wind, shift: seconds to add to the time of the fire }
   function prepare(scene) {
     const w = Math.round(W * (scene.scale ?? 1)), h = Math.round(H * (scene.scale ?? 1)), v = views[scene.view], night = scene.night ? 1 : 0; Object.assign(base, { colour: night ? v.night : v.day, day: v.day, depth: v.depth, kind: v.kind, arrival: v.arrival });
-    return { time: scene.time, width: w, height: h, view: scene.view, night, wind: scene.wind ?? (scene.view === 'far' ? [5, -2] : [5, 0]), arrival: arrivalAt(scene.time), scale: scene.scale ?? 1, on: scene.on, quality: 2, picture: null };
+    return { time: scene.time, width: w, height: h, view: scene.view, night, wind: scene.wind ?? (scene.view === 'far' ? [5, -2] : [5, 0]), arrival: arrivalAt(scene.time) + (scene.shift ?? 0), scale: scene.scale ?? 1, on: scene.on, quality: 2, picture: null };
   }
   function run(list, state, from) { // from: the target that holds the land; returns the target that holds the picture
     let now = from; for (const [ids, l] of list) { state.quality = Math.max(...ids.map((id) => state.on[id])); state.picture = null; if (byId[ids[0]].whole) { state.picture = now.tex; now = target(now === targets[0] ? 1 : 0, state.width, state.height); } clean(now); if (state.picture) gl.disable(gl.BLEND); l.draw(state); } gl.bindVertexArray(none); return now;
   }
   const engine = {
     gl, base, broken, hasTimer: !!timer, name: (() => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER); })(),
+    ready: () => look('P1')?.ready,                                 // the sheet of flames is read (the sheets of smoke: smokeReady of phone/smoke.js)
     draw(scene) { // the whole picture into the canvas, which has the size of the picture or the given one
       const state = prepare(scene), t = target(0, state.width, state.height), w = scene.outWidth ?? state.width, h = scene.outHeight ?? state.height, list = steps(scene.on); if (canvas.width !== w) canvas.width = w; if (canvas.height !== h) canvas.height = h;
       gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.viewport(0, 0, t.w, t.h); copy(base.colour); const end = run(list, state, t); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); copy(end.tex);

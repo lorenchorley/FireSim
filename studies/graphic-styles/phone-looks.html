@@ -99,7 +99,7 @@ footer { padding-top: 1.5rem; padding-bottom: 3rem; }
     <div class="settings"><h2>Settings: Performance</h2><div id="settings"></div>
       <h3>How much of the time for one picture this uses</h3>
       <div class="use" id="use"></div>
-      <p class="small soft">The black line is the aim: at most 12 of 33 ms. The map, the simulation and a cool phone need the rest. The three kinds of phone are an <strong>estimate</strong> until a phone has been tested: the time on your computer, times 2.1 for a strong phone that is warm, times 5.7 for a mid-range phone, and times 14 for an old phone, which is a guess.</p>
+      <p class="small soft">This counts the looks only, not the drawing of the land under them. The black line is the aim: at most 12 of 33 ms. The land, the simulation and a cool phone need the rest. “At most” means: worked out for another number of dots than was measured, so the real figure can be lower. The three kinds of phone are an <strong>estimate</strong> until a phone has been tested: the time on your computer, times 2.1 for a strong phone that is warm, times 5.7 for a mid-range phone, and times 14 for an old phone, which is a guess.</p>
     </div>
   </section>
   <div id="parts"></div>
@@ -117,7 +117,7 @@ footer { padding-top: 1.5rem; padding-bottom: 3rem; }
     <div class="row"><button class="btn" id="bigOff" type="button" autofocus aria-pressed="false">Off, to compare</button><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next</button><button class="btn" id="shut" type="button">Close</button></div>
     <p class="soft small keys">Keys: O off, arrows for the next one, K keep, M maybe, N no, Esc close.</p></div>
 </div></dialog>
-<script type="application/json" id="data">{"parts":["Fire","Smoke","Embers","Light and sky","Land","Views"],"sketches":[{"id":"P1","part":"Fire","name":"Living flames","file":"fire","text":"Flames from small prepared pictures that move and lean with the wind.","from":"G4, H5","ms":null,"simulated":"yes. The place of the front, the flame height and the wind are computed. The shape of the flames is drawn.","msSimple":null,"show":{"view":"near","night":0,"with":["P4"],"at":11}},{"id":"P2","part":"Fire","name":"Tall flames in the trees","file":"fire","text":"The same flames, higher and darker at the tips, where the fire burns the crowns.","from":"H1, H3","ms":null,"simulated":"yes, for each patch of forest: a strong fire goes up into the crowns and burns higher. Trees do not burn one by one.","msSimple":null,"show":{"view":"near","night":0,"with":["P1","P4"],"at":11}},{"id":"P3","part":"Fire","name":"Fire seen from afar","file":"fire","text":"From far away the fire is a bright, uneven line with a glow, and no single flames.","from":"J1, J3, J18","ms":null,"simulated":"yes. Where the front is and how strongly it burns there is computed. The glow is drawn.","msSimple":null,"show":{"view":"far","night":0,"with":["P4"],"at":11}},{"id":"P4","part":"Fire","name":"Glowing burnt edge","file":"fire","text":"Behind the flames the ground glows and fades slowly to black.","from":"G16","ms":null,"simulated":"partly. It knows when each place burnt. How long it glows is drawn.","msSimple":null,"show":{"view":"near","night":0,"with":["P1"],"at":11}},{"id":"P5","part":"Smoke","name":"Soft smoke","file":"smoke","text":"About a hundred soft puffs with a bright side and a dark side.","from":"G8, G9, H10","ms":null,"simulated":"partly. In the 3-D modes the smoke moves with the computed air. The fast mode has no smoke. The puffs are drawn.","msSimple":null,"show":{"view":"near","night":0,"with":["P1","P4"],"at":11}},{"id":"P6","part":"Smoke","name":"The bent plume","file":"smoke","text":"In strong wind the puffs form one long plume over the ridges.","from":"J5","ms":null,"simulated":"partly. In the 3-D modes the wind carries the smoke, but only inside the computed area. Beyond it the smoke is drawn.","msSimple":null,"show":{"view":"far","night":0,"with":["P3","P4"],"at":11}},{"id":"P7","part":"Smoke","name":"Smoke colour from the fuel","file":"smoke","text":"Dark smoke over thick bush, pale smoke over grass.","from":"H6","ms":null,"simulated":"partly. It knows which vegetation burns where. It has only one kind of smoke, without a colour.","msSimple":null,"show":{"view":"far","night":0,"with":["P3","P4","P5"],"at":11}},{"id":"P8","part":"Smoke","name":"Smoke in the valley","file":"smoke","text":"One flat sheet of smoke that lies in the low ground.","from":"H7, J7","ms":null,"simulated":"partly. In the 3-D modes cold air flows into the valleys and takes smoke with it, but only on a coarse grid.","msSimple":null,"show":{"view":"far","night":0,"with":["P3","P4"],"at":11}},{"id":"P9","part":"Embers","name":"Glowing embers","file":"fire","text":"Bright points with a short tail, that cool from yellow to red.","from":"G12, G13","ms":null,"simulated":"yes. Embers fly in the computed wind and cool. Only some of them are shown.","msSimple":null,"show":{"view":"near","night":0,"with":["P1","P4"],"at":11}},{"id":"P10","part":"Embers","name":"Embers that start fires","file":"fire","text":"The few embers that land and light something are larger and leave a small glow.","from":"H11, J9","ms":null,"simulated":"yes. Embers land, wait and can start new fires ahead of the front.","msSimple":null,"show":{"view":"near","night":0,"with":["P1","P4","P9"],"at":5}},{"id":"P11","part":"Light and sky","name":"Firelight on the ground","file":"light","text":"The ground and the smoke near the front take a warm light.","from":"G5","ms":null,"simulated":"partly. The place and the strength of the fire are computed. The light is drawn.","msSimple":null,"show":{"view":"near","night":1,"with":["P1","P4"],"at":3}},{"id":"P12","part":"Light and sky","name":"Copper and dark day","file":"light","text":"The colours of the whole picture change when smoke covers the sun.","from":"H9, J6","ms":null,"simulated":"partly. The sun and, in the 3-D modes, the smoke are computed. The smoke does not make the day darker. The colours are drawn.","msSimple":null,"show":{"view":"far","night":0,"with":["P3","P4","P5"],"at":11}},{"id":"P13","part":"Light and sky","name":"Night with a red glow","file":"light","text":"A dark land, a red light under the smoke, and the lines of fire.","from":"J3","ms":null,"simulated":"partly. The place and the strength of the fire are computed. The red light is drawn.","msSimple":null,"show":{"view":"far","night":1,"with":["P3","P4","P5"],"at":11}},{"id":"P14","part":"Light and sky","name":"Storm cloud over the fire","file":"light","text":"The high cloud as one prepared picture that grows and turns.","from":"H19, G19","ms":null,"simulated":"partly. It estimates how high the smoke rises and at what height a cloud can form. The cloud itself is not computed.","msSimple":null,"show":{"view":"far","night":0,"with":["P3","P4","P5"],"at":11}},{"id":"P15","part":"Land","name":"Four states of the ground","file":"land","text":"Not burnt, burning, glowing, burnt: seen at a glance.","from":"G16, J12","ms":null,"simulated":"yes. It knows for each place whether it burns, when it burnt and what is left. The glow and the ash are drawn.","msSimple":null,"show":{"view":"near","night":0,"with":["P1"],"at":11}},{"id":"P16","part":"Land","name":"Trees that turn brown and black","file":"land","text":"Every tree changes colour when the fire has passed; no single leaves.","from":"G15, H17","ms":null,"simulated":"partly. It knows how strongly each place burnt. The colour of the trees would be drawn from that.","msSimple":null,"show":{"view":"near","night":0,"with":["P1","P15"],"at":17}},{"id":"P17","part":"Land","name":"Wind in the grass","file":"land","text":"Light waves run through the grass and the trees sway a little.","from":"H18","ms":null,"simulated":"partly. The wind at each place is computed. The single waves are drawn.","msSimple":null,"show":{"view":"near","night":0,"with":[],"at":11}},{"id":"P18","part":"Land","name":"Rain and steam","file":"land","text":"Simple lines of rain, darker ground, a few puffs of steam.","from":"J13","ms":null,"simulated":"partly. Rain makes the fuel wetter, so the fire slows. Steam is not computed.","msSimple":null,"show":{"view":"near","night":0,"with":["P4"],"at":11}},{"id":"P19","part":"Views","name":"Heat camera","file":"land","text":"The picture of a heat camera; it costs less than the normal picture.","from":"H20, J19","ms":null,"simulated":"partly. It knows how strongly each place burns and since when. The temperature of the ground is not computed.","msSimple":null,"show":{"view":"near","night":0,"with":[],"at":11}},{"id":"P20","part":"Views","name":"Training lines","file":"land","text":"Thin clear lines: the front now, and where it was.","from":"J20","ms":null,"simulated":"yes. The front now and its earlier lines are computed.","msSimple":null,"show":{"view":"far","night":0,"with":["P4"],"at":11}}]}</script>
+<script type="application/json" id="data">{"parts":["Fire","Smoke","Embers","Light and sky","Land","Views"],"sketches":[{"id":"P1","part":"Fire","name":"Living flames","file":"fire","text":"Flames from small prepared pictures that move and lean with the wind.","from":"G4, H5","ms":0.13,"simulated":"yes. The place of the front, the flame height and the wind are computed. The shape of the flames is drawn.","msSimple":0.05,"show":{"view":"near","night":0,"with":["P4"],"at":11}},{"id":"P2","part":"Fire","name":"Tall flames in the trees","file":"fire","text":"The same flames, higher and darker at the tips, where the fire burns the crowns.","from":"H1, H3","ms":0.25,"simulated":"yes, for each patch of forest: a strong fire goes up into the crowns and burns higher. Trees do not burn one by one.","msSimple":0.11,"show":{"view":"near","night":0,"with":["P1","P4"],"at":15}},{"id":"P3","part":"Fire","name":"Fire seen from afar","file":"fire","text":"From far away the fire is a bright, uneven line with a glow, and no single flames.","from":"J1, J3, J18","ms":0.03,"simulated":"yes. Where the front is and how strongly it burns there is computed. The glow is drawn.","msSimple":0.01,"show":{"view":"far","night":0,"with":["P4"],"at":11}},{"id":"P4","part":"Fire","name":"Glowing burnt edge","file":"fire","text":"Behind the flames the ground glows and fades slowly to black.","from":"G16","ms":0.14,"simulated":"partly. It knows when each place burnt. How long it glows is drawn.","msSimple":0.13,"show":{"view":"near","night":0,"with":["P1"],"at":11}},{"id":"P5","part":"Smoke","name":"Soft smoke","file":"smoke","text":"About a hundred soft puffs with a bright side and a dark side.","from":"G8, G9, H10","ms":0.16,"simulated":"partly. In the 3-D modes the smoke moves with the computed air. The fast mode has no smoke. The puffs are drawn.","msSimple":0.11,"show":{"view":"near","night":0,"with":["P1","P4"],"at":11}},{"id":"P6","part":"Smoke","name":"The bent plume","file":"smoke","text":"In strong wind the puffs form one long plume over the ridges.","from":"J5","ms":0.09,"simulated":"partly. In the 3-D modes the wind carries the smoke, but only inside the computed area. Beyond it the smoke is drawn.","msSimple":0.05,"show":{"view":"far","night":0,"with":["P3","P4"],"at":11}},{"id":"P7","part":"Smoke","name":"Smoke colour from the fuel","file":"smoke","text":"Dark smoke over thick bush, pale smoke over grass.","from":"H6","ms":0.19,"simulated":"partly. It knows which vegetation burns where. It has only one kind of smoke, without a colour.","msSimple":0.12,"show":{"view":"far","night":0,"with":["P3","P4","P5"],"at":11}},{"id":"P8","part":"Smoke","name":"Smoke in the valley","file":"smoke","text":"One flat sheet of smoke that lies in the low ground.","from":"H7, J7","ms":0.08,"simulated":"partly. In the 3-D modes cold air flows into the valleys and takes smoke with it, but only on a coarse grid.","msSimple":0.07,"show":{"view":"far","night":0,"with":["P3","P4"],"at":11}},{"id":"P9","part":"Embers","name":"Glowing embers","file":"fire","text":"Bright points with a short tail, that cool from yellow to red.","from":"G12, G13","ms":0.01,"simulated":"yes. Embers fly in the computed wind and cool. Only some of them are shown.","msSimple":0.01,"show":{"view":"near","night":0,"with":["P1","P4"],"at":11}},{"id":"P10","part":"Embers","name":"Embers that start fires","file":"fire","text":"The few embers that land and light something are larger and leave a small glow.","from":"H11, J9","ms":0.01,"simulated":"yes. Embers land, wait and can start new fires ahead of the front.","msSimple":0,"show":{"view":"near","night":0,"with":["P1","P4","P9"],"at":5}},{"id":"P11","part":"Light and sky","name":"Firelight on the ground","file":"light","text":"The ground and the smoke near the front take a warm light.","from":"G5","ms":0.19,"simulated":"partly. The place and the strength of the fire are computed. The light is drawn.","msSimple":0.13,"show":{"view":"near","night":1,"with":["P1","P4"],"at":3}},{"id":"P12","part":"Light and sky","name":"Copper and dark day","file":"light","text":"The colours of the whole picture change when smoke covers the sun.","from":"H9, J6","ms":0.2,"simulated":"partly. The sun and, in the 3-D modes, the smoke are computed. The smoke does not make the day darker. The colours are drawn.","msSimple":0.13,"show":{"view":"far","night":0,"with":["P3","P4","P5"],"at":11}},{"id":"P13","part":"Light and sky","name":"Night with a red glow","file":"light","text":"A dark land, a red light under the smoke, and the lines of fire.","from":"J3","ms":0.21,"simulated":"partly. The place and the strength of the fire are computed. The red light is drawn.","msSimple":0.19,"show":{"view":"far","night":1,"with":["P3","P4","P5"],"at":11}},{"id":"P14","part":"Light and sky","name":"Storm cloud over the fire","file":"light","text":"The high cloud as one prepared picture that grows and turns.","from":"H19, G19","ms":0.1,"simulated":"partly. It estimates how high the smoke rises and at what height a cloud can form. The cloud itself is not computed.","msSimple":0.07,"show":{"view":"far","night":0,"with":["P3","P4","P5"],"at":11}},{"id":"P15","part":"Land","name":"Four states of the ground","file":"land","text":"Not burnt, burning, glowing, burnt: seen at a glance.","from":"G16, J12","ms":0.19,"simulated":"yes. It knows for each place whether it burns, when it burnt and what is left. The glow and the ash are drawn.","msSimple":0.18,"show":{"view":"near","night":0,"with":["P1"],"at":11}},{"id":"P16","part":"Land","name":"Trees that turn brown and black","file":"land","text":"Every tree changes colour when the fire has passed; no single leaves.","from":"G15, H17","ms":0.18,"simulated":"partly. It knows how strongly each place burnt. The colour of the trees would be drawn from that.","msSimple":0.16,"show":{"view":"near","night":0,"with":["P1","P15"],"at":17}},{"id":"P17","part":"Land","name":"Wind in the grass","file":"land","text":"Light waves run through the grass and the trees sway a little.","from":"H18","ms":0.2,"simulated":"partly. The wind at each place is computed. The single waves are drawn.","msSimple":0.17,"show":{"view":"near","night":0,"with":[],"at":11,"shift":-250}},{"id":"P18","part":"Land","name":"Rain and steam","file":"land","text":"Simple lines of rain, darker ground, a few puffs of steam.","from":"J13","ms":0.2,"simulated":"partly. Rain makes the fuel wetter, so the fire slows. Steam is not computed.","msSimple":0.1,"show":{"view":"near","night":0,"with":["P4"],"at":11}},{"id":"P19","part":"Views","name":"Heat camera","file":"land","text":"The picture of a heat camera, in place of the normal picture. Smoke does not hide the fire.","from":"H20, J19","ms":0.2,"simulated":"partly. It knows how strongly each place burns and since when. The temperature of the ground is not computed.","msSimple":0.14,"show":{"view":"near","night":0,"with":[],"at":11}},{"id":"P20","part":"Views","name":"Training lines","file":"land","text":"Thin clear lines: the front now, and where it was.","from":"J20","ms":0.12,"simulated":"yes. The front now and its earlier lines are computed.","msSimple":0.12,"show":{"view":"far","night":0,"with":["P4"],"at":11}}],"measured":{"on":"Intel Arc 140T, timer of the graphics card, 2026-12-26","wide":{"save":180,"balanced":270,"best":1080},"sets":{"save":0.15,"balanced":0.53,"best":null}}}</script>
 <script>
 const PHONE = {};
 // ---- base.js
@@ -207,16 +207,17 @@ async function makeEngine(canvas, data, looks, joined) {
   // What is drawn, in order: [looks of one step, the thing that draws]
   const steps = (on) => { const ids = (on.P19 ? ['P19', 'P20'] : ORDER).filter((id) => on[id] && byId[id]), land = joined ? ids.filter((id) => joined.ids.includes(id)) : [], out = []; for (const id of ids) { if (land.length > 1 && land.includes(id)) { if (id === land[0]) out.push([land, join(land)]); } else out.push([[id], look(id)]); } return out.filter((s) => s[1]); };
   const clean = (t) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.viewport(0, 0, t.w, t.h); gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(none); };
-  // scene: { view, night, time, on: { P1: 2, ... }, scale: 1 for 360 x 640, wind, still }
+  // scene: { view, night, time, on: { P1: 2, ... }, scale: 1 for 360 x 640, wind, shift: seconds to add to the time of the fire }
   function prepare(scene) {
     const w = Math.round(W * (scene.scale ?? 1)), h = Math.round(H * (scene.scale ?? 1)), v = views[scene.view], night = scene.night ? 1 : 0; Object.assign(base, { colour: night ? v.night : v.day, day: v.day, depth: v.depth, kind: v.kind, arrival: v.arrival });
-    return { time: scene.time, width: w, height: h, view: scene.view, night, wind: scene.wind ?? (scene.view === 'far' ? [5, -2] : [5, 0]), arrival: arrivalAt(scene.time), scale: scene.scale ?? 1, on: scene.on, quality: 2, picture: null };
+    return { time: scene.time, width: w, height: h, view: scene.view, night, wind: scene.wind ?? (scene.view === 'far' ? [5, -2] : [5, 0]), arrival: arrivalAt(scene.time) + (scene.shift ?? 0), scale: scene.scale ?? 1, on: scene.on, quality: 2, picture: null };
   }
   function run(list, state, from) { // from: the target that holds the land; returns the target that holds the picture
     let now = from; for (const [ids, l] of list) { state.quality = Math.max(...ids.map((id) => state.on[id])); state.picture = null; if (byId[ids[0]].whole) { state.picture = now.tex; now = target(now === targets[0] ? 1 : 0, state.width, state.height); } clean(now); if (state.picture) gl.disable(gl.BLEND); l.draw(state); } gl.bindVertexArray(none); return now;
   }
   const engine = {
     gl, base, broken, hasTimer: !!timer, name: (() => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER); })(),
+    ready: () => look('P1')?.ready,                                 // the sheet of flames is read (the sheets of smoke: smokeReady of phone/smoke.js)
     draw(scene) { // the whole picture into the canvas, which has the size of the picture or the given one
       const state = prepare(scene), t = target(0, state.width, state.height), w = scene.outWidth ?? state.width, h = scene.outHeight ?? state.height, list = steps(scene.on); if (canvas.width !== w) canvas.width = w; if (canvas.height !== h) canvas.height = h;
       gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.viewport(0, 0, t.w, t.h); copy(base.colour); const end = run(list, state, t); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); copy(end.tex);
@@ -276,8 +277,8 @@ uniform highp sampler2D uDepth, uArrival; const float LANDS = 1.5;              
 vec4 landing(out float L, out float since) {
   float r = hash(aBurn.z * 31.0 + aBurn.w), side = aBurn.w - 0.5; vec3 w = blow(); since = aFoot.w + uArrive - 0.3;
   L = clamp(aBurn.x, 13.0 * pixel(aFoot.xyz), 90.0 * pixel(aFoot.xyz));
-  vec3 guess = aFoot.xyz + L * ((2.6 + 3.6 * r) * w + 3.0 * side * vec3(-w.z, 0.0, w.x)); vec4 q = place(guess); if (q.w < 1.0) return vec4(0);
-  vec2 s = q.xy / q.w; if (max(abs(s.x), abs(s.y)) > 0.97) return vec4(0);
+  vec3 guess = aFoot.xyz + L * ((2.0 + 3.4 * r) * w + 3.6 * side * vec3(-w.z, 0.0, w.x)); vec4 q = place(guess); if (q.w < 1.0) return vec4(0);
+  vec2 s = q.xy / q.w; if (abs(s.x) > 2.5 || abs(s.y) > 0.97) return vec4(0); s.x = clamp(s.x, -0.45 - 0.45 * r, 0.45 + 0.45 * r);   // in the picture
   ivec2 at = ivec2((0.5 + 0.5 * s) * vec2(textureSize(uDepth, 0))); float d = texelFetch(uDepth, at, 0).r, a = texelFetch(uArrival, at, 0).r + uArrive;
   vec3 p = uEye + (s.x * uSize.x / uSize.y * uRight + s.y * uUp + uLens * uForward) / uLens * d;
   return vec4(p, d < 20000.0 && a < 0.5 && a - since < -LANDS - 0.6 && distance(p, guess) < 8.0 * L ? 1.0 - smoothstep(-0.3, 0.5, a) : 0.0);   // when the front comes, it takes over
@@ -289,8 +290,8 @@ out vec2 vAt; out float vDist, vSoft, vHot, vShow; flat out vec2 vMoment; flat o
 ${kind === 'SPOT' ? LANDING : ''}
 void main() {
   gl_Position = NOWHERE; float r0 = aBurn.z, r1 = aBurn.w, r2 = hash(r0 * 57.0 + r1), r3 = hash(r1 * 91.0 + r0), age = aFoot.w + uArrive, H; vec3 p = foot(); vShow = 1.0;
-  ${kind === 'SPOT' ? `float L, since; vec4 q = landing(L, since); since -= LANDS; if (q.w <= 0.0 || since < 0.0 || since > 6.0) return;
-  p = q.xyz; float grow = smoothstep(0.1, 1.5, since) * (1.0 - smoothstep(4.0, 6.0, since)), least = 9.0 * grow; H = 0.90 * L * (0.8 + 0.4 * r0) * grow; vShow = q.w * uShow * smoothstep(0.0, 0.25, grow);`
+  ${kind === 'SPOT' ? `float L, since; vec4 q = landing(L, since); since -= LANDS; if (q.w <= 0.0 || since < 0.0 || since > 8.5) return;
+  p = q.xyz; float grow = smoothstep(0.1, 1.2, since) * (1.0 - smoothstep(6.0, 8.5, since)), least = 12.0 * grow; H = 1.35 * L * (0.8 + 0.4 * r0) * grow; vShow = q.w * uShow * smoothstep(0.0, 0.25, grow);`
     : `float end = ${kind === 'TALL' ? '2.3' : '2.6'} + 0.9 * r2; if (age < -0.15 || age > end) return;
   float grow = smoothstep(-0.15, 0.45, age) * (1.0 - 0.80 * smoothstep(0.7, end, age)); vShow = smoothstep(0.0, 0.4, grow) * (1.0 - smoothstep(end - 0.7, end, age)) * (0.3 + 0.7 * uShow);   // dim while the loop runs back: no flicker
   ${kind === 'TALL' ? 'H = aBurn.x * (1.7 + 1.0 * r0) * grow; float least = 19.0 * grow;' : 'H = aBurn.x * (0.70 + 1.00 * r0 * r0) * grow; float least = 11.0 * grow;'}`}
@@ -305,7 +306,7 @@ in vec2 vAt; in float vDist, vSoft, vHot, vShow; flat in vec2 vMoment; flat in f
 vec2 moment(float m) { return texture(uSheet, (vec2(mod(m, 8.0), floor(m / 8.0)) + vec2(0.5 + 0.485 * vAt.x, 0.01 + 0.98 * vAt.y)) / vec2(8.0, 4.0)).rg; }
 void main() {
   vec2 s = moment(vMoment.x); if (uQuality > 1.5) s = mix(s, moment(vMoment.y), vMix);
-  float a = s.g, k = max(s.r, 0.70 * (1.0 - smoothstep(0.05, 0.60, vAt.y * vTall))) * vHot;                          // no dark rim round the foot and round small flames
+  float a = s.g, k = max(s.r, ${kind === 'SPOT' ? '0.45' : '0.70'} * (1.0 - smoothstep(0.05, 0.60, vAt.y * vTall))) * vHot;                          // no dark rim round the foot and round small flames
   if (uQuality > 1.5) { float n = texture(uNoise, vOwn + vec2(vAt.x * 0.055, vAt.y * 0.075)).g; a *= clamp(1.0 + 3.6 * (n - 0.44) * (0.25 + vAt.y), 0.0, 1.25); a = min(a, 1.0); k += 0.45 * (n - 0.5); }   // torn, no two alike
   a *= vShow * seen(vDist, vSoft)${kind === 'TALL' ? ' * smoothstep(0.02, 0.34, vAt.y)' : ''};
   ${kind === 'TALL' ? 'k *= 1.06 - 0.42 * vAt.y; vec3 c = tone(heat(k)) * mix(1.0, 0.62, smoothstep(0.45, 0.95, vAt.y));' : 'vec3 c = tone(heat(k));'}
@@ -381,11 +382,11 @@ const spotVertex = `${VERTEX}
 out vec2 vAt; out float vShow;
 ${LANDING}
 void main() {
-  gl_Position = NOWHERE; vec2 c = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0; float L, since; vec4 p = landing(L, since); since -= LANDS; if (p.w <= 0.0 || since < 0.0 || since > 6.5) return;
-  vShow = p.w * uShow * smoothstep(0.0, 0.7, since) * (1.0 - smoothstep(4.5, 6.5, since)); float R = 0.48 * L; vAt = c; gl_Position = place(p.xyz + R * (c.x * uRight + 0.55 * c.y * uUp));
+  gl_Position = NOWHERE; vec2 c = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0; float L, since; vec4 p = landing(L, since); since -= LANDS; if (p.w <= 0.0 || since < 0.0 || since > 9.0) return;
+  vShow = p.w * uShow * smoothstep(0.0, 0.7, since) * (1.0 - smoothstep(6.5, 9.0, since)); float R = 0.50 * L; vAt = c; gl_Position = place(p.xyz + R * (c.x * uRight + 0.55 * c.y * uUp));
 }`;
 const spotFragment = `${FRAGMENT}
-in vec2 vAt; in float vShow; void main() { float g = max(1.0 - dot(vAt, vAt), 0.0); o = vec4(vec3(1.0, 0.40, 0.09) * 0.55, 0.30) * g * g * vShow; }`;
+in vec2 vAt; in float vShow; void main() { float g = max(1.0 - dot(vAt, vAt), 0.0); o = vec4(vec3(1.0, 0.36, 0.06) * 0.62, 0.62) * g * g * vShow; }`;
 const FULL = 'void main() { gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0); }';
 
 // ---- one sheet of flames for all looks of one gl
@@ -441,20 +442,20 @@ function look(id, passes) {
     };
   } };
 }
-const by = (far, close) => (p, view, q) => (view === 'far' ? far : close)[q > 1 ? 1 : 0];   // [simple, full]
+const by = (far, close) => (p, view, q) => (view === 'far' ? far : close)[Math.min(q, 3) - 1];   // [simple, full, more than full]
 
 const FIRE = [
-  look('P1', [{ vs: flameVertex(''), fs: flameFragment(''), corners: 10, seed: 11, share: by([0.6, 1.3], [0.7, 1.6]) }]),
-  look('P2', [{ vs: flameVertex('TALL'), fs: flameFragment('TALL'), corners: 10, seed: 23, trees: true, share: (p, view, q) => (p[5] > 0.25 ? by([0.12, 0.25], [0.5, 1])(p, view, q) : 0) }]),
+  look('P1', [{ vs: flameVertex(''), fs: flameFragment(''), corners: 10, seed: 11, share: by([0.6, 1.3, 2.6], [0.7, 1.6, 2.8]) }]),
+  look('P2', [{ vs: flameVertex('TALL'), fs: flameFragment('TALL'), corners: 10, seed: 23, trees: true, share: (p, view, q) => (p[5] > 0.25 ? by([0.12, 0.25, 0.5], [0.5, 1, 1.6])(p, view, q) : 0) }]),
   look('P3', [
-    { vs: lineVertex(false), fs: lineFragment, corners: 4, seed: 31, share: by([0.5, 1], [0.35, 0.7]) },
-    { vs: lineVertex(true), fs: glowFragmentP3, corners: 4, seed: 37, least: 2, share: by([0, 0.12], [0, 0.12]) }]),
+    { vs: lineVertex(false), fs: lineFragment, corners: 4, seed: 31, share: by([0.5, 1, 1.5], [0.35, 0.7, 0.7]) },
+    { vs: lineVertex(true), fs: glowFragmentP3, corners: 4, seed: 37, least: 2, share: by([0, 0.12, 0.2], [0, 0.12, 0.2]) }]),
   look('P4', [{ vs: FULL, fs: edgeFragment }]),
-  look('P9', [{ vs: emberVertex(false), fs: emberFragment, corners: 4, seed: 41, share: by([0.3, 0.8], [1.5, 3.5]) }]),
+  look('P9', [{ vs: emberVertex(false), fs: emberFragment, corners: 4, seed: 41, share: by([0.3, 0.8, 1.8], [1.5, 3.5, 7]) }]),
   look('P10', [
-    { vs: spotVertex, fs: spotFragment, corners: 4, seed: 53, share: by([0.004, 0.009], [0.02, 0.04]) },
-    { vs: flameVertex('SPOT'), fs: flameFragment('SPOT'), corners: 10, seed: 53, share: by([0.004, 0.009], [0.02, 0.04]) },
-    { vs: emberVertex(true), fs: emberFragment, corners: 4, seed: 53, share: by([0.004, 0.009], [0.02, 0.04]) }]),
+    { vs: spotVertex, fs: spotFragment, corners: 4, seed: 53, share: by([0.005, 0.010, 0.02], [0.10, 0.16, 0.25]) },
+    { vs: flameVertex('SPOT'), fs: flameFragment('SPOT'), corners: 10, seed: 53, share: by([0.005, 0.010, 0.02], [0.10, 0.16, 0.25]) },
+    { vs: emberVertex(true), fs: emberFragment, corners: 4, seed: 53, share: by([0.005, 0.010, 0.02], [0.10, 0.16, 0.25]) }]),
 ];
 
 Object.assign(PHONE, { FIRE });
@@ -574,10 +575,10 @@ const STEAM = {
   far: { life: 24, rise: 300, bend: 0.7, reach: 420, bow: 1.3, r0: 55, r1: 190, gather: 0.25, spread: 1.7, glowTop: 20, fire: [0, 0, 0], cover: 0.40, cells: 9, stretch: 1.3, tear: 0.75, fadeIn: 0.2, fadeOut: 0.4, young: [[0.90, 0.91, 0.93], [0.62, 0.65, 0.69]], old: [[0.86, 0.88, 0.91], [0.64, 0.67, 0.71]] },
   near: { life: 9, rise: 11, bend: 0.7, reach: 11, bow: 1.3, r0: 1.8, r1: 7, gather: 0.1, spread: 1.5, glowTop: 1, fire: [0, 0, 0], cover: 0.36, cells: 9, stretch: 1.3, tear: 0.75, fadeIn: 0.2, fadeOut: 0.4, young: [[0.90, 0.91, 0.93], [0.62, 0.65, 0.69]], old: [[0.86, 0.88, 0.91], [0.64, 0.67, 0.71]] },
 };
-// Simple: half of the cards, packed closer so that none floats alone.
-const amount = (q) => (q > 1 ? { count: 88 } : { count: 48, spread: 0.50, focus: 0.62 });
-const soft = (s, q) => ({ ...SOFT[s.view], ...amount(q), fuel: s.on?.P7 ? 1 : 0 });
-const bent = (s, q) => ({ ...BENT[s.view], ...amount(q), fuel: s.on?.P7 ? 1 : 0 });
+// Simple: half of the cards, packed closer so that none floats alone. Level 3 ("Best picture"): half as many again, smaller at the foot.
+const amount = (q, v) => (q > 2 ? { count: 130, r0: v.r0 * 0.72, r1: v.r1 * 0.95 } : q > 1 ? { count: 84 } : { count: 48, spread: 0.50, focus: 0.62 });
+const soft = (s, q) => ({ ...SOFT[s.view], ...amount(q, SOFT[s.view]), fuel: s.on?.P7 ? 1 : 0 });
+const bent = (s, q) => ({ ...BENT[s.view], ...amount(q, BENT[s.view]), fuel: s.on?.P7 ? 1 : 0 });
 
 // Full pictures. A point of the land: eye + way * depth, because the depth is straight ahead.
 const FULL_VS = `uniform vec3 uRight, uUp, uForward; uniform float uF, uWide; out vec2 vUv; out vec3 vWay;
@@ -620,9 +621,9 @@ void main() {
 const NIGHT = `uniform sampler2D uPicture; uniform vec4 uFront[8], uSpot[8]; uniform vec3 uSize;                                                    // reach on the ground, reach in the air, strength
 void main() {
   vec3 c = texture(uPicture, vUv).rgb; float d = texture(uDepth, vUv).r, sky = step(30000.0, d) * smoothstep(-0.012, -0.002, normalize(vWay).y), g = dot(c, vec3(0.3, 0.5, 0.2)), hot = smoothstep(0.30, 0.60, c.r - c.b) * smoothstep(0.60, 0.88, c.r);
-  vec3 dark = mix(vec3(g), c, 0.45) * mix(vec3(0.13, 0.165, 0.25), vec3(0.06, 0.08, 0.15), sky), r = mix(mix(dark, c, uNight), c, hot), p = uEye + vWay * d; float land = 0.0, air = 0.0;
-  for (int i = 0; i < 8; i++) { vec3 v = p - uFront[i].xyz; land += uFront[i].w / (1.0 + dot(v, v) * uSize.x); vec2 a = (vUv - uSpot[i].xy) * vec2(uSpot[i].w, 1.0); a.y *= a.y > 0.0 ? 0.55 : 1.6; air += uFront[i].w / (1.0 + dot(a, a) * uSize.y); }
-  float beat = 0.95 + 0.05 * sin(uTime * 1.7); land *= (1.0 - sky) * beat / 8.0; air *= beat / 8.0;
+  vec3 dark = mix(vec3(g), c, 0.45) * mix(vec3(0.13, 0.165, 0.25), vec3(0.06, 0.08, 0.15), sky), r = mix(mix(dark, c, uNight), c, hot), p = uEye + vWay * d; float land = 0.0, air = 0.0; int hop = uFull > 0.5 ? 1 : 2;      // simple: every second light
+  for (int i = 0; i < 8; i += hop) { vec3 v = p - uFront[i].xyz; land += uFront[i].w / (1.0 + dot(v, v) * uSize.x); vec2 a = (vUv - uSpot[i].xy) * vec2(uSpot[i].w, 1.0); a.y *= a.y > 0.0 ? 0.55 : 1.6; air += uFront[i].w / (1.0 + dot(a, a) * uSize.y); }
+  float beat = 0.95 + 0.05 * sin(uTime * 1.7); beat *= float(hop) / 8.0; land *= (1.0 - sky) * beat; air *= beat;
   r += (r * 2.2 + 0.05) * vec3(1.0, 0.34, 0.10) * land * uSize.z * (1.0 - hot) + vec3(0.62, 0.17, 0.045) * air * (0.55 + 0.9 * dot(r, vec3(0.6)));
   o = vec4(r, 1.0);
 }`;
@@ -697,7 +698,7 @@ void main() {
   vec2 at = uv;
 #if P17 > 1
   // The trees sway: the picture itself moves a little, more the higher above the ground. The sky has no detail, so it shows only on the trees.
-  at.x += (1.0 - uFar) * ss(0.36, 0.60, uv.y) * (0.0042 * sin(uTime * 1.25 + uv.x * 9.0) + 0.0022 * sin(uTime * 2.7 + uv.x * 31.0 + uv.y * 17.0));
+  at.x += (1.0 - uFar) * ss(0.36, 0.60, uv.y) * (0.0060 * sin(uTime * 1.25 + uv.x * 9.0) + 0.0022 * sin(uTime * 2.7 + uv.x * 31.0 + uv.y * 17.0));
 #endif
   vec4 k = texture(uKind, at); float kind = floor(k.r * 4.25 + 0.5); if (kind < 0.5) { 
 #if P17 > 1
@@ -710,7 +711,7 @@ void main() {
 #if P17
   { // light waves that run with the wind over grass, weaker over the crowns, and none where it has burnt
     vec2 d = normalize(uWind); float s = mix(1.0, 0.0125, uFar), a = dot(p.xz, d) * s, b = dot(p.xz, vec2(-d.y, d.x)) * s;
-    float wave = texture(uNoise, vec2(a * 0.060 - uTime * 0.085, b * 0.020 + 0.12 * n.g)).g; c *= 1.0 + (1.0 - rock) * (1.0 - ss(-0.5, 0.5, age)) * mix(1.0, 0.45, leaf) * (1.0 - tree * (1.0 - uFar)) * (0.42 * ss(0.36, 0.66, wave) - 0.17) * (1.0 - ss(mix(16.0, 2600.0, uFar), mix(42.0, 4200.0, uFar), w));
+    float ripple = texture(uNoise, vec2(a * 0.21 - uTime * 0.23, b * 0.055 + 0.1 * n.a)).a, wave = texture(uNoise, vec2(a * 0.060 - uTime * 0.085, b * 0.020 + 0.12 * n.g)).g; c *= 1.0 + (1.0 - rock) * (1.0 - ss(-0.5, 0.5, age)) * mix(1.0, 0.45, leaf) * (1.0 - tree * (1.0 - uFar)) * (0.33 * ss(0.34, 0.68, wave) + (1.0 - uFar) * 0.28 * ss(0.36, 0.66, ripple) - 0.15 - 0.12 * (1.0 - uFar)) * (1.0 - ss(mix(16.0, 2600.0, uFar), mix(42.0, 4200.0, uFar), w));
   }
 #endif
   float old = ss(0.0, mix(2.5, 1.2, uFar), age + 1.6 * (m.g - 0.5)), dim = mix(1.0, 0.22, uNight);
@@ -775,9 +776,9 @@ void main() {
   // A flame stands where the ground is on one side of the front and the ground a flame's height lower is on the other side.
   float t = texture(uNoise, vec2(uv.x * mix(1.7, 7.0, uFar), uv.y * mix(0.8, 3.0, uFar) - uTime * 0.30)).g, u = texture(uNoise, vec2(uv.x * mix(3.9, 15.0, uFar), uv.y * mix(1.6, 6.0, uFar) - uTime * 0.55 + 0.5)).a, size = mix(0.15, 0.022, uFar) * ss(0.30, 0.68, 0.6 * t + 0.4 * u);
   vec2 low = uv + vec2(-0.05, -1.0) * size, half0 = uv + vec2(-0.03, -0.5) * size; float here = step(0.0, age), a1 = texture(uArrival, low).r + uNow, a2 = texture(uArrival, half0).r + uNow;
-  if (kind < 0.5) here = 0.0; float f = max(0.80 * abs(here - step(0.0, a1)), 0.96 * abs(here - step(0.0, a2))); if (a1 > 60.0 || a1 < -300.0) f = 0.0; h = max(h, f * (0.74 + 0.40 * u + 0.12 * t));
+  if (kind < 0.5) here = 0.0; float f = max(0.80 * abs(here - step(0.0, a1)), 0.96 * abs(here - step(0.0, a2))); if (kind < 0.5 && texture(uKind, low).r > 0.6 || a1 > 60.0 || a1 < -300.0 || kind > 2.5 && age > -3.0 && uFar < 0.5) f = 0.0; /* a tree that burns is hot all over: no holes in its crown */ h = max(h, f * (0.74 + 0.40 * u + 0.12 * t));
 #endif
-  h = max(h, flame(uv, 1.0)); o = vec4(iron(clamp(h, 0.0, 1.0)), 1.0);
+  h = max(h, flame(uv, kind > 2.5 && uFar < 0.5 ? 0.80 + 0.22 * (n.a - 0.4) : 1.0)); o = vec4(iron(clamp(h, 0.0, 1.0)), 1.0);
 }`;
 // P20: lines at equal steps of time. The orange of the front is the one the application uses.
 const LINES_FS = `in vec2 uv; out vec4 o; uniform sampler2D uKind, uArrival; uniform float uNow, uFar;
@@ -807,31 +808,34 @@ const STORE = 'phone-looks-', load = (k, or) => { try { return JSON.parse(localS
 const WORD = { keep: 'Keep', maybe: 'Maybe', no: 'No' }, byId = Object.fromEntries(D.sketches.map((s) => [s.id, s])), ms1 = (x) => (x < 0.095 ? x.toFixed(2) : x < 9.95 ? x.toFixed(1) : String(Math.round(x)));
 const PHONES = [['Strong phone', 2.1, 'warm'], ['Mid-range phone', 5.7, ''], ['Old phone', 14, 'a guess']], AIM = 12;
 const note = (t) => { $('note').textContent = t; };
-let choices = load('choices', {}), tested = load('test', null), engine = null, moving = !matchMedia('(prefers-reduced-motion: reduce)').matches, testing = false, lost = false;
+let choices = load('choices', {}), tested = load('test-2', null), engine = null, moving = !matchMedia('(prefers-reduced-motion: reduce)').matches, testing = false, lost = false;
 
 // ---- the settings
 const SETS = {
-  save: { name: 'Save battery', rate: 15, sharp: 50, fire: 1, smoke: 1, embers: 0, land: 1, light: 0 },
-  balanced: { name: 'Balanced', rate: 30, sharp: 75, fire: 2, smoke: 1, embers: 1, land: 2, light: 1 },
-  best: { name: 'Best picture', rate: 30, sharp: 100, fire: 2, smoke: 2, embers: 2, land: 2, light: 2 },
+  save: { name: 'Save battery', rich: 0, rate: 15, sharp: 'low', fire: 1, smoke: 1, embers: 0, land: 1, light: 0 },
+  balanced: { name: 'Balanced', rich: 0, rate: 30, sharp: 'middle', fire: 2, smoke: 1, embers: 1, land: 2, light: 1 },
+  best: { name: 'Best picture', rate: 30, sharp: 'all', fire: 2, smoke: 2, embers: 2, land: 2, light: 2, rich: 1 },
 };
-const S = Object.assign({ quality: 'balanced', ...SETS.balanced, warm: true, rest: true }, load('settings', {})), V = { view: 'near', night: 0, day: 'clear', mode: 'normal' }; let hot = false, touched = performance.now();
+// Width of the picture in dots. "All": every dot of the screen, at most 1080. The three kinds of phone in the bars are taken as 1080 wide.
+const WIDE = 1080, HERE = Math.max(360, Math.min(WIDE, 2 * Math.round(Math.min(screen.width, screen.height) * devicePixelRatio / 2))), STEPS = ['low', 'middle', 'all'], wideOf = (sharp, all) => ({ low: 180, middle: 270 })[sharp] ?? all;
+const S = Object.assign({ quality: 'balanced', ...SETS.balanced, warm: true, rest: true }, load('settings-2', {})), V = { view: 'near', night: 0, day: 'clear', mode: 'normal' }; let hot = false, touched = performance.now();
 const automatic = () => (tested?.advice in SETS ? tested.advice : 'balanced');
 function applySet() { const k = S.quality === 'auto' ? automatic() : S.quality; if (SETS[k]) { const { name, ...v } = SETS[k]; Object.assign(S, v); } }
 applySet();
 // Which looks a setting means, for the place, the hour and the weather that are shown
 function looksOf(s, v) {
   const on = {}, put = (id, q) => { if (q) on[id] = q; }; if (v.mode === 'heat') return { P19: 2 };
-  if (v.view === 'near') put('P1', s.fire); else put('P3', s.fire); if (s.fire > 1) put('P2', 2); if (!s.land) put('P4', s.fire);
-  put(v.day === 'wind' ? 'P6' : 'P5', s.smoke); if (s.smoke > 1) put('P7', 2); if (v.day === 'valley') put('P8', s.smoke);
-  put('P9', s.embers); if (s.embers > 1) put('P10', 2);
+  const top = (x) => (x > 1 && s.rich ? 3 : x);                                   // 3: more flames, embers and puffs, only in "Best picture"
+  put(v.view === 'near' ? 'P1' : 'P3', top(s.fire)); if (s.fire > 1) put('P2', top(2)); if (!s.land) put('P4', s.fire);
+  put(v.day === 'wind' ? 'P6' : 'P5', top(s.smoke)); if (s.smoke > 1) put('P7', 2); if (v.day === 'valley') put('P8', s.smoke);
+  put('P9', top(s.embers)); if (s.embers > 1) put('P10', top(2));
   put('P15', s.land); put('P16', s.land); if (s.land > 1) put('P17', 2);
   put('P11', s.light); if (v.night) put('P13', s.light); if (v.day === 'dark' && !v.night) put('P12', s.light); if (v.day === 'storm') put('P14', s.light); if (v.day === 'rain') put('P18', s.light);
   if (v.mode === 'lines') put('P20', 2); return on;
 }
 const lower = (list, x) => list[Math.max(0, list.indexOf(x) - 1)];
 function effective() { // after "warm" and "at rest"
-  let rate = S.rate, sharp = S.sharp; const why = []; if (hot && S.warm) { rate = lower([15, 30, 60], rate); sharp = lower([50, 75, 100], sharp); why.push('The phone is warm: the picture is simpler, the simulation goes on as before.'); } else if (hot) why.push('The phone is warm: it slows down everything, the simulation too.');
+  let rate = S.rate, sharp = S.sharp; const why = []; if (hot && S.warm) { rate = lower([15, 30, 60], rate); sharp = lower(STEPS, sharp); why.push('The phone is warm: the picture is simpler, the simulation goes on as before.'); } else if (hot) why.push('The phone is warm: it slows down everything, the simulation too.');
   if (S.rest && performance.now() - touched > 8000) { rate = Math.max(10, rate / 2); why.push('Nobody touches the map: fewer pictures.'); } return { rate, sharp, why };
 }
 let group = 0;
@@ -845,7 +849,7 @@ const LEVEL = [[0, 'Off'], [1, 'Simple'], [2, 'Full']];
 function check(text, get, set) { const i = el('input', { type: 'checkbox' }); i.addEventListener('change', () => { set(i.checked); refresh(); }); i.sync = () => { i.checked = get(); }; return el('label', { className: 'check' }, i, text); }
 $('settings').append(
   choose('Quality', [['auto', 'Automatic'], ['save', 'Save battery'], ['balanced', 'Balanced'], ['best', 'Best picture'], ['own', 'My own']], () => S.quality, (v) => { S.quality = v; applySet(); }, true), el('p', { className: 'small soft', id: 'autoNote' }),
-  el('div', { className: 'five' }, choose('Pictures per second', [[15, '15'], [30, '30'], [60, '60']], ...own('rate')), choose('Sharpness', [[50, '50 %'], [75, '75 %'], [100, '100 %']], ...own('sharp')),
+  el('div', { className: 'five' }, choose('Pictures per second', [[15, '15'], [30, '30'], [60, '60']], ...own('rate')), choose('Sharpness', [['low', 'Low'], ['middle', 'Middle'], ['all', 'All dots']], ...own('sharp')),
     choose('Fire', LEVEL, ...own('fire')), choose('Smoke', LEVEL, ...own('smoke')), choose('Embers', LEVEL, ...own('embers')), choose('Land and trees', LEVEL, ...own('land')), choose('Light and sky', LEVEL, ...own('light'))),
   check('When the phone gets warm: lower the picture first, never the simulation', () => S.warm, (v) => { S.warm = v; }), check('When you do not touch the map: fewer pictures', () => S.rest, (v) => { S.rest = v; }));
 $('scene').append(
@@ -860,21 +864,30 @@ function hint(on) {
 }
 
 // ---- how much time that takes
-const costOf = (id, q, from) => { if (from) return from[id] ? (q > 1 ? from[id][0] : from[id][1] ?? from[id][0]) : null; const s = byId[id]; return s.ms == null ? null : q > 1 ? s.ms : s.msSimple ?? s.ms; };
-function total(on, sharp, from) { let t = 0; for (const [id, q] of Object.entries(on)) { if (['P5', 'P7'].includes(id) && on.P6 || id === 'P7' && on.P5) continue; const c = costOf(id, q, from); if (c == null) return null; t += c; } return t * (sharp / 100) ** 2; }
+const RICH = ['P1', 'P2', 'P3', 'P5', 'P6', 'P9', 'P10'], costOf = (id, q, from) => { // the richer level of "Best picture": as measured, or twice the full one
+  if (q > 2) { const c = from ? from[id]?.[2] : byId[id].msRich; if (c != null) return c; const full = costOf(id, 2, from); return full == null ? null : 2 * full; }
+  if (from) return from[id] ? (q > 1 ? from[id][0] : from[id][1] ?? from[id][0]) : null; const s = byId[id]; return s.ms == null ? null : q > 1 ? s.ms : s.msSimple ?? s.ms; };
+const seen = (on) => Object.entries(on).filter(([id]) => !(['P5', 'P7'].includes(id) && on.P6 || id === 'P7' && on.P5)); // P5 and P6 take the colours of P7 themselves
+// ms for one picture of "wide" dots. from: the test of this device, or the figures of the computer in list-phone.json.
+// A ready-made setting was measured as a whole; what the weather or the night adds to it, and "My own", are sums of the single looks.
+function total(on, wide, from) {
+  const looks = from ? from.looks : null, k = S.quality === 'auto' ? automatic() : S.quality, set = (from ?? D.measured).sets?.[k], at = (from ?? D.measured).wide?.[k], size = (w) => (wide > w ? (wide / w) ** 2 : wide / w); let t = 0, more = false, plain = {};
+  if (SETS[k] && V.mode !== 'heat') { if (set == null) return null; t = set * size(at); more = wide !== at; plain = { ...looksOf(S, { view: 'near', night: 0, day: 'clear' }), ...looksOf(S, { view: 'far', night: 0, day: 'clear' }) }; if (on.P6) plain.P6 = 1; }
+  for (const [id, q] of seen(on)) { if (id in plain) continue; const c = costOf(id, q, looks); if (c == null) return null; t += c * size(360); more ||= wide !== 360; } return { ms: t, more };
+}
 function paintUse() {
-  const e = effective(), on = looksOf(S, V), room = 1000 / e.rate, rows = PHONES.map(([n, k, more]) => [n + (more ? ` (${more})` : ''), total(on, e.sharp), k, 'estimate']); if (tested) rows.push(['This device', total(on, e.sharp, tested.looks), 1, 'measured']);
+  const e = effective(), on = looksOf(S, V), room = 1000 / e.rate, rows = PHONES.map(([n, k, more]) => [n + (more ? ` (${more})` : ''), total(on, wideOf(e.sharp, WIDE)), k, 'an estimate']); if (tested) rows.push(['This device', total(on, wideOf(e.sharp, HERE), tested), 1, 'measured']);
   $('use').replaceChildren(...rows.map(([name, t, k, how]) => {
-    const ms = t == null ? null : t * k, much = ms != null && ms > AIM * room / 33.4, track = el('div', { className: 'track' }, el('i')); track.style.setProperty('--aim', '36%'); track.firstChild.style.width = ms == null ? '0' : `${Math.min(100, 100 * ms / room)}%`; track.dataset.state = much ? 'much' : 'fits';
-    return el('div', {}, el('b', { textContent: name }), el('span', { textContent: ms == null ? 'not measured yet' : `${ms1(ms)} of ${Math.round(room)} ms, ${how}: ${ms > room ? 'far too much' : much ? 'too much' : 'fits'}` }), track);
+    const ms = t == null ? null : t.ms * k, much = ms != null && ms > AIM * room / 33.4, track = el('div', { className: 'track' }, el('i')); track.style.setProperty('--aim', '36%'); track.firstChild.style.width = ms == null ? '0' : `${Math.min(100, 100 * ms / room)}%`; track.dataset.state = much ? 'much' : 'fits';
+    return el('div', {}, el('b', { textContent: name }), el('span', { textContent: ms == null ? 'not measured yet' : `${t.more ? 'at most ' : ''}${ms1(ms)} of ${Math.round(room)} ms, ${t.more && how === 'measured' ? 'worked out' : how}: ${ms > room ? 'far too much' : much ? 'too much' : 'fits'}` }), track);
   }));
 }
 let shown = '';
 function paintNow() {
-  const e = effective(), text = `${e.rate} pictures a second, sharpness ${e.sharp} % (${Math.round(3.6 * e.sharp)} x ${Math.round(6.4 * e.sharp)} dots).${e.why.map((w) => ` ${w}`).join('')}`; if (text !== shown) { shown = text; $('now').textContent = text; paintUse(); }
+  const e = effective(), text = `${e.rate} pictures a second, ${wideOf(e.sharp, HERE)} x ${Math.round(wideOf(e.sharp, HERE) * 16 / 9)} dots.${e.why.map((w) => ` ${w}`).join('')}`; if (text !== shown) { shown = text; $('now').textContent = text; paintUse(); }
 }
 function refresh() {
-  for (const i of document.querySelectorAll('.stage input')) i.sync?.(); keep('settings', S); touched = performance.now(); const on = looksOf(S, V), names = Object.keys(on).filter((id) => !(id === 'P5' && on.P6)).map((id) => `${byId[id].name} (${id}${on[id] > 1 ? '' : ', simple'})`);
+  for (const i of document.querySelectorAll('.stage input')) i.sync?.(); keep('settings-2', S); touched = performance.now(); const on = looksOf(S, V), names = Object.keys(on).filter((id) => !(id === 'P5' && on.P6)).map((id) => `${byId[id].name} (${id}${on[id] > 2 ? ', rich' : on[id] > 1 ? '' : ', simple'})`);
   $('drawn').textContent = `Drawn now: ${names.length ? names.join(', ') : 'only the map'}.${hint(on)}`; $('autoNote').textContent = S.quality === 'auto' ? (tested ? `The test proposes “${SETS[automatic()].name}” for this device.` : 'Automatic measures the phone once. Until you press “Test this phone” it is the same as Balanced.') : ''; shown = ''; paintNow(); still();
 }
 
@@ -893,7 +906,7 @@ function picker(s) {
 async function copyText(t, area) { area.value = t; try { await navigator.clipboard.writeText(t); return true; } catch { area.select(); try { return document.execCommand('copy'); } catch { return false; } } }
 function asText() {
   const lines = ['My choices for the looks on the phone']; for (const v of ['keep', 'maybe', 'no', undefined]) { const l = D.sketches.filter((s) => choices[s.id] === v || (!v && !WORD[choices[s.id]])); if (l.length) lines.push('', `${v ? WORD[v] : 'Not chosen yet'}:`, ...l.map((s) => `- ${s.id} ${s.name}`)); }
-  const L = ['off', 'simple', 'full']; lines.push('', `Settings as I left them: ${S.quality === 'auto' ? 'Automatic' : SETS[S.quality]?.name ?? 'My own'}, ${S.rate} pictures a second, sharpness ${S.sharp} %, fire ${L[S.fire]}, smoke ${L[S.smoke]}, embers ${L[S.embers]}, land and trees ${L[S.land]}, light and sky ${L[S.light]}`);
+  const L = ['off', 'simple', 'full']; lines.push('', `Settings as I left them: ${S.quality === 'auto' ? 'Automatic' : SETS[S.quality]?.name ?? 'My own'}, ${S.rate} pictures a second, sharpness ${S.sharp === 'all' ? 'all dots' : S.sharp}, fire ${L[S.fire]}, smoke ${L[S.smoke]}, embers ${L[S.embers]}, land and trees ${L[S.land]}, light and sky ${L[S.light]}`);
   return lines.join('\n');
 }
 $('copy').addEventListener('click', async () => { $('copied').hidden = false; note(await copyText(asText(), $('text')) ? 'Your choices are copied. Paste them where you want.' : 'The browser did not allow the copy. Take the text below.'); $('note').scrollIntoView({ block: 'center' }); });
@@ -901,10 +914,10 @@ $('copy').addEventListener('click', async () => { $('copied').hidden = false; no
 // ---- the twenty proposals
 function facts(s, into) {
   const rows = s.ms == null ? [] : PHONES.map(([n, k, more]) => { const full = s.ms * k, simple = (s.msSimple ?? s.ms) * k; return el('tr', {}, el('td', { textContent: n + (more === 'a guess' ? ' (a guess)' : '') }), el('td', { textContent: `about ${ms1(full)} ms` }), el('td', { textContent: full <= 1.5 ? 'full' : simple <= 1.5 ? 'simple' : 'better off' })); });
-  into.replaceChildren(el('span', { textContent: s.ms == null ? 'Cost: not measured yet.' : `Cost: ${ms1(s.ms)} ms on your computer, measured. On a phone, an estimate:` }), ...(rows.length ? [el('table', {}, el('tbody', {}, ...rows))] : []), el('span', { textContent: `The simulation has this today: ${s.simulated}` })); return into;
+  into.replaceChildren(el('span', { textContent: s.ms == null ? 'Cost: not measured yet.' : `Cost: ${s.ms < 0.02 ? 'about 0.01' : s.ms.toFixed(2)} ms on your computer, measured at 360 x 640 dots. On a phone, an estimate:` }), ...(rows.length ? [el('table', {}, el('tbody', {}, ...rows))] : []), el('span', { textContent: `The simulation has this today: ${s.simulated}` })); return into;
 }
 const cards = [], eye = new IntersectionObserver((l) => { for (const e of l) { const c = cards.find((x) => x.box === e.target); if (c) c.seen = e.isIntersecting; } still(); }, { threshold: 0.2 });
-const sceneOf = (s, off) => ({ view: s.show.view, night: s.show.night, on: Object.fromEntries([...s.show.with, ...(off ? [] : [s.id])].map((k) => [k, 2])) });
+const sceneOf = (s, off) => ({ view: s.show.view, night: s.show.night, shift: s.show.shift, on: Object.fromEntries([...s.show.with, ...(off ? [] : [s.id])].map((k) => [k, 2])) });
 function card(s) {
   const canvas = el('canvas', { width: 270, height: 480 }), tag = el('span', { className: 'tag', textContent: 'Off', hidden: true }), box = el('button', { type: 'button', className: 'view' }, canvas, tag), c = { s, box, canvas, off: false, seen: false, when: 0 }; box.setAttribute('aria-label', `${s.name}: make it large`); box.addEventListener('click', () => open(s.id));
   const off = el('button', { type: 'button', className: 'btn', textContent: 'Off', ariaPressed: 'false', title: 'The same picture without this look' }); off.setAttribute('aria-label', `Show the picture without ${s.name}`); off.addEventListener('click', () => { c.off = !c.off; off.ariaPressed = String(c.off); tag.hidden = !c.off; c.when = 0; still(); });
@@ -921,7 +934,7 @@ document.addEventListener('keydown', (e) => { if (!big.open || e.ctrlKey || e.me
 // ---- drawing: one hidden canvas for all pictures, one after the other
 const sheet = document.createElement('canvas'), begin = performance.now(), phone = $('phone'); let sync = null, last = 0, running = false;
 function put(canvas, scene) { engine.draw(scene); if (canvas.width !== sheet.width || canvas.height !== sheet.height) { canvas.width = sheet.width; canvas.height = sheet.height; } canvas.getContext('2d').drawImage(sheet, 0, 0); }
-const drawPhone = (time) => put(phone, { ...V, time, on: looksOf(S, V), scale: effective().sharp / 100 });
+const drawPhone = (time) => put(phone, { ...V, time, on: looksOf(S, V), scale: wideOf(effective().sharp, HERE) / 360 });
 const drawCard = (c, time) => { c.drawn = true; put(c.canvas, { ...sceneOf(c.s, c.off), time, scale: 0.75 }); }, drawBig = (time) => put($('bigCanvas'), { ...sceneOf(B.s, B.off), time, scale: 1 });
 function early() { const c = cards.find((x) => !x.drawn && !x.seen); if (c && !lost && !testing && engine) { drawCard(c, c.s.show.at); if (!moving) setTimeout(early, 60); } } // no card stays empty while you scroll
 let asked = false; function still() { // without motion: each picture once
@@ -946,25 +959,26 @@ $('motion').addEventListener('click', () => setMotion(!moving)); document.addEve
 // ---- the test
 let stopped = false; $('stop').addEventListener('click', () => { stopped = true; });
 $('go').addEventListener('click', async () => {
-  testing = true; stopped = false; $('go').disabled = true; $('stop').hidden = false; $('bar').hidden = false; const pause = (n) => new Promise((r) => setTimeout(r, n)), looks = {}, sets = {}, t0 = performance.now(), jobs = D.sketches.length * 2 + 6; let done = 0, by = ''; await pause(200);
+  testing = true; stopped = false; $('go').disabled = true; $('stop').hidden = false; $('bar').hidden = false; const pause = (n) => new Promise((r) => setTimeout(r, n)), looks = {}, sets = {}, t0 = performance.now(), jobs = D.sketches.length * 2 + RICH.length + 10; let done = 0, by = ''; await pause(200);
   const run = async (scene, text) => { $('testing').textContent = text; $('bar').value = done++ / jobs; await pause(20); const r = await engine.measure({ time: 11, scale: 1, ...scene }, 7); if (r.by !== 'nothing drawn') by = r.by; return r.ms; };
   try {
-    for (const s of D.sketches) for (const q of [2, 1]) { if (stopped) throw new Error('stopped'); const ms = await run({ view: s.show.view, night: s.show.night, on: { [s.id]: q } }, `${s.id} ${s.name}, ${q > 1 ? 'full' : 'simple'}`); (looks[s.id] ??= [])[2 - q] = +ms.toFixed(3); }
-    for (const [k, v] of Object.entries(SETS)) for (const view of ['near', 'far']) { if (stopped) throw new Error('stopped'); const ms = await run({ view, night: 0, on: looksOf(v, { ...V, view, night: 0, day: 'clear', mode: 'normal' }), scale: v.sharp / 100 }, `${v.name}, ${view === 'near' ? 'near the fire' : 'far away'}`); sets[k] = Math.max(sets[k] ?? 0, +ms.toFixed(3)); }
-    const warm = 1.9, fits = (k) => sets[k] * warm <= AIM, advice = fits('best') ? 'best' : fits('balanced') ? 'balanced' : 'save'; tested = { looks, sets, advice, by, chip: engine.name, screen: `${screen.width} x ${screen.height}, ${+devicePixelRatio.toFixed(2)} dots for each point`, seconds: Math.round((performance.now() - t0) / 1000) }; keep('test', tested); $('testing').textContent = `Done. For this device: “${SETS[advice].name}”. ${advice === 'save' && !fits('save') ? 'Even that is heavy here.' : 'That leaves room for a phone that gets warm and slower.'}`; report();
+    for (const s of D.sketches) for (const q of RICH.includes(s.id) ? [2, 1, 3] : [2, 1]) { if (stopped) throw new Error('stopped'); const ms = await run({ view: s.show.view, night: s.show.night, shift: s.show.shift, on: { [s.id]: q } }, `${s.id} ${s.name}, ${q > 2 ? 'rich' : q > 1 ? 'full' : 'simple'}`); (looks[s.id] ??= [])[q > 2 ? 2 : 2 - q] = +ms.toFixed(3); }
+    for (const [k, v] of Object.entries(SETS)) for (const view of ['near', 'far']) { if (stopped) throw new Error('stopped'); const ms = await run({ view, night: 0, on: looksOf(v, { ...V, view, night: 0, day: 'clear', mode: 'normal' }), scale: wideOf(v.sharp, HERE) / 360 }, `${v.name}, ${view === 'near' ? 'near the fire' : 'far away'}`); sets[k] = Math.max(sets[k] ?? 0, +ms.toFixed(3)); }
+    const more = {}; for (const w of [360, 540, 720, 1080]) { if (stopped) throw new Error('stopped'); more[w] = +(await run({ view: 'near', night: 0, on: looksOf(SETS.best, { view: 'near', night: 0, day: 'clear' }), scale: w / 360 }, `Best picture, ${w} dots wide`)).toFixed(3); }
+    const warm = 1.9, fits = (k) => sets[k] * warm <= AIM, advice = fits('best') ? 'best' : fits('balanced') ? 'balanced' : 'save'; tested = { looks, sets, wide: Object.fromEntries(Object.entries(SETS).map(([k, v]) => [k, wideOf(v.sharp, HERE)])), more, advice, by, chip: engine.name, screen: `${screen.width} x ${screen.height}, ${+devicePixelRatio.toFixed(2)} dots for each point`, seconds: Math.round((performance.now() - t0) / 1000) }; keep('test-2', tested); $('testing').textContent = `Done. For this device: “${SETS[advice].name}”. ${advice === 'save' && !fits('save') ? 'Even that is heavy here.' : 'That leaves room for a phone that gets warm and slower.'}`; report();
   } catch (e) { $('testing').textContent = stopped ? 'The test was stopped. Nothing was kept.' : `The test did not work: ${e.message}`; }
   testing = false; $('go').disabled = false; $('go').textContent = 'Test again'; $('stop').hidden = true; $('bar').hidden = true; applySet(); refresh(); wake();
 });
 function report() {
   if (!tested) return; $('result').hidden = false; const T = tested;
-  $('report').value = ['Test of the phone looks', `Chip: ${T.chip}`, `Screen: ${T.screen}`, `Measured with: ${T.by === 'timer' ? 'the timer of the graphics card' : 'many pictures in a row, less exact'}, in ${T.seconds} seconds, at 360 x 640 dots, without the land`, `Proposal: ${SETS[T.advice].name}`, '', 'The ready-made settings, ms for one picture (the slower of near and far):', ...Object.entries(T.sets).map(([k, x]) => `- ${SETS[k].name}: ${x.toFixed(2)}`), '', 'Each look, ms full / simple:', ...Object.entries(T.looks).map(([id, [a, b]]) => `- ${id} ${byId[id].name}: ${a.toFixed(2)} / ${b.toFixed(2)}`)].join('\n');
+  $('report').value = ['Test of the phone looks', `Chip: ${T.chip}`, `Screen: ${T.screen}`, `Measured with: ${T.by === 'timer' ? 'the timer of the graphics card' : 'many pictures in a row, less exact'}, in ${T.seconds} seconds, single looks at 360 x 640 dots, without the land`, `Proposal: ${SETS[T.advice].name}`, '', 'The ready-made settings, ms for one picture (the slower of near and far):', ...Object.entries(T.sets).map(([k, x]) => `- ${SETS[k].name}: ${x.toFixed(2)} (${T.wide[k]} dots wide)`), '', 'Best picture near the fire, by width in dots:', ...Object.entries(T.more).map(([w, x]) => `- ${w}: ${x.toFixed(2)}`), '', 'Each look, ms full / simple (/ rich, only in Best picture):', ...Object.entries(T.looks).map(([id, l]) => `- ${id} ${byId[id].name}: ${l.map((x) => x.toFixed(2)).join(' / ')}`)].join('\n');
 }
 $('copyReport').addEventListener('click', async () => { $('testing').textContent = await copyText($('report').value, $('report')) ? 'The result is copied. Paste it where you want.' : 'The browser did not allow the copy. Take the text below.'; });
 
 paint(); report(); refresh(); setMotion(moving);
 sheet.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; $('go').disabled = true; note('The graphics card stopped the pictures. Load the page again to restart them.'); });
 (async () => {
-  engine = await PHONE.makeEngine(sheet, PHONE.BASE, [...PHONE.FIRE, ...PHONE.SMOKE, ...PHONE.LAND], PHONE.TOGETHER); await PHONE.smokeReady; $('go').disabled = false; note(''); wake(); setTimeout(still, 400);
+  engine = await PHONE.makeEngine(sheet, PHONE.BASE, [...PHONE.FIRE, ...PHONE.SMOKE, ...PHONE.LAND], PHONE.TOGETHER); await Promise.all([PHONE.smokeReady, engine.ready()]); $('go').disabled = false; note(''); wake();
 })().catch((e) => { console.error(e); note(typeof DecompressionStream === 'undefined' ? 'This browser is too old for the moving pictures. You can still read the proposals and choose.' : `This browser cannot draw the pictures: ${e.message} You can still read the proposals and choose.`); });
 </script>
 </body>

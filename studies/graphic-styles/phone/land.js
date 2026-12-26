@@ -9,7 +9,7 @@ void main() {
   vec2 at = uv;
 #if P17 > 1
   // The trees sway: the picture itself moves a little, more the higher above the ground. The sky has no detail, so it shows only on the trees.
-  at.x += (1.0 - uFar) * ss(0.36, 0.60, uv.y) * (0.0042 * sin(uTime * 1.25 + uv.x * 9.0) + 0.0022 * sin(uTime * 2.7 + uv.x * 31.0 + uv.y * 17.0));
+  at.x += (1.0 - uFar) * ss(0.36, 0.60, uv.y) * (0.0060 * sin(uTime * 1.25 + uv.x * 9.0) + 0.0022 * sin(uTime * 2.7 + uv.x * 31.0 + uv.y * 17.0));
 #endif
   vec4 k = texture(uKind, at); float kind = floor(k.r * 4.25 + 0.5); if (kind < 0.5) { 
 #if P17 > 1
@@ -22,7 +22,7 @@ void main() {
 #if P17
   { // light waves that run with the wind over grass, weaker over the crowns, and none where it has burnt
     vec2 d = normalize(uWind); float s = mix(1.0, 0.0125, uFar), a = dot(p.xz, d) * s, b = dot(p.xz, vec2(-d.y, d.x)) * s;
-    float wave = texture(uNoise, vec2(a * 0.060 - uTime * 0.085, b * 0.020 + 0.12 * n.g)).g; c *= 1.0 + (1.0 - rock) * (1.0 - ss(-0.5, 0.5, age)) * mix(1.0, 0.45, leaf) * (1.0 - tree * (1.0 - uFar)) * (0.42 * ss(0.36, 0.66, wave) - 0.17) * (1.0 - ss(mix(16.0, 2600.0, uFar), mix(42.0, 4200.0, uFar), w));
+    float ripple = texture(uNoise, vec2(a * 0.21 - uTime * 0.23, b * 0.055 + 0.1 * n.a)).a, wave = texture(uNoise, vec2(a * 0.060 - uTime * 0.085, b * 0.020 + 0.12 * n.g)).g; c *= 1.0 + (1.0 - rock) * (1.0 - ss(-0.5, 0.5, age)) * mix(1.0, 0.45, leaf) * (1.0 - tree * (1.0 - uFar)) * (0.33 * ss(0.34, 0.68, wave) + (1.0 - uFar) * 0.28 * ss(0.36, 0.66, ripple) - 0.15 - 0.12 * (1.0 - uFar)) * (1.0 - ss(mix(16.0, 2600.0, uFar), mix(42.0, 4200.0, uFar), w));
   }
 #endif
   float old = ss(0.0, mix(2.5, 1.2, uFar), age + 1.6 * (m.g - 0.5)), dim = mix(1.0, 0.22, uNight);
@@ -87,9 +87,9 @@ void main() {
   // A flame stands where the ground is on one side of the front and the ground a flame's height lower is on the other side.
   float t = texture(uNoise, vec2(uv.x * mix(1.7, 7.0, uFar), uv.y * mix(0.8, 3.0, uFar) - uTime * 0.30)).g, u = texture(uNoise, vec2(uv.x * mix(3.9, 15.0, uFar), uv.y * mix(1.6, 6.0, uFar) - uTime * 0.55 + 0.5)).a, size = mix(0.15, 0.022, uFar) * ss(0.30, 0.68, 0.6 * t + 0.4 * u);
   vec2 low = uv + vec2(-0.05, -1.0) * size, half0 = uv + vec2(-0.03, -0.5) * size; float here = step(0.0, age), a1 = texture(uArrival, low).r + uNow, a2 = texture(uArrival, half0).r + uNow;
-  if (kind < 0.5) here = 0.0; float f = max(0.80 * abs(here - step(0.0, a1)), 0.96 * abs(here - step(0.0, a2))); if (a1 > 60.0 || a1 < -300.0) f = 0.0; h = max(h, f * (0.74 + 0.40 * u + 0.12 * t));
+  if (kind < 0.5) here = 0.0; float f = max(0.80 * abs(here - step(0.0, a1)), 0.96 * abs(here - step(0.0, a2))); if (kind < 0.5 && texture(uKind, low).r > 0.6 || a1 > 60.0 || a1 < -300.0 || kind > 2.5 && age > -3.0 && uFar < 0.5) f = 0.0; /* a tree that burns is hot all over: no holes in its crown */ h = max(h, f * (0.74 + 0.40 * u + 0.12 * t));
 #endif
-  h = max(h, flame(uv, 1.0)); o = vec4(iron(clamp(h, 0.0, 1.0)), 1.0);
+  h = max(h, flame(uv, kind > 2.5 && uFar < 0.5 ? 0.80 + 0.22 * (n.a - 0.4) : 1.0)); o = vec4(iron(clamp(h, 0.0, 1.0)), 1.0);
 }`;
 // P20: lines at equal steps of time. The orange of the front is the one the application uses.
 const LINES_FS = `in vec2 uv; out vec4 o; uniform sampler2D uKind, uArrival; uniform float uNow, uFar;
