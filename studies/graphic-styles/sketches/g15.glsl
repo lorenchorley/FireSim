@@ -1,6 +1,7 @@
 // view: near
+// still: 5.6
 // G15 Trees that burn: one tree not yet reached, one that burns from below up into its crown, one that is black.
-const float H15 = 11.0;
+const float H15 = 14.0;
 vec2 spot(int i) { return i == 0 ? vec2(-5.2, -9.5) : i == 1 ? vec2(1.2, -4.2) : vec2(6.4, 1.6); }
 // 0 green, 1 fire at the foot, 2 crown on fire, 3 black. The middle tree goes through all of it in 12 s.
 float state(int i) {
@@ -12,7 +13,7 @@ float treeFire(vec3 q, float s, float seed) {
   float y = q.y / H15; if (y < 0.0 || y > 1.7) return 0.0;
   float top = 1.55 * smoothstep(0.1, 1.7, s) * (1.0 - 0.85 * smoothstep(2.35, 3.0, s)), low = 0.55 * smoothstep(1.6, 2.6, s);
   q.x -= 0.10 * q.y * y;
-  float crown = smoothstep(0.35, 0.62, y), R = mix(0.9, 3.5, crown) * (1.0 - 0.75 * smoothstep(0.75, 1.6, y));
+  float crown = smoothstep(0.35, 0.62, y), R = mix(0.9, 4.2, crown) * (1.0 - 0.75 * smoothstep(0.75, 1.6, y));
   float n = fbm(vec3(q.x * 0.95, q.y * 0.34 - uTime * 2.6, q.z * 0.95) + seed, 4), m = noise(vec3(q.x * 2.4, q.y * 1.2 - uTime * 5.0, q.z * 2.4));
   float d = 1.0 - length(q.xz) / R + 3.6 * (n - 0.60) + 0.7 * (m - 0.5);
   return clamp(d * 1.6, 0.0, 1.0) * (1.0 - smoothstep(top * 0.72, top + 0.02, y + 0.35 * (n - 0.5))) * smoothstep(low - 0.25, low, y + 0.01) * smoothstep(0.02, 0.4, s);
@@ -23,7 +24,7 @@ void mainImage(out vec4 colour, in vec2 pixel) {
   gSway = 0.018;
   for (int i = 0; i < 3; i++) {
     vec2 b = spot(i); float s = state(i), fi = float(i), g = ground(b);
-    vec2 q = ro.xz - b; float A = dot(rd.xz, rd.xz), B = dot(q, rd.xz); if (B * B - A * (dot(q, q) - 20.0) < 0.0) continue;
+    vec2 q = ro.xz - b; float A = dot(rd.xz, rd.xz), B = dot(q, rd.xz); if (B * B - A * (dot(q, q) - 30.0) < 0.0) continue;
     gLeaf = 1.0 - 0.95 * smoothstep(1.9, 2.8, s);
     vec2 cell = vec2(200.0 + 3.0 * fi, 77.0);
     vec4 h = traceOneTree(ro, rd, depth, cell, b, H15);
@@ -47,7 +48,7 @@ void mainImage(out vec4 colour, in vec2 pixel) {
   c = todayFire(c, ro, rd, depth);
   { // the burning tree
     vec2 b = spot(1); float s = state(1), g = ground(b);
-    vec2 q = ro.xz - b; float A = dot(rd.xz, rd.xz), B = dot(q, rd.xz), D = B * B - A * (dot(q, q) - 21.0);
+    vec2 q = ro.xz - b; float A = dot(rd.xz, rd.xz), B = dot(q, rd.xz), D = B * B - A * (dot(q, q) - 30.0);
     if (D > 0.0 && s > 0.02) {
       float a = max((-B - sqrt(D)) / A, 0.0), e = min((-B + sqrt(D)) / A, depth), dt = max(e - a, 0.0) / 36.0, see = 1.0; vec3 glow = vec3(0);
       float t = a + dt * hash1(pixel);

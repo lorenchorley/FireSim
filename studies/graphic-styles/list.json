@@ -1,5 +1,5 @@
 {
-  "parts": ["Fire", "Smoke", "Embers", "Trees and ground", "Air", "Sky", "Camera"],
+  "parts": ["Fire", "Smoke", "Embers", "Trees and ground", "Air, sky and camera"],
   "sketches": [
     { "id": "G1", "name": "Cartoon flames", "part": "Fire", "realism": 1, "text": "Flat, bright shapes with a dark outline. They stretch and bounce.", "computer": "light", "phone": "light" },
     { "id": "G2", "name": "Painted flames", "part": "Fire", "realism": 2, "text": "Flames made of brush strokes, in a few warm colours.", "computer": "medium", "phone": "heavy" },
@@ -18,9 +18,9 @@
     { "id": "G15", "name": "Trees that burn", "part": "Trees and ground", "realism": 4, "text": "A tree catches fire from below, burns up into its crown, then stays black.", "computer": "medium", "phone": "heavy" },
     { "id": "G16", "name": "Burnt ground", "part": "Trees and ground", "realism": 4, "text": "After the front: black soil, white ash, glowing logs and thin smoke.", "computer": "medium", "phone": "medium" },
     { "id": "G17", "name": "Real ground and rock", "part": "Trees and ground", "realism": 5, "text": "Close detail of grass, soil and layered rock. The finished one would use photos of real cliffs.", "computer": "medium", "phone": "heavy" },
-    { "id": "G18", "name": "Wind you can see", "part": "Air", "realism": 2, "text": "Drawn ribbons of wind, trees that lean, dust and leaves near the ground.", "computer": "light", "phone": "light" },
-    { "id": "G19", "name": "Real sky and storm cloud", "part": "Sky", "realism": 5, "text": "Afternoon, dusk and night with true light through the air, and the cloud that a very large fire makes.", "computer": "heavy", "phone": "heavy" },
-    { "id": "G20", "name": "Film camera", "part": "Camera", "realism": 5, "text": "Brightness that adapts to the flames, glare, soft foreground, sparks blurred by their speed.", "computer": "heavy", "phone": "heavy" }
+    { "id": "G18", "name": "Wind you can see", "part": "Air, sky and camera", "realism": 2, "text": "Drawn ribbons of wind, trees that lean, dust and leaves near the ground.", "computer": "light", "phone": "light" },
+    { "id": "G19", "name": "Real sky and storm cloud", "part": "Air, sky and camera", "realism": 5, "text": "Afternoon, dusk and night with true light through the air, and the cloud that a very large fire makes.", "computer": "heavy", "phone": "heavy" },
+    { "id": "G20", "name": "Film camera", "part": "Air, sky and camera", "realism": 5, "text": "Brightness that adapts to the flames, glare, soft foreground, sparks blurred by their speed.", "computer": "heavy", "phone": "heavy" }
   ],
   "styles": [
     { "id": "S1", "name": "Cartoon", "of": ["G1", "G7", "G11", "G14", "G18"] },

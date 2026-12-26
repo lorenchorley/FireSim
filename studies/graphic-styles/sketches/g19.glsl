@@ -8,7 +8,7 @@ vec3 airLight(vec3 rd, vec3 sun, out vec3 through) { // one scattering, lengths 
   for (int i = 0; i < 12; i++) {
     float h = (float(i) + 0.5) * ds * y0, dR = exp(-h / 8.0) * ds, dM = exp(-h / 1.4) * ds; oR += dR; oM += dM;
     float sy = sun.y + 0.0011 * sqrt(max(h, 0.0)) * 4.0, path = 1.0 / (max(sy, 0.0) + 0.045 * exp(-9.0 * max(sy, 0.0)) + 0.004), dark = smoothstep(-0.10, 0.03, sy);
-    vec3 T = exp(-bR * (oR + 8.0 * exp(-h / 8.0) * path) - bM * 1.1 * (oM + 1.4 * exp(-h / 1.4) * path)); sumR += T * dR * dark; sumM += T * dM * dark;
+    vec3 T = exp(-bR * (oR + 8.0 * exp(-h / 8.0) * path) - bM * 1.1 * (oM + 1.4 * exp(-h / 1.4) * path) - vec3(0.0070, 0.0200, 0.0009) * min(path, 14.0)); /* the last part is ozone: it keeps the dusk blue and rose, not green */ sumR += T * dR * dark; sumM += T * dM * dark;
   }
   through = exp(-bR * oR - bM * oM);
   float g = 0.78, pR = 0.0597 * (1.0 + mu * mu), pM = 0.1194 * (1.0 - g * g) * (1.0 + mu * mu) / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * mu, 1.5));
@@ -37,7 +37,7 @@ void mainImage(out vec4 colour, in vec2 pixel) {
     vec3 cell = floor(rd * 190.0); sky += (1.0 - smoothstep(-0.13, 0.0, el)) * T * vec3(0.8, 0.85, 1.0) * step(0.9972, hash1(cell)) * (0.3 + hash1(cell + 5.0)) * (1.0 - smoothstep(0.15, 0.5, length(fract(rd * 190.0) - 0.5)));
     sky += vec3(0.004, 0.006, 0.013);
     // Walk through the cloud. Its foot is about 3.5 km away.
-    vec3 o = vec3(-10.8, 0.6, 19.6), k = vec3(0.0); vec3 dir = rd; float A = dot(dir.xz, dir.xz), see = 1.0, t0, t1; vec2 q = o.xz - vec2(4.0, 0.0); float B = dot(q, dir.xz), D = B * B - A * (dot(q, q) - 121.0);
+    vec3 o = vec3(-7.6, 0.5, 14.0), k = vec3(0.0); vec3 dir = rd; float A = dot(dir.xz, dir.xz), see = 1.0, t0, t1; vec2 q = o.xz - vec2(4.0, 0.0); float B = dot(q, dir.xz), D = B * B - A * (dot(q, q) - 121.0);
     if (D > 0.0) {
       t0 = max((-B - sqrt(D)) / A, 0.0); t1 = (-B + sqrt(D)) / A; if (dir.y > 0.0) t1 = min(t1, 17.0 / dir.y); float dt = max(t1 - t0, 0.0) / 48.0, t = t0 + dt * hash1(pixel);
       vec3 sunC = mix(vec3(2.6, 0.55, 0.12), vec3(3.3, 2.7, 2.0), up) * smoothstep(-0.10, 0.04, el), amb = mix(vec3(0.02, 0.028, 0.05), vec3(0.40, 0.47, 0.60), smoothstep(-0.12, 0.3, el)); float mu = max(dot(rd, real), 0.0);

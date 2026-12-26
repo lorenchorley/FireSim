@@ -89,7 +89,7 @@ footer { padding-top: 1.5rem; padding-bottom: 3rem; }
     <div class="row"><h2 id="bigName"></h2></div>
     <p id="bigText"></p><p class="facts" id="bigFacts"></p>
     <div class="row" id="bigRow"></div>
-    <div class="row"><button class="btn" id="bigToday" type="button" aria-pressed="false">Today’s look</button><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next</button><button class="btn" id="shut" type="button">Close</button></div>
+    <div class="row"><button class="btn" id="bigToday" type="button" autofocus aria-pressed="false">Today’s look</button><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next</button><button class="btn" id="shut" type="button">Close</button></div>
     <p class="soft">Keys: T today’s look, arrows for the next one, K keep, M maybe, N no, Esc close.</p>
   </div>
 </dialog>
@@ -141,9 +141,9 @@ $('copy').addEventListener('click', async () => {
 
 // ---- cards
 const views = []; // every place that can move: { box, canvas, img, key, big, seen }
-function makeView(tag, key, view) {
+function makeView(tag, key, today) {
   const img = el('img', { alt: '', src: jpg(key), decoding: 'async' }), canvas = el('canvas', { width: 320, height: 180 }), label = el('span', { className: 'tag', textContent: 'Today', hidden: true });
-  const box = el(tag, { className: 'view' }, img, canvas, label), v = { box, img, canvas, label, key, own: key, today: `today-${view}`, seen: false, drawn: '', when: 0 };
+  const box = el(tag, { className: 'view' }, img, canvas, label), v = { box, img, canvas, label, key, own: key, today, seen: false, drawn: '', when: 0 };
   v.show = (today) => { v.key = today ? v.today : v.own; label.hidden = !today; img.src = jpg(v.key); if (v.drawn !== v.key) box.classList.remove('live'); };
   views.push(v); return v;
 }
@@ -154,7 +154,7 @@ function facts(s, into) {
 }
 const eye = new IntersectionObserver((l) => { for (const e of l) { const v = views.find((x) => x.box === e.target); if (v) v.seen = e.isIntersecting; } }, { threshold: 0.35 });
 function card(s) {
-  const v = makeView('button', s.key, s.view); v.box.type = 'button'; v.box.setAttribute('aria-label', `${s.name}: make it large`); v.box.addEventListener('click', () => open(s.id)); eye.observe(v.box);
+  const v = makeView('button', s.key, s.today); v.box.type = 'button'; v.box.setAttribute('aria-label', `${s.name}: make it large`); v.box.addEventListener('click', () => open(s.id)); eye.observe(v.box);
   const today = el('button', { type: 'button', className: 'btn', textContent: 'Today', ariaPressed: 'false', title: 'Today’s look in the same view' });
   today.setAttribute('aria-label', `Show today’s look in place of ${s.name}`);
   today.addEventListener('click', () => { const on = today.ariaPressed !== 'true'; today.ariaPressed = String(on); v.show(on); });
@@ -162,7 +162,7 @@ function card(s) {
   c.dataset.id = s.id; return c;
 }
 function styleCard(s) {
-  const one = D.shaders[s.key], v = makeView('button', one ? s.key : '', s.view || 'wide'); v.box.type = 'button';
+  const one = D.shaders[s.key], v = makeView('button', one ? s.key : '', s.today); v.box.type = 'button';
   v.box.setAttribute('aria-label', one ? `${s.name}: make it large` : `${s.name}: look at its sketches one by one`);
   if (one) eye.observe(v.box); else v.box.append(el('span', { className: 'mosaic' }, ...s.of.slice(0, 9).map((i) => el('img', { alt: '', src: jpg(byId[i].key) }))));
   v.box.addEventListener('click', () => one ? open(s.id) : open(s.of[0], s.of));
@@ -184,19 +184,19 @@ const big = $('big'); let at = null, ring = D.sketches.map((s) => s.id), bigV = 
 function open(id, among) {
   ring = among || D.sketches.map((s) => s.id); at = id; const s = byId[id] || D.styles.find((x) => x.id === id), style = !byId[id];
   if (bigV) views.splice(views.indexOf(bigV), 1);
-  bigV = makeView('div', s.key, s.view); bigV.big = true; bigV.seen = true; bigV.canvas.width = 640; bigV.canvas.height = 360; bigV.img.alt = s.text || s.name;
+  bigV = makeView('div', s.key, s.today); bigV.big = true; bigV.seen = true; bigV.canvas.width = 640; bigV.canvas.height = 360; bigV.img.alt = s.text || s.name;
   $('bigView').replaceWith(bigV.box); bigV.box.id = 'bigView';
   $('bigName').textContent = style ? s.name : `${s.id} ${s.name}`; $('bigText').textContent = style ? s.of.map((i) => byId[i].name).join(', ') + '.' : s.text;
   if (style) $('bigFacts').textContent = s.how; else facts(s, $('bigFacts'));
   $('bigRow').replaceChildren(...(style ? [] : [picker(s)])); $('prev').hidden = $('next').hidden = style;
-  $('bigToday').ariaPressed = 'false'; paint(); if (!big.open) big.showModal(); wake();
+  $('bigToday').ariaPressed = 'false'; paint(); if (!big.open) big.showModal(); else if (!big.contains(document.activeElement)) $('bigToday').focus(); big.scrollTop = 0; wake();
 }
 const step = (n) => { if (byId[at]) open(ring[(ring.indexOf(at) + n + ring.length) % ring.length], ring); };
 const flip = () => { const on = $('bigToday').ariaPressed !== 'true'; $('bigToday').ariaPressed = String(on); bigV.show(on); };
 $('bigToday').addEventListener('click', flip); $('prev').addEventListener('click', () => step(-1)); $('next').addEventListener('click', () => step(1)); $('shut').addEventListener('click', () => big.close());
 big.addEventListener('close', () => { if (bigV) { bigV.seen = false; } }); big.addEventListener('click', (e) => { if (e.target === big) big.close(); });
-big.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(), v = { k: 'keep', m: 'maybe', n: 'no' }[k];
+document.addEventListener('keydown', (e) => {
+  if (!big.open || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(), v = { k: 'keep', m: 'maybe', n: 'no' }[k];
   if (k === 't') flip(); else if (v && byId[at]) { choices[at] = v; save(); }
   else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.type !== 'radio') { step(e.key === 'ArrowRight' ? 1 : -1); e.preventDefault(); }
 });
@@ -221,7 +221,7 @@ function finish(b) {
   if (!gl.getProgramParameter(b.p, gl.LINK_STATUS)) { console.error(b.key, gl.getProgramInfoLog(b.p)); programs[b.key] = { bad: true }; return; }
   const u = (n) => gl.getUniformLocation(b.p, n); programs[b.key] = { p: b.p, res: u('uRes'), time: u('uTime'), view: u('uView') };
 }
-const same = (k) => k.startsWith('today-') ? 'today' : k;
+const same = (k) => !D.shaders[k] && k.startsWith('today-') ? 'today' : k;
 function middle(v) { const r = v.box.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2) + 0.2 * Math.abs(r.left + r.width / 2 - innerWidth / 2); }
 function frame(now) {
   if (!moving || lost || document.hidden) { running = false; return; }
