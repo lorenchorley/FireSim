@@ -169,6 +169,8 @@
         _words = await Context.Map.SliceWords();
         await ReadMap();
         _actions.Open();
+        // Opened on the tab it was left on: the Map view is made here too, not only by a press on its tab.
+        if (State.Tab == SliceTab.Map) _glyphs = new WindGlyphModel(Context, GlyphWords.SwitchLabel, intro: true);
         _toldProbe = State.Probe;
         _toldCells = State.ShowCells;
         _view = _actions.Controls(_switching3d);

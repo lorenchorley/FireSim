@@ -18,7 +18,7 @@
             <p class="mc-headline" data-testid="debug-stats-headline">@_stats.Groups[0].Rows[0].Value</p>
             <p class="mc-subtitle t-secondary" data-testid="debug-stats-header">@Subtitle(_stats.Header)</p>
             <div class="mc-actions cluster"><Button Label="Copy as text" Icon="copy" Size="sm" Class="ds-copy" TestId="debug-stats-copy" OnClick="Copy" /></div>
-            <p class="hint">Copies this page as text. Nothing is sent anywhere. The numbers are measured on this phone and update every second while this page is open.</p>
+            <p class="hint">Copies this page as text. Nothing is sent anywhere. The numbers are measured on this @ThisDevice.Noun and update every second while this page is open.</p>
             <p class="@Css("mc-status t-secondary", _status.Length > 0 ? "is-shown" : null)" role="status" aria-live="polite" data-testid="debug-stats-status">@_status</p>
             <textarea class="ds-box" readonly rows="8" hidden="@(_box is null)" aria-label="The statistics as text" data-testid="debug-stats-fallback" @ref="_boxElement" value="@_box"></textarea>
         </section>
@@ -270,7 +270,7 @@
         _box = body;
         StateHasChanged();
         await _device!.InvokeVoidAsync("selectAll", _boxElement);
-        await Say("This phone did not allow copying. Touch and hold to select, then Copy.");
+        await Say($"This {ThisDevice.Noun} did not allow copying. Touch and hold to select, then Copy.");
     }
 
     private async Task Say(string text)

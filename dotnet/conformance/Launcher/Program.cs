@@ -6,6 +6,12 @@ using System.Text.Json;
 using Fs.Host;
 using Fs.Solver.Sim;
 
+if (args is ["measure", var file, var until, var threads])
+{
+    Measure.Run(file, double.Parse(until, System.Globalization.CultureInfo.InvariantCulture), int.Parse(threads, System.Globalization.CultureInfo.InvariantCulture));
+    return;
+}
+
 var options = JsonDocument.Parse(args[0]).RootElement;
 var output = new object();
 void Say(string line)

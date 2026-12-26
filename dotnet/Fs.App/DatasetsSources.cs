@@ -1,4 +1,4 @@
-// What the Data sets screen reads of the device's storage (data/storage.ts). A shell registers it; without one the screen
+// What the Data sets screen reads of the device's storage (data/storage.ts). LocalData.cs does it; without it the screen
 // says so in the TypeScript's words. Before a run the planned data comes from ISetupData.Estimate (SetupData.cs).
 namespace Fs.App;
 

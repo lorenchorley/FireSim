@@ -15,6 +15,8 @@ public sealed partial class FireSpreadModel
     {
         FireField f = _field;
         LevelSetCore ls = _ls;
+        // The front moves on the map; the rate, and all that is worked out from it, is given along the ground.
+        if (_p.RatesAlongGround) r = Math.Min(r * SpreadMath.GroundShare(FsConv.D(_gX[k]), FsConv.D(_gY[k]), nX, nY), Math.Max(r, _p.LevelSet.RosMaxMs));
         f.ArrivalTime[k] = (float)tA;
         f.BurnState[k] = (byte)BurnState.Burning;
         ls.Touched[k] = 1;
@@ -140,8 +142,9 @@ public sealed partial class FireSpreadModel
     }
 
     /// <summary>Lowers φ by a signed-distance function over a window and marks the newly burning cells (pending records).</summary>
-    private void IgniteGeometry(Func<double, double, double> sd, double x0, double x1, double y0, double y1, double time, double org, int driver)
+    private void IgniteGeometry(Func<double, double, double> sd, double x0, double x1, double y0, double y1, double time, double org, int driver, double width = 0)
     {
+        if (_growNewCount > 0) CommitGrowth();
         GridSpec grid = _grid;
         int nx = _nx, ny = _ny;
         double h = _h;
@@ -169,12 +172,18 @@ public sealed partial class FireSpreadModel
                         f.ArrivalTime[k] = (float)time;
                         f.BurnState[k] = (byte)BurnState.Burning;
                         _origin[k] = org;
+                        if (_byWidth) LitWith(k, time, width);
                         _pendingIgn.Add(k);
                         _pendingDrv.Add(driver);
                     }
-                    else if (Math.Abs(p) <= bandMax && org < _originEst[k]) _originEst[k] = org;
+                    else if (Math.Abs(p) <= bandMax && org < _originEst[k])
+                    {
+                        _originEst[k] = org;
+                        if (_byWidth && _grow[k] == NoGrowth) LitWith(k, time, width);
+                    }
                 }
                 else if (before > 0) ls.LowerPhi(k, d > 1e-3 * h ? d : 1e-3 * h);
+                if (_p.KeepFarDistances && ls.Phi[k] < ls.Far) ls.Touched[k] = 1;
             }
         }
         ls.CommitInserts();

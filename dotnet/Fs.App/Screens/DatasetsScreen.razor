@@ -23,7 +23,7 @@
             <section class="card ds-summary" data-testid="datasets-summary" aria-label="Summary">@SummaryBody()</section>
             <section class="card ds-list-card" data-testid="datasets-list" aria-label="The data sets">@ListBody()</section>
             <section class="card ds-memory" data-testid="datasets-memory" aria-label="Working memory" hidden="@(Memory() is null)">@MemoryBody()</section>
-            <section class="card ds-storage" data-testid="datasets-storage" aria-label="On this phone">@StorageBody()</section>
+            <section class="card ds-storage" data-testid="datasets-storage" aria-label="On this @ThisDevice.Noun">@StorageBody()</section>
             <section class="card ds-how" data-testid="datasets-how" aria-label="How to read this">@HowBody()</section>
             <section class="card ds-export" data-testid="datasets-export" aria-label="Copy the inventory" hidden="@(_records.Count == 0)">
                 @if (_records.Count > 0)
@@ -352,7 +352,7 @@
     {
         var ok = value.Length > 0 && await CopyText(value);
         if (_gone) return;
-        Say(line, ok ? $"Copied {what} ({D.FormatBytes(System.Text.Encoding.UTF8.GetByteCount(value))} of text)." : $"Could not copy {what}: this phone did not allow it.");
+        Say(line, ok ? $"Copied {what} ({D.FormatBytes(System.Text.Encoding.UTF8.GetByteCount(value))} of text)." : $"Could not copy {what}: this {ThisDevice.Noun} did not allow it.");
     }
 
     private async Task CopyLink(string what, string url)
@@ -374,7 +374,7 @@
         var lower = c.Title.ToLowerInvariant();
         var ok = await Dialogs.Confirm(new ConfirmOptions(
             $"Clear {lower}?",
-            $"This deletes {c.Size} of stored copies ({c.Entries}) from this phone. The app downloads them again the next time a model needs them and there is a signal. Saved areas are not touched.",
+            $"This deletes {c.Size} of stored copies ({c.Entries}) from this {ThisDevice.Noun}. The app downloads them again the next time a model needs them and there is a signal. Saved areas are not touched.",
             "Clear") { Danger = true, TestId = "confirm-clear-cache" });
         if (!ok || _gone || Provider.GetService(typeof(IPhoneStorage)) is not IPhoneStorage s) return;
         Say("storage-result", $"Clearing {lower}…", 0);
@@ -396,7 +396,7 @@
     {
         var ok = await Dialogs.Confirm(new ConfirmOptions(
             $"Delete the saved area “{p.Name}”?",
-            $"This deletes {p.Size} from this phone. Runs there will need a signal again (or use estimates when offline). Stored copies of other downloads are not touched.",
+            $"This deletes {p.Size} from this {ThisDevice.Noun}. Runs there will need a signal again (or use estimates when offline). Stored copies of other downloads are not touched.",
             "Delete") { Danger = true, TestId = "confirm-delete-pack" });
         if (!ok || _gone || Provider.GetService(typeof(IPhoneStorage)) is not IPhoneStorage s) return;
         Say("storage-result", $"Deleting “{p.Name}”…", 0);
@@ -450,7 +450,7 @@
 
         if (_planState == "failed")
         {
-            <p class="t-secondary">The data plan is not available right now. What is stored on this phone is listed below.</p>
+            <p class="t-secondary">The data plan is not available right now. What is stored on this @ThisDevice.Noun is listed below.</p>
         }
 
         <div class="stat-row ds-stats" role="group" aria-label="@hd.Sentence" data-testid="datasets-totals">
@@ -775,18 +775,18 @@
 
     private RenderFragment StorageBody() => __builder =>
     {
-        @CardTitle("On this phone", "smartphone")
+        @CardTitle($"On this {ThisDevice.Noun}", "smartphone")
         @StatusLine("storage-result")
         if (_storageLoading && _storage is null)
         {
-            <p class="t-secondary">Reading what the app keeps on this phone…</p>
+            <p class="t-secondary">Reading what the app keeps on this @(ThisDevice.Noun)…</p>
             <span class="skeleton skeleton-line ds-skel"></span>
             return;
         }
 
         if (_storage is null)
         {
-            <p class="t-secondary">The app’s storage could not be read on this phone.</p>
+            <p class="t-secondary">The app’s storage could not be read on this @(ThisDevice.Noun).</p>
             return;
         }
 

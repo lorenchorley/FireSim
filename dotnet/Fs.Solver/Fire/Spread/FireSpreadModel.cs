@@ -94,6 +94,8 @@ public sealed class FireSpreadCheckpoint
     public required OverCapCell[] OverCap { get; set; }
     public required uint Rng { get; set; }
     public required FireSpreadScalars Scalars { get; set; }
+    /// <summary>Growth numbers of the pass that is not over yet (<see cref="BuildParams.ByWidthAndFuel"/>); null without that rule.</summary>
+    public GrowthPass? Growth { get; set; }
 }
 
 public sealed partial class FireSpreadModel
@@ -126,6 +128,8 @@ public sealed partial class FireSpreadModel
         public double G = 1;
         public double Build = 0.1;
         public double Origin;
+        public double Grow;
+        public double HeadMapShare = 1;
         public bool Eruptive;
         public double VlsR;
         public double Fws;
@@ -430,6 +434,9 @@ public sealed partial class FireSpreadModel
         _tPrep = reg.Touched("tPrep", new double[n], 0.0);
         _origin = reg.Touched("origin", Filled(n, double.PositiveInfinity), double.PositiveInfinity);
         _originEst = reg.Touched("originEst", Filled(n, double.PositiveInfinity), double.PositiveInfinity);
+        _byWidth = _p.Build.ByWidthAndFuel;
+        _grow = _byWidth ? reg.Touched("grow", Filled(n, NoGrowth), NoGrowth) : [];
+        _growT = _byWidth ? reg.Touched("growT", new double[n], 0.0) : [];
         // Arrival records.
         _fBase = reg.Touched("fBase", new float[n], 0f);
         _fWind = reg.Touched("fWind", Filled(n, 1f), 1f);
@@ -653,12 +660,12 @@ public sealed partial class FireSpreadModel
         else if (ign.Kind == IgnitionKind.Line)
         {
             sd = (x, y) => Geometry.DistToPolyline(x, y, pts) - r;
-            org = SpreadMath.LineIgnitionOrigin(ign.Time, Geometry.PolylineLength(pts), _p.Build);
+            if (!_byWidth) org = SpreadMath.LineIgnitionOrigin(ign.Time, Geometry.PolylineLength(pts), _p.Build);
         }
         else
         {
             sd = (x, y) => Geometry.SignedDistToPolygon(x, y, pts) - r;
-            org = SpreadMath.LineIgnitionOrigin(ign.Time, Geometry.PolylineLength(pts, true), _p.Build);
+            if (!_byWidth) org = SpreadMath.LineIgnitionOrigin(ign.Time, Geometry.PolylineLength(pts, true), _p.Build);
         }
         double x0 = double.PositiveInfinity;
         double x1 = double.NegativeInfinity;
@@ -671,7 +678,8 @@ public sealed partial class FireSpreadModel
             y0 = Math.Min(y0, y);
             y1 = Math.Max(y1, y);
         }
-        IgniteGeometry(sd, x0 - r, x1 + r, y0 - r, y1 + r, ign.Time, org, ign.Origin == IgnitionOrigin.Spot ? (int)SpreadDriver.Spotting : -1);
+        IgniteGeometry(sd, x0 - r, x1 + r, y0 - r, y1 + r, ign.Time, org, ign.Origin == IgnitionOrigin.Spot ? (int)SpreadDriver.Spotting : -1,
+            _byWidth && ign.Kind != IgnitionKind.Point ? GreatestWidth(pts) : 0);
     }
 
     /// <summary>

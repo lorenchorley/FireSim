@@ -1,8 +1,11 @@
 // The texts of the Settings screen that are worked out, not typed in: the links of the attributions, the performance hint
 // and the warning under Picture quality. From src/ui/screens/settings.ts, src/render/qualityGuess.ts and the link tables of
-// src/scenario/recordKit.ts (a copy until Fs.Scenario is referenced by this project).
+// Fs.Scenario (RecordKit.cs).
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Licences = Fs.Scenario.Licences;
+using Providers = Fs.Scenario.Providers;
+using ScenarioParams = Fs.Scenario.ScenarioParams;
 
 namespace Fs.App;
 
@@ -20,20 +23,20 @@ public static partial class SettingsScreenModel
 
     public static readonly IReadOnlyDictionary<string, string> PROVIDER_URLS = new Dictionary<string, string>
     {
-        ["spatial"] = "https://www.spatial.nsw.gov.au/",
-        ["dccceew"] = "https://www.environment.nsw.gov.au/",
-        ["npws"] = "https://www.nationalparks.nsw.gov.au/",
-        ["planning"] = "https://www.planning.nsw.gov.au/",
-        ["awsTerrain"] = "https://registry.opendata.aws/terrain-tiles/",
-        ["meta"] = "https://registry.opendata.aws/dataforgood-fb-forests/",
-        ["openMeteo"] = "https://open-meteo.com/",
+        ["spatial"] = Providers.Spatial.Url!,
+        ["dccceew"] = Providers.Dccceew.Url!,
+        ["npws"] = Providers.Npws.Url!,
+        ["planning"] = Providers.Planning.Url!,
+        ["awsTerrain"] = Providers.AwsTerrain.Url!,
+        ["meta"] = Providers.Meta.Url!,
+        ["openMeteo"] = Providers.OpenMeteo.Url!,
     };
 
     public static readonly IReadOnlyDictionary<string, string> LICENCE_URLS = new Dictionary<string, string>
     {
-        ["ccBy"] = CC_BY_4_URL,
-        ["publicDomain"] = "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-        ["openMeteo"] = "https://open-meteo.com/en/license",
+        ["ccBy"] = Licences.CcBy.Url!,
+        ["publicDomain"] = Licences.PublicDomain.Url!,
+        ["openMeteo"] = Licences.OpenMeteo.Url!,
     };
 
     public static IReadOnlyList<AttributionLink> AttributionLinks(Attribution a)
@@ -61,8 +64,8 @@ public static partial class SettingsScreenModel
     }
 
     /// <summary>What the Picture quality row does.</summary>
-    public const string PICTURE_QUALITY_HINT =
-        "Auto picks from this phone's cores and memory; Detail also asks for High. High draws more terrain and trees and needs more memory; the picture still lowers its resolution by itself if the frame rate stays under 30. Applies to the next model you build.";
+    public static string PICTURE_QUALITY_HINT =>
+        $"Auto picks from this {ThisDevice.Noun}'s cores and memory; Detail also asks for High. High draws more terrain and trees and needs more memory; the picture still lowers its resolution by itself if the frame rate stays under 30. Applies to the next model you build.";
 
     /// <summary>High at 8 or more cores and 6 GB or more, Low at 4 or fewer cores or 3 GB or less; a missing value counts as 4.</summary>
     public static PhoneGuess GuessPhone(DeviceFacts f)
@@ -80,7 +83,7 @@ public static partial class SettingsScreenModel
         static string N(double v) => v.ToString(CultureInfo.InvariantCulture);
         var cores = phone.Cores is { } c ? $"{N(c)} {(c == 1 ? "core" : "cores")}" : "cores not reported";
         var memory = phone.MemoryGb is { } m ? $"{N(m)} GB" : "memory not reported";
-        return $"This phone looks like a Low device ({cores}, {memory}). High may run slowly or close the app.";
+        return $"This {ThisDevice.Noun} looks like a Low device ({cores}, {memory}). High may run slowly or close the app.";
     }
 
     /// <summary>What the performance modes change, read from the profiles and the builder's cell rule.</summary>
@@ -89,11 +92,11 @@ public static partial class SettingsScreenModel
         var saver = SettingsModel.PerformanceProfileOf(PerformanceMode.Battery);
         var bal = SettingsModel.PerformanceProfileOf(PerformanceMode.Auto);
         var det = SettingsModel.PerformanceProfileOf(PerformanceMode.Quality);
-        var maxKm = (int)(SetupModel.HIGH_DETAIL_MAX_EXTENT_M / 1000);
+        var maxKm = (int)(ScenarioParams.HighDetailMaxExtentM / 1000);
         var detCell = SetupModel.DetailCell(maxKm, Detail.Normal, SetupModel.TierOf(det.Tier));
         var saverWind = SetupModel.DetailCell(maxKm, Detail.Normal, SetupModel.TierOf(saver.Tier)).TwoD ? ", simple 2-D wind" : "";
         static string N(int x) => x.ToString("#,##0", CultureInfo.InvariantCulture);
         return $"Saver: up to {N(saver.MaxEmbers)} embers instead of {N(bal.MaxEmbers)}{(saver.Smoke ? "" : ", no smoke")}{saverWind}, for long runs on battery. " +
-            $"Detail: up to {N(det.MaxEmbers)} embers and {detCell.CellM.ToString(CultureInfo.InvariantCulture)} m cells for areas up to {maxKm} km (the phone gets warmer). Applies to the next model you build.";
+            $"Detail: up to {N(det.MaxEmbers)} embers and {detCell.CellM.ToString(CultureInfo.InvariantCulture)} m cells for areas up to {maxKm} km (the {ThisDevice.Noun} gets warmer). Applies to the next model you build.";
     }
 }

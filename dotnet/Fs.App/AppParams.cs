@@ -1,4 +1,4 @@
-// The URL parameters of the app (src/main.ts): mock, theme, contrast, notice, debug; "scene=3d" is added for the port.
+// The URL parameters of the app (src/main.ts): mock, theme, contrast, notice, debug; "scene" is added for the port.
 namespace Fs.App;
 
 public sealed record AppParams
@@ -9,10 +9,10 @@ public sealed record AppParams
     public bool HighContrast { get; init; }
     public bool Notice { get; init; }
     public bool Debug { get; init; }
-    /// <summary>"3d" shows the 3-D map with the demo engine (?mock=1 alone keeps the 2-D map, as today).</summary>
+    /// <summary>"3d" or "2d" chooses the map. Without it the demo engine has the 2-D map and the real one the 3-D map.</summary>
     public string? Scene { get; init; }
 
-    public string MapKind => Mock && Scene != "3d" ? "2d" : "3d";
+    public string MapKind => Scene is "2d" or "3d" ? Scene : Mock ? "2d" : "3d";
 
     public static AppParams Parse(string url)
     {
