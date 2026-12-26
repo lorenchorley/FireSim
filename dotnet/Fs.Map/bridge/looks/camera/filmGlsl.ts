@@ -9,7 +9,7 @@ in vec2 vUv;
 out vec4 result;
 `;
 
-/** First step, to a quarter of the side: what is brighter than the screen (red, green, blue), and the brightness of the picture (alpha, in stops). */
+/** First step, to a quarter of the side: what is brighter than the screen (red, green, blue), and the brightness of the picture (alpha, square root). */
 export const BRIGHT_FRAG = /* glsl */ `${HEAD}
 uniform bool uFires;             // the simulation has flames now
 vec4 part(vec2 uv) {
@@ -19,7 +19,7 @@ vec4 part(vec2 uv) {
   float over = max(most - 1.05, 0.0);
   float today = uFires ? 0.45 * smoothstep(0.80, 1.0, c.r) * smoothstep(0.35, 0.75, c.r - c.b) : 0.0;
   float light = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  return vec4(c * max(over, today) / max(most, 0.001), log2(light + 0.01));
+  return vec4(c * max(over, today) / max(most, 0.001), sqrt(light));
 }
 void main() {
   result = 0.25 * (part(vUv + uTexel * vec2(-1.0, -1.0)) + part(vUv + uTexel * vec2(1.0, -1.0)) + part(vUv + uTexel * vec2(-1.0, 1.0)) + part(vUv + uTexel));
@@ -47,7 +47,7 @@ void main() {
 `;
 
 /** Darkest and lightest exposure (stops), the change per second that is never passed, and how fast it follows (s). */
-export const EXPOSURE = { least: -0.6, most: 0.4, perSecond: 0.35, follow: 2.5 } as const;
+export const EXPOSURE = { least: -1.0, most: 0.4, perSecond: 0.35, follow: 2.5 } as const;
 
 /** One point: the exposure in stops. It goes toward what the picture asks for, never faster than EXPOSURE.perSecond. */
 export const ADAPT_FRAG = /* glsl */ `${HEAD}
@@ -61,8 +61,10 @@ void main() {
     sum += w * textureLod(uFrom, p, 0.0).a;
     all += w;
   }
-  // -2 stops (a quarter of white) is an ordinary day: there the picture is left as it is.
-  float wish = clamp(-0.45 * (sum / all + 2.0), ${EXPOSURE.least.toFixed(2)}, ${EXPOSURE.most.toFixed(2)});
+  // A fifth of white is an ordinary day: there the picture is left as it is. The mean of the square roots lets flames that fill
+  // half of a night picture count: the camera closes for them, although the sky is black.
+  float mean = sum / all;
+  float wish = clamp(-0.55 * log2((mean * mean + 0.004) / 0.20), ${EXPOSURE.least.toFixed(2)}, ${EXPOSURE.most.toFixed(2)});
   float before = textureLod(uBefore, vec2(0.5), 0.0).r;
   float most = ${EXPOSURE.perSecond.toFixed(2)} * uDt;
   float now = uDt < 0.0 ? wish : before + clamp((wish - before) * (1.0 - exp(-uDt / ${EXPOSURE.follow.toFixed(1)})), -most, most);
@@ -86,7 +88,7 @@ vec3 g20Finish(vec3 c, vec2 uv) {
   // Film: a little more contrast round the middle, then a soft end. Very bright flames go to a pale yellow instead of a flat patch.
   c = 0.2 * pow(max(c, 0.0) / 0.2, vec3(1.14));
   float light = dot(c, vec3(0.3, 0.6, 0.1));
-  c = mix(c, vec3(light) * vec3(1.10, 1.0, 0.72), 0.45 * smoothstep(1.0, 5.0, light));
+  c = mix(c, vec3(light) * vec3(1.10, 1.0, 0.72), 0.35 * smoothstep(1.4, 6.0, light));
   c = min(c, vec3(0.62)) + 0.42 * (1.0 - exp(-max(c - 0.62, 0.0) / 0.42));
   float grain = g20Hash(vec3(gl_FragCoord.xy, uG20Tick)) - 0.5;
   return max(c * (1.0 + 0.060 * grain) + 0.0012 * grain, 0.0);

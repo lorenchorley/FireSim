@@ -81,7 +81,8 @@ export class FilmLook implements Look {
 
   /** Called before the scene is drawn: the last moment to say what is drawn after the camera. */
   light(_view: Record<string, THREE.IUniform>, inside: SceneInside): void {
-    this.lifted.up(inside);
+    if (coloursShown(inside)) this.lifted.down();
+    else this.lifted.up(inside);
   }
 
   develop(frame: LookFrame, joined: THREE.Texture): void {
