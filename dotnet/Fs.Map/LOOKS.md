@@ -161,7 +161,7 @@ A snapshot names the embers that lit a fire only afterwards. Which ember in the 
 |---|---|
 | How much smoke stands between each place on the ground and the sun, and over its surroundings. The same smoke as G9 | The colour: smoke holds back blue more than red (0.72, 1 and 1.42 for red, green and blue) |
 | How much smoke stands between the eye and the sun: a small red sun, or none | Only 42 % of the loss counts as dark on the ground, because smoke throws most light forward |
-| | The eye opens under dark smoke, at most to twice the light |
+| | The eye opens under dark smoke, at most to one and a half times the light |
 
 With G9 on, H9 takes the place of the shade that G9 puts on the ground (`uSmokeShade`). With J6 on, sunlight inside the smoke turns red on its way down (`uSmokeRed`).
 

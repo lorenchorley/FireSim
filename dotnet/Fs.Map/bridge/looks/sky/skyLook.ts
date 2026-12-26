@@ -25,7 +25,7 @@ const NIGHT_LIGHT: Rgb = [0.0227, 0.0437, 0.1293];
 const USED_TO_S = 0.8;
 /** Under smoke the eye opens, but never so far that night becomes day. */
 const OPENS = 0.38;
-const OPENS_MOST = 2;
+const OPENS_MOST = 1.5;
 
 export class SkyLook implements Look {
   readonly ids: readonly LookId[] = ['g19', 'h9', 'j6'];
