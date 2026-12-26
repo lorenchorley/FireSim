@@ -1,0 +1,192 @@
+{
+ "parts": [
+  "Fire",
+  "Smoke",
+  "Embers",
+  "Trees and ground",
+  "Air, sky and camera"
+ ],
+ "sketches": [
+  {
+   "id": "H1",
+   "name": "Crown fire",
+   "part": "Fire",
+   "realism": 5,
+   "text": "The fire climbs into the crowns and runs through them: a wall of flame about twice as high as the trees.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H2",
+   "name": "Fire whirl",
+   "part": "Fire",
+   "realism": 5,
+   "text": "A turning column of flame and ash that stands up on the burnt edge and dies away.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H3",
+   "name": "Flames that fit the plants",
+   "part": "Fire",
+   "realism": 4,
+   "text": "Low quick flames in grass, thicker ones in shrubs, thin ones that climb the bark: you see what burns.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H4",
+   "name": "Flames behind dark smoke",
+   "part": "Fire",
+   "realism": 5,
+   "text": "The smoke hides the front; deep red and orange show through its gaps.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H5",
+   "name": "Real flames, light version",
+   "part": "Fire",
+   "realism": 4,
+   "text": "Between G3 and G4: the look of flames with volume at a much lower cost, for phones and wide views.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H6",
+   "name": "Smoke that shows the fuel",
+   "part": "Smoke",
+   "realism": 5,
+   "text": "White from damp leaves, grey from grass, brown to black over the hottest part, side by side in one column.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H7",
+   "name": "Smoke in the valley",
+   "part": "Smoke",
+   "realism": 5,
+   "text": "In the evening the smoke sinks, fills the valley like a lake and flows round the ridges.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H8",
+   "name": "Sunbeams through smoke",
+   "part": "Smoke",
+   "realism": 5,
+   "text": "Beams of light and shadows of trees that stand in the smoke.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H9",
+   "name": "Day turned to night",
+   "part": "Smoke",
+   "realism": 5,
+   "text": "Under the column it gets dark in the middle of the day, with a red edge of light on the horizon.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H10",
+   "name": "Real smoke, light version",
+   "part": "Smoke",
+   "realism": 4,
+   "text": "Between G8 and G9: billows with a lit and a dark side at a much lower cost, for phones and wide views.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H11",
+   "name": "Embers that fly far",
+   "part": "Embers",
+   "realism": 4,
+   "text": "The wind carries embers over the rock step; small fires start ahead of the front and grow towards it.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H12",
+   "name": "Embers at night",
+   "part": "Embers",
+   "realism": 5,
+   "text": "Long glowing curves that show every turn of the wind, as in a photograph with a long exposure.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H13",
+   "name": "Falling ash",
+   "part": "Embers",
+   "realism": 4,
+   "text": "Grey flakes sink, turn and settle, until grass and rock are pale.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H14",
+   "name": "Burning bark",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "Close to a trunk: strips of bark curl, catch fire, tear off and fly away.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H15",
+   "name": "Leaves that dry before the fire",
+   "part": "Trees and ground",
+   "realism": 4,
+   "text": "The heat turns the leaves and the grass from green to brown, with a little steam, before the flames arrive.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H16",
+   "name": "Fire at the cliff",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "Flames at the foot of a sandstone cliff: light on the rock, a black trail of soot, sparks that rise along the wall.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H17",
+   "name": "The morning after",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "Low sun, black trunks, white shapes of ash where logs lay, last threads of smoke, unburnt islands of green.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H18",
+   "name": "Wind in grass and trees",
+   "part": "Air, sky and camera",
+   "realism": 4,
+   "text": "G18 without drawn ribbons: gusts run over the grass as waves, crowns bend, leaves and dust fly.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H19",
+   "name": "Storm made by the fire",
+   "part": "Air, sky and camera",
+   "realism": 5,
+   "text": "The cloud above the fire grows, darkens and glows softly from inside, with rain that dries before it lands.",
+   "computer": "",
+   "phone": ""
+  },
+  {
+   "id": "H20",
+   "name": "Heat camera",
+   "part": "Air, sky and camera",
+   "realism": 3,
+   "text": "The view of a fire crew's heat camera: white hot front, warm ground behind it, embers and hidden hot spots through the smoke.",
+   "computer": "",
+   "phone": ""
+  }
+ ],
+ "styles": []
+}
