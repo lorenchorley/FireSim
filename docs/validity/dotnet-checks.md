@@ -62,3 +62,39 @@ The marks are those of `src/sim/validation/passMarks.json` and of the TypeScript
 | Smaller step, finer cells (`convergence.test.ts`) | None | |
 | Fast, Standard and High (`studies/simulation-validity/tiers`) | None | |
 | Browser check | Does not apply: the C# engine does not run in the page | |
+
+## Results
+
+The tests are in `dotnet/Fs.Solver.Tests/Validity`, category `Validity`; the long ones are also `WholeRunLong`. With `FS_VALIDITY_OUT` set to a file name, each test writes what it measured there. The figures of the TypeScript are those of `src/sim/validation/results/validity-run.json`, or of a run of its tests on 2026-12-26.
+
+### Group 1: properties, stress cases, V2, V3, V5, V15, V22
+
+Run on 2026-12-26 on commit e65abf55. All passed. Every figure of the properties and of the stress cases is the same as in the TypeScript, to the last digit.
+
+| Check | Result in C# | TypeScript |
+|---|---|---|
+| Rotation, 24 pairs | the largest difference in an arrival time is 0.0017 s; 6 pairs equal bit for bit | idem |
+| More wind | the fire never got smaller or slower | idem |
+| More moisture | the fire never got larger or faster | idem |
+| Firebreak, 8 pairs | the fire never got larger | idem |
+| Later change, 12 cases | all 420 earlier snapshots unchanged | idem |
+| Stress, 40 fast and 4 standard cases | 1,615 snapshots, no fault | the same snapshots; one of its cases (1030) kept a Head fire figure after the fire had stopped (finding F3), and the C# engine does not |
+| V2 wind along the slope | 1,957 m/h on the slope, 0.974 of the formula | 0.974 |
+| V3 wind across the slope | 5.5 and 3.5 degrees, against 4.1; speed 0.970 and 0.979 of the formula | idem |
+| V5 backing at night | 81 m/h at 02:00 against 1,439 at 14:30; downhill 288, flat 24 | idem |
+| V15 plume-dominated fire | the power of the fire against the wind (Nc) reaches 100 (Fast) and 95.2 (Standard) | idem |
+| V22 head with coupling | Fast 740 and 740 m/h; Standard 1.54 and 1.56 km/h, 53 of 88 flank cells drawn inward | idem |
+
+One rule is stricter than in the TypeScript: a Head fire figure that stays after the fire has stopped is a fault here, where the TypeScript only counts it.
+
+### Not carried over as a test of its own, and why
+
+| Check | Why |
+|---|---|
+| V16 round and wind-driven fire | `FireSpread/StartWindowTests` has the same marks in longer runs |
+| V17 coupling off | the strength of the heat in the air is a constant in C#, so a test cannot change it; with coupling 0 the heat of the fire is never given to the air, and V22 checks that the fire then makes no wind |
+| V18, first and third test | the first is in `FireSpread/StartWindowTests`; the third drives the message loop of the browser worker, which the C# application does not have |
+| V19 replay | `Sim/ValidationTests` and `Fs.Scenario.Tests/Scenario/BuildTests` |
+| V20 speed | `Sim/ValidationTests` has a time budget for each tier; the TypeScript only writes the times down |
+| Known inaccuracy of V21 (every cell of the Standard tier to 1 %) | a known miss in the TypeScript too; the test of the marks that it does reach (mean 1 %, cell 5 %) is carried over, and the card names the inaccuracy |
+| Browser check | the C# engine does not run in the page |
