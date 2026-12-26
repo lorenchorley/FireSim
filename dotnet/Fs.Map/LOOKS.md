@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]** and **G9 [smoke with volume]** can be drawn. The ten others have a switch that is marked as not built.
+State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G19 [real sky, sun and haze]** and **H9 [dark or copper day under smoke, with J6]** can be drawn. The others in the list have a switch that is marked as not built.
 
 ## The seam
 
@@ -86,6 +86,29 @@ A new snapshot costs 40 to 70 ms on the processor, once. The time that Windows n
 | | Smoke nearer than 700 m to the eye is drawn thinner, down to a small part of it at the eye. Drawn as it is, a person inside it would not see the fire |
 
 How thick the smoke looks comes from the model's own smoke, with a physical estimate written in `volume/smokeField.ts` (`LOSS_PER_UNIT`). The fast detail has no smoke in its air. There the same estimated column as today is drawn, and `LookStats().Volume` says `estimated`.
+
+**G19, real sky, sun and haze** (`sky/`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where the sun stands: date, time and place of the run. Its colour and the colours of the sky, from the way of the light through the air (`sky/airLight.ts`) | How far the eye opens for a dark sky (`sky/daylight.ts`). By day the ground is about as bright as today |
+| How much of the sky the clouds cover, and how much sunlight they take (today's rule) | The shapes of the clouds and their drift. There is one layer; the weather does not say which kind |
+| How milky the air is: from the humidity. The numbers behind this rule are an assumption, not a measurement | Stars. They do not stand where the real ones stand, and there is no moon |
+| | Under the horizon, where the land of the model ends: an even ground colour in haze, without any detail |
+
+**H9, dark or copper day under smoke** (with J6, `sky/smokeShade.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| How much smoke stands between each place on the ground and the sun, and over its surroundings. The same smoke as G9 | The colour: smoke holds back blue more than red (0.72, 1 and 1.42 for red, green and blue) |
+| How much smoke stands between the eye and the sun: a small red sun, or none | Only 42 % of the loss counts as dark on the ground, because smoke throws most light forward |
+| | The eye opens under dark smoke, at most to twice the light |
+
+With G9 on, H9 takes the place of the shade that G9 puts on the ground (`uSmokeShade`), and sunlight inside the smoke turns red on its way down (`uSmokeRed`).
+
+While a coloured layer, the zones or coded trees are shown, G19 and H9 leave ground and trees as today draws them (rule 3). Only the sky and the smoke change.
+
+G19 is the one look that lights today's materials. It writes its light into the shared uniforms of the view just before the scene is drawn and puts today's values back right after (`SkyLook.light` and `SkyLook.march`). The setting *Night lighting* keeps its effect.
 
 ## How to add a look
 

@@ -1,0 +1,319 @@
+/**
+ * G19 [real sky] and H9 with J6 [the day turned dark or copper by smoke]: one sky with the right light.
+ * G19 takes the height of the sun, the clouds and the humidity from the simulation, and computes from them the sky, the sunlight on
+ * ground, trees and smoke, and the haze before far ground. H9 takes the simulated smoke, and leaves on each place only the light that
+ * comes through it. What is decoration is listed in LOOKS.md.
+ *
+ * The materials of src/render get the light of G19 for the one drawing of the scene; `march`, which follows it, puts today's values back.
+ */
+import * as THREE from 'three';
+import type { SceneInside } from '../../air/sceneInside';
+import type { LookFields } from '../fields';
+import type { LookId } from '../looks';
+import type { ComposePiece, FieldName, Look, TodayPart } from '../lookTypes';
+import type { SmokeField } from '../volume/smokeField';
+import { luminance, SKY_H, SKY_W, type Rgb } from './airLight';
+import { DaylightMaker, hazeOf, SUN_STEP, SUN_STEP_HIGH, underClouds, type Daylight } from './daylight';
+import { DOME_FRAG, DOME_VERT, SKY_BLOCKS } from './skyGlsl';
+import { eyeLoss, groundLoss, LOST, SMOKE_TINT } from './smokeShade';
+
+/** Light of a clear night without a moon on the sky, and on the ground (today's night light). */
+const NIGHT_SKY: Rgb = [0.0045, 0.0075, 0.0175];
+const NIGHT_LIGHT: Rgb = [0.0227, 0.0437, 0.1293];
+/** The eye gets used to a change of light in about this many seconds. */
+const USED_TO_S = 0.8;
+/** Under smoke the eye opens, but never so far that night becomes day. */
+const OPENS = 0.38;
+const OPENS_MOST = 2;
+
+const left = (loss: number, c: number): number => Math.exp(-LOST * loss * SMOKE_TINT[c]!);
+
+export class SkyLook implements Look {
+  readonly ids: readonly LookId[] = ['g19', 'h9'];
+  readonly compose: ComposePiece;
+  private skyOn = false;
+  private dayOn = false;
+  private compiling: 'no' | 'yes' | 'done' = 'no';
+  private readonly dome: THREE.Mesh;
+  private readonly material: THREE.RawShaderMaterial;
+  private readonly table: THREE.DataTexture;
+  private readonly u: Record<string, THREE.IUniform>;
+  private readonly maker = new DaylightMaker();
+  private day: Daylight | null = null;
+  private dayKey = '';
+  private lossOf: { smoke: SmokeField | null; key: string } = { smoke: null, key: '' };
+  private loss: THREE.DataTexture;
+  private eye = { sun: 0, sky: 0 };
+  private lastMs = 0;
+  private settling = false;
+  private kept: (() => void)[] = [];
+  /** Time on the processor for the last sky and the last shade (ms). */
+  readonly times = { sky: 0, shade: 0 };
+
+  constructor(view: Record<string, THREE.IUniform>, private readonly fields: LookFields) {
+    const v = (value: unknown): THREE.IUniform => ({ value });
+    this.table = floats(new Float32Array(SKY_W * 2 * SKY_H * 4), SKY_W * 2, SKY_H);
+    this.loss = floats(new Float32Array(4), 1, 1);
+    this.u = {
+      uSkyTable: v(this.table), uSkySun: v(new THREE.Vector3(0, 0, 1)), uSkyGain: v(new THREE.Vector3(1, 1, 1)), uSkyNight: v(new THREE.Vector3()),
+      uCover: v(0), uCloudSun: v(new THREE.Vector3()), uCloudSky: v(new THREE.Vector3()), uFarGround: v(new THREE.Vector3()), uHazeLoss: v(new THREE.Vector3()), uEyeHigh: v(1),
+      uSkyAir: v(false), uSkyDay: v(false), uSkyDisc: v(new THREE.Vector4()), uSkyLoss: v(this.loss), uSkySunPart: v(new THREE.Vector3(1, 1, 1)), uSkySkyPart: v(new THREE.Vector3(1, 1, 1)), uSkyOpen: v(1),
+    }; // prettier-ignore
+    this.u.uSkyHaze = this.u.uHazeLoss!;
+    this.material = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: DOME_VERT, fragmentShader: DOME_FRAG, uniforms: { ...view, ...this.u }, side: THREE.BackSide, depthWrite: false });
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), this.material);
+    this.dome.frustumCulled = false;
+    this.dome.renderOrder = -10;
+    this.dome.name = 'look-sky';
+    this.compose = { glsl: SKY_BLOCKS, uniforms: this.u, surface: 'skyGround', over: 'skyDisc' };
+  }
+
+  setOn(on: ReadonlySet<LookId>): void {
+    this.skyOn = on.has('g19');
+    this.dayOn = on.has('h9');
+  }
+
+  needs(): readonly FieldName[] {
+    return this.dayOn ? ['smoke'] : [];
+  }
+
+  replaces(on: ReadonlySet<LookId>): readonly TodayPart[] {
+    return on.has('g19') ? ['sky'] : [];
+  }
+
+  prepare(renderer: THREE.WebGLRenderer, camera: THREE.Camera): boolean {
+    if (this.compiling === 'no') {
+      this.compiling = 'yes';
+      const scene = new THREE.Scene();
+      scene.add(new THREE.Mesh(this.dome.geometry, this.material));
+      void renderer.compileAsync(scene, camera).then(() => (this.compiling = 'done'));
+    }
+    return this.fields.noiseReady() && this.compiling === 'done';
+  }
+
+  light(view: Record<string, THREE.IUniform>, inside: SceneInside): void {
+    this.putBack();
+    const now = performance.now();
+    const dt = Math.min(0.25, (now - this.lastMs) / 1000);
+    this.lastMs = now;
+    const night = view.uNight!.value as number;
+    const toSun = this.toSun(view.uToSun!.value as THREE.Vector3, night);
+    const smoke = this.dayOn && inside.layers.smoke ? this.fields.smoke : null;
+    this.shade(smoke, toSun, view.uCameraPlace!.value as THREE.Vector3, dt);
+    // The coloured layers keep the colours of their keys: while one is shown the ground stays as today draws it.
+    const coloured = inside.layers.overlay !== 'none' || inside.layers.zones || (inside.layers.vegetation && inside.layers.canopyStyle === 'coded');
+    // The setting "Night lighting" lights the map from a sun of its own after dark: then only that part of the light is left to the sky.
+    const own = coloured ? 0 : ((inside.u.uShadowGain?.value as number | undefined) ?? 1);
+
+    let sun = rgb(view.uSunLight!.value as THREE.Color);
+    let sky = rgb(view.uSkyLight!.value as THREE.Color);
+    if (this.skyOn) {
+      const day = this.daylight(inside, toSun, night);
+      sun = day.sun;
+      sky = day.sky.map((x, c) => x + NIGHT_LIGHT[c]! * night) as Rgb;
+      this.lightScene(inside, sun, sky, day.ground, own, coloured);
+      const cover = Math.min(1, Math.max(0, (inside.snap?.stats?.weather?.cloudCover ?? 0) / 100));
+      this.u.uCover!.value = cover;
+      set(this.u.uCloudSun!, sun.map((x) => x * 0.75));
+      set(this.u.uCloudSky!, sky.map((x) => x * 1.25));
+      set(this.u.uFarGround!, day.far.map((x, c) => x + NIGHT_SKY[c]! * 0.25 * night));
+      const hf = inside.hf;
+      this.u.uEyeHigh!.value = Math.max(0.15, ((view.uCameraPlace!.value as THREE.Vector3).z - (hf ? lowest(hf.elevation as Float32Array) : 0)) / 1000);
+      set(this.u.uSkyNight!, NIGHT_SKY.map((x) => x * night));
+      const h = this.maker.haze;
+      set(this.u.uHazeLoss!, h);
+      // The smoke knows one colour and one thickness of haze (fogPart in viewGlsl.ts): the same loss as here at 8 km.
+      (view.uFogColour!.value as THREE.Color).setRGB(...(day.horizon.map((x, c) => (x + NIGHT_SKY[c]! * night) / (view.uLightExposure!.value as number)) as Rgb));
+      view.uFogDensity!.value = Math.sqrt(8 * h[1]) / 8000;
+      const seen = smoke ? this.eye.sun : 0;
+      const clear = 1 - 0.97 * smoothstep(0.35, 0.95, cover);
+      const d = this.u.uSkyDisc!.value as THREE.Vector4;
+      const disc = day.table.sun.map((x, c) => 1 - Math.exp(-x * 900 * clear * Math.exp(-seen * SMOKE_TINT[c]!)));
+      d.set(disc[0]!, disc[1]!, disc[2]!, toSun[2] > -0.02 ? 1 : 0);
+      this.dome.visible = true;
+      if (this.dome.parent !== inside.scene) inside.scene.add(this.dome);
+    } else (this.u.uSkyDisc!.value as THREE.Vector4).set(0, 0, 0, 0);
+
+    // Light under the smoke at the eye: everything seen from here is brighter for an eye that is used to the dark.
+    const at = (c: number): number => (sun[c]! * 0.7 * left(this.eye.sun, c) + sky[c]! * left(this.eye.sky, c)) / Math.max(1e-6, sun[c]! * 0.7 + sky[c]!);
+    const dim: Rgb = smoke ? [at(0), at(1), at(2)] : [1, 1, 1];
+    const open = Math.min(OPENS_MOST, Math.pow(Math.max(luminance(dim), 1e-3), -OPENS));
+    this.u.uSkyOpen!.value = open;
+    this.u.uSkyDay!.value = smoke !== null && !coloured;
+    this.u.uSkyAir!.value = this.skyOn && !coloured;
+    set(this.u.uSkySunPart!, sun.map((x) => x * 0.7 + 1e-5));
+    set(this.u.uSkySkyPart!, sky.map((x) => x + 1e-5));
+    if (smoke) {
+      const near = [0, 1, 2].map((c) => left(this.eye.sky * 0.6, c) * open);
+      (view.uSkyLight!.value as THREE.Color).setRGB(sky[0] * near[0]!, sky[1] * near[1]!, sky[2] * near[2]!);
+      (view.uSunLight!.value as THREE.Color).setRGB(sun[0] * open, sun[1] * open, sun[2] * open);
+      set(view.uSmokeRed!, SMOKE_TINT.map((t) => LOST * t));
+      view.uSmokeShade!.value = coloured ? 1 : 0;
+      const fog = view.uFogColour!.value as THREE.Color;
+      fog.setRGB(fog.r * near[0]!, fog.g * near[1]!, fog.b * near[2]!);
+      if (this.skyOn && this.day) set(this.u.uSkyGain!, near.map((x) => x * this.day!.gain));
+    } else {
+      (view.uSkyLight!.value as THREE.Color).setRGB(...sky);
+      (view.uSunLight!.value as THREE.Color).setRGB(...sun);
+      if (this.day) set(this.u.uSkyGain!, [this.day.gain, this.day.gain, this.day.gain]);
+    }
+  }
+
+  /** The scene is drawn: today's light goes back into the materials, and the dome out of the way of today's frame. */
+  march(): void {
+    this.putBack();
+  }
+
+  private putBack(): void {
+    for (const f of this.kept) f();
+    this.kept.length = 0;
+    this.dome.visible = false;
+  }
+
+  /** Direction of the sun with its real height: the view stops at 2 degrees under the horizon, `night` goes on from there to 12 degrees. */
+  private toSun(shown: THREE.Vector3, night: number): Rgb {
+    if (night <= 0) return [shown.x, shown.y, shown.z];
+    const el = ((-2 - 10 * night) * Math.PI) / 180;
+    const flat = Math.hypot(shown.x, shown.y) || 1;
+    return [(shown.x / flat) * Math.cos(el), (shown.y / flat) * Math.cos(el), Math.sin(el)];
+  }
+
+  private daylight(inside: SceneInside, toSun: Rgb, night: number): Daylight {
+    const w = inside.snap?.stats?.weather;
+    const el = (Math.asin(Math.min(1, Math.max(-1, toSun[2]))) * 180) / Math.PI;
+    // The sky changes fast near the horizon only.
+    const step = Math.abs(el) < 12 ? SUN_STEP : SUN_STEP_HIGH;
+    const at = Math.round(el / step) * step;
+    const haze = hazeOf(w?.relativeHumidity);
+    const key = `${at} ${haze} ${Math.round(w?.cloudCover ?? 0)}`;
+    if (key !== this.dayKey || !this.day) {
+      const t0 = performance.now();
+      this.dayKey = key;
+      this.day = underClouds(this.maker.at(at, haze), w?.cloudCover);
+      (this.table.image as { data: Float32Array }).data.set(this.day.table.data);
+      this.table.needsUpdate = true;
+      this.times.sky = performance.now() - t0;
+    }
+    set(this.u.uSkySun!, toSun);
+    void night;
+    return this.day;
+  }
+
+  /** Today's materials draw the scene in this light, for this one drawing. */
+  private lightScene(inside: SceneInside, sun: Rgb, sky: Rgb, ground: Rgb, own: number, coloured: boolean): void {
+    const put = (u: THREE.IUniform | undefined, value: Rgb | number): void => {
+      if (!u) return;
+      if (typeof value === 'number') {
+        const was = u.value as number;
+        u.value = value;
+        this.kept.push(() => (u.value = was));
+      } else {
+        const c = u.value as THREE.Color;
+        const was = c.clone();
+        c.setRGB(...value);
+        this.kept.push(() => c.copy(was));
+      }
+    };
+    if (coloured) return;
+    const u = inside.u;
+    // Colour times strength is what the materials use: the strength of each becomes 1.
+    const blend = (colour: THREE.IUniform | undefined, strength: THREE.IUniform | undefined, mine: Rgb): Rgb => {
+      if (!colour || !strength) return mine;
+      const c = colour.value as THREE.Color;
+      const i = strength.value as number;
+      return [mine[0] * own + c.r * i * (1 - own), mine[1] * own + c.g * i * (1 - own), mine[2] * own + c.b * i * (1 - own)];
+    };
+    const sunNow = blend(u.uSunColour, u.uSunI, sun);
+    const skyNow = blend(u.uSkyAmb, u.uAmbI, sky);
+    const groundNow = blend(u.uGroundAmb, u.uAmbI, ground);
+    put(u.uSunColour, sunNow);
+    put(u.uSunI, 1);
+    put(u.uSkyAmb, skyNow);
+    put(u.uGroundAmb, groundNow);
+    put(u.uAmbI, 1);
+    put(u.uFogDensity, 0);
+    const s = inside.smoke.uniforms;
+    put(s.uSunColour, sun);
+    put(s.uSunI, 1);
+    put(s.uSkyAmb, sky);
+    put(s.uAmbI, 1);
+  }
+
+  /** The picture of the light under the smoke, and the smoke between the eye and the light. */
+  private shade(smoke: SmokeField | null, toSun: Rgb, place: THREE.Vector3, dt: number): void {
+    if (!smoke) {
+      this.lossOf = { smoke: null, key: '' };
+      this.eye = { sun: 0, sky: 0 };
+      this.settling = false;
+      return;
+    }
+    const key = toSun.map((v) => v.toFixed(2)).join(' ');
+    if (this.lossOf.smoke !== smoke || this.lossOf.key !== key) {
+      const t0 = performance.now();
+      const now = groundLoss(smoke, toSun);
+      const old = this.loss.image as { data: Float32Array; width: number; height: number };
+      const same = old.width === smoke.nx && old.height === smoke.ny;
+      // A new snapshot fades in from the one before; another sun for the same smoke does not.
+      const from = !same ? null : this.lossOf.smoke !== smoke ? 0 : 2;
+      const data = new Float32Array(smoke.nx * smoke.ny * 4);
+      for (let c = 0; c < smoke.nx * smoke.ny; c++) {
+        data[c * 4] = now[c * 2]!;
+        data[c * 4 + 1] = now[c * 2 + 1]!;
+        data[c * 4 + 2] = from === null ? now[c * 2]! : old.data[c * 4 + from]!;
+        data[c * 4 + 3] = from === null ? now[c * 2 + 1]! : old.data[c * 4 + from + 1]!;
+      }
+      if (same) {
+        old.data = data;
+        this.loss.needsUpdate = true;
+      } else {
+        this.loss.dispose();
+        this.loss = floats(data, smoke.nx, smoke.ny);
+        this.u.uSkyLoss!.value = this.loss;
+      }
+      this.times.shade = performance.now() - t0;
+    }
+    const first = this.lossOf.smoke === null;
+    this.lossOf = { smoke, key };
+    const want = eyeLoss(smoke, [place.x, place.y, place.z], toSun);
+    const k = first ? 1 : 1 - Math.exp(-dt / USED_TO_S);
+    this.eye = { sun: this.eye.sun + (want.sun - this.eye.sun) * k, sky: this.eye.sky + (want.sky - this.eye.sky) * k };
+    this.settling = Math.abs(want.sun - this.eye.sun) + Math.abs(want.sky - this.eye.sky) > 0.02;
+  }
+
+  get moving(): boolean {
+    return this.settling || (this.dayOn && this.fields.smoke !== null && (this.fields.u.uSmokeMix!.value as number) < 1);
+  }
+
+  dispose(): void {
+    this.putBack();
+    this.dome.removeFromParent();
+    this.dome.geometry.dispose();
+    this.material.dispose();
+    this.table.dispose();
+    this.loss.dispose();
+  }
+}
+
+const rgb = (c: THREE.Color): Rgb => [c.r, c.g, c.b];
+const smoothstep = (a: number, b: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+function set(u: THREE.IUniform, v: readonly number[]): void {
+  (u.value as THREE.Vector3).set(v[0]!, v[1]!, v[2]!);
+}
+
+const lows = new WeakMap<Float32Array, number>();
+function lowest(a: Float32Array): number {
+  let v = lows.get(a);
+  if (v === undefined) lows.set(a, (v = a.reduce((x, y) => Math.min(x, y), Infinity)));
+  return v;
+}
+
+function floats(data: Float32Array<ArrayBuffer>, w: number, h: number): THREE.DataTexture {
+  const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}

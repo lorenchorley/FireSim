@@ -12,6 +12,7 @@ import { GpuTimer } from './gpuTimer';
 import type { FieldName, Look, LookFrame, TodayPart } from './lookTypes';
 import { cleanLooks, type LookId } from './looks';
 import { DetailControl, SLOW_FPS } from './stepDown';
+import { SkyLook } from './sky/skyLook';
 import { VolumeLook } from './volume/volumeLook';
 
 /** From this drawing order on, things lie over the smoke: arrows, names, icons (renderOrder in src/render). */
@@ -101,10 +102,11 @@ export class LookHost {
     this.view = {
       uPicture: v(null), uDepth: v(null), uInvProjection: v(new THREE.Matrix4()), uCameraWorld: v(new THREE.Matrix4()), uCameraPlace: v(new THREE.Vector3()),
       uVex: u.uVex!, uClock: v(0), uTime: u.uTime!, uNight: u.uNight!, uToSun: v(new THREE.Vector3(0, 0, 1)), uSunLight: v(new THREE.Color()), uSkyLight: v(new THREE.Color()),
-      uLightExposure: v(1), uFogColour: v(new THREE.Color()), uFogDensity: v(0), uSmokeNear: v(SMOKE_NEAR), uJoined: v(null), ...this.fields.u,
+      uLightExposure: v(1), uFogColour: v(new THREE.Color()), uFogDensity: v(0), uSmokeNear: v(SMOKE_NEAR), uSmokeRed: v(new THREE.Vector3()), uSmokeShade: v(1), uJoined: v(null), ...this.fields.u,
     }; // prettier-ignore
     this.volume = new VolumeLook(this.view, this.fields);
     this.add(this.volume);
+    this.add(new SkyLook(this.view, this.fields));
     const triangle = new THREE.BufferGeometry();
     triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.quad = new THREE.Mesh(triangle);
@@ -310,6 +312,8 @@ export class LookHost {
     (view.uFogColour!.value as THREE.Color).copy(inside.u.uFogColour!.value as THREE.Color);
     view.uFogDensity!.value = inside.u.uFogDensity!.value;
     view.uSmokeNear!.value = SMOKE_NEAR;
+    (view.uSmokeRed!.value as THREE.Vector3).set(0, 0, 0);
+    view.uSmokeShade!.value = 1;
     const s = inside.sky.uniforms.uSunDir!.value as THREE.Vector3;
     (view.uToSun!.value as THREE.Vector3).set(s.x, -s.z, s.y);
     (view.uSunLight!.value as THREE.Color).copy(light.uSunColour!.value as THREE.Color).multiplyScalar(light.uSunI!.value as number);

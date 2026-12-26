@@ -3,7 +3,7 @@
  * never the fire. `built` says that the application can draw it now; the others are listed so that the choice is complete.
  * The same list is in MapLooks.cs: keep the two alike (MapLooksTests.cs compares them).
  */
-export type LookId = 'g4' | 'g5' | 'g6' | 'g9' | 'g10' | 'g12' | 'g13' | 'g15' | 'g16' | 'g17' | 'g19' | 'g20';
+export type LookId = 'g4' | 'g5' | 'g6' | 'g9' | 'g10' | 'g12' | 'g13' | 'g15' | 'g16' | 'g17' | 'g19' | 'g20' | 'h9';
 
 export interface LookEntry {
   readonly id: LookId;
@@ -22,8 +22,9 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'g15', name: 'Trees that burn', built: false },
   { id: 'g16', name: 'Burnt ground', built: false },
   { id: 'g17', name: 'Real ground and rock', built: false },
-  { id: 'g19', name: 'Real sky and storm cloud', built: false },
+  { id: 'g19', name: 'Real sky, sun and haze', built: true },
   { id: 'g20', name: 'Film camera', built: false },
+  { id: 'h9', name: 'Dark or copper day under smoke', built: true },
 ];
 
 /** The known, built looks of a list, each once, in the order of LOOKS. Anything else (an old preference) is left out. */

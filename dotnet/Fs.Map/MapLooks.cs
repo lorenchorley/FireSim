@@ -24,8 +24,9 @@ public static class MapLooks
         new("g15", "Trees that burn", false),
         new("g16", "Burnt ground", false),
         new("g17", "Real ground and rock", false),
-        new("g19", "Real sky and storm cloud", false),
+        new("g19", "Real sky, sun and haze", true),
         new("g20", "Film camera", false),
+        new("h9", "Dark or copper day under smoke", true),
     ];
 
     /// <summary>The known, built looks of a saved list, each once, in the order of <see cref="All"/>. Anything else is left out.</summary>
