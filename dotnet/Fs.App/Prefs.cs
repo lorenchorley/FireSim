@@ -9,6 +9,8 @@ public static class PrefKeys
     public const string Notice = "noticeAccepted";
     public const string Settings = "settings";
     public const string Setup = "lastSetup";
+    /// <summary>Seconds of fire a second of calculation made, by kind of run (OwnSpeeds).</summary>
+    public const string OwnSpeeds = "ownSpeeds";
 }
 
 public sealed class Prefs(IPreferenceStore store)
