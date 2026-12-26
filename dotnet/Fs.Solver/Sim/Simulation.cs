@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using Fs.Kernel;
 using Fs.Solver.Atmosphere;
+using Fs.Solver.Derived;
 using Fs.Solver.Embers;
 using Fs.Solver.Fire;
 using Fs.Solver.Fire.Spread;
@@ -73,6 +74,8 @@ public sealed class SimulationOptions
     public HeadFireRule HeadFire { get; set; } = HeadFireRule.Moving;
     /// <summary>Changes a copy of the parameters of the fire spread, for example to turn on a correction. Null: those of the TypeScript.</summary>
     public Action<Fire.Spread.SpreadParams>? Spread { get; set; }
+    /// <summary>Fields computed from the run for the looks of the map (falling ash, leaves that dry). Null: none. They change nothing in the run.</summary>
+    public DerivedOptions? Derived { get; set; }
     /// <summary>Builds the insight engine. Not in the TypeScript, which imports the engine.</summary>
     public Func<ExplainEngineArgs, IExplainEngine>? ExplainFactory { get; set; }
 }
@@ -197,6 +200,8 @@ public sealed partial class Simulation
     AtmosBase _atm = null!;
     EmberModel _embers = null!;
     readonly IExplainEngine _explain;
+    /// <summary>Ash and leaves that dry; null unless asked for. Nothing in the run reads it.</summary>
+    readonly DerivedFields? _derivedFields;
     readonly FuelType _fbiFuel;
     TierRequest _tierReq;
     QualityTier _tierNow;
@@ -466,6 +471,7 @@ public sealed partial class Simulation
         Mark("atmosphereInit");
         _embers = BuildEmbers(buildTier);
         UpdatePyrogenic();
+        _derivedFields = DerivedFields.Create(o.Derived, terrain, _fuel, so.Seed + 4);
 
         // explain engine and forecast cards
         _explain = explainFactory(new ExplainEngineArgs

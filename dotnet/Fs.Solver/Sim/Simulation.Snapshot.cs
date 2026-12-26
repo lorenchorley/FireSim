@@ -227,6 +227,7 @@ public sealed partial class Simulation
             ["landing"] = _opts.Embers ? (runEnd ? _embers.PeekLanding() : Copy(_embers.Overlays().Landing)) : new float[_n],
         };
         if (_explain.Layers().TryGetValue("dmz", out float[]? dmz)) layers["dmz"] = Copy(dmz);
+        _derivedFields?.AddLayers(layers);
         // The air's own time travels with it: the picture can be composed from an older keyframe.
         AtmosphereView atmosphere = _atm.View().Copy();
         atmosphere.Time = _t;

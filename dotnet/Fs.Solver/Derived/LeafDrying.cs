@@ -1,0 +1,168 @@
+// H15: leaves that dry before the front arrives. The heat balance of a leaf held at the boiling point: what the flame and the hot
+// gas bring, less what the leaf gives back to the air, boils its water off. One float per cell, the share of the leaf water lost.
+using Fs.Solver.Fire.Spread;
+
+namespace Fs.Solver.Derived;
+
+/// <summary>What stands in front of a leaf.</summary>
+/// <param name="Distance">Distance to the front (m).</param>
+/// <param name="FlameHeight">Height of the flames (m).</param>
+/// <param name="Intensity">Fire line intensity (kW/m).</param>
+/// <param name="WindTo">Wind from the front to the leaf (m/s), negative when it blows the other way.</param>
+/// <param name="Wind">Wind speed at 10 m (m/s).</param>
+/// <param name="LeafHeight">Height of the leaf (m).</param>
+/// <param name="LeafWind">Wind at the leaf (m/s).</param>
+/// <param name="AirC">Air temperature (°C).</param>
+public readonly record struct LeafExposure(double Distance, double FlameHeight, double Intensity, double WindTo, double Wind, double LeafHeight, double LeafWind, double AirC);
+
+public sealed class LeafDrying
+{
+    static readonly double Emissive = LeafParams.FlameEmissivity * Physics.SigmaSb * FsMath.Pow(LeafParams.FlameTempK, 4);
+    static readonly double BoilK4 = FsMath.Pow(LeafParams.Boil + 273.15, 4);
+
+    readonly GridSpec _g;
+    readonly FuelMap _fuel;
+
+    /// <summary>Share of the leaf water that is gone (0 to 1), one float per cell. The brown share of the green is taken as the same number (chosen).</summary>
+    public float[] Lost { get; }
+
+    public LeafDrying(FuelMap fuel)
+    {
+        _g = fuel.Grid;
+        _fuel = fuel;
+        Lost = new float[_g.Nx * _g.Ny];
+    }
+
+    /// <summary>The leaves of a fuel type; null where nothing grows.</summary>
+    public static LeafKind? KindOf(FuelType type) => type switch
+    {
+        FuelType.NonFuel or FuelType.Water => null,
+        FuelType.Grassland => LeafParams.Grass,
+        FuelType.Heath or FuelType.AlpineHeathGrass => LeafParams.Heath,
+        FuelType.PinePlantation => LeafParams.Pine,
+        _ => LeafParams.Forest,
+    };
+
+    /// <summary>Radiation (W/m²) on a surface that faces a very wide upright flame from this distance and height.</summary>
+    public static double Radiation(double distance, double flameHeight, double height)
+    {
+        double d = Math.Max(distance, 0.1);
+        double up = flameHeight - height;
+        double view = 0.5 * (up / Math.Sqrt(d * d + up * up) + height / Math.Sqrt(d * d + height * height));
+        return LeafParams.Transmissivity * Emissive * view;
+    }
+
+    /// <summary>Rise of the gas temperature (K) in the plume of the front, at this distance downwind and height.</summary>
+    public static double GasRise(double distance, double height, double intensity, double windTo)
+    {
+        // Without wind towards the leaf the plume goes up or away.
+        if (!(intensity > 0) || !(windTo > 0)) return 0;
+        double b = LeafParams.TiltB * intensity;
+        double sin2 = b / (b + windTo * windTo * windTo);
+        double sin = Math.Sqrt(sin2), cos = Math.Sqrt(1 - sin2);
+        double along = distance * cos + height * sin;
+        double off = height * cos - distance * sin;
+        if (!(along > 0)) return 0;
+        double r = off / along;
+        double third = FsMath.Cbrt(intensity);
+        return Math.Min(LeafParams.MaxGasRise, LeafParams.PlumeK * third * third / along * FsMath.Exp(-LeafParams.PlumeWidth * r * r));
+    }
+
+    /// <summary>Heat (W per m² of leaf, one side counted) left to boil water off; 0 when the leaf cannot stay at the boiling point.</summary>
+    public static double DryingHeat(in LeafExposure e, in LeafKind leaf)
+    {
+        double radiation = LeafParams.Projection * LeafParams.LeafEmissivity * Radiation(e.Distance, e.FlameHeight, e.LeafHeight);
+        double gas = e.AirC + GasRise(e.Distance, e.LeafHeight, e.Intensity, e.WindTo);
+        double h = LeafParams.PlateH * Math.Sqrt(Math.Max(e.LeafWind, LeafParams.MinLeafWind) / leaf.Width);
+        double airK = e.AirC + 273.15;
+        double air2 = airK * airK;
+        double back = 2 * h * (LeafParams.Boil - gas) + 2 * LeafParams.LeafEmissivity * Physics.SigmaSb * (BoilK4 - air2 * air2);
+        return Math.Max(0, radiation - back);
+    }
+
+    /// <summary>Heat (J per m² of leaf) to warm the leaf from the air temperature and boil all its water off.</summary>
+    public static double FullHeat(in LeafKind leaf, double airC)
+    {
+        double warm = LeafParams.Boil - airC;
+        return leaf.MassPerArea * (LeafParams.DryHeat * warm + leaf.Water * (LeafParams.WaterHeat * warm + LeafParams.Latent));
+    }
+
+    /// <summary>Water lost by the canopy of cell k so far (kg/m² of ground). The steam between two pictures is the difference.</summary>
+    public double WaterLost(int k)
+    {
+        if (_fuel.CanopyLoad is not { } load || KindOf((FuelType)_fuel.Type[k]) is not { } leaf) return 0;
+        // t/ha is 0.1 kg/m².
+        return 0.1 * FsConv.D(load[k]) * leaf.Water * FsConv.D(Lost[k]);
+    }
+
+    /// <summary>The heat of a step on the cells ahead of the front. Reads the fire, writes only <see cref="Lost"/>.</summary>
+    public void Step(double dt, FireSpreadModel fire, SpreadEnvironment env)
+    {
+        LevelSet ls = fire.LevelSet;
+        FireField field = fire.Field;
+        int[] band = ls.Band;
+        double[] phi = ls.Phi;
+        int nx = _g.Nx, ny = _g.Ny;
+        double cell = _g.CellSize;
+        int parts = FsConv.ToInt32(Math.Max(1, Math.Ceiling(dt / LeafParams.PartSeconds)));
+        double part = dt / parts;
+        for (int q = 0; q < ls.BandCount; q++)
+        {
+            int k = band[q];
+            double d = phi[k];
+            if (!(d > 0) || Lost[k] >= 1) continue;
+            int i = k % nx, j = k / nx;
+            if (i == 0 || j == 0 || i == nx - 1 || j == ny - 1) continue;
+            if (KindOf((FuelType)_fuel.Type[k]) is not { } leaf) continue;
+            // Away from the front: the slope of the distance, taken on the side of the fire.
+            double gx = Slope(phi[k - 1], d, phi[k + 1]);
+            double gy = Slope(phi[k - nx], d, phi[k + nx]);
+            double gn = Math.Sqrt(gx * gx + gy * gy);
+            if (!(gn > 0)) continue;
+            gx /= gn;
+            gy /= gn;
+            int src = Burning(field, FsConv.ToInt32(FsConv.Round(i - d / cell * gx)), FsConv.ToInt32(FsConv.Round(j - d / cell * gy)));
+            if (src < 0) continue;
+            double flame = FsConv.D(field.FlameHeight[src]);
+            if (!(flame > 0)) continue;
+            double u = FsConv.D(env.WindU[k]), v = FsConv.D(env.WindV[k]);
+            double speed = Math.Sqrt(u * u + v * v);
+            double wrf = _fuel.Wrf is { } w && w[k] > 0 ? FsConv.D(w[k]) : 1;
+            var e = new LeafExposure(d, flame, FsConv.D(field.Intensity[src]), u * gx + v * gy, speed, LeafHeight(k), speed / wrf, FsConv.D(env.AirT[k]));
+            double heat = 0;
+            double ros = Math.Max(0, FsConv.D(field.Ros[src]));
+            // The front came nearer during the step: earlier parts of the step saw it farther away.
+            for (int p = 0; p < parts; p++) heat += part * DryingHeat(e with { Distance = d + ros * (p + 0.5) * part }, leaf);
+            if (heat > 0) Lost[k] = (float)Math.Min(1, FsConv.D(Lost[k]) + heat / FullHeat(leaf, e.AirC));
+        }
+    }
+
+    /// <summary>Height of the leaves that the cell shows: trees, else shrubs, else grass.</summary>
+    double LeafHeight(int k)
+    {
+        double tree = FsConv.D((_fuel.CanopyHeightEff ?? _fuel.CanopyHeight)[k]);
+        if (tree > 0 && _fuel.CanopyCover[k] > 0 && (FuelType)_fuel.Type[k] is not (FuelType.Heath or FuelType.AlpineHeathGrass or FuelType.Grassland))
+            return LeafParams.TreeLevel * tree;
+        double shrub = FsConv.D(_fuel.ElevatedHeight[k]);
+        return LeafParams.LowLevel * (shrub > 0 ? shrub : FsConv.D(_fuel.NearSurfaceHeight[k]));
+    }
+
+    static double Slope(double before, double here, double after) =>
+        before < after ? (before < here ? here - before : 0) : (after < here ? after - here : 0);
+
+    /// <summary>The burning cell with the highest intensity in the 3 by 3 cells around the nearest point of the front, or -1.</summary>
+    int Burning(FireField f, int ci, int cj)
+    {
+        int best = -1;
+        float top = 0;
+        for (int j = Math.Max(0, cj - 1); j <= Math.Min(_g.Ny - 1, cj + 1); j++)
+            for (int i = Math.Max(0, ci - 1); i <= Math.Min(_g.Nx - 1, ci + 1); i++)
+            {
+                int k = j * _g.Nx + i;
+                if (f.BurnState[k] != (byte)BurnState.Burning || !(f.Intensity[k] > top)) continue;
+                top = f.Intensity[k];
+                best = k;
+            }
+        return best;
+    }
+}
