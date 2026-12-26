@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]** and **J6 [copper light]** can be drawn, and with G4 and G9 also **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
+State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]** and **J6 [copper light]**, **G15 [trees that burn]** and **H3 [flames that fit the plants]** can be drawn, and with G4 and G9 also **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -213,6 +213,31 @@ With G9 on, H9 takes the place of the shade that G9 puts on the ground (`uSmokeS
 While a coloured layer, the zones or coded trees are shown, G19, H9 and J6 leave ground and trees as today draws them (rule 3). Only the sky and the smoke change.
 
 G19 is the one look that lights today's materials. It writes its light into the shared uniforms of the view just before the scene is drawn and puts today's values back right after (`SkyLook.light` and `SkyLook.march`). The setting *Night lighting* keeps its effect.
+
+**G15, trees that burn (with the black trunks of H17)**
+
+| From the simulation and its maps | Decoration |
+|---|---|
+| Kind, height and cover of the plants, years since the last fire: today's placement, from the map of fuels | The place of each single plant, its shape, its colours |
+| When a plant starts to burn: the arrival of the fire in the cell under it. A plant in a cell that has not burnt stays green, also beside the front | Inside a cell the arrival is spread along the simulated direction and rate of spread |
+| How many crowns are gone, brown or green: `crowns` of `ground/burnField.ts`, from flame height, intensity and tree height, the same as J12 on the ground. Trees that stay green are brown up to the scorch height | Which single tree is which. How long a crown burns (75 s), how long the wood glows (7 minutes), which leaves go first |
+| How high the bark turns black: the simulated flame height | At least 0.6 m. Shrubs and grass that the fire reaches burn whole, as today |
+
+A fire with flames as tall as the trees leaves a bare black tree with its branches, not a dead place. Trees in the way of the eye are left out one by one; no tree is drawn as a pattern of dots. Only the style *natural* is replaced: the other styles of today's trees show values, and stay as they are.
+
+**H3, flames that fit the plants**
+
+| From the simulation | Decoration |
+|---|---|
+| Flames stand only at plants that the fire has reached, from the moment it arrives | How long each kind burns: grass 50 s, shrubs 100 s, bark 90 s, crown 48 s for each flame |
+| Flames in a crown only where that crown is taken by the rule above | Shape, colour and movement |
+| Grass and shrubs: never higher than the simulated flames. Bark: as high as the bark turns black | In a crown that burns the flames reach a little over the top of the tree (1.05 of its height), also where the simulated height is lower |
+
+G15 and H3 draw plants and nothing on the ground: burnt ground, soot and light on the ground belong to the looks of the ground.
+
+**How it is drawn.** All plants are in five small pictures (`land/plantStore.ts`); a new snapshot changes only the one of the fire. The nearest 170 have a close mesh, the next 1,600 a simple one, the others are pictures of the close mesh that the graphics card makes when the look is first used (`land/plantPictures.ts`). At most 2,600 flames, the nearest first.
+
+**Cost.** Not measured on a graphics card yet. The limit for all looks of the land together is 5 ms more than today's trees and ground, at 0.78 million pixels on the owner's computer.
 
 ## How to add a look
 
