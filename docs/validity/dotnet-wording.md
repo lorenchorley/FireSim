@@ -29,11 +29,12 @@ The insight cards and the desktop link hold no copy. The crown fire card already
 Finding F3, claim `C-HEAD-TILE`. **Closed in C#.**
 
 - **Cause.** The figure was the speed with which the edge had *arrived*. A burnt cell beside unburnt fuel counted as edge for ever, also when nothing burnt there and the next cell could not burn.
-- **Now.** An edge that still burns is treated as before. An edge that no longer burns has the speed with which the fire can enter the next cell now, and never more than the speed with which it came. If it can enter none, the tile shows "–" and "no active head".
+- **Now.** While any cell burns, the figure is as before. Once none burns, an edge has the speed with which the fire can enter the next cell now, and never more than the speed with which it came. If it can enter none, the tile shows "–" and "no active head".
+- **Why only once nothing burns?** A first version also judged the burnt-out parts of a fire that still moved. In three runs of two hours it changed 179 of 354 pictures, always to a lower speed, and in 96 of these the old figure was nearer to the fastest spread of the next two minutes. Too low a speed is the unsafe error.
+- **What remains.** While the last cells burn out, the figure can still be that of an edge that has already stopped.
 - **Why not zero as soon as nothing burns?** A slow fire can be between two cells. "No active head" on a fire that still creeps would be the unsafe error.
 - **Comparison.** `SimulationOptions.HeadFire = AsInTypeScript` gives the old figure.
-- **Check.** `HeadFireStopTests`: the 560 random stress cases of 0.10.0 were run on the C# engine on 2026-12-26. With the old rule the speed stays in 13 cases, the same number as in the TypeScript. With the new rule it stays in none, and no picture says "no active head" before the fire grows again.
-  A first version of the rule left one case (seed 3206) and was corrected.
+- **Check.** `HeadFireStopTests`: the 560 random stress cases of 0.10.0 were run on the C# engine on 2026-12-26. With the old rule the speed stays in 13 cases, the same number as in the TypeScript. With the new rule it stays in none. In none does a picture say "no active head" and the fire then grow in the next minute, apart from a new ignition or a spot fire.
 - **Not changed.** The insight cards work out their own head fire (`Fs.Explain/Context.cs`) and can still use the old speed in the night card and in the spotting distance.
 
 ## Cliffs
