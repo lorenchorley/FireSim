@@ -63,6 +63,8 @@ public static class LeafParams
     public const double Latent = 2.257e6, WaterHeat = 4186, DryHeat = 1500;
     /// <summary>The leaves are worked out once in this time (s), in parts of at most <see cref="PartSeconds"/> with one flame distance each. Chosen: in the fast tier an update each step cost more than 5 % of it.</summary>
     public const double UpdateSeconds = 20, PartSeconds = 10;
+    /// <summary>Air temperature (°C) up to which the reach of a block holds; hotter cells are always worked out. Cost only, no effect on the result.</summary>
+    public const float ReachAir = 45;
     /// <summary>Height of the leaves of a cell as a share of the height of the layer: trees, shrubs and grass (chosen).</summary>
     public const double TreeLevel = 0.7, LowLevel = 0.5;
 

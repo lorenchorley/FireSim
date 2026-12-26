@@ -32,7 +32,9 @@ public sealed class LeafDrying
     /// <summary>Simulated time (s) since the last update; a checkpoint holds it.</summary>
     public double Due { get; set; }
 
-    bool[] _near = [];
+    /// <summary>Per block of cells: strongest fire and highest flame in it or beside it, and the distance past which they dry nothing.</summary>
+    float[] _topIntensity = [], _topFlame = [];
+    double[] _reach = [];
     int _block, _blocksX;
 
     /// <summary>Share of the leaf water that is gone (0 to 1), one float per cell. The brown share of the green is taken as the same number (chosen).</summary>
@@ -155,7 +157,7 @@ public sealed class LeafDrying
         double cell = _g.CellSize;
         int parts = FsConv.ToInt32(Math.Max(1, Math.Ceiling(dt / LeafParams.PartSeconds)));
         double part = dt / parts;
-        MarkNear(hot, ls.Far);
+        SetReach(hot, field, ls.Far);
         float[] heatNow = fire.HeatRelease();
         for (int q = 0; q < ls.BandCount; q++)
         {
@@ -163,7 +165,8 @@ public sealed class LeafDrying
             double d = phi[k];
             if (!(d > 0)) continue;
             int i = k % nx, j = k / nx;
-            if (!_near[j / _block * _blocksX + i / _block] || Lost[k] >= 1) continue;
+            double reach = _reach[j / _block * _blocksX + i / _block];
+            if ((d > reach && (reach == 0 || env.AirT[k] <= LeafParams.ReachAir)) || Lost[k] >= 1) continue;
             if (i == 0 || j == 0 || i == nx - 1 || j == ny - 1) continue;
             if (KindOf((FuelType)_fuel.Type[k]) is not { } leaf) continue;
             // Away from the front: the slope of the distance, taken on the side of the fire.
@@ -191,24 +194,42 @@ public sealed class LeafDrying
     }
 
     /// <summary>
-    /// Marks the blocks of cells with fire in them or beside them. The burning cell that dries a leaf is at most the width of the
-    /// band and two cells away, less than a block, so an unmarked block has none. Most of a front no longer burns: this ends most cells.
+    /// How far fire dries leaves, per block of cells. The burning cell that dries a leaf is at most the width of the band and two
+    /// cells away, less than a block, so it lies in the block of the leaf or in one beside it. Most of a front no longer burns,
+    /// or burns weakly: this ends most cells. It changes no result: past the reach the full balance gives zero.
     /// </summary>
-    void MarkNear(HotCells hot, double far)
+    void SetReach(HotCells hot, FireField f, double far)
     {
-        if (_near.Length == 0)
+        if (_reach.Length == 0)
         {
             _block = FsConv.ToInt32(Math.Ceiling(far / _g.CellSize)) + 3;
             _blocksX = (_g.Nx - 1) / _block + 1;
-            _near = new bool[_blocksX * ((_g.Ny - 1) / _block + 1)];
+            _reach = new double[_blocksX * ((_g.Ny - 1) / _block + 1)];
+            _topIntensity = new float[_reach.Length];
+            _topFlame = new float[_reach.Length];
         }
-        Array.Clear(_near);
-        int rows = _near.Length / _blocksX;
+        Array.Clear(_reach);
+        Array.Clear(_topIntensity);
+        Array.Clear(_topFlame);
+        int rows = _reach.Length / _blocksX;
         foreach (int k in hot.Cells)
         {
+            if (f.BurnState[k] != (byte)BurnState.Burning) continue;
             int bx = k % _g.Nx / _block, by = k / _g.Nx / _block;
             for (int y = Math.Max(0, by - 1); y <= Math.Min(rows - 1, by + 1); y++)
-                for (int x = Math.Max(0, bx - 1); x <= Math.Min(_blocksX - 1, bx + 1); x++) _near[y * _blocksX + x] = true;
+                for (int x = Math.Max(0, bx - 1); x <= Math.Min(_blocksX - 1, bx + 1); x++)
+                {
+                    int b = y * _blocksX + x;
+                    _topIntensity[b] = Math.Max(_topIntensity[b], f.Intensity[k]);
+                    _topFlame[b] = Math.Max(_topFlame[b], f.FlameHeight[k]);
+                }
+        }
+        for (int b = 0; b < _reach.Length; b++)
+        {
+            if (!(_topFlame[b] > 0)) continue;
+            double r = 0.5 * _g.CellSize;
+            while (r < far && CanDry(r, FsConv.D(_topFlame[b]), FsConv.D(_topIntensity[b]), LeafParams.ReachAir)) r += 0.5 * _g.CellSize;
+            _reach[b] = r;
         }
     }
 
