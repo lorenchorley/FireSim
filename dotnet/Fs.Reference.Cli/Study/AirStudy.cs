@@ -26,6 +26,8 @@ public static class AirStudy
             + $"  never lit {dark.MeanU[middle]:F3} {dark.MeanV[middle]:F3}  up {with.Minutes.Skip(2).Take(4).Average(m => m.StrongestUpdraught):F1}  heat {with.Minutes.Skip(2).Take(4).Average(m => m.HeatMegawatt):F0}  {with.Seconds + none.Seconds + dark.Seconds:F0} s");
         if (tier == TierRequest.Fast) return;
         Console.WriteLine($"   air at 400 m, all sides, towards the fire, at {string.Join(" ", Heights)} m: " + string.Join(" ", Heights.Select(z => $"{Inflow(with, dark, z):F3}")));
+        var d = with.Weather; Console.WriteLine($"   layers: evenly mixed up to {d.Inversion.MixedLayerTopAGL:F0} m, N2 {d.NSquared:E2} 1/s2, top of the plume {d.PlumeTopASL - 100:F0} m above the ground; wind up over the middle at minute 5 by level: "
+            + string.Join(" ", with.Air.Where(x => Math.Abs(x.Time - 300) < 10).Take(1).SelectMany(x => Enumerable.Range(0, x.Air.Nz).Select(k => $"{x.Air.Levels[k]:F0}:{x.Air.W.Skip(k * x.Air.Grid.Nx * x.Air.Grid.Ny).Take(x.Air.Grid.Nx * x.Air.Grid.Ny).Max():F1}"))));
     }
 
     /// <summary>Mean flow (m/s, not brought to 10 m) towards the fire at 400 m and a height, minutes 3 to 6, less the run that was never lit.</summary>
@@ -68,6 +70,7 @@ public static class AirStudy
         var r = run.Finish(each); var (mu, mv) = run.MeanMade(); var map = run.MapAt(360, 60); var s = map.Shape(360);
         Console.WriteLine($"reference, {name,-20} made {Row(new(mu, mv, g.Nx, g.Ny, site.First.InnerCell, x0, y0))}  area {s.Hectares:F3} head {s.Head:F1} width {s.Width:F1}  without fire {r.History.Average(h => h.Without):F3}  up {most / count:F1}  {r.Seconds:F0} s");
         Console.WriteLine($"   air at 400 m, all sides, towards the fire, at {string.Join(" ", Heights)} m: " + string.Join(" ", sum.Select(a => $"{a / count:F3}")));
+        Console.WriteLine("   strongest wind up at the end by height: " + string.Join(" ", Enumerable.Range(0, g.Nz).Select(k => { double w = 0; for (int j = 0; j < g.Ny; j++) for (int i = 0; i < g.Nx; i++) w = Math.Max(w, run.Air.Inner.W(i, j, k)); return $"{g.CentreHeight(0, 0, k):F0}:{w:F1}"; })));
     }
 
     sealed class Every(Action look) : IProgress<double> { public void Report(double value) => look(); }

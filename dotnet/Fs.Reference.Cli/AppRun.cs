@@ -71,6 +71,7 @@ public sealed class AppRun
     public required double[] MeanU { get; init; }
     public required double[] MeanV { get; init; }
     public required GridSpec Grid { get; init; }
+    public required AtmosDiagnostics Weather { get; init; }
 
     /// <summary>The air at each minute, with its time (s).</summary>
     public required IReadOnlyList<(double Time, AtmosphereView Air)> Air { get; init; }
@@ -149,7 +150,7 @@ public sealed class AppRun
         while (how.Lit && !map.Whole(how.LastSize) && until < 3600) { until += 300; sim.Advance(until); map = Map(); }
         return new()
         {
-            Whole = map.Whole(how.LastSize), Until = until, Grid = grid, MeanU = tu, MeanV = tv, Air = shots,
+            Whole = map.Whole(how.LastSize), Until = until, Grid = grid, Weather = end.AtmosDiag, MeanU = tu, MeanV = tv, Air = shots,
             Made = new(mu, mv, grid.Nx, grid.Ny, cell, grid.X0, grid.Y0), AtStart = end.Fire.ArrivalTime.Count(t => t <= 0) * cell * cell / 10_000, HeatOfHead = FireModel.HeatOf(burnt, 0.2),
             Map = map, Minutes = rows, Moisture = end.Moisture[middle], Availability = end.Availability[middle],
             HeadRate = FireModel.SpeedOf(burnt, 4, 0, 0, 0, false).Along(1, 0), Seconds = clock.Elapsed.TotalSeconds,
