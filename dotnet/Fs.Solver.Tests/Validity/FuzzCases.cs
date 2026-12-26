@@ -1,5 +1,6 @@
 // The random stress cases of src/sim/validation/fuzzCases.ts, drawn in C# with the same numbers (FuzzTests compares them with those that
 // dotnet/ts-export/fuzz writes), and the checker that holds every snapshot of a run against the invariants of passMarks.json ("fuzz").
+using Fs.Kernel;
 using Fs.Solver.Core;
 using Fs.Solver.Fire.Spread;
 using Fs.Solver.Sim;

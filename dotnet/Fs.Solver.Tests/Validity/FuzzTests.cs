@@ -2,6 +2,7 @@
 // passMarks.json, and the tests of the checker itself. A failure is a finding to report, not something to correct in the solver.
 using System.IO.Compression;
 using Fs.Solver.Core;
+using Fs.Solver.Sim;
 using Fs.Solver.Sim.Remote;
 using static Fs.Solver.Tests.Validity.ValidityKit;
 
