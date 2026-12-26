@@ -31,7 +31,7 @@ float landTop(vec2 xz) { vec4 l = landRead(xz); return l.r * 1000.0 + l.a * (8.0
 float landTrace(vec3 ro, vec3 rd) { // distance to ground or trees, or -1
   float t = 5.0, last = 0.0, h = 1.0, was = 1.0;
   for (int i = 0; i < 48; i++) {
-    vec3 p = ro + rd * t; h = p.y - landTop(p.xz); if (h < 0.0 || t > 16000.0 || (rd.y > 0.0 && p.y > 800.0)) break;
+    vec3 p = ro + rd * t; h = p.y - landTop(p.xz); if (h < 0.0 || t > (rd.y > -0.012 ? 9000.0 : 16000.0) || (rd.y > 0.0 && p.y > 800.0)) break;
     last = t; was = h; t += max(0.62 * h, 0.011 * t);
   }
   if (h > 0.02 * t) return rd.y < 0.0 ? t : -1.0;
@@ -46,7 +46,7 @@ vec3 landSky(vec3 rd, vec3 sun) {
   c += mix(vec3(0.5, 0.42, 0.3), vec3(1.0, 0.42, 0.13), low) * (0.4 * pow(s, 5.0) + 0.6 * pow(s, 40.0)) + vec3(12.0, 9.0, 5.0) * smoothstep(0.9994, 0.9998, s);
   return mix(c, vec3(0.008, 0.012, 0.028) + 0.02 * exp(-6.0 * y) + 0.6 * step(0.9978, hash1(floor(rd * 170.0))) * smoothstep(0.05, 0.3, y), gNight);
 }
-vec3 landHaze(vec3 c, float d, vec3 rd, vec3 sun) { vec3 h = landSky(normalize(vec3(rd.x, 0.02, rd.z)), sun); return mix(c, h * mix(vec3(0.62, 0.80, 1.0), vec3(1.0), clamp(d / 14000.0, 0.0, 1.0)), 1.0 - exp(-d / 7500.0)); }
+vec3 landHaze(vec3 c, float d, vec3 rd, vec3 sun) { vec3 h = landSky(normalize(vec3(rd.x, 0.02, rd.z)), sun); return mix(c, h * mix(vec3(0.62, 0.80, 1.0), vec3(1.0), clamp(d / 14000.0, 0.0, 1.0)), 1.0 - exp(-d / 10500.0)); }
 vec3 landFlameColour(float k) { return vec3(2.6, 0.95, 0.20) * pow(vec3(k), vec3(1.0, 1.9, 3.2)); } // 0 dark red, 1 yellow
 vec3 landLit(vec3 col, vec3 p, vec3 n, vec3 sun, vec3 sunColour) { return col * (sunColour * max(dot(n, sun), 0.0) * landShadow(p + 4.0 * n, sun) + mix(vec3(0.26, 0.34, 0.50), vec3(0.008, 0.012, 0.024), gNight) * (0.5 + 0.5 * n.y)); }
 vec3 landShade(vec3 p, vec3 n, vec3 sun, vec3 sunColour) { // trees, grass, rock in layers, what has burnt, haze
@@ -60,8 +60,8 @@ vec3 landShade(vec3 p, vec3 n, vec3 sun, vec3 sunColour) { // trees, grass, rock
   vec3 burnt = mix(mix(vec3(0.16, 0.085, 0.035), tree, 0.25) * (0.3 + 1.3 * crown), mix(vec3(0.020, 0.018, 0.017), vec3(0.15, 0.145, 0.14), smoothstep(0.55, 0.75, big) * small), kill); // brown crowns, or black with pale ash
   col = mix(mix(col, burnt, black), stone, rock); n = normalize(n + (1.0 - rock) * cover * near * vec3(small - 0.5, 0.0, crown - 0.5) * 1.1);
   vec3 c = landLit(col, p, n, sun, sunColour), glow = vec3(1.0, 0.30, 0.05) * (0.3 + hard);
-  c += (0.10 + col) * glow * mix(0.9, 2.2, gNight) * (a < 0.0 ? exp(a * 0.9) : exp(-a * 0.7));                                            // light of the front
-  c += vec3(2.2, 0.42, 0.04) * smoothstep(0.62, 0.85, small) * smoothstep(0.4, 1.5, a) * exp(-max(a, 0.0) * 0.22) * (1.0 - rock) * 0.6;      // still glowing
+  c += gGlow * (0.10 + col) * glow * mix(0.9, 2.2, gNight) * (a < 0.0 ? exp(a * 0.9) : exp(-a * 0.7));                                            // light of the front
+  c += gGlow * vec3(2.2, 0.42, 0.04) * smoothstep(0.62, 0.85, small) * smoothstep(0.4, 1.5, a) * exp(-max(a, 0.0) * 0.22) * (1.0 - rock) * 0.6;      // still glowing
   return landHaze(c, d, to / d, sun);
 }
 // Flames seen from far. Colour multiplied by its cover, and the cover. depth: distance to the ground, or a large number.
@@ -70,8 +70,8 @@ vec4 landFire(vec3 ro, vec3 rd, float depth) {
   for (int i = 0; i < 16; i++) {
     vec3 p = ro + rd * t; vec4 g = landRead(p.xz); float h = p.y - g.r * 1000.0, a = landArrival(p.xz - LAND_WIND.xz * 0.05 * h);
     if (a > -0.2 && a < 1.6 && h < 90.0) {
-      vec4 b = textureLod(uBurn, p.xz / 6400.0, 0.0); float s = b.g * (1.0 - 0.8 * b.a), H = (10.0 + 48.0 * s + 14.0 * g.a) * gFlame * (0.35 + 1.3 * n1(vec3(p.xz * 0.045, uTime * 1.3))), u = max(h, 0.0) / H, n = 0.55 * n4(vec3(p.xz * 0.055, h * 0.045 - uTime * 1.5)) + 0.45 * n4(vec3(p.xz * 0.19, h * 0.11 - uTime * 2.6)), end = 1.7 - 1.0 * s;
-      float k = clamp((1.0 - u + 3.4 * (n - 0.5)) * smoothstep(-0.2, 0.15, a) * (1.0 - smoothstep(0.3 * end, end, a)) * 1.6 * (1.0 - 0.92 * smoothstep(0.1, 0.5, b.a)), 0.0, 1.0), c = 1.0 - exp(-k * 1.4);
+      vec4 b = textureLod(uBurn, p.xz / 6400.0, 0.0); float s = b.g * (1.0 - 0.8 * b.a), H = (10.0 + 46.0 * min(s, 0.8) + 14.0 * g.a) * (1.0 - 0.6 * smoothstep(0.50, 0.57, g.r)) * gFlame * (0.35 + 1.3 * n1(vec3(p.xz * 0.045, uTime * 1.3))), u = max(h, 0.0) / H, n = 0.55 * n4(vec3(p.xz * 0.055, h * 0.045 - uTime * 1.5)) + 0.45 * n4(vec3(p.xz * 0.19, h * 0.11 - uTime * 2.6)), end = 1.7 - 1.0 * s;
+      float k = clamp((1.0 - u + 3.4 * (n - 0.5)) * smoothstep(-0.2, 0.15, a) * (1.0 - smoothstep(0.3 * end, end, a)) * 1.6 * (1.0 - smoothstep(0.80, 0.97, b.g)) * (1.0 - 0.92 * smoothstep(0.1, 0.5, b.a)) * (1.0 - smoothstep(0.7, 1.4, length(g.gb))), 0.0, 1.0), c = 1.0 - exp(-k * 1.5);
       L += T * c * landFlameColour(clamp(k * (1.05 - 0.60 * u) + 1.3 * (n - 0.5), 0.05, 1.0)); T *= 1.0 - c;
     }
     t += dt;
