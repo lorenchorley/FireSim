@@ -15,11 +15,16 @@ public sealed class DesktopSetup(DesktopSlot slot, DesktopDetailChoice detail) :
 
     public Task<bool> BeforeBuild(string? demoSiteId) => slot.Get().Host?.BeforeBuild(demoSiteId) ?? Task.FromResult(true);
 
-    public RenderFragment EngineRow(Func<Task> build, Func<string?> demoSiteId) => builder =>
+    public RenderFragment EngineRow(Func<Task> build, Func<string?> demoSiteId, Func<RunPlan> plan) => builder =>
     {
         builder.OpenComponent<EngineRow>(0);
         builder.AddComponentParameter(1, nameof(Screens.EngineRow.Build), build);
         builder.AddComponentParameter(2, nameof(Screens.EngineRow.SiteOf), demoSiteId);
+        builder.CloseComponent();
+        if (!detail.Own) return;
+        builder.OpenComponent<OwnDetailRow>(3);
+        builder.AddComponentParameter(4, nameof(OwnDetailRow.Build), build);
+        builder.AddComponentParameter(5, nameof(OwnDetailRow.Plan), plan);
         builder.CloseComponent();
     };
 

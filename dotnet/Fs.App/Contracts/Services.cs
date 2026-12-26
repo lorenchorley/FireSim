@@ -38,6 +38,16 @@ public interface IScreenAwake
     void Set(bool on);
 }
 
+/// <summary>
+/// This program runs the finer grids (20 m and 10 m cells) with its own engine. Only the Windows program registers one: a phone and a
+/// web page keep their limits.
+/// </summary>
+public interface IOwnFinerGrids
+{
+    /// <summary>Memory (bytes) the computer can give to programs now; null when it does not say.</summary>
+    double? FreeMemory();
+}
+
 public interface IClock
 {
     DateTimeOffset UtcNow { get; }

@@ -73,14 +73,26 @@ public static partial class MapsLink
     [GeneratedRegex("%([0-9a-fA-F]{2})")]
     private static partial Regex AsciiEscape();
 
-    [GeneratedRegex(@"[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD]")]
-    private static partial Regex Invisible();
+    private static bool Invisible(char c) => c is >= '\u200B' and <= '\u200F' or >= '\u202A' and <= '\u202E' or >= '\u2060' and <= '\u2064' or '\uFEFF' or '\u00AD';
 
-    [GeneratedRegex(@"[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]")]
-    private static partial Regex OddSpace();
+    private static bool OddSpace(char c) => c is '\u00A0' or '\u1680' or >= '\u2000' and <= '\u200A' or '\u202F' or '\u205F' or '\u3000';
 
-    /// <summary>Zero-width and direction marks are removed; every kind of space becomes a plain one.</summary>
-    private static string StripInvisible(string s) => OddSpace().Replace(Invisible().Replace(s, ""), " ");
+    /// <summary>
+    /// Characters that cannot be seen left out, odd spaces made plain, in one pass that stops after <paramref name="longest"/> characters
+    /// kept: a hostile paste can be megabytes long (a regular expression here took 250 ms on a busy computer).
+    /// </summary>
+    private static string StripInvisible(string s, int longest = int.MaxValue)
+    {
+        var kept = new System.Text.StringBuilder(Math.Min(s.Length, longest));
+        foreach (var c in s)
+        {
+            if (Invisible(c)) continue;
+            if (kept.Length == longest) break;
+            kept.Append(OddSpace(c) ? ' ' : c);
+        }
+
+        return kept.ToString();
+    }
 
     [GeneratedRegex(@"[\u2010-\u2015\u2212\uFE63\uFF0D]")]
     private static partial Regex Dashes();
@@ -898,8 +910,7 @@ public static partial class MapsLink
 
     private static ParsedLocation ParseInner(string input)
     {
-        var stripped = StripInvisible(input);
-        var text = stripped[..Math.Min(stripped.Length, 4000)].Trim();
+        var text = StripInvisible(input, 4000).Trim();
         if (text.Length == 0) return Fail(FailReason.Empty, LocationMessages.Empty);
         var urls = FindUrls(text);
         if (urls.Count == 0) return ParseCoordinates(text) ?? Fail(FailReason.NotRecognised, LocationMessages.NotRecognised);
