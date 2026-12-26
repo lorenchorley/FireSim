@@ -21,7 +21,10 @@ uniform float uFlameZero;
 uniform float uTallest;
 uniform float uFlameHeat;
 uniform float uLeastAngle;       // as today: a flame is never smaller on the screen than this
-uniform vec2 uLean;              // metres downwind per metre of height
+uniform vec2 uLean;              // metres downwind per metre of height, from the mean wind
+uniform bool uLeanOn;            // each place has its own: uLeanMap, the same place as the flame pictures
+uniform sampler2D uLeanMap;
+uniform float uLeanMost;         // the longest of them
 /** Metres to the nearest place that can hold a flame, seen from above; 0 or less: here. */
 float freeAround(vec2 p) {
   vec2 half2 = uFlamePlace.zw * 0.5;

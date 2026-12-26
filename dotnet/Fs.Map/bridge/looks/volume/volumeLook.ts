@@ -13,12 +13,19 @@ import { prepareShaders } from '../prepare';
 import { FULL_SCREEN_VERT } from '../viewGlsl';
 import { MARCH_FRAG, OVER_GLSL } from './marchGlsl';
 
+/** J5: how far beyond the model smoke is drawn (m), from which wind on, and from which wind on all of it (m/s). */
+const LONG_M = 9000;
+const LONG_FROM = 6;
+const LONG_FULL = 12;
+
 export class VolumeLook implements Look {
-  readonly ids: readonly LookId[] = ['g4', 'g9', 'h1', 'h4', 'h6', 'h7', 'j7'];
+  readonly ids: readonly LookId[] = ['g4', 'g9', 'h1', 'h4', 'h6', 'h7', 'j7', 'j1', 'j2', 'j4', 'j5'];
   readonly compose: ComposePiece;
   private flamesOn = false;
   private smokeOn = false;
   private kindsOn = false;
+  private longOn = false;
+  private leans: readonly FieldName[] = [];
   private compiling: 'no' | 'yes' | 'done' = 'no';
   private readonly target: THREE.WebGLRenderTarget;
   private readonly material: THREE.RawShaderMaterial;
@@ -31,7 +38,7 @@ export class VolumeLook implements Look {
     this.target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
     const v = (value: unknown): THREE.IUniform => ({ value });
     this.u = {
-      uFlamesOn: v(false), uSmokeOn: v(false), uSteps: v(100), uStride: v(1), uSmokeSteps: v(40), uCrowns: v(0), uVeilOn: v(false), uStill: v(new THREE.Vector2()), uFullSize: v(new THREE.Vector2(1, 1)), uLowSize: v(new THREE.Vector2(1, 1)),
+      uFlamesOn: v(false), uSmokeOn: v(false), uSteps: v(100), uStride: v(1), uSmokeSteps: v(40), uCrowns: v(0), uRanks: v(0), uAway: v(new THREE.Vector4()), uFarLow: v(new THREE.Vector3()), uFarHigh: v(new THREE.Vector3()), uVeilOn: v(false), uStill: v(new THREE.Vector2()), uFullSize: v(new THREE.Vector2(1, 1)), uLowSize: v(new THREE.Vector2(1, 1)),
     }; // prettier-ignore
     this.material = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULL_SCREEN_VERT, fragmentShader: MARCH_FRAG, uniforms: { ...view, ...this.u }, depthTest: false, depthWrite: false });
     this.compose = {
@@ -48,13 +55,16 @@ export class VolumeLook implements Look {
     this.kindsOn = on.has('h6');
     this.u.uCrowns!.value = on.has('h1') ? 1 : 0;
     this.u.uVeilOn!.value = on.has('h4');
+    this.u.uRanks!.value = on.has('j1') ? 1 : 0;
+    this.longOn = on.has('j5');
+    this.leans = [...(on.has('j4') ? (['leanWind'] as const) : []), ...(on.has('j2') ? (['leanSlope'] as const) : [])];
     (this.u.uStill!.value as THREE.Vector2).set(on.has('h7') ? 1 : 0, on.has('j7') ? 1 : 0);
   }
 
   needs(): readonly FieldName[] {
     // The smoke glows near the flames, also when the flames themselves are today's.
-    if (!this.smokeOn) return this.flamesOn ? ['flames'] : [];
-    return this.kindsOn ? ['flames', 'smoke', 'smokeKinds'] : ['flames', 'smoke'];
+    if (!this.smokeOn) return this.flamesOn ? ['flames', ...this.leans] : [];
+    return ['flames', 'smoke', ...(this.kindsOn ? (['smokeKinds'] as const) : []), ...this.leans];
   }
 
   replaces(on: ReadonlySet<LookId>): readonly TodayPart[] {
@@ -95,10 +105,28 @@ export class VolumeLook implements Look {
     this.u.uStride!.value = DETAIL[0]!.steps / detail.steps;
     this.u.uSmokeSteps!.value = detail.smokeSteps;
     uShadeOn!.value = smokeNow;
+    this.goOn(inside.sampler?.ambient ?? [0, 0], smokeNow);
     const sun = inside.smoke.uniforms.uSunI!.value as number;
     const sky = inside.smoke.uniforms.uAmbI!.value as number;
     uShadeSun!.value = sun > 0.05 ? (0.8 * sun) / (sun + sky) : 0;
     frame.pass(this.material, this.target);
+  }
+
+  /** J5: with strong wind the smoke that leaves the model is drawn on beyond it. */
+  private goOn(wind: readonly [number, number], smokeNow: boolean): void {
+    const [u, v] = wind;
+    const speed = Math.hypot(u, v);
+    const far = this.longOn && smokeNow && !this.fields.smoke!.estimated ? LONG_M * Math.min(1, Math.max(0, (speed - LONG_FROM) / (LONG_FULL - LONG_FROM))) : 0;
+    const away = this.u.uAway!.value as THREE.Vector4;
+    if (far <= 0) return void away.set(0, 0, 0, 0);
+    const { nx, place } = this.fields.smoke!;
+    away.set(u / speed, v / speed, 0.6 * far, (2.5 * place[2]) / nx);
+    const low = (this.u.uFarLow!.value as THREE.Vector3).copy(this.fields.u.uBoxLow!.value as THREE.Vector3);
+    const high = (this.u.uFarHigh!.value as THREE.Vector3).copy(this.fields.u.uBoxHigh!.value as THREE.Vector3);
+    low.x += Math.min(0, away.x) * far;
+    low.y += Math.min(0, away.y) * far;
+    high.x += Math.max(0, away.x) * far;
+    high.y += Math.max(0, away.y) * far;
   }
 
   /** 0 up to 500 m from the nearest flames, 1 from 1500 m on. */
