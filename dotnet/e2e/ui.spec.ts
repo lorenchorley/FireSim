@@ -37,7 +37,13 @@ async function ported(what: string, present: () => Promise<boolean>): Promise<bo
   return false;
 }
 
-async function buildMock(page: Page): Promise<void> {
+/** The Saver profile: the engine's fast tier. For the tests that need hours of fire, which the real engine must compute. */
+async function saver(page: Page): Promise<void> {
+  test.setTimeout(240_000);
+  await page.addInitScript(() => localStorage.setItem('firesim.settings', JSON.stringify({ performance: 'battery' })));
+}
+
+async function build(page: Page): Promise<void> {
   await page.goto(`/?${APP}&theme=light`);
   await expect(page.getByTestId('training-badge')).toBeVisible();
   await acceptNotice(page);
@@ -66,7 +72,7 @@ test('notice → Katoomba → build → mark fire → play → insight → why h
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await watchPopups(page);
-  await buildMock(page);
+  await build(page);
   await armPopupWatch(page);
 
   // Mark a fire with the crosshair, from the Tools menu.
@@ -106,7 +112,7 @@ test('notice → Katoomba → build → mark fire → play → insight → why h
 });
 
 test('the chrome is collapsed by default; every menu opens on demand and collapses after a pick', async ({ page }) => {
-  await buildMock(page);
+  await build(page);
 
   // Nothing is open: two round buttons, the dock's tab row, the timeline. No Live button anywhere.
   for (const id of ['tools-menu', 'view-menu']) await expect(page.getByTestId(id)).toHaveAttribute('aria-expanded', 'false');
@@ -167,7 +173,7 @@ test('the chrome is collapsed by default; every menu opens on demand and collaps
 });
 
 test('speed options: presets, any speed with the slider, a custom value, and "as fast as possible"', async ({ page }) => {
-  await buildMock(page);
+  await build(page);
   await page.getByTestId('speed').click();
   const pop = page.getByTestId('speed-popover');
   await expect(pop).toBeVisible();
@@ -221,7 +227,8 @@ test('speed options: presets, any speed with the slider, a custom value, and "as
 test('timeline: jump anywhere (forward beyond the computed range, back), cancel a fast-forward, change the picture interval', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await buildMock(page);
+  await saver(page);
+  await build(page);
   await markFire(page);
   const D = await scenarioDuration(page);
   await expect(page.getByTestId('live')).toHaveCount(0);
@@ -322,7 +329,8 @@ test('nothing pops up and the run never stops by itself: a whole scenario at max
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await watchPopups(page);
-  await buildMock(page);
+  await saver(page);
+  await build(page);
   await armPopupWatch(page);
   await markFire(page);
   const D = await scenarioDuration(page);
@@ -360,7 +368,7 @@ test('nothing pops up and the run never stops by itself: a whole scenario at max
 });
 
 test('"Pause when a Danger card appears" is opt-in: when switched on, a Danger card stops the run', async ({ page }) => {
-  await buildMock(page);
+  await build(page);
   await markFire(page);
   await page.getByTestId('menu').click();
   await page.getByTestId('menu-settings').click();
@@ -408,7 +416,7 @@ test('settings switch to the night theme; belt kit computes RH live', async ({ p
 });
 
 test('the dock tabs share one scrolling body: each tab opens at its top; a glossary gloss sits under its term, never behind a stray separator', async ({ page }) => {
-  await buildMock(page);
+  await build(page);
   const body = page.locator('[data-testid=sheet] .sheet-body');
   // Help, the tallest tab, scrolled to the bottom.
   await page.getByTestId('tab-help').click();
@@ -457,7 +465,7 @@ test('the dock tabs share one scrolling body: each tab opens at its top; a gloss
 });
 
 test('Help: the how-to list and the glossary carry the 0.3.0 features (icons, night lighting, picture quality, cliffs and rock, the slow-run button, the debug statistics) the 0.4.0 Air slices words and the 0.5.0 wind arrows words; the icon words are a list under their text and fit the screen', async ({ page }) => {
-  await buildMock(page);
+  await build(page);
   await page.getByTestId('tab-help').click();
   await page.getByTestId('sheet-grip').click();
   await page.getByTestId('sheet-grip').click();
