@@ -1,5 +1,6 @@
 // The real builder and engine as the screens use them (LocalEngine.cs).
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Fs.App.Screens.Sim;
 using Fs.Scenario.Data;
 
@@ -133,5 +134,56 @@ public sealed class LocalEngineTests
         // Assert
         Assert.IsLessThan(50, took);
         await Assert.ThrowsAsync<InvalidOperationException>(() => ready.WaitAsync(TimeSpan.FromSeconds(30)));
+    }
+
+    /// <summary>
+    /// What:  the memory of a simulation that the user left.
+    /// Why:   each new simulation would come on top of the last one, and a phone closes an application that grows.
+    /// ELI18: The user leaves the simulation. A moment later the application gives the memory back.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Engine")]
+    public async Task Dispose_OfTheOnlySimulation_GivesItsMemoryBack()
+    {
+        // Arrange
+        var givenBack = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var engine = new LocalEngine(1, new PictureMemory(() => 0, () => { }, givenBack.SetResult));
+
+        // Act
+        engine.Dispose();
+
+        // Assert
+        await givenBack.Task.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    /// <summary>
+    /// What:  the scenario and the engine of a simulation that was run and then left.
+    /// Why:   a reference that stays, in a list or an event, would keep hundreds of MiB for the rest of the session.
+    /// ELI18: The simulation is over. Nothing in the application holds it any more.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Engine")]
+    public async Task Dispose_AfterARun_LeavesNothingThatHoldsTheScenario()
+    {
+        // Arrange
+        var scenario = await RunAndLeave();
+
+        // Act
+        for (var i = 0; i < 100 && scenario.IsAlive; i++)
+        {
+            await Task.Delay(50);
+            GC.Collect();
+        }
+
+        // Assert
+        Assert.IsFalse(scenario.IsAlive);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task<WeakReference> RunAndLeave()
+    {
+        var scenario = await Build();
+        await Burn(scenario, 60);
+        return new WeakReference(scenario);
     }
 }

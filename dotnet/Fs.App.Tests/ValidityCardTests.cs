@@ -14,7 +14,7 @@ public sealed class ValidityCardTests
         new CardFuzz(44, 3),
         new CardEngines(true, 6, 6, 19, "Chromium 143.0", 0),
         [new CardConvergence("Katoomba", true, [30, 10], 4, 10, 82), new CardConvergence("Katoomba", false, [30, 10], 4, -52, 67)],
-        new CardTiers("A sentence about the tiers."),
+        new CardTiers(8, 2, 60),
         [],
         [],
         ["Not validated against recorded fires.", "Another gap."]);
@@ -56,7 +56,7 @@ public sealed class ValidityCardTests
 
         // Assert
         Assert.AreEqual(
-            "val-properties=13 of 14 hold|val-golden=6 of 6 unchanged|val-stress=44 run|val-engines=Identical|val-claims=56",
+            "val-properties=13 of 14 hold|val-golden=6 of 6 recorded|val-stress=44 run|val-engines=Identical|val-claims=56",
             string.Join('|', facts.Select(p => $"{p.Key}={p.Value.Value}")));
     }
 
@@ -95,7 +95,7 @@ public sealed class ValidityCardTests
         var title = ValidityCard.ValidityBlocks(data).OfType<CardFacts>().First().Title;
 
         // Assert
-        Assert.AreEqual("Checked for each release (the run of 2026-11-08)", title);
+        Assert.AreEqual("Checked with the earlier version (the run of 2026-11-08)", title);
     }
 
     /// <summary>
@@ -116,7 +116,7 @@ public sealed class ValidityCardTests
         // Assert
         Assert.AreEqual(
             "Not recorded yet for this release: the properties that must hold, the fixed scenarios and the random stress cases; the same scenarios in a browser.|val-claims",
-            $"{Texts(blocks)[0]}|{string.Join(' ', Facts(blocks).Keys)}");
+            $"{Texts(blocks)[1]}|{string.Join(' ', Facts(blocks).Keys)}");
     }
 
     /// <summary>
@@ -148,13 +148,13 @@ public sealed class ValidityCardTests
     /// </summary>
     [TestMethod]
     [TestCategory("ModelCard")]
-    public void ValidityBlocks_KnownGaps_AreAllListed()
+    public void KnownFaults_KnownGaps_AreAllListed()
     {
         // Arrange
         var data = Base();
 
         // Act
-        var gaps = Bullets(ValidityCard.ValidityBlocks(data), "Not known, or known to be wrong");
+        var gaps = Bullets([ValidityCard.KnownFaults(data)], "Not known, or known to be wrong");
 
         // Assert
         CollectionAssert.AreEqual(data.KnownGaps, gaps);
@@ -236,7 +236,7 @@ public sealed class ValidityCardTests
 
         // Assert
         StringAssert.Matches($"{f["val-properties"].Note} | {f["val-golden"].Note} | {f["val-stress"].Note}",
-            new(@"; 1 case came out .* and is kept as a known finding.*\| 1 scenario \(flat.*in the Fast tier\).*\|.*in 1 case the Head fire speed stayed .* \(below\)"));
+            new(@"; 1 case came out .* and is kept as a known finding.*\| 1 scenario \(flat.*in the Fast tier\).*\|.*in 1 case the Head fire speed stayed .*This version no longer shows it then\."));
     }
 
     /// <summary>
@@ -277,7 +277,7 @@ public sealed class ValidityCardTests
 
         // Assert
         var notes = f["val-properties"].Note! + f["val-stress"].Note;
-        Assert.IsFalse(notes.Contains("finding") || notes.Contains("below"), notes);
+        Assert.IsFalse(notes.Contains("finding") || notes.Contains("Head fire"), notes);
     }
 
     /// <summary>
@@ -297,28 +297,69 @@ public sealed class ValidityCardTests
         var broken = new System.Text.RegularExpressions.Regex("undefined|NaN|\\bnull\\b|\u2014|(?<!not )\\bvalidated\\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         // Act
-        var bad = ValidityCard.ValidityBlocks(data).SelectMany(Strings).Where(s => string.IsNullOrWhiteSpace(s) || broken.IsMatch(s)).ToArray();
+        var bad = ValidityCard.ValidityBlocks(data).Append(ValidityCard.KnownFaults(data)).SelectMany(Strings).Where(s => string.IsNullOrWhiteSpace(s) || broken.IsMatch(s)).ToArray();
 
         // Assert
         Assert.AreEqual("", string.Join('\n', bad));
     }
 
     /// <summary>
-    /// What:  the figures of this build are those of card.json, and the parts of the claims add up.
-    /// Why:   a copy of the figures could go stale, or a status could be left out without a trace.
-    /// ELI18: The card reads the one file, and the parts make the whole.
+    /// What:  the first line of the checks says that the earlier version was tested, and in how many recorded runs this version gave the same fire.
+    /// Why:   the figures would read as tests of this version, and nobody ran those.
+    /// ELI18: We tested the old program. The card must say that.
     /// </summary>
     [TestMethod]
     [TestCategory("ModelCard")]
-    public void Data_EmbeddedCard_CountsEveryClaimOnce()
+    public void ValidityBlocks_ChecksOfTheEarlierVersion_AreCalledThat()
     {
         // Arrange
-        var file = System.Text.Json.JsonDocument.Parse(Repo.Read(Path.Combine("src", "sim", "validation", "card.json"))).RootElement;
+        var data = Base() with { SameFire = new CardSameFire(3, 2, ["Here", "There"]) };
 
         // Act
-        var c = ValidityCard.Data.Claims;
+        var first = Texts(ValidityCard.ValidityBlocks(data))[0];
 
         // Assert
-        Assert.AreEqual((file.GetProperty("claims").GetProperty("total").GetInt32(), c.Total), (c.Total, c.Checked + c.Partly + c.Unchecked + c.KnownGap));
+        Assert.AreEqual(
+            "The checks below were run with the earlier version of this app (0.10.0). This version is a new program for the same model, and the checks were not run again with it. " +
+            "In 3 recorded runs at Here and There, the longest of 2 hours, both versions gave exactly the same fire.", first);
+    }
+
+    /// <summary>
+    /// What:  the sentence on the Fast, Standard and High settings holds the figures of the data.
+    /// Why:   the sentence could keep the range of an older study.
+    /// ELI18: The settings give different fires. The card must say by how much.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("ModelCard")]
+    public void ValidityBlocks_Tiers_SayTheRangeOfTheData()
+    {
+        // Arrange
+        var data = Base();
+
+        // Act
+        var said = Texts(ValidityCard.ValidityBlocks(data)).Single(t => t.StartsWith("The Fast"));
+
+        // Assert
+        StringAssert.Contains(said, "In 8 test runs with Standard or High on two real places, the burnt area at the end differed from the one with Fast by 2 % to 60 %");
+    }
+
+    /// <summary>
+    /// What:  in "How sure are we?" the known faults come right after the warning on steep slopes.
+    /// Why:   a reader who stops early would see passed checks and none of the faults.
+    /// ELI18: The card must first say what is wrong.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("ModelCard")]
+    public void DescribeModel_SureSection_ShowsTheKnownFaultsFirst()
+    {
+        // Arrange
+        var card = ModelInfo.DescribeModel(new ModelCardInput { Settings = new Settings() });
+
+        // Act
+        var blocks = card.Sections.Single(s => s.Id == "sure").Blocks;
+
+        // Assert
+        var faults = Array.FindIndex(blocks, b => b is CardBullets { Title: "Not known, or known to be wrong" });
+        Assert.IsTrue(faults > 0 && blocks[faults - 1] is CardText t && t.Text.StartsWith("On slopes steeper") && faults < Array.FindIndex(blocks, b => b is CardFacts), $"place {faults}");
     }
 }

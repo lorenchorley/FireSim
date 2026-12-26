@@ -61,7 +61,7 @@ public sealed class DesktopDetailDeterminismTests
         Assert.AreEqual(30, sc.Options.FireCellSize);
 
         // Act
-        Run r = Run.To(sc, 900);
+        Run r = Run.To(sc, 900, new SimulationOptions { HeadFire = HeadFireRule.AsInTypeScript });
 
         // Assert
         Assert.AreEqual(Hashes080, r.Trace());

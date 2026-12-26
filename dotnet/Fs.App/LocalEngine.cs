@@ -76,14 +76,23 @@ public sealed class LocalControllerFactory(int? threads = null) : ISimController
 /// </summary>
 public sealed class LocalEngine : ISimController
 {
+    /// <summary>From the end of a simulation until its memory is given back: the screen has let go of its pictures, and a pause does not show.</summary>
+    private static readonly TimeSpan GiveBackAfter = TimeSpan.FromSeconds(1);
+
     private readonly CancellationTokenSource _stop = new();
+    private readonly PictureMemory _memory;
     private readonly SimClient _client;
 
-    public LocalEngine(int threads = 1) => _client = new SimClient(new SimHostOptions
+    public LocalEngine(int threads = 1, PictureMemory? memory = null)
     {
-        Clock = Clock,
-        Simulation = new SimulationOptions { ExplainFactory = InsightEngine.Create, Threads = threads },
-    });
+        _memory = memory ?? PictureMemory.Shared;
+        _client = new SimClient(new SimHostOptions
+        {
+            Clock = Clock,
+            Simulation = new SimulationOptions { ExplainFactory = InsightEngine.Create, Threads = threads },
+        });
+        _memory.SessionStarted();
+    }
 
     private double Clock()
     {
@@ -104,7 +113,11 @@ public sealed class LocalEngine : ISimController
     public Task<CellExplanation> Explain(double x, double y, double? time = null) => _client.Explain(x, y, time);
 
     public Action OnReady(Action<Insight[]> cb) => _client.OnReady(Live(cb));
-    public Action OnSnapshot(Action<SimSnapshot> cb) => _client.OnSnapshot(Live(cb));
+    public Action OnSnapshot(Action<SimSnapshot> cb) => _client.OnSnapshot(Live<SimSnapshot>(s =>
+    {
+        cb(s);
+        _memory.PictureMade();
+    }));
     public Action OnStatus(Action<SimStatus> cb) => _client.OnStatus(Live(cb));
     public Action OnError(Action<string> cb) => _client.OnError(Live(cb));
     public Action OnRewound(Action<double> cb) => _client.OnRewound(Live(cb));
@@ -118,6 +131,11 @@ public sealed class LocalEngine : ISimController
     {
         if (_stop.IsCancellationRequested) return;
         _stop.Cancel();
-        _ = Task.Run(_client.Dispose);
+        _ = Task.Run(async () =>
+        {
+            _client.Dispose();
+            await Task.Delay(GiveBackAfter);
+            _memory.SessionEnded();
+        });
     }
 }

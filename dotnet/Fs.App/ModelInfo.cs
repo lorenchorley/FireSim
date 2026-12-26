@@ -181,13 +181,17 @@ public static class ModelInfo
         new(20, "Performance", "Speed figures were measured on a computer, not yet on target phones.", "which atmosphere the Auto setting picks"),
     ];
 
-    /// <summary>The README's validation summary ("Known limitations"), in plain words; a test checks the README still says it.</summary>
+    /// <summary>
+    /// The README's validation summary ("Known limitations"), in plain words. Its third gap, the "expected failure", is the strict form
+    /// of V21, so it is not counted twice here.
+    /// </summary>
     public const string VALIDATION_SUMMARY =
         "The validation scenarios of the specification (§15: slope ratios, wind and slope together, ridge crests, night slowdown, " +
         "slope winds, spotting distances, lee-slope spread, gullies, wind changes, recent burns, junctions, plumes, determinism and " +
-        "rewind) run automatically and pass, with three known gaps: the speed targets are missed for very large fires (about " +
-        "3 000–5 000 ha, V20), the 3-D wind on flat ground matches the forecast to about 1 % on average but up to about 4 % in single " +
-        "cells (V21), and one long forecast-based scenario is still an expected failure.";
+        "rewind) were run with the earlier version of this app. Two of them have a known gap: the speed targets were missed for " +
+        "very large fires (about 3 000–5 000 ha, V20), and the 3-D wind on flat ground matches the forecast to about 1 % on average " +
+        "but up to about 4 % in single cells (V21). The others passed. They hold the app to its own specification, not to real fires. " +
+        "The larger faults are listed above, under “Not known, or known to be wrong”.";
 
     // ── small formatters (never print undefined or NaN) ──
 
@@ -983,6 +987,7 @@ public static class ModelInfo
             [
                 .. DetailBlock(input),
                 new CardText($"On slopes steeper than about {J(slopeMax)}° and in extreme weather, real fires are often faster than any model: heads on such slopes are flagged “not validated”. Use the results to understand fire behaviour, never to decide what is safe.", "warn"),
+                ValidityCard.KnownFaults(ValidityCard.Data),
                 new CardFacts(
                     [
                         new("ev-v", "Verified against a primary source [V]", J(SPEC_EVIDENCE.Verified)),
