@@ -176,7 +176,7 @@ Read for this design: Restelli and Giraldo 2009, Reddy et al., Clinco et al., Co
 
 Marks are in section 7. No mark was changed after a run. A2b, A7b and C6b were added after A2, A7 and C6 missed, each before its own first run. A12 was added after the runs that showed what it guards.
 
-All A checks in one run on commit 65ad804 (open sides, ground drag and the paired slope force of 2.5 in the code). "Before" is the pressure force of the first version.
+All A checks in one run on commit 2cc3c74 (open sides, ground drag, the paired slope force of 2.5 and the limit of the turbulence on the step). The same values were measured on 65ad804. "Before" is the pressure force of the first version.
 
 | # | Result | Measured | Before |
 |---|---|---|---|
@@ -203,34 +203,50 @@ All A checks in one run on commit 65ad804 (open sides, ground drag and the paire
 
 | # | Result | Measured |
 |---|---|---|
-| F1 to F7 | pass | F1 area 1.8e-4 at 10 m; F2 3.0e-4, F3 6.1e-4, F5 2.2e-5 at 5 m; F4 order 2.9; F6 0.19 %, order 1.06; F7 0 differ |
+| F1 to F7 (measured earlier, the front has only gained the record of the compared places since) | pass | F1 area 1.8e-4 at 10 m; F2 3.0e-4, F3 6.1e-4, F5 2.2e-5 at 5 m; F4 order 2.9; F6 0.19 %, order 1.06; F7 0 differ |
 | C1 | pass | 0 in both boxes |
 | C2 | pass | 5e-14, 1.2e-13 |
 | C3 | pass | 0.007 (mark 0.5) |
-| C4 | pass | 1.3e-15 and 4.0e-14; over the whole burn -0.15 %, which is the heat still to come. The first run had 360 s and failed by 2.1 % |
+| C4 | pass | 1.3e-15 and 4.0e-14; over the whole burn -0.11 %, which is the heat still to come. The first run had 360 s and failed by 2.1 % |
 | C5 | pass | 0 values differ |
-| **C6** | **fail** | from 4 s: order 1.26, mean changes 0.022 and 0.009 s |
-| **C6b** | **fail** | from 2 s: no order, mean changes 0.009 and 0.032 s |
+| **C6** | **fail** | from 4 s: no order, mean changes 0.013 and 0.016 s |
+| **C6b** | **fail** | from 2 s: no order, mean changes 0.016 and 0.018 s |
 
-**C6 and C6b, the step of the coupling.** The wind rule of the application jumps: where the front runs at 0.8 of the head speed or more, the wind that the fire makes along the front's normal is left out. With this rule no order appears. With the two rules that do not jump it does (command `coupling`, arrival times of about 1,000 cells after 4 minutes, mean change):
+**C6 and C6b, the step of the coupling.** The wind rule of the application jumps: where the front runs at 0.8 of the head speed or more, the wind that the fire makes along the front's normal is left out. With this rule no order appears. With the two rules that do not jump it does (command `coupling`, arrival times of about 1,000 cells after 4 minutes, mean change; measured on commit a118e9e, before the wind was read along the logarithm):
 
 | Rule | 4 to 2 s | 2 to 1 s | 1 to 0.5 s | Order from 2 s |
 |---|---|---|---|---|
 | without the fire's wind | 0.0023 s | 0.0029 s | 0.0006 s | 2.2 |
 | all of the wind | 0.020 s | 0.025 s | 0.005 s | 2.2 |
-| as the application (C6, C6b) | 0.022 s | 0.009 s | 0.032 s | none |
+| as the application (C6, C6b, on 2cc3c74) | 0.013 s | 0.016 s | 0.018 s | none |
 
-So order appears from a step of **2 s**, and the runs start there. With the application's rule the coupling step still moves the arrival by at most about 0.03 s, a small part of what the air cells do (next table).
+So order appears from a step of **2 s**, and the runs start there. With the application's rule the coupling step still moves the arrival by about 0.02 s in the mean, a small part of what the air cells do (next table).
 
-**What sets the error of the arrival times** (command `arrival`: flat grass, 2 minutes of fire, one thing refined at a time from the first level, 474 places 5 m apart, mean change and largest):
+**What sets the error of the arrival times, one thing at a time** (command `arrival`: flat grass, 2 minutes of fire, refined from the first level, 490 places 5 m apart, mean change and largest):
 
 | Refined | First halving | Second halving | Order |
 |---|---|---|---|
-| levels of the air, 16, 32, 64 | 1.35 s (6.0) | 0.39 s (1.9) | 1.8 |
-| cells of the air, 200, 100, 50 m | 0.89 s (4.5) | 0.37 s (1.9) | 1.3 |
-| fire cells, 5, 2.5, 1.25 m | 0.042 s (0.5) | 0.021 s (0.4) | 1.0 |
-| step, 2, 1, 0.5 s | 0.011 s (0.1) | 0.015 s (0.2) | none |
+| levels of the air, 16, 32, 64 | 0.76 s (6.5) | 0.38 s (1.5) | 1.0 |
+| cells of the air, 200, 100, 50 m | 0.52 s (2.7) | 0.20 s (1.0) | 1.4 |
+| fire cells, 5, 2.5, 1.25 m | 0.044 s (0.4) | 0.019 s (0.3) | 1.2 |
+| step, 2, 1, 0.5 s | 0.011 s (0.1) | 0.017 s (0.1) | none |
 
-The first small run did not converge for three reasons, now corrected. The fire cells of 20 m were too big for a first burning area of 60 m radius (changes of 1.1 and 0.9 s from this alone, also with a steady wind). Only 16 places were compared. And the arrival between cells was read as the mean of four, which is wrong beside the first burning area; the front now records the arrival at the compared places itself. The air is what is left to refine.
+The first small run did not converge. Four causes were found and corrected:
+1. Fire cells of 20 m were too big for a first burning area of 60 m radius (changes of 1.1 and 0.9 s from this alone, also with a steady wind). The first level now has 5 m.
+2. Only 16 places were compared.
+3. The arrival between cells was the mean of four, which is wrong beside the first burning area. The front now records the arrival at the compared places itself.
+4. The wind at 50 m was read along a straight line between two levels (section 4). This alone made most of the change at the head from level 1 to 2.
 
-SMALLRUNTEXT
+**All levels together do not converge yet** (1 minute of fire after 20 s of spin-up, flat grass, commands `run` and `explain`):
+
+| Case | Area at 60 s (ha) | Mean change of the arrival, level 1 to 2, 2 to 3 |
+|---|---|---|
+| circle of 60 m radius, before point 4 | 1.692, 1.705, 1.715 | 0.89 s, 0.88 s |
+| circle of 60 m radius | 1.705, 1.708, 1.716 | 0.37 s, 0.91 s |
+| circle of 240 m radius | 19.336, 19.283, 19.304 | 1.51 s, 1.67 s |
+
+- The area is steady to 0.6 % and 0.3 % (spread of the three levels). The arrival times are not: the estimate of their error is the full change, 0.9 s and 1.7 s, after one minute of fire. No order may be claimed for them.
+- In both cases level 3 reaches the flanks about 1.6 s earlier than level 2. The wind without the fire explains 0.1 to 0.2 s, with the other sign.
+- Command `split` (level 2 with one thing of level 3, small circle), change at the flank: horizontal air cells -0.95 s, lowest layer of 15 m instead of 30 m -0.35 s, step 0.02 s, fire cells 0.01 s. With the rule `all` the lowest layer gives the same -0.35 s, so the jump in the application's rule is not its cause.
+- A fire four times as wide does not converge better, so the size of the fire against the air cells is not the cause.
+- What is left is the wind that the fire makes at the front itself. The front runs along the edge of the heated strip, which is narrower than an inner air cell on every level (100, 50, 25 m). This is the likely cause, not a proven one. A proof needs inner cells of 12.5 m.
