@@ -155,10 +155,18 @@ describe('slice update allocation', () => {
     return best;
   }
 
+  /** What:  one sampling of 5000 points into a slice that is used again allocates under 50 bytes.
+   *  Why:   a number boxed for each point would be 80 kB for each update, and the picture would stop for collections.
+   *  ELI18: The test counts the memory that one sampling uses. It must use almost none. */
   it('sampleSlice into a reused SliceData allocates nothing: bytes per call, with a lattice of 5000 points', () => {
+    // Arrange
     const out = sampleSlice(sampler, terrain, spec)!;
+    // The cost tests above gave V8 at least this many calls before this test; they run apart now (npm run test:speed), so it makes them itself.
+    for (let i = 0; i < 2160; i++) sampleSlice(sampler, terrain, spec, out);
+    // Act
     const bytes = bytesPerCall(() => sampleSlice(sampler, terrain, spec, out), 41, 100, 50);
     log(`sampleSlice into a reused SliceData: ${bytes.toFixed(1)} bytes per call (a lattice of ${out.columns * out.rows} points and ${out.cells!.count} model columns)`);
+    // Assert
     // A boxed double per lattice point alone would be 16 bytes x 5000 = 80 kB per call. The windows' own heap reads add a few bytes.
     expect(bytes).toBeLessThan(50);
   });
