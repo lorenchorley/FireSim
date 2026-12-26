@@ -11,8 +11,9 @@ import { pathToFileURL } from 'node:url';
 import { build, OUT, ROOT } from './build.mjs';
 
 if (!process.version.startsWith('v22.')) throw new Error(`Run this with Node 22, not ${process.version}: its maths is the reference.`);
-process.chdir(ROOT); // the demo data of the scenario builder is in public/
 await build();
+const { setNodePublicDir } = await import(pathToFileURL(join(OUT, 'assets.mjs')).href);
+setNodePublicDir(join(ROOT, 'public')); // a bundle looks for it beside itself, and without it the ground is made up
 const { codec, session, start, waitFor } = await import('./support.mjs');
 const { demoScenario, pointIgnition } = await import(pathToFileURL(join(OUT, 'scenarios.mjs')).href);
 
@@ -22,6 +23,7 @@ const runS = Number(runArg);
 const back = Math.floor(runS / 3 / 60) * 60;
 
 const { context: _context, ...scenario } = await demoScenario({ startCivil: [2025, 12, 20, 14], extent, tier, duration: Math.max(3600, runS) });
+assert.match(scenario.terrain.source, /bundled demo 'katoomba'/, 'the ground is the real one');
 const init = codec.encodeMessage({ type: 'init', scenario });
 
 async function play(which) {
@@ -107,5 +109,5 @@ node.forEach((m, i) => {
 });
 const last = node.findLast((m) => m.type === 'snapshot').snapshot;
 assert.ok(last.stats.burntAreaHa > 0, 'the fire burns');
-console.log(`EQUAL: ${tier}, ${extent} m, ${node.length} messages, ${values} values; ${last.stats.burntAreaHa} ha burnt at the end`);
+console.log(`EQUAL: ${tier}, ${extent} m, ${node.length} messages, ${values} values; ${last.stats.burntAreaHa} ha burnt at the end; ground: ${scenario.terrain.source}`);
 process.exit(0);

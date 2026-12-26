@@ -3,7 +3,7 @@
  * steps that need the Layers and Wind panels are skipped by name (`ported(...)`) until those panels are in; they start to run
  * by themselves once the panels exist.
  *
- * End-to-end tests of the field UI with the mock engine (?mock=1): the collapsed chrome and its menus, the speed options,
+ * End-to-end tests of the field UI with the real engine on the 2-D map (doors.ts): the collapsed chrome and its menus, the speed options,
  * the timeline (jump anywhere, back, cancel, picture interval), "nothing ever pops up and the run never stops by itself",
  * the opt-in pause on Danger cards, and settings/theme plus the belt weather kit.
  */
@@ -28,6 +28,7 @@ import {
   watchPopups,
   zoomView,
 } from '../../e2e/helpers';
+import { APP } from './doors';
 
 /** False while another lane's part is still a slot: the step is reported in the test's annotations, not silently dropped. */
 async function ported(what: string, present: () => Promise<boolean>): Promise<boolean> {
@@ -37,7 +38,7 @@ async function ported(what: string, present: () => Promise<boolean>): Promise<bo
 }
 
 async function buildMock(page: Page): Promise<void> {
-  await page.goto('/?mock=1&theme=light');
+  await page.goto(`/?${APP}&theme=light`);
   await expect(page.getByTestId('training-badge')).toBeVisible();
   await acceptNotice(page);
   await page.getByTestId('site-katoomba').click();
@@ -383,7 +384,7 @@ test('"Pause when a Danger card appears" is opt-in: when switched on, a Danger c
 });
 
 test('settings switch to the night theme; belt kit computes RH live', async ({ page }) => {
-  await page.goto('/?mock=1&theme=light');
+  await page.goto(`/?${APP}&theme=light`);
   await acceptNotice(page);
   await page.getByTestId('open-settings').click();
   await expect(page.getByTestId('settings')).toBeVisible();
@@ -500,7 +501,7 @@ test('Help: the how-to list and the glossary carry the 0.3.0 features (icons, ni
 test('the TRAINING strip keeps its full wording wherever it fits (360 px phones too), never clips, and shortens only when it must', async ({ page }) => {
   const strip = async (vw: number, vh: number, query: string, scale = 1) => {
     await page.setViewportSize({ width: vw, height: vh });
-    await page.goto(`/?mock=1&${query}`);
+    await page.goto(`/?${APP}&${query}`);
     await expect(page.getByTestId('training-badge')).toBeVisible();
     if (scale !== 1) {
       await page.evaluate((k) => {
@@ -547,7 +548,7 @@ test('the View card is never under the Tools button: every row, the zoom buttons
   for (const c of cases) {
     const what = `${c.vw}x${c.vh} ${c.query} text x${c.scale}`;
     await page.setViewportSize({ width: c.vw, height: c.vh });
-    await page.goto(`/?mock=1&${c.query}`);
+    await page.goto(`/?${APP}&${c.query}`);
     await expect(page.getByTestId('notice').or(page.getByTestId('site-katoomba')).first()).toBeVisible(); // the notice is shown once per device
     if (await page.getByTestId('notice').isVisible()) await acceptNotice(page);
     await page.getByTestId('site-katoomba').click();
@@ -599,7 +600,7 @@ test('at 200 % text on a short landscape screen the fire can still be added: the
   ] as const) {
     const what = `${vw}x${vh} at 200 % text`;
     await page.setViewportSize({ width: vw, height: vh });
-    await page.goto('/?mock=1&theme=light');
+    await page.goto(`/?${APP}&theme=light`);
     await expect(page.getByTestId('notice').or(page.getByTestId('site-katoomba')).first()).toBeVisible();
     if (await page.getByTestId('notice').isVisible()) await acceptNotice(page);
     await page.getByTestId('site-katoomba').click();
@@ -647,7 +648,7 @@ test('the safety notice opens at its top on a short screen (title and first line
     [360, 640],
   ] as const) {
     await page.setViewportSize({ width: vw, height: vh });
-    await page.goto('/?mock=1&theme=light');
+    await page.goto(`/?${APP}&theme=light`);
     await expect(page.getByTestId('notice')).toBeVisible();
     await page.waitForTimeout(400); // the focus lands one frame after the dialog opens
     const open = await page.evaluate(() => {

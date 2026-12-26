@@ -87,6 +87,11 @@
         {
             <p class="callout callout-warn"><Icon Name="warning" /><span>Coarse terrain: real gully walls and cliffs are likely steeper than shown, so fire may be faster on them.</span></p>
         }
+        @* What the build had to replace (buildWarnings of sheet.ts): the builder keeps every warning with the weather. *@
+        @foreach (var warning in Ctx.Scenario.Weather.Warnings ?? [])
+        {
+            <p class="callout callout-warn"><Icon Name="warning" /><span>@warning</span></p>
+        }
     </text>;
 
     private static RenderFragment Tile(string label, string value) => @<div class="stat sim-stat"><span class="stat-num">@value</span><span class="stat-cap">@label</span></div>;
