@@ -8,6 +8,7 @@ using System.Globalization;
 using System.Text.Json;
 using Fs.App;
 using Fs.Explain;
+using Fs.Scenario.Data;
 using Fs.Solver;
 using Fs.Solver.Core;
 using Fs.Solver.Sim;
