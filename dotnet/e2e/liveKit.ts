@@ -31,6 +31,7 @@ export async function buildKatoomba(page: Page, query: string, form?: () => Prom
 /** Mark a fire at the crosshair and close the tool. */
 export async function markFire(page: Page): Promise<void> {
   await pickTool(page, 'fire');
+  await page.waitForTimeout(1000); // the crosshair slides clear of the panel: a tap on its way marks a point some metres off, which is another fire
   await page.getByTestId('use-crosshair').click();
   await page.getByTestId('confirm-fire').click();
   await expect(page.getByTestId('fire-panel')).toContainText('Marked');
