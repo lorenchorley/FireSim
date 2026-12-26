@@ -71,6 +71,10 @@ test.describe('desktop light', () => {
     const errors = watch(page);
     await open(page, `site=grose&store=views${Date.now()}&theme=light`);
     await findWalls(page);
+    // With a reading the walls have ledges, and the view by confidence has something to colour.
+    await page.getByTestId('cliff-ask').click();
+    await page.getByTestId('cliff-send-yes').click();
+    await expect(page.getByTestId('cliff-surface')).toContainText('recorded answer', { timeout: 300_000 });
     await page.getByTestId('dev-open').click();
     await page.getByTestId('dev-near').click();
     await page.waitForTimeout(4000);
