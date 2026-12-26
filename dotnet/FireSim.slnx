@@ -22,4 +22,6 @@
   <Project Path="Fs.App.Tests/Fs.App.Tests.csproj" />
   <Project Path="Fs.Web/Fs.Web.csproj" />
   <Project Path="Fs.Perf/Fs.Perf.csproj" />
+  <Project Path="Fs.Desktop/Fs.Desktop.csproj" />
+  <Project Path="Fs.Desktop.Check/Fs.Desktop.Check.csproj" />
 </Solution>
