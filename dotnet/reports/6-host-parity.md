@@ -298,6 +298,26 @@ use and waits until it is linked. In a second simulation the driver has the prog
 What is left is the making of the ground and the trees (`setScenario`, 380 to 550 ms in the profile, in the frozen `src/render`). The sign stood for 3.3 s in a first simulation with
 10 m and 1.3 s in a second with 20 m; the page answers during that time.
 
+### The looks in the Windows program
+
+Katoomba, 6 km, Standard detail (30 m), Normal, preset weather, one hour of fire at 300x, then 12 s at 60x with the camera 450 m from the front. One run each, each with a new data folder
+(no kept shaders), window 1280 x 800, a laptop with other work going on. "Everything" is the best picture of a computer: 20 looks, finest detail.
+
+| Settings, Graphics | Plain | Balanced (14 looks) | Everything (20 looks) |
+|---|---|---|---|
+| First picture after Build | 2.7 s | 3.7 s | 3.2 s |
+| All looks drawn after | none asked | 7.1 s | 6.3 s |
+| Longest pause up to there | 383 ms | 417 ms | 400 ms |
+| Pictures a second, wide / near the front | 32 / 33 | 37 / 38 | 38 / 38 |
+| Longest pause while the fire plays, wide / near | 20 / 22 ms | 22 / 67 ms | 35 / 50 ms |
+| Graphics card for one picture, wide / near | not measured | 22.5 / 20.2 ms | 17.9 / 21.8 ms |
+| Peak, private MiB: program / web view / both at one time | 297 / 794 / 1,064 | 293 / 1,039 / 1,325 | 318 / 1,101 / 1,419 |
+
+- The longest pause is `setScenario` in the frozen `src/render` in all three. In a profile the looks add no pause above 0.15 s: each look prepares its programs beside the page, and today's picture stays
+  until they are ready. One was prepared for the wrong place (the pictures of the plants) and would have been made again at its first drawing; that is corrected (`looks/prepare.ts`).
+- The switches act on a running fire within 1.5 s: flames, trees, calm picture, lowering, Plain, Everything, My own. The clock went on. The choice was there again after a restart. No process stayed.
+- **Open:** the looks take 260 to 355 MiB more than the plain map. The memory look of Setup (`OwnDetail.RUN_BYTES`) was fitted to the plain map and does not count them.
+
 A page that is too busy to answer kept the map: in the container, where the processor draws the 3-D map, the call that ends the map waited for more than the 60 s that a browser
 connection allows, the two references were not given back, and the page held 40 MiB of ground, light and mesh. Now 3 (`Fs.Map/SceneView.cs`).
 The Windows runs, made with this change, do not say whether the Windows program ever had the fault.
