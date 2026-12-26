@@ -93,9 +93,9 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   const setLooks = (ids: readonly unknown[]): LookId[] => {
     if (kind !== '3d' || disposed) return [];
     if (!looks && cleanLooks(ids).length === 0) return [];
-    lookHost();
-    if (opts.debug) (window as unknown as { __firesimLooks?: LookHost }).__firesimLooks = looks;
-    return lookHost().setLooks(ids);
+    const host = lookHost();
+    if (opts.debug) (window as unknown as { __firesimLooks?: LookHost }).__firesimLooks = host;
+    return host.setLooks(ids);
   };
   const setPicture = (request: PictureRequest): void => {
     if (kind !== '3d' || disposed) return;
