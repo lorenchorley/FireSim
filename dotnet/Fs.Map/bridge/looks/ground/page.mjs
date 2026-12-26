@@ -1,7 +1,7 @@
 // The looks page (build-looks-page.mjs) with the places from which the looks of the ground are judged, as buttons and as cam=... in the address.
 //   node bridge/looks/ground/page.mjs RUN_FOLDER OUT.html [TIME,TIME,...]        from dotnet/Fs.Map
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const [run, out, ...times] = process.argv.slice(2);
@@ -9,6 +9,7 @@ execFileSync(process.execPath, [fileURLToPath(new URL('../../../build-looks-page
 
 const extra = () => {
   const params = new URLSearchParams(location.hash.slice(1));
+  const num = (q, name, other) => Number(q?.[name] ?? params.get(name) ?? other);
   const start = () => {
     const page = window.__looksPage;
     if (!page) return setTimeout(start, 100);
@@ -30,20 +31,20 @@ const extra = () => {
     const high = (x, y) => view.hf.heightAt(x, y);
     const cams = {
       // The whole burnt ground, from the south, 40 degrees down.
-      above() {
+      above(q) {
         const all = cells(), x = all.reduce((s, c) => s + c.x, 0) / all.length, y = all.reduce((s, c) => s + c.y, 0) / all.length;
-        const size = Math.sqrt(all.length) * view.snap.fire.grid.cellSize * Number(params.get('zoom') ?? 1.1);
-        const a = (Number(params.get('from') ?? 180) * Math.PI) / 180;
+        const size = Math.sqrt(all.length) * view.snap.fire.grid.cellSize * num(q, 'zoom', 1.1);
+        const a = (num(q, 'from', 180) * Math.PI) / 180;
         place([x + size * Math.sin(a), y + size * Math.cos(a), high(x, y) + 0.85 * size], [x, y, high(x, y)]);
       },
       // A person on ground that the fire passed some time ago (age, minutes), looking at the front.
-      burnt() {
-        const all = cells(), want = 60 * Number(params.get('age') ?? 12);
+      burnt(q) {
+        const all = cells(), want = 60 * num(q, 'age', 12);
         const fresh = all.filter((c) => c.age < 200);
         const cost = (c) => Math.abs(c.age - want) / 60 + Math.min(...fresh.map((f) => Math.hypot(f.x - c.x, f.y - c.y))) / 60;
         const here = all.filter((c) => c.age > 0.5 * want).sort((a, b) => cost(a) - cost(b))[0] ?? all[0];
         const to = fresh.sort((a, b) => Math.hypot(a.x - here.x, a.y - here.y) - Math.hypot(b.x - here.x, b.y - here.y))[0] ?? all[all.length - 1];
-        const d = Math.hypot(to.x - here.x, to.y - here.y) || 1, up = Number(params.get('up') ?? 5);
+        const d = Math.hypot(to.x - here.x, to.y - here.y) || 1, up = num(q, 'up', 5);
         const at = [here.x + ((to.x - here.x) * 22) / d, here.y + ((to.y - here.y) * 22) / d];
         place([here.x, here.y, high(here.x, here.y) + up], [at[0], at[1], high(...at) + 0.2 * up]);
       },
@@ -52,7 +53,7 @@ const extra = () => {
     for (const [id, name] of [['burnt', 'On the burnt ground'], ['above', 'From above']]) {
       const b = document.createElement('button');
       b.textContent = name;
-      b.onclick = cams[id];
+      b.onclick = () => cams[id]();
       bar.after(b);
     }
     const night = document.createElement('button');
@@ -67,7 +68,12 @@ const extra = () => {
     document.getElementById('play').after(night);
     const kind = params.get('cam');
     if (kind) cams[kind]();
+    page.times = () => __RUN_TIMES__;
+    page.cams = cams;
   };
   start();
 };
-writeFileSync(out, readFileSync(out, 'utf8').replace('</html>', () => `<script>(${extra})();</script>\n</html>`));
+// The times that the page holds, in its order: the page keeps them to itself.
+const all = readdirSync(run).flatMap((f) => f.match(/^snap-(\d+)\.bin$/)?.[1] ?? []).map(Number).sort((a, b) => a - b);
+const shown = times[0] ? times[0].split(',').map(Number).filter((t) => all.includes(t)) : all.slice(-6);
+writeFileSync(out, readFileSync(out, 'utf8').replace('</html>', () => `<script>(${extra.toString().replace('__RUN_TIMES__', JSON.stringify(shown))})();</script>\n</html>`));
