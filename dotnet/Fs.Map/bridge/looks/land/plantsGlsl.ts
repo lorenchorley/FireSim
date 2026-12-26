@@ -238,9 +238,10 @@ void main() {
     float shoot = smoothstep(0.66, 0.8, fsNoise(vec2(bp.x * 9.0 + 3.0, bp.y * 2.3))) * vYears.y * old;
     albedo = mix(albedo, vec3(0.16, 0.34, 0.06), shoot);
     // Wood that glows in its cracks and goes out.
-    float hot = black * exp(-max(vBurn.x, 0.0) / (GLOW * 0.3)) * (vBurn.x > 0.0 ? 1.0 : 0.0);
+    float hot = black * exp(-max(vBurn.x, 0.0) / (GLOW * 0.22)) * (vBurn.x > 0.0 ? 1.0 : 0.0);
     float crack = smoothstep(0.55, 0.85, f1 * 0.6 + f2 * 0.5 + 0.06 * sin(uClock * 1.3 + vPlace.y * 2.0 + vYears.w * 30.0));
-    light = vec3(1.0, 0.25, 0.035) * hot * crack * 1.6;
+    // From afar an even dull red: single bright cracks would be a pattern of points.
+    light = vec3(1.0, 0.22, 0.03) * hot * mix(crack * 1.2, 0.16, smoothstep(40.0, 160.0, vMore.y));
   } else {
     vec4 tx = texture2D(uLeaf, vUv);
     cover = sharp(tx.a);
