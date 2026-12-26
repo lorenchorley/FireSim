@@ -111,9 +111,9 @@ Scorch height is 0.148 x intensity^(2/3) (m, kW/m). The 2/3 power and the measur
 
 With J12 on, today's trees get the same state (bare, brown, half brown) in place of the phase, so near and far agree. The lane "land" should read it from `ground/burnField.ts` too.
 
-With a coloured layer or the plain ground on, the burnt ground is today's: the colours of the layers must read as in their keys (rule 3).
+With a coloured layer or the plain ground on, the burnt ground is today's and no thread of smoke is drawn: the colours of the layers must read as in their keys (rule 3). The trees keep the crown state of J12.
 
-**How it is drawn.** `src/render` has one shader for the ground, with the coloured layers in it. `ground/groundGlsl.ts` puts the burnt ground into the text of that shader, before the layers, and the mesh gets this material while a look is on. A test and the first use check that the places in the text are still there. A look that also changes the ground (G17) must put its text into the same material: only one can be on the mesh.
+**How it is drawn.** `src/render` has one shader for the ground, with the coloured layers in it. `ground/groundGlsl.ts` puts the burnt ground into the text of that shader, before the layers, and the mesh gets this material while a look is on. A test and the first use check that the places in the text are still there. When one is missing, the map keeps today's ground and the browser's console says why. A look that also changes the ground (G17) must put its text into the same material: only one can be on the mesh.
 
 **Cost.** Both are cheap, for *Small extras*: no picture of their own, a few reads of noise in the pixels that show burnt ground, and thin ribbons.
 
@@ -130,6 +130,8 @@ With a coloured layer or the plain ground on, the burnt ground is today's: the c
 ```
 node build-looks-page.mjs RUN_FOLDER OUT.html [TIMES]      one file with a recorded run, opens in any browser
 node looks-page/shoot.mjs OUT.html FOLDER NAME=HASH ...    pictures in the container
+node bridge/looks/ground/page.mjs RUN_FOLDER OUT.html [TIMES]       the same page with two more views: on the burnt ground, from above
+node bridge/looks/ground/shoot.mjs OUT.html FOLDER NAME=HASH ...   its pictures, many on one loaded page
 ```
 
 The page has a switch for each look, three views, the recorded times, and *Measure*. It writes the figures on the page. `OUT.html#size=1280x720&measure=1` measures at once, with that many pixels.
