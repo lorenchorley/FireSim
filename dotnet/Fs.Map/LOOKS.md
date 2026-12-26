@@ -260,7 +260,7 @@ A fire with flames as tall as the trees leaves a bare black tree with its branch
 
 G15 and H3 draw plants and nothing on the ground: burnt ground, soot and light on the ground belong to the looks of the ground.
 
-**How it is drawn.** All plants are in five small pictures (`land/plantStore.ts`); a new snapshot changes only the one of the fire. The nearest 170 have a close mesh, the next 1,600 a simple one, the others are pictures of the close mesh that the graphics card makes when the look is first used (`land/plantPictures.ts`). At most 2,600 flames, the nearest first.
+**How it is drawn.** All plants are in five small pictures (`land/plantStore.ts`); a new snapshot changes only the one of the fire. The nearest 170 have a close mesh, the next 1,600 a simple one, the others are pictures of the close mesh that the graphics card makes when the look is first used (`land/plantPictures.ts`). At most 2,600 flames, the nearest first. Only plants that can be in the picture go to the graphics card (`inPicture`), again each time the camera turns.
 
 All of it is made in pieces of about 6 ms for each frame, and today's trees stand until it is ready.
 
@@ -286,7 +286,18 @@ Everything is computed: there is no photo of a real cliff in it, because none wi
 
 With a coloured layer or the plain ground on, both leave the ground as today (rule 3).
 
-**How it is drawn.** `land/realGroundGlsl.ts` adds its text to the text of `ground/groundGlsl.ts`: one material, one object (`GroundLook`), one switch for each look. Not measured on a graphics card yet.
+**How it is drawn.** `land/realGroundGlsl.ts` adds its text to the text of `ground/groundGlsl.ts`: one material, one object (`GroundLook`), one switch for each look. Where burnt ground or rock covers today's ground completely, the noise of today's ground is left out.
+
+**Order of drawing.** While any look is on, the depth of the ground is drawn first (`land/groundFirst.ts`, no colour), then the plants, then the ground. Colours are worked out only for what is seen. The picture is the same.
+
+**Cost.** Measured on the owner's computer (Intel Arc 140T, 1280 x 720, minute 24, detail 0) at commit 39134814, before the order of drawing and the shorter lists were changed. Whole frame (ms):
+
+| View | Today | G15 | G17 | G17, H16 | G16, J12 | G16, J12, G17, H16 | All with H3 |
+|---|---|---|---|---|---|---|---|
+| Below the cliff | 12.0 | 20.2 | 19.0 | 20.2 | 17.5 | 20.6 | 27.4 |
+| Near | 10.8 | 18.0 | 15.4 | 15.6 | 16.2 | 17.2 | 21.2 |
+| Inside | 11.6 | 17.3 | 15.3 | 16.8 | 17.0 | 18.4 | 20.3 |
+| Wide | 10.9 | 12.9 | 14.6 | 15.0 | 13.8 | 16.0 | 16.8 |
 
 ## How to add a look
 

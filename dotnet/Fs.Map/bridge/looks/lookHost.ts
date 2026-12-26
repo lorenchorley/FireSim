@@ -16,6 +16,7 @@ import type { FieldName, Look, LookFrame, TodayPart } from './lookTypes';
 import { cleanLooks, type LookId } from './looks';
 import { PlantFlamesLook } from './land/plantFlames';
 import { PlantStore } from './land/plantStore';
+import { GroundFirst } from './land/groundFirst';
 import { TreesLook } from './land/treesLook';
 import { prepareShaders } from './prepare';
 import { DetailControl } from './stepDown';
@@ -86,6 +87,7 @@ export class LookHost {
   private readonly today: THREE.WebGLRenderer['render'];
   private readonly fields = new LookFields();
   private readonly plants = new PlantStore();
+  private readonly groundFirst = new GroundFirst();
   private picture: THREE.WebGLRenderTarget | null = null;
   private joined: THREE.WebGLRenderTarget | null = null;
   private readonly size = new THREE.Vector2();
@@ -228,12 +230,14 @@ export class LookHost {
     const before = inside.scene.onBeforeRender;
     info.autoReset = false;
     info.reset();
+    this.groundFirst.before(inside, camera);
     this.layer();
     const hidden = this.hide(parts);
     try {
       camera.layers.mask = BEHIND;
       r.setRenderTarget(picture);
       this.timer.time('scene', () => this.today.call(r, inside.scene, camera));
+      this.groundFirst.after();
       const frame: LookFrame = {
         inside, camera, clock: this.clock, dt: Math.min(0.1, ms / 1000), width: this.size.x, height: this.size.y, scene: { picture: picture.texture, depth: picture.depthTexture! },
         view: this.view, fields: this.fields, detail: this.control.detail, pass: (material, target) => this.pass(material, target),
@@ -255,6 +259,7 @@ export class LookHost {
       r.autoClear = false;
       this.today.call(r, inside.scene, camera);
     } finally {
+      this.groundFirst.after();
       r.setRenderTarget(null);
       r.autoClear = autoClear;
       info.autoReset = autoReset;
@@ -480,6 +485,7 @@ export class LookHost {
     for (const l of this.looks) l.dispose();
     this.fields.dispose();
     this.plants.dispose();
+    this.groundFirst.dispose();
     if (this.compose) this.drop(this.compose);
     if (this.composeNext) this.drop(this.composeNext);
     this.joined?.dispose();
