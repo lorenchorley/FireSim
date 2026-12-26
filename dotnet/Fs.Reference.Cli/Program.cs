@@ -142,8 +142,8 @@ if (args.Length > 1 && args[0] == "compare")
     Console.WriteLine($"head rate at 4 m/s in the reference {FireModel.SpeedOf(fuel, 4, 0, 0, 0, false).Along(1, 0):F5} m/s");
     // the wind of the reference without its fire falls slowly, by the drag of the ground; the application holds its wind
     bool same = args.Length > 3 && args[3] == "same";
-    var past = refs[^1].R.History.Where(x => x.Time <= 240 + 1e-6).OrderBy(x => x.Time).ToArray(); double sum = 0, last = 0;
-    foreach (var x in past) { sum += x.Without * (x.Time - last); last = x.Time; }
+    var past = refs[^1].R.History.Where(x => x.Time < 250).OrderBy(x => x.Time).ToArray(); double sum = 0, last = 0, value = past[0].Without;
+    foreach (var x in past) { sum += 0.5 * (value + x.Without) * (x.Time - last); last = x.Time; value = x.Without; }
     double wind = same ? sum / last : 4;
     Console.WriteLine($"10 m wind without fire in the reference: {past[0].Without:F3} m/s at {past[0].Time:F0} s, {past[^1].Without:F3} at {past[^1].Time:F0} s, mean {sum / last:F3}; given to the application: {wind:F3}");
     void App(TierRequest tier, double cell, SlowStart start, bool coupled, bool exact)
@@ -161,7 +161,7 @@ if (args.Length > 1 && args[0] == "compare")
     TierRequest[] tiers = [TierRequest.Fast, TierRequest.Standard, TierRequest.High];
     foreach (double cell in new[] { 30.0, 10 }) foreach (var tier in tiers) App(tier, cell, SlowStart.Off, false, true);
     foreach (double cell in new[] { 30.0, 10 }) foreach (var tier in tiers) foreach (var start in new[] { SlowStart.Off, SlowStart.ByWidthAndFuel, SlowStart.Old }) App(tier, cell, start, true, true);
-    foreach (var tier in tiers) App(tier, 30, SlowStart.Off, true, false);
+    foreach (var tier in tiers) foreach (var start in new[] { SlowStart.Off, SlowStart.ByWidthAndFuel, SlowStart.Old }) App(tier, 30, start, true, false);
     return 0;
 }
 if (args.Length > 2 && args[0] == "narrow")
