@@ -62,6 +62,7 @@ dialog .body { padding: 1rem; } dialog h2 { margin: 0; }
 .second dialog .view { max-height: 54dvh; width: min(100%, calc(54dvh * 16 / 9)); } .second .note { margin: 0; }
 .picks { margin: 1rem 0 0; display: grid; gap: .8rem 1.4rem; } .picks .view { cursor: default; border-radius: .6rem; } .picks h2 { margin: 0 0 .3rem; }
 @media (min-width: 56rem) { .picks { grid-template-columns: 2.4fr 1fr; align-items: end; } }
+.pair { display: grid; gap: 1rem 1.4rem; margin: 1rem 0 0; } .pair .picks { margin: 0; align-content: start; } @media (min-width: 56rem) { .pair { grid-template-columns: 1fr 1fr; } .pair .picks { grid-template-columns: 1fr; align-items: start; } }
 .lines { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); } .lines li { display: grid; grid-template-columns: 8rem 1fr minmax(10rem, 14rem); gap: .8rem; align-items: center; padding: .7rem 0; border-bottom: 1px solid var(--line); }
 .lines img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .35rem; display: block; } .lines p { margin: .1rem 0 0; font-size: .92rem; } .lines fieldset { grid-template-columns: 1fr 1fr; flex: none; }
 @media (max-width: 40rem) { .lines li { grid-template-columns: 6rem 1fr; } .lines fieldset { grid-column: 1 / -1; } }
@@ -107,7 +108,7 @@ footer { padding-top: 1.5rem; padding-bottom: 3rem; }
 const $ = (id) => document.getElementById(id), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const KEY = D.store, WORD = { keep: 'Keep', maybe: 'Maybe', no: 'No' };
 let choices = {}; try { choices = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* no storage: the choices last as long as the page */ }
-const same = (k) => !D.shaders[k] && k.startsWith(D.base + '-') ? D.base : k;
+const same = (k) => D.shaders[k] ? k : D.shaders[k.split('-')[0]] ? k.split('-')[0] : k;
 const byId = Object.fromEntries(D.sketches.map((s) => [s.id, s]));
 const jpg = (key) => D.stills[key] ? 'data:image/jpeg;base64,' + D.stills[key] : '';
 const note = (t, ...more) => $('note').replaceChildren(t, ...more);
@@ -139,7 +140,7 @@ function asText() {
     const l = D.sketches.filter((s) => choices[s.id] === v || (!v && !WORD[choices[s.id]]));
     if (l.length) lines.push('', `${v ? WORD[v] : 'Not chosen yet'}:`, ...l.map((s) => `- ${s.id} ${s.name}`));
   }
-  if (D.open?.length) lines.push('', 'Still open from the first page:', ...D.open.map((s) => `- ${s.id} ${s.name}: ${WORD[choices[s.id]] || 'not chosen yet'}`));
+  if (D.open?.length) lines.push('', `${D.openTitle || 'Still open from the first page'}:`, ...D.open.map((s) => `- ${s.id} ${s.name}: ${WORD[choices[s.id]] || 'not chosen yet'}`));
   return lines.join('\n');
 }
 $('copy').addEventListener('click', async () => {
@@ -185,10 +186,14 @@ function styleCard(s) {
   return el('article', { className: 'card' }, v.box, el('div', { className: 'body' }, el('h3', { textContent: s.name }), el('p', { textContent: s.of.map((i) => byId[i].name).join(', ') + '.' }), el('p', { className: 'facts', textContent: s.how }), el('div', { className: 'row' }, go, see)));
 }
 const parts = $('parts');
-if (D.picks) { document.documentElement.classList.add('second'); const v = makeView('div', D.picks.key, D.picks.key); v.wide = true; v.img.alt = D.picks.text; eye.observe(v.box); parts.append(el('figure', { className: 'picks' }, v.box, el('figcaption', {}, el('h2', { textContent: D.picks.name }), el('p', { textContent: D.picks.text })))); }
+if (D.picks) {
+  document.documentElement.classList.add('second'); const all = [].concat(D.picks);
+  const figures = all.map((k) => { const v = makeView('div', k.key, k.key); v.wide = true; v.img.alt = k.text; eye.observe(v.box); return el('figure', { className: 'picks' }, v.box, el('figcaption', {}, el('h2', { textContent: k.name }), el('p', { textContent: k.text }))); });
+  parts.append(...(all.length > 1 ? [el('div', { className: 'pair' }, ...figures)] : figures));
+}
 if (D.styles.length) parts.append(el('h2', { textContent: 'Five ready-made styles' }), el('p', { className: 'soft', textContent: 'A style is a set of sketches. Start from one, then change single lines below.' }), el('div', { className: 'grid' }, ...D.styles.map(styleCard)));
 for (const p of D.parts) parts.append(el('h2', { textContent: p }), el('div', { className: 'grid' }, ...D.sketches.filter((s) => s.part === p).map(card)));
-if (D.open?.length) parts.append(el('h2', { textContent: 'Still open from the first page' }), el('p', { className: 'soft', textContent: 'You marked these four Maybe. The pictures are the old ones.' }), el('ul', { className: 'lines' }, ...D.open.map((s) => el('li', {}, el('img', { alt: '', src: jpg(s.key) }), el('div', {}, el('h3', {}, el('span', { className: 'num', textContent: s.id }), s.name), el('p', { className: 'soft', textContent: s.text })), picker(s, ['keep', 'no'])))));
+if (D.open?.length) parts.append(el('h2', { textContent: D.openTitle || 'Still open from the first page' }), el('p', { className: 'soft', textContent: D.openText || 'You marked these four Maybe. The pictures are the old ones.' }), el('ul', { className: 'lines' }, ...D.open.map((s) => el('li', {}, el('img', { alt: '', src: jpg(s.key) }), el('div', {}, el('h3', {}, el('span', { className: 'num', textContent: s.id }), s.name), el('p', { className: 'soft', textContent: s.text })), picker(s, ['keep', 'no'])))));
 
 // ---- one sketch, large
 const big = $('big'); let at = null, ring = D.sketches.map((s) => s.id), bigV = null;
@@ -219,6 +224,7 @@ function setup() {
   sheet = document.createElement('canvas'); gl = sheet.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) { note('This browser cannot draw the moving sketches (no WebGL 2). You see still pictures.'); return false; }
   if (D.noise) noiseTexture(gl);
+  if (D.land) landTextures(gl);
   par = gl.getExtension('KHR_parallel_shader_compile');
   sheet.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; for (const v of views) v.box.classList.remove('live'); note('The graphics card stopped the moving sketches. You see still pictures. Load the page again to restart them.'); });
   return true;
@@ -232,6 +238,7 @@ function begin(key) {
 function finish(b) {
   if (!gl.getProgramParameter(b.p, gl.LINK_STATUS)) { console.error(b.key, gl.getProgramInfoLog(b.p)); programs[b.key] = { bad: true }; return; }
   const u = (n) => gl.getUniformLocation(b.p, n); programs[b.key] = { p: b.p, res: u('uRes'), time: u('uTime'), view: u('uView') };
+  if (D.land) { gl.useProgram(b.p); gl.uniform1i(u('uLand'), 1); gl.uniform1i(u('uBurn'), 2); }
 }
 function ready() {
   const all = Object.keys(D.shaders).length, n = Object.keys(programs).length;
@@ -259,7 +266,7 @@ function frame(now) {
   const pr = programs[same(v.key)], k = v.big || v.wide ? bigScale : scale, w = Math.round((v.big ? 800 : v.wide ? 640 : 320) * k), h = Math.round(w * 9 / 16);
   if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h; }
   if (v.canvas.width !== w) { v.canvas.width = w; v.canvas.height = h; }
-  gl.viewport(0, 0, w, h); gl.useProgram(pr.p); gl.uniform2f(pr.res, w, h); gl.uniform1f(pr.time, ((now - start) / 1000 + 5) % 3600); gl.uniform1i(pr.view, D.views[D.shaders[v.key]?.view || v.key.slice(D.base.length + 1)]);
+  gl.viewport(0, 0, w, h); gl.useProgram(pr.p); gl.uniform2f(pr.res, w, h); gl.uniform1f(pr.time, ((now - start) / 1000 + 5) % 3600); gl.uniform1i(pr.view, D.views[D.shaders[v.key]?.view || v.key.slice(v.key.indexOf('-') + 1)]);
   gl.drawArrays(gl.TRIANGLES, 0, 3); job = { sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t: now, big: v.big || v.wide, first: !pr.used }; pr.used = true; gl.flush();
   v.canvas.getContext('2d').drawImage(sheet, 0, 0); v.when = now; v.drawn = v.key; v.box.classList.add('live');
 }

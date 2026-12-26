@@ -3,8 +3,9 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export async function shoot(browser, here, second = false) {
-  const L = second ? 'H' : 'G', file = second ? 'graphic-styles-2.html' : 'graphic-styles.html', four = second ? 'Flames behind dark smoke' : 'Flames with volume', pre = second ? 'page2' : 'page';
+export async function shoot(browser, here, page = 1) {
+  const second = page > 1, third = page === 3;
+  const L = ['G', 'H', 'J'][page - 1], file = `graphic-styles${second ? `-${page}` : ''}.html`, four = ['Flames with volume', 'Flames behind dark smoke', 'Two fronts meet'][page - 1], pre = second ? `page${page}` : 'page';
   const dir = join(here, 'shots'), url = pathToFileURL(join(here, file)).href; mkdirSync(dir, { recursive: true });
   const ok = (what, yes) => { console.log(yes ? 'ok  ' : 'BAD ', what); if (!yes) process.exitCode = 1; };
   for (const [name, o] of Object.entries({
@@ -26,7 +27,7 @@ export async function shoot(browser, here, second = false) {
     await p.locator('#copy').click(); const t = await p.locator('#text').inputValue(); ok(`${name}: the text`, t.includes(`Maybe:\n- ${L}4 ${four}`) && t.includes(`No:\n- ${L}5`));
     if (second) {
       const line = p.locator('.lines li').nth(3); await line.scrollIntoViewIfNeeded(); await line.getByRole('radio', { name: 'Keep' }).check({ force: true }); await p.reload(); await p.locator('#copy').click();
-      ok(`${name}: the four open ones are in the text`, /Still open from the first page:\n- G2 .*not chosen yet\n- G3 .*\n- G8 .*\n- G18 .*: Keep/.test(await p.locator('#text').inputValue()));
+      ok(`${name}: the open ones are in the text`, (third ? /Still open:\n- G2 .*not chosen yet\n- G3 .*\n- G8 .*\n- G18 .*: Keep\n- H2 .*\n- H4 .*\n- H5 .*\n- H10 .*not chosen yet/ : /Still open from the first page:\n- G2 .*not chosen yet\n- G3 .*\n- G8 .*\n- G18 .*: Keep/).test(await p.locator('#text').inputValue()));
       ok(`${name}: picks at the top, no styles, all pictures there`, await p.evaluate(() => !!document.querySelector('.picks img') && !document.body.innerText.includes('Start from this style') && [...document.querySelectorAll('.picks img, .card img, .lines img')].every((i) => i.src.startsWith('data:image/jpeg;base64,/9j/'))));
       ok(`${name}: 20 answers on the simulation`, await p.evaluate(() => [...document.querySelectorAll('.card')].filter((c) => /The simulation has this today: (yes|no|partly)/.test(c.textContent)).length === 20));
     } else {

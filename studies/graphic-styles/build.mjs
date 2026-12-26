@@ -1,12 +1,14 @@
 // Puts the scene, the sketches, the still pictures and the page into one file: graphic-styles.html. Node, no packages.
 //   node shots.mjs --stills && node build.mjs
 //   node shots.mjs 2 --stills && node build.mjs 2      the second page, graphic-styles-2.html
+//   node shots.mjs 3 --stills && node build.mjs 3      the third page, graphic-styles-3.html
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMBINED, HEAD, TODAY, VIEWS, everything, fill, full, readSketches, still } from './compose.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
+if (process.argv[2] === '3') { (await import('./build-3.mjs')).build(here); process.exit(process.exitCode); }
 if (process.argv[2] === '2') { (await import('./build-2.mjs')).build(here); process.exit(process.exitCode); }
 const list = JSON.parse(readFileSync(join(here, 'list.json'), 'utf8')), sketches = readSketches(here), { scene, list: all } = everything(here);
 const tail = full('', '').slice(HEAD.length).replace('\n#line 1\n', '');

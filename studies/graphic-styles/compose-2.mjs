@@ -27,13 +27,16 @@ function parts(text) {
   });
 }
 const cheap = { noise: 'float noise(vec3 p) { return n1(p); }', fbm: 'float fbm(vec3 p, int octaves) { return n4(p); }' };
-export function shake(here, sketch) {
-  const all = [...parts(readScene(here)).map((p) => (cheap[p.names[0]] ? { ...p, text: cheap[p.names[0]] } : p)), ...parts(readFileSync(join(here, 'kept.glsl'), 'utf8').replace(/\r/g, '')), ...parts(sketch)];
+export function shake(here, sketch, more = []) { // more: other files of functions. A function of the sketch replaces one with the same name in them.
+  const own = parts(sketch), mine = new Set(more.length ? own.flatMap((p) => p.names) : []), replaced = new Set();
+  const all = [...parts(readScene(here)).map((p) => (cheap[p.names[0]] ? { ...p, text: cheap[p.names[0]] } : p)), ...parts(readFileSync(join(here, 'kept.glsl'), 'utf8').replace(/\r/g, '')), ...more.flatMap((f) => parts(readFileSync(join(here, f), 'utf8').replace(/\r/g, '')))].filter((p) => { const hit = p.names.find((n) => mine.has(n)); if (hit) replaced.add(hit); return !hit; }).concat(own);
   // n1 and n4 are used before their place in kept.glsl
   const first = all.filter((p) => ['uNoise', 'n1', 'n4'].includes(p.names[0])), list = [...first, ...all.filter((p) => !first.includes(p))];
   const used = new Set(list.filter((p) => p.always || p.names.includes('mainImage'))), queue = [...used];
   while (queue.length) for (const w of new Set(queue.pop().text.match(/\b[A-Za-z_]\w*/g))) for (const p of list) if (!used.has(p) && p.names.includes(w)) { used.add(p); queue.push(p); }
-  return list.filter((p) => used.has(p)).map((p) => (p.text[0] === '#' ? p.text : bare(p.text))).join('\n');
+  // the replaced functions are announced first, because functions before the sketch use them
+  const early = own.filter((p) => used.has(p) && replaced.has(p.names[0]) && /^\w+\s+\w+\s*\(/.test(p.text)).map((p) => `${bare(p.text.slice(0, p.text.indexOf('{')))};\n`).join('');
+  return early + list.filter((p) => used.has(p)).map((p) => (p.text[0] === '#' ? p.text : bare(p.text))).join('\n');
 }
 export const TAIL2 = '\nvoid main(){vec4 c=vec4(0,0,0,1);mainImage(c,gl_FragCoord.xy);outColour=vec4(c.rgb,1.0);}';
 export function everything2(here) {

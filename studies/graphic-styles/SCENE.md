@@ -82,3 +82,28 @@ vec3  kept(vec2 pixel);                                     // all of it, linear
 ```
 
 **The time to prepare counts.** Windows needed 5 to 20 s for each sketch of the first page. So: noise only from `uNoise`; one march for fire and smoke together where possible; no function with a loop called inside a loop; no loop with more than 48 steps; at most 12 KB of text for one sketch with what it uses. (The kept look alone needs about 15.7 KB, so no sketch with the whole look can meet that number; `build.mjs 2` prints each size.)
+
+## The third page
+
+Base: everything kept so far. Files `sketches/j01.glsl` to `j20.glsl`, `list-3.json`, `graphic-styles-3.html` (`node build.mjs 3`), `land.glsl`.
+
+`land.glsl` is a second scene, a whole landscape of about 6 x 6 km in the way of the Blue Mountains: a plateau with sandstone cliffs, a wide valley, a narrow gully that climbs to the plateau, ridges behind ridges. The forest is a height and a colour on the ground, never single trees, so it is much cheaper to prepare than `kept.glsl`. A sketch uses one of the two scenes, not both: first line `// scene: kept` or `// scene: land`.
+
+```glsl
+void  landCamera(in vec2 pixel, out vec3 ro, out vec3 rd);   // uView 5 far (from a lookout), 6 above (oblique, slow flight), 7 gully
+float landHeight(vec2 xz);  vec3 landNormal(vec2 xz);  float landTrace(vec3 ro, vec3 rd);
+float landForest(vec2 xz);                                    // 0 rock or grass, 1 dense forest; damp in gullies
+float landArrival(vec2 xz);                                   // seconds since the front passed, below 0 before; the scene repeats after 12 s
+vec4  landFire(vec3 ro, vec3 rd, float depth);                // flames as seen from far: a lit line with height and flicker
+vec4  landSmoke(vec3 ro, vec3 rd, float depth, vec3 wind, float spread, int steps); // one plume, bent by the wind
+vec3  landShade(vec3 p, vec3 n, vec3 sun, vec3 sunColour);    // forest, rock layers, burnt ground, far haze
+vec3  landSky(vec3 rd, vec3 sun);
+vec3  land(vec2 pixel);                                       // all of it, linear
+```
+
+| File | What |
+|---|---|
+| `land.mjs` | Makes the two textures of the land, always the same: `uLand` (height, slopes, forest) and `uBurn` (when the fire comes, how hard, damp, cliff). The page has a copy of it |
+| `compose-3.mjs`, `build-3.mjs` | As for the second page. A function of a sketch replaces the one with the same name in the scene files |
+
+Also in `land.glsl`: `landDamp`, `landSpeed`, `landShadow`, `landHaze`, `landLit`, `landBase` (ground and sky in one call), `landPlume`, `landPuff`. Switches: `gFireTime` (45 the valley, 97 the gully, 200 all burnt), `gFlame`, `gPlume`, `gGlow`, `gNight`.

@@ -10,7 +10,7 @@ vec2 n2(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); ret
 float n4(vec3 p) { return textureLod(uNoise, p / 8.0, 0.0).g; }
 float cells(vec3 p) { return textureLod(uNoise, p / 8.0, 0.0).b; } // 0 on the edges between cells
 
-float keptJitter() { return 0.2 + 0.6 * fract(fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) + 0.35 * hash1(gl_FragCoord.xy)); } // 0 to 1, for the start of a march
+float keptJitter() { return 0.3 + 0.4 * fract(fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) + 0.35 * hash1(gl_FragCoord.xy)); } // 0 to 1, for the start of a march
 
 vec3 keptSky(vec3 rd) {
   vec3 sun = sunDir(); float y = max(rd.y, 0.0), s = max(dot(rd, sun), 0.0), low = 1.0 - smoothstep(0.02, 0.30, sun.y);
@@ -110,10 +110,10 @@ float keptLean(float h) { return 0.16 * h + 0.035 * h * h; }
 // Gas at s metres before the middle of the flame sheet, h above the ground, place z along it, in a flame H high.
 float keptGas(float s, float h, float z, float H, out float heat) {
   float u = h / H; vec3 q = vec3(s, h * 0.42 - uTime * 2.6, z);
-  float slow = n1(vec3(q.x * 0.3, q.y * 0.55, q.z * 0.34)); q.xz += (n2(q * vec3(0.7, 0.8, 0.7) + 17.0) - 0.5) * (0.6 + 2.6 * min(u, 1.0));
+  float slow = n1(vec3(q.x * 0.3, h * 0.06 - uTime * 1.4, q.z * 0.34)); q.xz += (n2(q * vec3(0.7, 0.8, 0.7) + 17.0) - 0.5) * (0.6 + 2.6 * min(u, 1.0));
   float fold = 1.0 - abs(1.24 * n4(q * vec3(0.85, 0.75, 0.85)) + 0.76 * n4(q.zyx * vec3(2.3, 1.7, 2.3) + 5.0) - 1.0) * 3.5, wide = mix(1.9, 0.7, clamp(u, 0.0, 1.0));
   float room = 1.0 - s * s / (wide * wide) - smoothstep(0.15, 1.15, u + 1.7 * (0.5 - slow)) * 1.7;
-  float g = clamp(fold + room * 0.7 - 0.70 + 0.25 * (1.0 - smoothstep(0.0, 0.3, u)), 0.0, 1.0) * (1.0 - smoothstep(0.80, 1.30, u));
+  float g = clamp(fold + room * 0.7 - 0.70 + 0.25 * (1.0 - smoothstep(0.0, 0.3, u)), 0.0, 1.0) * (1.0 - smoothstep(0.80, 1.30, u)); g = max(g - 0.22 * u * u, 0.0);
   heat = clamp(0.10 + 0.92 * g + 0.34 * (1.0 - u) * (1.0 - u) - 0.12 * u, 0.0, 1.15); return g;
 }
 vec4 keptFire(vec3 ro, vec3 rd, float depth, int steps) {
