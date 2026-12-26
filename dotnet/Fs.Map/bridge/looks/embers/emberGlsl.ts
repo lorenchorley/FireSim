@@ -5,14 +5,14 @@
  */
 import { AHEAD_S } from './emberPaths';
 import { NEW_FOR_S } from './smallFires';
+import { SMOKE_READ } from '../fieldsGlsl';
 import { DARKNESS, MOST } from '../volume/smokeField';
-import { SMOKE_READ } from '../volume/marchGlsl';
 import { VIEW_GLSL } from '../viewGlsl';
 
 const f = (n: number): string => n.toFixed(5);
 
-/** As the volume look draws it (NEAR_PART and FULL_FROM in volume/marchGlsl.ts, not exported there): smoke near the eye is thinner. A test compares. */
-export const SMOKE_NEAR_EYE = 'mix(0.06000, 1.0, smoothstep(80.0, 700.00000, t))';
+/** As the volume look draws it (FULL_FROM in volume/marchGlsl.ts is not exported): smoke near the eye is thinner. A test compares. */
+export const SMOKE_NEAR_EYE = 'mix(uSmokeNear, 1.0, smoothstep(80.0, 700.00000, t))';
 
 /** What the vertex shaders share: the place on the screen, and how much light comes through the simulated smoke in front of it. */
 const COMMON = /* glsl */ `
@@ -51,8 +51,9 @@ flat out float vTail;            // length of the tail (pixels)
 flat out float vSize;            // radius of the head (pixels)
 flat out float vHeat;
 flat out float vShow;
+flat out float vTurn;             // how the ember lies now
 void put(vec3 head, vec3 tail, float metres, float least, float most, float heat, float show) {
-  gl_Position = NOWHERE; vAt = vec2(0.0); vTail = 0.0; vSize = 1.0; vHeat = heat; vShow = 0.0;
+  gl_Position = NOWHERE; vAt = vec2(0.0); vTail = 0.0; vSize = 1.0; vHeat = heat; vShow = 0.0; vTurn = 0.0;
   vec4 a = onScreen(head), b = onScreen(tail);
   if (show <= 0.002 || a.w < 1.0) return;
   if (b.w < 0.5) b = a;
@@ -100,7 +101,10 @@ void main() {
   vec3 head = placeAt(seed.xyz, way, turn, s, age, speed), tail = placeAt(seed.xyz, way, turn, back, age - trail, speed);
   float heat = clamp(seed.w * (0.86 + 0.12 * fract(aLife.y * 53.0)) - 0.16 * (age / aLife.x - 0.2), 0.16, 1.0);
   float show = smoothstep(0.0, 0.25, age) * (1.0 - smoothstep(aLife.x - 0.4, aLife.x, age));
-  put(head, tail, 0.20 * size, 0.85 + 0.45 * size, 7.0, heat, show);
+  // From far away they are all as small as a point: then the brightness tells them apart.
+  show *= mix(1.0, 0.35 + 0.65 * kind, smoothstep(250.0, 1200.0, farAway(head)));
+  put(head, tail, 0.20 * size, 0.85 + 0.45 * size, 6.0, heat, show);
+  vTurn = aLife.y * 20.0 + age * (1.5 + 3.0 * kind);
 }
 `;
 
@@ -136,16 +140,23 @@ flat in float vTail;
 flat in float vSize;
 flat in float vHeat;
 flat in float vShow;
+flat in float vTurn;
+uniform float uDot;
 out vec4 result;
 ${HEAT}
 void over(inout vec4 c, vec3 colour, float a) { a = clamp(a, 0.0, 1.0); c = vec4(toScreen(colour) * a, a) + c * (1.0 - a); }
 void main() {
   if (vShow <= 0.0) discard;
   float s = clamp(vAt.x / max(vTail, 0.001), 0.0, 1.0), d = length(vec2(vAt.x - s * vTail, vAt.y)), head = length(vAt);
+  // Near the eye it is a flake that turns, hot in the middle and darker at its edge; from afar a point.
+  float near = smoothstep(1.6, 4.0, vSize / uDot), cs = cos(vTurn), sn = sin(vTurn);
+  vec2 q = vec2(cs * vAt.x + sn * vAt.y, cs * vAt.y - sn * vAt.x);
+  q.y *= 1.0 + near * (1.1 + 0.6 * sin(vTurn * 1.7));
+  float flake = length(q + near * 0.18 * vSize * vec2(sin(q.y / vSize * 3.0 + vTurn), 0.0)) / vSize;
   vec4 c = vec4(0.0);
   over(c, vec3(1.7, 0.42, 0.04) * (0.35 + 0.65 * vHeat), max(exp(-head / (vSize * 1.5)) - 0.036, 0.0) * (0.45 + 0.35 * uNight) * (0.3 + 0.7 * vHeat));
   over(c, heatColour(vHeat * (0.92 - 0.45 * s)), (1.0 - smoothstep(vSize * 0.15, vSize * (1.15 - 0.85 * s), d)) * (1.0 - s) * 0.85);
-  over(c, heatColour(vHeat) * 1.15, 1.0 - smoothstep(vSize * 0.55, vSize * 1.2, head));
+  over(c, heatColour(vHeat * (1.08 - 0.42 * near * smoothstep(0.2, 0.95, flake))) * 1.1, 1.0 - smoothstep(mix(0.55, 0.45, near), 1.2, flake));
   result = c * vShow;
 }
 `;

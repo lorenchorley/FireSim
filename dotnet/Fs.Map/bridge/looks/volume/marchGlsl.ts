@@ -2,69 +2,29 @@
  * One walk along each ray, through flames (G4) and smoke (G9) together, so that each hides the other where it should.
  * Far from both the walk takes long steps: `uFree` says how many metres around a place hold no flame.
  */
-import { DARKNESS, LEVELS, MOST } from './smokeField';
+import { DARKNESS, MOST } from './smokeField';
+import { FLAME_READ, GROUND_READ, NOISE_READ, SMOKE_READ } from '../fieldsGlsl';
 import { VIEW_GLSL } from '../viewGlsl';
 
 const f = (n: number): string => n.toFixed(5);
 
-/**
- * Smoke near the eye is drawn thinner, or the person would see nothing from inside it: this part of it at the eye, all of it
- * from FULL_FROM metres on. Decoration: the simulated amount is not changed.
- */
-const NEAR_PART = 0.06;
+/** Smoke is drawn at its full thickness from this many metres on; nearer the eye thinner, down to uSmokeNear (LOOKS.md). */
 const FULL_FROM = 700;
-
-/** Reading the smoke picture: also used by the shade on the ground. */
-export const SMOKE_READ = /* glsl */ `
-uniform sampler3D uSmoke;
-uniform sampler2D uSmokeGround;
-uniform vec4 uSmokePlace;        // west edge, south edge, width, height
-uniform float uSmokeTop;
-uniform float uSmokeMix;         // 0: the snapshot before, 1: this one
-vec4 smokeRead(vec3 p, out float above) {
-  vec2 uv = (p.xy - uSmokePlace.xy) / uSmokePlace.zw;
-  above = p.z - textureLod(uSmokeGround, uv, 0.0).r;
-  return textureLod(uSmoke, vec3(uv, sqrt(max(above, 0.0) / uSmokeTop)), 0.0);
-}
-`;
 
 export const MARCH_FRAG = /* glsl */ `
 ${VIEW_GLSL}
+${NOISE_READ}
+${GROUND_READ}
+${FLAME_READ}
 ${SMOKE_READ}
-uniform sampler3D uNoise;
-uniform sampler2D uGround;       // height of the drawn ground (m)
-uniform vec4 uGroundPlace;
 uniform bool uFlamesOn;
-uniform sampler2D uFlameTime;    // arrival, how long the high flame stands, life, burning
-uniform sampler2D uFlameBody;    // height, heat, spread rate
-uniform sampler2D uFree;
-uniform vec4 uFlamePlace;
-uniform float uFlameZero;
-uniform float uTallest;
-uniform float uFlameHeat;
-uniform float uLeastAngle;       // as today: a flame is never smaller on the screen than this
-uniform vec2 uLean;              // metres downwind per metre of height
 uniform bool uSmokeOn;
-uniform vec3 uBoxLow;
-uniform vec3 uBoxHigh;           // the box of the smoke; heights above sea level
-uniform vec3 uDrift;             // the way that the billows have moved (m)
 uniform int uSteps;
 uniform float uStride;           // longer steps where there are fewer of them, so that each level of detail reaches as far
 uniform float uSmokeSteps;
 uniform vec2 uFullSize;
 uniform vec2 uLowSize;
 out vec4 result;                 // light, and how much of the picture behind stays visible
-
-float groundAt(vec2 p) { return textureLod(uGround, (p - uGroundPlace.xy) / uGroundPlace.zw, 0.0).r; }
-
-/** Metres to the nearest place that can hold a flame, seen from above; 0 or less: here. */
-float freeAround(vec2 p) {
-  vec2 half2 = uFlamePlace.zw * 0.5;
-  vec2 away = max(abs(p - uFlamePlace.xy - half2) - half2, 0.0);
-  float out2 = length(away), edge = textureLod(uFree, (p - uFlamePlace.xy) / uFlamePlace.zw, 0.0).r;
-  // Outside the picture the nearest flame is at least as far as the picture, and as what its edge says less the way to it.
-  return out2 > 0.0 ? max(out2 + 1.0, edge - out2) : edge;
-}
 
 /** Light of hot soot: 0 is dull red (about 900 K), 1 is yellow white (about 1500 K). */
 vec3 glow(float k) { return vec3(1.75, 0.80, 0.24) * pow(vec3(k), vec3(1.5, 2.7, 4.6)); }
@@ -193,7 +153,7 @@ void main() {
     if (t >= next && t < s1) {
       vec4 s; float above;
       vec3 q = ro + rd * (t + slab * start);
-      float d = smoke(q, t, s, above) * mix(${f(NEAR_PART)}, 1.0, smoothstep(80.0, ${f(FULL_FROM)}, t));
+      float d = smoke(q, t, s, above) * mix(uSmokeNear, 1.0, smoothstep(80.0, ${f(FULL_FROM)}, t));
       if (d > 0.002) {
         float stop = 1.0 - exp(-d * slab * ${f(DARKNESS)});
         vec3 c = smokeColour(q, rd, s, d, above, t);
@@ -211,7 +171,6 @@ void main() {
 
 /** Puts the reduced picture over the full one: of the four nearest pixels those at the same distance count, so that edges stay sharp. */
 export const OVER_GLSL = /* glsl */ `
-${SMOKE_READ}
 uniform sampler2D uVolume;
 uniform vec2 uVolumeSize;
 uniform vec2 uVolumeFull;
@@ -233,8 +192,12 @@ vec3 volumeOver(vec3 c, vec2 uv, float dist) {
   }
   sum /= all;
   vec3 x = c * sum.a + sum.rgb;
+#ifdef DEVELOPED
+  return x;
+#else
   vec3 soft = min(x, vec3(0.8)) + 0.2 * (1.0 - exp(-max(x - 0.8, 0.0) / 0.35));
   return mix(x, soft, clamp((1.0 - sum.a) * 8.0, 0.0, 1.0));
+#endif
 }
 vec3 volumeShade(vec3 c, vec3 place, float dist) {
   if (!uShadeOn) return c;
@@ -248,4 +211,3 @@ vec3 volumeShade(vec3 c, vec3 place, float dist) {
 }
 `;
 
-export const SMOKE_LEVELS = LEVELS;

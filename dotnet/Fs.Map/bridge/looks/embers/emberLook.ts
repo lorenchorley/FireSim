@@ -23,16 +23,14 @@ export class EmberLook implements Look {
   private readonly flying: Batch;
   private readonly marks: Batch;
   private compiling: 'no' | 'yes' | 'done' = 'no';
-  private clock = 0;
+  private seen: { snap: unknown; hf: unknown; from: number } | null = null;
   private shown = false;
   private lights = 0;
 
-  /** `smoke`: the uniforms of the smoke with volume, which hides embers. */
-  constructor(view: Record<string, THREE.IUniform>, private readonly smoke: Record<string, THREE.IUniform>) {
+  constructor(view: Record<string, THREE.IUniform>) {
     const v = (value: unknown): THREE.IUniform => ({ value });
     this.u = { uScreen: v(new THREE.Vector2(1, 1)), uPxPerRad: v(1000), uDot: v(1), uSmokeHides: v(false), uSwitch: v(0), uPart: v(1), uLandings: v(false), uLights: v(false) };
-    const { uSmoke, uSmokeGround, uSmokePlace, uSmokeTop, uSmokeMix } = smoke;
-    const all = { ...view, uSmoke: uSmoke!, uSmokeGround: uSmokeGround!, uSmokePlace: uSmokePlace!, uSmokeTop: uSmokeTop!, uSmokeMix: uSmokeMix!, ...this.u };
+    const all = { ...view, ...this.u };
     this.embers = new Batch('g12 embers', EMBER_VERT, EMBER_FRAG, all, STRIDE, [['aNow', 4], ['aNowWay', 3], ['aNowTurn', 3], ['aOld', 4], ['aOldWay', 3], ['aOldTurn', 3], ['aLife', 2]], true, ORDER + 0.1);
     this.flying = new Batch('h11 flights', FLIGHT_VERT, EMBER_FRAG, all, FLIGHT_STRIDE, [['aFrom', 4], ['aTo', 4], ['aWhen', 4]], true, ORDER + 0.2);
     this.marks = new Batch('j9 marks', MARK_VERT, MARK_FRAG, all, MARK_STRIDE, [['aFrom', 4], ['aTo', 4], ['aWhen', 4]], false, ORDER);
@@ -57,14 +55,15 @@ export class EmberLook implements Look {
     return this.compiling === 'done';
   }
 
-  data(inside: SceneInside, snap: SimSnapshot): void {
+  /** A new snapshot, or a new scenario. */
+  private data(inside: SceneInside, snap: SimSnapshot, clock: number): void {
     if (this.embers.mesh.parent !== inside.scene) for (const b of this.batches()) inside.scene.add(b.mesh);
     const { hf, sampler } = inside;
     const heightAt = (x: number, y: number): number => hf?.heightAt(x, y) ?? 0;
     const from = Math.min(inside.timeFrom, inside.timeTo);
     const to = inside.timeTo;
     const first = this.paths.count === 0;
-    this.paths.set(snap.embers ?? { count: 0, data: new Float32Array(0) }, sampler ? (x, y, z, above, out) => void sampler.wind(x, y, z, above, out) : null, heightAt, this.clock, first || from === to);
+    this.paths.set(snap.embers ?? { count: 0, data: new Float32Array(0) }, sampler ? (x, y, z, above, out) => void sampler.wind(x, y, z, above, out) : null, heightAt, clock, first || from === to);
     this.embers.load(this.paths.data, this.paths.count);
     const spots = snap.spotFires ?? [];
     const flown = flights(spots, to, heightAt);
@@ -77,11 +76,15 @@ export class EmberLook implements Look {
   march(frame: LookFrame): void {
     const { inside, camera } = frame;
     const { layers } = inside;
-    this.clock = frame.clock;
+    const s = this.seen;
+    if (inside.snap && (s?.snap !== inside.snap || s.hf !== inside.hf || s.from !== inside.timeFrom)) {
+      this.seen = { snap: inside.snap, hf: inside.hf, from: inside.timeFrom };
+      this.data(inside, inside.snap, frame.clock);
+    }
     (this.u.uScreen!.value as THREE.Vector2).set(frame.width, frame.height);
     this.u.uPxPerRad!.value = 0.5 * frame.height * camera.projectionMatrix.elements[5]!;
     this.u.uDot!.value = (inside.u.uDpr?.value as number | undefined) ?? 1;
-    this.u.uSmokeHides!.value = this.on.has('g9') && this.smoke.uShadeOn!.value === true;
+    this.u.uSmokeHides!.value = this.on.has('g9') && layers.smoke !== false && frame.fields.smoke !== null;
     this.u.uSwitch!.value = this.paths.switchAt;
     const span = inside.timeTo - inside.timeFrom;
     this.u.uPart!.value = span > 0 ? Math.min(1, Math.max(0, (inside.displayTime - inside.timeFrom) / span)) : 1;
@@ -132,6 +135,8 @@ class Batch {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = order;
     this.mesh.visible = false;
+    // The host marks what lies over the smoke at the start of a frame; this one can come into the scene later in it.
+    this.mesh.layers.mask = 2;
     // Shown for one drawn frame at a time: a frame of today (another look is being prepared) must not have both.
     this.mesh.onAfterRender = () => void (this.mesh.visible = false);
   }

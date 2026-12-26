@@ -1,6 +1,7 @@
 /**
  * The page that shows and measures the looks with recorded values of a run, in one file without a network (build-looks-page.mjs).
  * In the address, after #: looks=g4,g9  t=900 (nearest recorded time)  view=near|wide|inside  detail=0..3  night=1  measure=1  bar=0
+ * size=1280x720 (pixels of the picture)
  */
 import { createMap } from '../bridge/bridge';
 import type { SceneView } from '../../../src/render/SceneView';
@@ -33,6 +34,9 @@ async function main(): Promise<void> {
     window.fetch = (input, init) => (String(input).startsWith(base) ? Promise.resolve(String(input).endsWith('imagery.json') && String(input).includes(site) ? new Response(JSON.stringify(meta)) : new Response(null, { status: 404 })) : read(input, init));
     keepSitePhoto(site, URL.createObjectURL(new Blob([bytes(jpg)], { type: 'image/jpeg' })));
   }
+  // A fixed number of pixels, whatever the window and the zoom of the screen: figures of two computers can then be compared.
+  const size = params.get('size')?.split('x').map(Number);
+  if (size?.length === 2) Object.assign(el('map').style, { inset: 'auto', left: '0', top: '0', width: `${size[0]! / devicePixelRatio}px`, height: `${size[1]! / devicePixelRatio}px` });
   const map = createMap(el('map'), { kind: '3d', quality: (params.get('quality') as 'low' | null) ?? 'high', assetBase: base, debug: true, looks: [] }, null);
   const init = decodeValue(await open(packed.init)) as any;
   const scenario = init.scenario ?? init;
