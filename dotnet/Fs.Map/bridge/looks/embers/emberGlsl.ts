@@ -150,7 +150,8 @@ void main() {
   float kind = fract(aLife.y * 37.0), own = fract(aLife.y * 91.0), size = 0.6 + 0.9 * kind * kind * kind;
   // Each flight begins a little elsewhere: the same ones do not come again and again.
   float again = fract(begun * 0.731 + aLife.y * 3.3);
-  seed.xy += (vec2(again, fract(again * 17.0)) - 0.5) * (uKind == 1 ? 6.0 : 14.0);
+  // On the ground only along the wind: they stay in their streams.
+  seed.xy += uKind == 1 ? way.xy / max(length(way.xy), 0.1) * (again - 0.5) * 24.0 : (vec2(again, fract(again * 17.0)) - 0.5) * 14.0;
   float speed = clamp(far / 55.0, 1.5, uKind == 2 ? 5.0 : 3.5) * mix(0.65, 1.35, own), trail = 0.03 + 0.10 * own * own;
   float s = age * speed, before = max(age - trail, 0.0);
   float show = smoothstep(0.0, 0.2, age) * (1.0 - smoothstep(aLife.x * 0.6, aLife.x, age)) * (1.0 - smoothstep(0.45 * gone, gone, far));
@@ -168,7 +169,7 @@ void main() {
   }
   if (show <= 0.002) return;
   float heat = clamp(seed.w - 0.35 * age / aLife.x, 0.12, 0.85);
-  put(head, tail, (uKind == 1 ? 0.11 : 0.085) * size, 0.30 + 0.16 * size, 4.5, 10.0 + 24.0 * own, heat, 0.0, show);
+  put(head, tail, 0.085 * size, (uKind == 1 ? 0.42 : 0.30) + 0.16 * size, 4.5, 10.0 + 24.0 * own, heat, 0.0, show);
   // Strips of bark among the leaves and twigs: seen only close up.
   vLong = kind > 0.6 ? 2.5 : 0.0;
   vTurn = aLife.y * 20.0 + age * (1.0 + 3.0 * own);

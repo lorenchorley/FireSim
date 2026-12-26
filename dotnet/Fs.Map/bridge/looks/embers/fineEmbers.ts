@@ -20,7 +20,7 @@ export interface Seeds extends EmberParticles {
 
 /** Most of each kind, at the finest detail. */
 export const MOST_STORM = 5000;
-export const MOST_GROUND = 1800;
+export const MOST_GROUND = 3000;
 export const MOST_EDGE = 1200;
 
 /** A burnt cell throws fine embers for about this long after the front (s). */
@@ -118,7 +118,7 @@ export function groundSeeds(landing: Float32Array | undefined, fire: FireField, 
     const x = g.x0 + (k % g.nx) * g.cellSize;
     const y = g.y0 + ((k / g.nx) | 0) * g.cellSize;
     // Seen close up, and hardly from farther away.
-    const near = nearEye(x, y, eye, 60, 650) ** 2;
+    const near = nearEye(x, y, eye, 45, 650) ** 2;
     if (near === 0) continue;
     wind!(x, y, heightAt(x, y) + 10, 10, w);
     const speed = Math.hypot(w[0]!, w[1]!);
@@ -126,7 +126,7 @@ export function groundSeeds(landing: Float32Array | undefined, fire: FireField, 
     if (rolls === 0) continue;
     ways.set(k, [w[0]! / speed, w[1]! / speed]);
     sites.push(k);
-    rate.push(0.8 * g.cellSize ** 2 * rolls * Math.sqrt(landing![k]! / top) * near);
+    rate.push(1.6 * g.cellSize ** 2 * rolls * Math.sqrt(landing![k]! / top) * near);
   }
   return sow(sites, rate, most, (k, e, data) => {
     let x = g.x0 + ((k % g.nx) + hash01(e, 31) - 0.5) * g.cellSize;
@@ -137,7 +137,7 @@ export function groundSeeds(landing: Float32Array | undefined, fire: FireField, 
     const closer = 1.7 * Math.sin((across * 2 * Math.PI) / 11);
     x += -v * closer;
     y += u * closer;
-    data.set([x, y, heightAt(x, y) + 0.5, 0.35 + 0.45 * hash01(e, 33)], e * 4);
+    data.set([x, y, heightAt(x, y) + 0.5, 0.55 + 0.4 * hash01(e, 33)], e * 4);
   });
 }
 

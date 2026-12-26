@@ -156,7 +156,7 @@ A snapshot names the embers that lit a fire only afterwards. Which ember in the 
 | From the simulation | Decoration |
 |---|---|
 | Where: the layer of ember landings | Each rolling ember, its hops, and the streams beside each other |
-| Only in strong wind: the simulated wind at 10 m, from 25 km/h (few) to 50 km/h (all) | They run at 0.6 of that wind. At most 1800, none farther than 550 m. They do not gather behind logs: the simulation has no logs |
+| Only in strong wind: the simulated wind at 10 m, from 25 km/h (few) to 50 km/h (all) | They run at 0.6 of that wind. At most 3000, most of them within 60 m of the eye, none farther than 550 m. They do not gather behind logs: the simulation has no logs |
 
 **J10, embers over the edge**
 
