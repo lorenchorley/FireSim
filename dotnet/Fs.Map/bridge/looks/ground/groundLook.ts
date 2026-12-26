@@ -17,7 +17,7 @@ import { FireLight } from './fireLight';
 import { burntGroundText } from './groundGlsl';
 import { fuelOf, groundOf, type GroundInside } from './groundInside';
 import { threadPlaces, Threads } from './threads';
-import { wetField } from './wetField';
+import { wetness } from './wetField';
 
 export class GroundLook implements Look {
   readonly ids: readonly LookId[] = ['g16', 'j12', 'g5', 'h17', 'j13', 'g17', 'h16'];
@@ -39,8 +39,7 @@ export class GroundLook implements Look {
   /** Today's bytes for the trees, while ours stand in for them. */
   private auxToday: unknown = null;
   private readonly real = new RealGround();
-  private wet: THREE.DataTexture;
-  /** The snapshot whose rain `wet` holds: read only while J13 is on. */
+  /** The snapshot whose wetness is in `uWet`: read only while J13 is on. */
   private wetOf: SimSnapshot | null = null;
   private readonly threads: Threads;
   private burnt = 0;
@@ -48,10 +47,8 @@ export class GroundLook implements Look {
   constructor(private readonly inside: SceneInside, view: Record<string, THREE.IUniform>) {
     this.burn = bytes(new Uint8Array(4), 1, 1);
     this.aux = bytes(new Uint8Array(4), 1, 1);
-    this.u = { uBurn: { value: this.burn }, uBurntOn: { value: 0 }, uLeftOn: { value: 0 }, uMove: view.uClock!, uWetOn: { value: 0 }, ...this.real.u };
+    this.u = { uBurn: { value: this.burn }, uBurntOn: { value: 0 }, uLeftOn: { value: 0 }, uMove: view.uClock!, uWet: { value: 0 }, ...this.real.u };
     this.threads = new Threads(view.uClock!);
-    this.wet = bytes(new Uint8Array(1), 1, 1, THREE.RedFormat);
-    this.u.uWet = { value: this.wet };
     this.u.uAfterOn = this.threads.after;
     this.fireLight = new FireLight(inside, view);
     this.u.uFireLit = this.fireLight.lit;
@@ -61,7 +58,6 @@ export class GroundLook implements Look {
     this.on = on;
     this.u.uBurntOn!.value = on.has('g16') ? 1 : 0;
     this.u.uLeftOn!.value = on.has('j12') ? 1 : 0;
-    this.u.uWetOn!.value = on.has('j13') ? 1 : 0;
     this.threads.smoke.value = on.has('g16') ? 1 : 0;
     this.threads.after.value = on.has('h17') ? 1 : 0;
     this.real.setOn(on);
@@ -144,14 +140,13 @@ export class GroundLook implements Look {
   private rain(snap: SimSnapshot): void {
     const on = this.on.has('j13');
     this.threads.rain.value = on ? (snap.stats?.weather.precipitation ?? 0) : 0;
-    if (!on || snap === this.wetOf) return;
-    this.wetOf = snap;
-    const { nx, ny } = snap.fire.grid;
-    this.wet = this.swap(this.wet, wetField(snap.moisture), nx, ny, THREE.RedFormat);
-    this.u.uWet!.value = this.wet;
+    const of = on ? snap : null;
+    if (of === this.wetOf) return;
+    this.wetOf = of;
+    this.u.uWet!.value = of ? wetness(of.fire, of.moisture, of.time) : 0;
   }
 
-  private swap(old: THREE.DataTexture, data: Uint8Array<ArrayBuffer>, w: number, h: number, format: THREE.PixelFormat = THREE.RGBAFormat): THREE.DataTexture {
+  private swap(old: THREE.DataTexture, data: Uint8Array<ArrayBuffer>, w: number, h: number): THREE.DataTexture {
     const image = old.image as { data: Uint8Array; width: number; height: number };
     if (image.width === w && image.height === h) {
       image.data = data;
@@ -159,7 +154,7 @@ export class GroundLook implements Look {
       return old;
     }
     old.dispose();
-    return bytes(data, w, h, format);
+    return bytes(data, w, h);
   }
 
   /** The changed ground, the crown state for the trees and the threads, as far as they are switched on. */
@@ -207,15 +202,14 @@ export class GroundLook implements Look {
     this.material?.dispose();
     this.burn.dispose();
     this.aux.dispose();
-    this.wet.dispose();
     this.threads.dispose();
     this.fireLight.dispose();
     this.real.dispose();
   }
 }
 
-function bytes(data: Uint8Array<ArrayBuffer>, w: number, h: number, format: THREE.PixelFormat = THREE.RGBAFormat): THREE.DataTexture {
-  const t = new THREE.DataTexture(data, w, h, format, THREE.UnsignedByteType);
+function bytes(data: Uint8Array<ArrayBuffer>, w: number, h: number): THREE.DataTexture {
+  const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
   t.minFilter = t.magFilter = THREE.LinearFilter;
   t.unpackAlignment = 1;
   t.needsUpdate = true;

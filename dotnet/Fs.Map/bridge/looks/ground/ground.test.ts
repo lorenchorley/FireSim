@@ -9,7 +9,7 @@ import { burnField, crowns, fuelGone, scorchHeight } from './burnField';
 import { burntGroundText } from './groundGlsl';
 import { GroundLook } from './groundLook';
 import { threadPlaces } from './threads';
-import { WET_FROM, WET_FULL, wetField } from './wetField';
+import { WET_FROM, WET_FULL, wetness } from './wetField';
 
 const NOW = 3600;
 
@@ -209,25 +209,30 @@ function steamRain(inside: SceneInside): unknown {
   return (threads.material as THREE.ShaderMaterial).uniforms.uRain!.value;
 }
 
-describe('wetField', () => {
+describe('wetness', () => {
   /** What:  fuel that no rain has wetted gives dry ground.
    *  Why:   damp night air alone would make the ground shine as after rain (rule 2).
    *  ELI18: The air is damp, but it did not rain. The ground must look dry. */
-  it('wetField gives dry ground when the fuel is only as moist as the air makes it (rule 2)', () => {
+  it('wetness gives dry ground when the fuel is only as moist as the air makes it (rule 2)', () => {
+    // Arrange
+    const fire = lineFire();
     // Act
-    const wet = wetField([5, 20, WET_FROM]);
+    const wet = wetness(fire, new Float32Array(fire.arrivalTime.length).fill(WET_FROM), NOW);
     // Assert
-    expect([...wet]).toEqual([0, 0, 0]);
+    expect(wet).toBe(0);
   });
 
-  /** What:  the ground is wetter where the simulated fuel is wetter, up to a full film.
-   *  Why:   ground under thick crowns, where less rain comes through, would shine like open ground.
-   *  ELI18: More rain reaches some places. These places are wetter. */
-  it('wetField grows with the moisture when rain has wetted the fuel (J13)', () => {
+  /** What:  only cells that have not burnt say how wet the ground is.
+   *  Why:   the model leaves burnt cells at their old dry value, and a large fire would look dry in heavy rain.
+   *  ELI18: The simulation does not wet burnt squares. We ask the other squares how wet it is. */
+  it('wetness leaves out the burnt cells when the rain has wetted the others (J13)', () => {
+    // Arrange
+    const fire = lineFire();
+    const moisture = Float32Array.from(fire.arrivalTime, (t) => (t <= NOW ? 4 : WET_FULL));
     // Act
-    const wet = wetField([(WET_FROM + WET_FULL) / 2, WET_FULL, 90]);
+    const wet = wetness(fire, moisture, NOW);
     // Assert
-    expect([...wet]).toEqual([128, 255, 255]);
+    expect(wet).toBe(1);
   });
 });
 

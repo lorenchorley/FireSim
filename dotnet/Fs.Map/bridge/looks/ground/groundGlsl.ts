@@ -11,8 +11,7 @@ uniform float uBurntOn;    // G16
 uniform float uLeftOn;     // J12
 uniform float uMove;       // s, for movement that is decoration
 uniform float uAfterOn;    // H17
-uniform float uWetOn;      // J13
-uniform sampler2D uWet;    // how wet the simulated rain has made the ground (wetField.ts)
+uniform float uWet;        // J13: how wet the simulated rain has made burnt ground (wetField.ts), 0 while it is off
 
 // Hash and noise on a lattice that repeats: they keep their steps 4 km from the origin.
 float gbHash(vec2 i) {
@@ -148,7 +147,7 @@ vec4 gbCrowns(vec2 p, vec4 burn, vec3 natural, float pxm) {
 
 /** After today's burnt ground. With a coloured layer or the plain ground on, today's stays: the layers must read as in their keys. */
 const CALL = /* glsl */ `
-      if (uBurntOn + uLeftOn + uWetOn > 0.5 && uOverlayScale.z < 0.5 && uPlainBase < 0.5) {
+      if ((uBurntOn + uLeftOn > 0.5 || uWet > 0.004) && uOverlayScale.z < 0.5 && uPlainBase < 0.5) {
         float gbPxm = uPixelMetres * vDist;
         vec4 gbBurn = textureLod(uBurn, fuv, 0.0);
         vec2 gbSun = uSunDir.y > 0.0 ? vec2(uSunDir.x, -uSunDir.z) * min(1.0, uSunI) : vec2(0.0);
@@ -171,8 +170,8 @@ const CALL = /* glsl */ `
           col = mix(gbBefore, gbC * (light * 0.95 + glowLight + 0.02) * 1.15, smoothstep(0.0, 45.0, dt));
         }
         vec3 gbWay = normalize(cameraPosition - vec3(p.x, vZ * uVex, -p.y));
-        float gbWet = uWetOn > 0.5 ? textureLod(uWet, fuv, 0.0).r : 0.0;
-        if (gbWet > 0.004) {
+        if (uWet > 0.004) {
+          float gbWet = uWet * smoothstep(0.0, 45.0, dt);
           // Water fills the soil: it throws less light in all directions, and its smooth film mirrors the sky, the sun and the fire.
           float gbNear = 1.0 - smoothstep(0.1, 0.9, gbPxm);
           vec2 gbLump = gbNear > 0.0 ? gbNear * (vec2(gbNoise(p * 2.3), gbNoise(p * 2.3 + 19.0)) - 0.5) : vec2(0.0);

@@ -254,11 +254,11 @@ The low sun of the picture is the one of G19 at that hour. Green islands are cel
 | From the simulation | Decoration |
 |---|---|
 | Whether it rains now and how hard (`stats.weather.precipitation`): without it there is no steam | How long the ground can still steam (it cools in about 25 minutes), the shape and number of the plumes |
-| How wet the ground of each cell is: the moisture of the dead fuel, which only rain lifts over 32 %. Less rain comes through thick crowns, and it dries as the model says | How much darker wet ground is and how much it mirrors; lumps and puddle-like patches |
+| How wet the ground is: the mean moisture of the dead fuel that has not burnt, which only rain lifts over 32 %. It dries as the model says | That burnt ground is as wet as this fuel: the model leaves burnt cells at their old value. How much darker wet ground is and how much it mirrors; lumps and puddle-like patches |
 
-**What the simulation does not have, and J13 therefore does not show:** the rain does not put out cells that burn, it only wets the fuel, so the fire spreads more slowly or stops. Embers and flames are drawn as without rain. There is no water that runs down the slope, and no falling rain is drawn.
+**What the simulation does not have, and J13 therefore does not show:** the rain wets the fuel, so the fire spreads more slowly and can stop (10 mm in an hour did stop it in the run for the pictures), but a cell that burns goes on until its time is over. Embers and flames are drawn as without rain. There is no water that runs down the slope, and no falling rain is drawn.
 
-**Cost of H17 and J13.** No picture of their own but one small one for the wetness; they use the ribbons and the ground shader of G16.
+**Cost of H17 and J13.** No picture of their own; they use the ribbons and the ground shader of G16.
 
 **Cost of G5.** The light is worked out once for a snapshot, into a picture of 320 x 320, in 8 parts over 8 frames; after that the ground and the trees read one value. It keeps the switch of its own that the list gives it.
 
