@@ -91,9 +91,13 @@ public sealed class FixedScenarioTests
     static double[] Numbers(JsonElement list) => [.. list.EnumerateArray().Select(x => x.GetDouble())];
 
     /// <summary>The numbers that are not within the tolerance.</summary>
-    static string[] Differences(Dictionary<string, double?> stored, Dictionary<string, double?> now, double tolerance) =>
-        [.. stored.Keys.Union(now.Keys).Where(k => !(stored.TryGetValue(k, out double? a) && now.TryGetValue(k, out double? b) && (a == b || Math.Abs(b!.Value - a!.Value) / Math.Max(Math.Abs(a.Value), 1e-12) <= tolerance)))
-            .Select(k => $"{k}: {stored.GetValueOrDefault(k)} stored, {now.GetValueOrDefault(k)} now")];
+    static string[] Differences(Dictionary<string, double?> stored, Dictionary<string, double?> now, double tolerance)
+    {
+        bool Near(string name) =>
+            stored.TryGetValue(name, out double? a) && now.TryGetValue(name, out double? b)
+            && (a == b || (a is double x && b is double y && Math.Abs(y - x) / Math.Max(Math.Abs(x), 1e-12) <= tolerance));
+        return [.. stored.Keys.Union(now.Keys).Where(k => !Near(k)).Select(k => $"{k}: {stored.GetValueOrDefault(k)} stored, {now.GetValueOrDefault(k)} now")];
+    }
 
     /// <summary>
     /// What:  a fixed scenario against the stored result of the TypeScript: areas, head speeds, arrival times and ember landings, each to 1 %.

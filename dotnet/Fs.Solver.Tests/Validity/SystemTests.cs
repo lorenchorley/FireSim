@@ -4,6 +4,7 @@ using Fs.Scenario;
 using Fs.Solver.Core;
 using Fs.Solver.Sim;
 using Fs.Solver.Terrain;
+using Fs.Solver.Tests.AirArea;
 using Fs.Solver.Tests.FireSpread;
 using Fs.Solver.Tests.Studies;
 using static Fs.Solver.Tests.Validity.ValidityKit;
@@ -50,7 +51,7 @@ public sealed class SystemTests
         "preset" => Presets.WeatherPresets["hot-nw-sw-change"].Build(
             (new DateTime(2025, 12, 19, 2, 0, 0, DateTimeKind.Utc) - DateTime.UnixEpoch).TotalMilliseconds - 30 * 3.6e6, 40,
             new PresetSite { Location = new LatLon { Lat = -33.715, Lon = 150.285 }, SourceElevation = 700 }),
-        _ => Fs.Explain.Tests.Testing.OpenMeteo.Read(name),
+        _ => AirTestUtils.OpenMeteoFixture(name), // the reader of the TypeScript check: with the winds at 80 to 180 m, the radiation and the boundary layer
     };
 
     /// <summary>
