@@ -203,4 +203,72 @@ public class AirTests
         double expected = -Physics.G * sounding.Pressure(z) / (Physics.Rd * temperature);
         Assert.AreEqual(expected, slope, 1e-6 * Math.Abs(expected));
     }
+
+    /// <summary>
+    /// What:  the sideways pressure force on a slope when the pressure depends on height alone, as a cubic, at the ground and higher up.
+    /// Why:   an error here pushes resting air along every slope; over an hour this became more than 1 m/s.
+    /// ELI18: The pressure changes only with height. So nothing may push the air to the side. The ground is steep, and the two cells beside a face are at different heights.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Air")]
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(5)]
+    [DataRow(19)]
+    public void Force_CubicPressureOfHeight_IsZero(int k)
+    {
+        // Arrange
+        const double top = 2000, dx = 50;
+        var grid = new AirGrid(16, 1, dx, dx, AirGrid.StretchedLevels(20, top, 40), AirGrid.LinearDecay(top), (i, _) => 100 + 30 * i);
+        var air = new AirSolver(grid, new LayeredSounding([0, top], [300, 306]));
+
+        // Act
+        double force = air.ForceAt(z => { double s = z / 1000; return 500 * s - 300 * s * s + 200 * s * s * s; }, z => { double s = z / 1000; return 0.5 - 0.6 * s + 0.6 * s * s; }, 7, 0, k);
+
+        // Assert
+        Assert.AreEqual(0, force, 1e-10);
+    }
+
+    /// <summary>
+    /// What:  the weights for the mass between two cell centres, for a density that is a cubic of height.
+    /// Why:   the old mean of two cells did not carry the pressure of an inversion exactly; columns of different depth then push on each other.
+    /// ELI18: The program adds up the air between two levels. For a smooth curve of the third degree the sum must be exact.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Air")]
+    [DataRow(1)]
+    [DataRow(2)]
+    [DataRow(10)]
+    [DataRow(19)]
+    public void Q_CubicDensity_MeanBetweenCentresIsExact(int k)
+    {
+        // Arrange
+        var grid = new AirGrid(4, 1, 50, 50, AirGrid.StretchedLevels(20, 2, 0.04), AirGrid.LinearDecay(2), (_, _) => 0);
+        double a = grid.ZC[k - 1], b = grid.ZC[k];
+
+        // Act
+        double mean = Enumerable.Range(0, 4).Sum(n => grid.Q[k][n] * Math.Pow(grid.ZC[grid.QStart[k] + n], 3));
+
+        // Assert
+        Assert.AreEqual((Math.Pow(b, 4) - Math.Pow(a, 4)) / 4 / (b - a), mean, 1e-12);
+    }
+
+    /// <summary>
+    /// What:  a disturbance of 0.01 K in stable air that rests on a hill, after 40 minutes against 5 minutes.
+    /// Why:   the first pressure force made such disturbances grow without limit (check A12); every hour over a hill would end in false winds.
+    /// ELI18: A small push makes small waves. The waves must not become larger, because nothing gives them energy.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Air")]
+    public void Step_SmallDisturbanceOverHill_DoesNotGrow()
+    {
+        // Arrange
+        const double early = 300, late = 2400;
+
+        // Act
+        double[] size = AirChecks.Disturbance(AirChecks.StrongStable, 100, [early, late]);
+
+        // Assert
+        Assert.IsLessThan(2 * size[0], size[1]);
+    }
 }

@@ -10,8 +10,8 @@ namespace Fs.Reference.Air;
 /// </summary>
 public sealed partial class AirSolver
 {
-    /// <summary>Largest rho-free viscosity of the last step (m²/s), for the stability limit.</summary>
-    public double LargestViscosity { get; private set; }
+    /// <summary>Largest 2·K·(1/dx² + 1/dy² + 1/dz²) of the last step (1/s), K = diffusivity of heat: the closure is applied once a step, which is stable up to a step of 1 over this.</summary>
+    public double LargestDiffusiveRate { get; private set; }
 
     void Turbulence()
     {
@@ -68,7 +68,7 @@ public sealed partial class AirSolver
         {
             for (int j = j0; j < j1; j++)
             {
-                double big = 0;
+                double big = 0, across = 1 / (g.Dx * g.Dx) + (twoD ? 0 : 1 / (g.Dy * g.Dy)), heat = Options.FilterLength > 0 ? 1 / Options.TurbulentPrandtl : 1;
                 for (int k = 0; k < nz; k++)
                     for (int i = 0; i < nx; i++)
                     {
@@ -90,7 +90,8 @@ public sealed partial class AirSolver
                             double l2 = 1 / (1 / (far * far) + 1 / (wall * wall));
                             nu += l2 * Math.Sqrt(Math.Max(0, strain - n2 / Options.TurbulentPrandtl));
                         }
-                        big = Math.Max(big, nu);
+                        double dz = g.DZ[k] * jac;
+                        big = Math.Max(big, 2 * heat * nu * (across + 1 / (dz * dz)));
                         rk[o] = rho * nu;
                     }
                 most[j] = big;
@@ -98,7 +99,7 @@ public sealed partial class AirSolver
         });
         double largest = 0;
         foreach (double x in most) largest = Math.Max(largest, x);
-        LargestViscosity = largest;
+        LargestDiffusiveRate = largest;
         Halo(rk);
 
         // stresses and heat fluxes. Heat diffuses 1/Pr times faster in the closure, equally fast with a constant viscosity.

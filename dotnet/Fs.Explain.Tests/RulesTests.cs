@@ -558,6 +558,27 @@ public sealed partial class RulesTests
         StringAssert.Contains(s.Body, "1.2 km ahead");
     }
 
+    /// What:  when the fire has stopped, the card on flying embers keeps the measured distance and drops the operational estimate.
+    /// Why:   the estimate would come from the last speed, or say "0 km" beside embers that land far ahead.
+    /// ELI18: The estimate needs the speed of the fire. The fire has no speed now, so the card does not give the estimate.
+    [TestMethod]
+    [TestCategory("Explain")]
+    public void Spotting_FireThatHasStopped_GivesNoOperationalEstimate()
+    {
+        // Arrange
+        TestWorld w = Neutral();
+        w.View.EmberStats.MaxIgnitableDistance10min = 1200;
+        w.View.HeadOnceNothingBurns = () => (-1, 0);
+        Quench(w.View);
+
+        // Act
+        Insight s = Of(Cards(w), InsightKind.Spotting)[0];
+
+        // Assert
+        Assert.AreEqual("Burning bark is being carried 1.2 km ahead. In south-east Australia most spot fires land within about 5 km. | Furthest ember that can light",
+            $"{s.Body} | {string.Join(", ", s.Factors.Select(f => f.Label))}");
+    }
+
     /// What:  stringybark in a strong wind gives the bark variant.
     /// Why:   the worst ember source is not named.
     /// ELI18: Stringy bark throws many embers.
@@ -1609,6 +1630,83 @@ public sealed partial class RulesTests
         Insight n = Of(all, InsightKind.NightSlowdown)[0];
         Assert.AreEqual(InsightSeverity.Info, n.Severity);
         StringAssert.Contains(n.Body, "litter 14 %");
+    }
+
+    /// <summary>A day with a head fire of 0.2 m/s, then a wetter night in which no cell burns and the rule says <paramref name="now"/>.</summary>
+    static List<Insight> BurntOutAtNight(Func<(int Cell, double Ros)>? now)
+    {
+        TestWorld w = Neutral();
+        w.View.HeadOnceNothingBurns = now;
+        return Cards(w, 5, c =>
+        {
+            SimStateView v = w.View;
+            v.SunElevation = c == 0 ? 20 : -5;
+            if (c == 0) v.Night.TSunrise = w.StartMs - 5 * 3.6e6;
+            Array.Fill(v.Fire.Ros, c == 0 ? 0.2f : 0.05f);
+            if (c == 0) return;
+            Array.Fill(v.Moisture, c == 1 ? 10f : 14f);
+            Quench(v);
+        });
+    }
+
+    static void Quench(SimStateView v)
+    {
+        byte[] bs = v.Fire.BurnState;
+        for (int k = 0; k < bs.Length; k++)
+            if (bs[k] == (byte)BurnState.Burning) bs[k] = (byte)BurnState.BurntOut;
+    }
+
+    /// What:  no night card when nothing burns and the edge cannot go on. The rule of the TypeScript shows one here.
+    /// Why:   the card gives a spread rate, and says that the fire will pick up again, for a fire that is out.
+    /// ELI18: The fire has stopped. The program must not say that it spreads more slowly.
+    [TestMethod]
+    [TestCategory("Explain")]
+    public void NightSlowdown_FireThatHasStopped_GivesNoCard()
+    {
+        // Arrange
+        bool shownBefore = Has(BurntOutAtNight(null), InsightKind.NightSlowdown);
+
+        // Act
+        bool shownNow = Has(BurntOutAtNight(() => (-1, 0)), InsightKind.NightSlowdown);
+
+        // Assert
+        Assert.AreEqual((true, false), (shownBefore, shownNow));
+    }
+
+    /// What:  a fire between two cells, with none burning, has the night card with the speed at which it goes on.
+    /// Why:   a slow fire at night would be taken for a fire that is out.
+    /// ELI18: The fire is very slow but it still moves. The program must say so, with the correct speed.
+    [TestMethod]
+    [TestCategory("Explain")]
+    public void NightSlowdown_CreepingFireWithNoBurningCell_GivesItsSpeedNow()
+    {
+        // Arrange
+        int cell = Neutral().View.Aux.Front[0];
+
+        // Act
+        Insight n = Of(BurntOutAtNight(() => (cell, 0.02)), InsightKind.NightSlowdown)[0];
+
+        // Assert
+        StringAssert.Contains(n.Body, "about 10 % of today's fastest rate");
+    }
+
+    /// What:  while a cell burns, the speed is that of the head fire, whatever the rule for a stopped fire says.
+    /// Why:   the speed of a fire that moves would be too low, which is the unsafe error.
+    /// ELI18: The fire burns. The rule for a stopped fire must not change its speed.
+    [TestMethod]
+    [TestCategory("Explain")]
+    public void HeadRos_FireWithABurningCell_DoesNotAskForTheSpeedOfAStoppedFire()
+    {
+        // Arrange
+        SimStateView v = Neutral().View;
+        double before = Context.StandaloneContext(v).HeadRos;
+        v.HeadOnceNothingBurns = () => (-1, 0);
+
+        // Act
+        double after = Context.StandaloneContext(v).HeadRos;
+
+        // Assert
+        Assert.IsTrue(after > 0 && after == before, $"{before} then {after}");
     }
 
     /// What:  the afternoon-peak card near the hour of the driest litter, once.

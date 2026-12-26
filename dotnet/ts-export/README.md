@@ -132,3 +132,7 @@ exactly the calls `src/sim/desktopDetail.determinism.test.ts` makes (plus the t0
 
 `run.mjs export NAME --probes ...` (after the scenario name) builds with `probes/plugin.mjs` and starts the recorders of `probes/` (environment tape, air tape, call recorders, golden draws, a per-step state tape) before the solver is built; nothing in `src/` is edited and the output goes to `<fixture>/probes/`. `node probes/run-probes.mjs all|check|unchanged|coverage --out DIR` regenerates the files, compares them with the committed `probes/goldens/` and shows that `determinism` is unchanged with probes on. Formats, sizes, what proves which area and how a C# loader reads the files: `reports/3-probes.md`.
 
+
+## The random stress cases
+
+`node dotnet/ts-export/fuzz/run.mjs OUT FROM COUNT [fast|standard]` writes the cases of `src/sim/validation/fuzzCases.ts` as files. With `FS_FUZZ=OUT`, `HeadFireStopTests.Stats_RandomFires_AgreeWithTheMoveOfTheEdge` runs them on the C# engine.

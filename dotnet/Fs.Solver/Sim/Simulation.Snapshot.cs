@@ -118,13 +118,18 @@ public sealed partial class Simulation
             Coupling = _opts.Coupling,
             FactorsAt = k => fire.FactorsAt(k),
             EvaluateCell = k => fire.EvaluateCell(k, env),
+            HeadOnceNothingBurns = _headFire == HeadFireRule.AsInTypeScript ? null : () =>
+            {
+                FireStats fs = FireStatistics.FireStats(field, aux, time, k => HeadFire.SpeedNow(fire, env, field, k));
+                return (fs.HeadIndex, fs.HeadRos);
+            },
         };
     }
 
     SimStats MakeStats()
     {
         (FireField f, FireAux aux) = _fire.Shown();
-        FireStats fs = FireStatistics.FireStats(f, aux, _t);
+        FireStats fs = FireStatistics.FireStats(f, aux, _t, _headFire == HeadFireRule.AsInTypeScript ? null : k => HeadFire.SpeedNow(_fire, _env, f, k));
         EmberStats es = _embers.Stats().Base;
         WeatherHour w = WeatherNow(_startMs + _t * 1000);
         double u10kmh = 3.6 * w.WindSpeed10;
