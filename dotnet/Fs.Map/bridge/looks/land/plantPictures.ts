@@ -47,7 +47,7 @@ export class PlantPictures {
   compile(renderer: THREE.WebGLRenderer): Promise<unknown> {
     const s = new THREE.Scene();
     for (const m of [this.leaves, this.wood]) s.add(new THREE.Mesh(this.kinds[0]!.geometry, m));
-    return prepareShaders(renderer, s, this.camera);
+    return prepareShaders(renderer, s, this.camera, this.target);
   }
 
   /** Draws one kind; true when all are done. */
