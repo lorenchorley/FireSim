@@ -134,7 +134,7 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
       mark.className = 'cliff-mark';
       mark.dataset.testid = 'cliff-mark';
       mark.style.cssText =
-        'position:absolute;left:8px;top:calc(env(safe-area-inset-top, 0px) + 64px);z-index:1;max-width:min(60%, 22rem);padding:4px 8px;border-radius:8px;' +
+        'position:absolute;left:8px;top:calc(env(safe-area-inset-top, 0px) + 148px);z-index:1;max-width:min(60%, 22rem);padding:4px 8px;border-radius:8px;' +
         'background:var(--surface, #fff);color:var(--text, #111);border:1px solid var(--divider, #999);font-size:12px;line-height:1.35;pointer-events:none';
       words.forEach((line, i) => {
         const p = document.createElement(i === 0 ? 'strong' : 'span');
