@@ -60,6 +60,16 @@ public sealed record Case
     /// <summary>Share of the heat that warms the air (application: 0.85).</summary>
     public double WarmShare { get; init; } = 0.85;
 
+    /// <summary>Middle of the first burning area: the winds of the history are read around it.</summary>
+    public (double X, double Y) Centre { get; init; } = (350, 600);
+
+    /// <summary>The wind that the fire makes is averaged between these two times after the ignition (s). Off unless a case sets them.</summary>
+    public double WindFrom { get; init; } = double.PositiveInfinity;
+    public double WindTo { get; init; } = double.PositiveInfinity;
+
+    /// <summary>First level of detail of this case.</summary>
+    public Level First { get; init; } = Cases.FirstLevel;
+
     public WindRule Rule { get; init; } = WindRule.AsApplication;
 
     /// <summary>The spread rates are distances along the ground, not on the map. The application takes them on the map.</summary>

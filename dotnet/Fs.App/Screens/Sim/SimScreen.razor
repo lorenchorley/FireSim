@@ -12,6 +12,7 @@
 @inject DesktopSlot LinkSlot
 @inject IServiceProvider Provided
 @inject Prefs Prefs
+@inject OwnSpeeds Speeds
 
 <div class="screen sim-screen hand-right" data-testid="sim" data-tool="@ToolWord(U.Tool)" @ref="_root">
     <div class="scene-host" data-testid="scene" @ref="_host"></div>
@@ -275,6 +276,12 @@
 
     private void Watch(SimSession session)
     {
+        // The speed of this run is the expected time of the next one on Setup.
+        _off.Add(() => Speeds.Keep(Scenario, session.State.Get().Snapshot));
+        _off.Add(session.State.Subscribe((s, prev) =>
+        {
+            if (prev.Computing && !s.Computing) Speeds.Keep(Scenario, s.Snapshot);
+        }, s => s.Computing));
         _off.Add(_ui.Subscribe((s, prev) =>
         {
             Modes(s, prev);

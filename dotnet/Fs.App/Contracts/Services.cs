@@ -30,12 +30,23 @@ public interface IPreferenceStore
     Task Load();
     string? Get(string key);
     void Set(string key, string value);
+    void Remove(string key);
 }
 
 /// <summary>Keeps the screen of the device lit while a run goes on. A shell of a phone registers one.</summary>
 public interface IScreenAwake
 {
     void Set(bool on);
+}
+
+/// <summary>
+/// This program runs the finer grids (20 m and 10 m cells) with its own engine. Only the Windows program registers one: a phone and a
+/// web page keep their limits.
+/// </summary>
+public interface IOwnFinerGrids
+{
+    /// <summary>Memory (bytes) that a run can have now; null when the computer does not say.</summary>
+    double? FreeMemory();
 }
 
 public interface IClock

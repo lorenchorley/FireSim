@@ -7,19 +7,19 @@ public sealed class ValidityCardTests
     /// <summary>Made-up figures: none of them is a result.</summary>
     private static CardData Base() => new(
         "0.10.0",
-        new CardRun("2026-11-08T09:30:00.000Z", "v24.0.0", "linux x64"),
+        new CardRun("2026-11-08", "0123abcd"),
         new CardClaims(56, 14, 28, 2, 12),
         new CardProperties(14, 13, 1),
-        new CardGoldens(6, 6, ["fast", "standard"]),
-        new CardFuzz(44, 3),
-        new CardEngines(true, 6, 6, 19, "Chromium 143.0", 0),
+        new CardScenarios(31, 30),
+        new CardGoldens(6, 5, ["fast", "standard"]),
+        new CardFuzz(44),
         [new CardConvergence("Katoomba", true, [30, 10], 4, 10, 82), new CardConvergence("Katoomba", false, [30, 10], 4, -52, 67)],
         new CardTiers(8, 2, 60),
         [],
         [],
         ["Not validated against recorded fires.", "Another gap."]);
 
-    private static CardData Pending() => Base() with { Release = null, Run = null, Properties = null, Goldens = null, Fuzz = null, Engines = null };
+    private static CardData Pending() => Base() with { Release = null, Run = null, Properties = null, Scenarios = null, Goldens = null, Fuzz = null };
 
     private static string Plain(string? s) => (s ?? "").Replace('\u00a0', ' ');
 
@@ -40,7 +40,7 @@ public sealed class ValidityCardTests
     };
 
     /// <summary>
-    /// What:  the value of each of the five facts against the data.
+    /// What:  the value of each of the facts against the data.
     /// Why:   the card could show a figure that no run gave.
     /// ELI18: The numbers on the card must be the numbers of the test.
     /// </summary>
@@ -56,7 +56,7 @@ public sealed class ValidityCardTests
 
         // Assert
         Assert.AreEqual(
-            "val-properties=13 of 14 hold|val-golden=6 of 6 recorded|val-stress=44 run|val-engines=Identical|val-claims=56",
+            "val-properties=13 of 14 hold|val-scenarios=30 of 31 checks pass|val-golden=5 of 6 the same|val-stress=44 run|val-claims=56",
             string.Join('|', facts.Select(p => $"{p.Key}={p.Value.Value}")));
     }
 
@@ -95,7 +95,7 @@ public sealed class ValidityCardTests
         var title = ValidityCard.ValidityBlocks(data).OfType<CardFacts>().First().Title;
 
         // Assert
-        Assert.AreEqual("Checked with the earlier version (the run of 2026-11-08)", title);
+        Assert.AreEqual("Checked with this version (the run of 2026-11-08)", title);
     }
 
     /// <summary>
@@ -115,7 +115,7 @@ public sealed class ValidityCardTests
 
         // Assert
         Assert.AreEqual(
-            "Not recorded yet for this release: the properties that must hold, the fixed scenarios and the random stress cases; the same scenarios in a browser.|val-claims",
+            "Not recorded yet for this version: the properties that must hold, the scenarios of the specification, the fixed scenarios and the random stress cases.|val-claims",
             $"{Texts(blocks)[1]}|{string.Join(' ', Facts(blocks).Keys)}");
     }
 
@@ -229,35 +229,13 @@ public sealed class ValidityCardTests
     public void ValidityBlocks_CountOfOne_UsesTheSingular()
     {
         // Arrange
-        var data = Base() with { Goldens = new CardGoldens(1, 1, ["fast"]), Fuzz = new CardFuzz(1, 1) };
+        var data = Base() with { Goldens = new CardGoldens(1, 1, ["fast"]) };
 
         // Act
         var f = Facts(ValidityCard.ValidityBlocks(data));
 
         // Assert
-        StringAssert.Matches($"{f["val-properties"].Note} | {f["val-golden"].Note} | {f["val-stress"].Note}",
-            new(@"; 1 case came out .* and is kept as a known finding.*\| 1 scenario \(flat.*in the Fast tier\).*\|.*in 1 case the Head fire speed stayed .*This version no longer shows it then\."));
-    }
-
-    /// <summary>
-    /// What:  the fact on the browser when some scenarios differ, by a little or by too little to show.
-    /// Why:   a difference between two computers would be hidden behind the word "identical".
-    /// ELI18: If the browser gives another result, the card must say it.
-    /// </summary>
-    [TestMethod]
-    [TestCategory("ModelCard")]
-    [DataRow(4, 0.12, "4 of 6 identical", "4 gave the same result at every mark, the others are not identical", "agree within 0.12 %)")]
-    [DataRow(5, 0.0, "5 of 6 identical", "the others are not identical", "show no difference above 0.01 %)")]
-    public void ValidityBlocks_EnginesDiffer_SaysHowFar(int identical, double percent, string value, string words, string far)
-    {
-        // Arrange
-        var data = Base() with { Engines = new CardEngines(false, identical, 6, 19, "Chromium 143.0", percent) };
-
-        // Act
-        var e = Facts(ValidityCard.ValidityBlocks(data))["val-engines"];
-
-        // Assert
-        Assert.IsTrue(e.Value == value && e.Note!.Contains(words) && e.Note.Contains(far), $"{e.Value}. {e.Note}");
+        StringAssert.Matches($"{f["val-properties"].Note} | {f["val-golden"].Note}", new(@"; 1 case came out .* and is kept as a known finding.*\| 1 scenario \(flat.*in the Fast tier\)"));
     }
 
     /// <summary>
@@ -270,14 +248,13 @@ public sealed class ValidityCardTests
     public void ValidityBlocks_NoFinding_SpeaksOfNone()
     {
         // Arrange
-        var data = Base() with { Properties = new CardProperties(14, 14, 0), Fuzz = new CardFuzz(44, 0) };
+        var data = Base() with { Properties = new CardProperties(14, 14, 0) };
 
         // Act
-        var f = Facts(ValidityCard.ValidityBlocks(data));
+        var note = Facts(ValidityCard.ValidityBlocks(data))["val-properties"].Note!;
 
         // Assert
-        var notes = f["val-properties"].Note! + f["val-stress"].Note;
-        Assert.IsFalse(notes.Contains("finding") || notes.Contains("Head fire"), notes);
+        Assert.IsFalse(note.Contains("finding"), note);
     }
 
     /// <summary>
@@ -304,13 +281,13 @@ public sealed class ValidityCardTests
     }
 
     /// <summary>
-    /// What:  the first line of the checks says that the earlier version was tested, and in how many recorded runs this version gave the same fire.
-    /// Why:   the figures would read as tests of this version, and nobody ran those.
-    /// ELI18: We tested the old program. The card must say that.
+    /// What:  the first line of the checks names the commit that was run, and in how many recorded runs this version gave the fire of the earlier one.
+    /// Why:   nobody could tell which program the figures belong to.
+    /// ELI18: The card must say which program we tested.
     /// </summary>
     [TestMethod]
     [TestCategory("ModelCard")]
-    public void ValidityBlocks_ChecksOfTheEarlierVersion_AreCalledThat()
+    public void ValidityBlocks_RecordedRun_NamesItsCommitAndTheSameFires()
     {
         // Arrange
         var data = Base() with { SameFire = new CardSameFire(3, 2, ["Here", "There"]) };
@@ -320,7 +297,7 @@ public sealed class ValidityCardTests
 
         // Assert
         Assert.AreEqual(
-            "The checks below were run with the earlier version of this app (0.10.0). This version is a new program for the same model, and the checks were not run again with it. " +
+            "The checks below were run with this version of the app (commit 0123abcd). This version is a new program for the model of the earlier version (0.10.0). " +
             "In 3 recorded runs at Here and There, the longest of 2 hours, both versions gave exactly the same fire.", first);
     }
 

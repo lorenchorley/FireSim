@@ -1,4 +1,5 @@
 using Fs.Reference.Checks;
+using Fs.Reference.Coupled;
 using Fs.Reference.Fire;
 
 namespace Fs.Reference.Tests;
@@ -230,5 +231,28 @@ public class FrontTests
                 if (exact < 59) most = Math.Max(most, Math.Abs(front.BlockArrival(i, j) - exact));
             }
         Assert.IsLessThan(0.02, most);
+    }
+
+    /// <summary>
+    /// What:  the time of a block centre that lies a tenth of a millimetre outside the front, so near that making the distance again puts it inside.
+    /// Why:   no step sees that crossing; such a place had no time for the rest of the run, and sizes were then read too small.
+    /// ELI18: The fire is very near a place. The program calculates the distance again, and the place is now in the fire. The program must write the time for that place.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Fire front")]
+    [DataRow(1.0, DisplayName = "fire inside a circle")]
+    [DataRow(-1.0, DisplayName = "fire around a circle")]
+    public void BlockArrival_RebuildPutsThePlaceInsideTheFire_IsKnown(double side)
+    {
+        // Arrange
+        const double cell = 5, radius = 15, place = 205, outside = 1e-4; double middle = place - radius - side * outside;
+        var front = new FrontSolver(80, 80, cell, 0, 0, new FrontOptions { Block = 2 });
+
+        // Act
+        front.Ignite((x, y) => side * (Math.Sqrt((x - middle) * (x - middle) + (y - place) * (y - place)) - radius));
+        front.AdvanceTo(2, new SpeedFunction((_, _, _) => Speed.Circle(1), true));
+
+        // Assert
+        Assert.IsLessThan(0.1, front.BlockArrival(20, 20));
     }
 }

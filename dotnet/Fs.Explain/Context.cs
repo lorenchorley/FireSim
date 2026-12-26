@@ -77,6 +77,8 @@ public sealed class CycleContext
     public double HeadRos;
     /// <summary>Nothing burns and the edge cannot go on. Never true with the head fire rule of the TypeScript.</summary>
     public bool FireStopped;
+    /// <summary>No cell burns (never set with the rule of the TypeScript).</summary>
+    public bool NothingBurns;
     public readonly float[] Scratch;
     /// <summary>Per-cell visit stamps (compare with <see cref="NextStamp"/>).</summary>
     public readonly int[] Stamp;
@@ -391,7 +393,8 @@ public sealed class CycleContext
         // Not in the TypeScript: without a burning cell, the speed is that with which the edge can go on now.
         double? rosNow = null;
         FireStopped = false;
-        if (hk >= 0 && s.HeadOnceNothingBurns is { } now && !s.Fire.BurnState.AsSpan().Contains((byte)BurnState.Burning))
+        NothingBurns = s.HeadOnceNothingBurns is not null && !s.Fire.BurnState.AsSpan().Contains((byte)BurnState.Burning);
+        if (hk >= 0 && NothingBurns && s.HeadOnceNothingBurns is { } now)
         {
             (int cell, double speed) = now();
             FireStopped = cell < 0 || !(speed > 0);

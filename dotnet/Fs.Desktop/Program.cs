@@ -76,6 +76,7 @@ public static class Program
         services.AddSingleton<IShortLinkTransport>(_ => new NativeShortLinkTransport());
         var link = new PhoneLink(bundled, options.PhoneBind, options.PhonePort);
         services.AddSingleton<IPhoneLink>(link);
+        services.AddSingleton<IOwnFinerGrids, WindowsMemory>();
         services.AddFireSimApp();
         services.AddDesktopCliffs(options.DataFolder); // cliffs from a photo: only this shell has it
         window.ShowScreens(services.BuildServiceProvider(), settings.Get());
