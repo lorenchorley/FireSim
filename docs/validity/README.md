@@ -7,6 +7,8 @@ its grass formula agrees with measured fires, **the first minutes of a fire are 
 The register of every claim is [`claims.md`](claims.md) (made from `src/sim/validation/claims.json`). The desk research and ideas are in
 [`studies/simulation-validity/`](../../studies/simulation-validity/README.md).
 
+What the C# application says differently, and why: [`dotnet-wording.md`](dotnet-wording.md).
+
 **State.** The results of 0.10.0 are recorded (2026-12-23, Node 24, V8 13.6, Linux): the fixed scenarios (`src/sim/validation/golden/`), the full run, the browser check and the long sweep
 (`src/sim/validation/results/`), and the tier comparison. The solver was not changed by any of this work.
 
