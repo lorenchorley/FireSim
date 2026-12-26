@@ -57,7 +57,15 @@ async function playUntil(page: Page, t: number, duration: number, timeoutMs = 15
   const end = Date.now() + timeoutMs;
   for (;;) {
     const s = await expectStillPlaying(page, duration);
-    if (s.viewTime >= t) return s;
+    // Here the clock and the fire's snapshot reach the page in two messages, and the snapshot can trail the clock (up to 60 s of
+    // fire time seen; 0 in the TypeScript application). Take the sample when both have reached the time, in one reading.
+    if (s.viewTime >= t) {
+      const shown = await page.evaluate(() => {
+        const snap = (window as unknown as { __firesim: { session: { state: { get(): { snapshot: { time: number; stats: { burntAreaHa: number } } | null } } } } }).__firesim.session.state.get().snapshot;
+        return snap ? { time: snap.time, area: snap.stats.burntAreaHa } : null;
+      });
+      if (shown && shown.time >= t) return { ...s, area: shown.area };
+    }
     if (Date.now() > end) throw new Error(`timed out at view time ${s.viewTime} s (head ${s.headTime} s)`);
     await page.waitForTimeout(500);
   }
