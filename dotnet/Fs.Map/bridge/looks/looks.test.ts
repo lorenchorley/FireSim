@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { composeText } from './composePass';
-import { cleanLooks } from './looks';
+import { cleanLooks, type LookEntry } from './looks';
 
 describe('cleanLooks', () => {
   /** What:  only looks that can be drawn stay in the list.
@@ -13,6 +13,21 @@ describe('cleanLooks', () => {
     const ids = cleanLooks(saved);
     // Assert
     expect(ids).toEqual(['g4', 'g9']);
+  });
+
+  /** What:  of two looks of one style, only the first is kept.
+   *  Why:   two kinds of flames would be drawn in the same place.
+   *  ELI18: There is one fire. It has one style of flames at a time. */
+  it('cleanLooks keeps one look of a style when the saved list holds two', () => {
+    // Arrange
+    const list: LookEntry[] = [
+      { id: 'g4', name: 'A', built: true, style: 'flames' },
+      { id: 'h5', name: 'B', built: true, style: 'flames' },
+    ];
+    // Act
+    const ids = cleanLooks(['h5', 'g4'], list);
+    // Assert
+    expect(ids).toEqual(['g4']);
   });
 });
 

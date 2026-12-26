@@ -65,7 +65,7 @@ public static partial class SettingsScreenModel
 
     /// <summary>What the Picture quality row does.</summary>
     public static string PICTURE_QUALITY_HINT =>
-        $"Auto picks from this {ThisDevice.Noun}'s cores and memory; Detail also asks for High. High draws more terrain and trees and needs more memory; the picture still lowers its resolution by itself if the frame rate stays under 30. Applies to the next model you build.";
+        $"Auto picks from this {ThisDevice.Noun}'s cores and memory; Detail also asks for High. High draws more terrain and trees and needs more memory; the picture still lowers its resolution by itself if the frame rate stays under 30, unless you switch that off. Applies to the next model you build.";
 
     /// <summary>High at 8 or more cores and 6 GB or more, Low at 4 or fewer cores or 3 GB or less; a missing value counts as 4.</summary>
     public static PhoneGuess GuessPhone(DeviceFacts f)
@@ -87,7 +87,8 @@ public static partial class SettingsScreenModel
     }
 
     /// <summary>What the performance modes change, read from the profiles and the builder's cell rule.</summary>
-    public static string PerformanceHint()
+    /// <param name="picture">False on a phone, where the smoke and the trees have their own settings.</param>
+    public static string PerformanceHint(bool picture = true)
     {
         var saver = SettingsModel.PerformanceProfileOf(PerformanceMode.Battery);
         var bal = SettingsModel.PerformanceProfileOf(PerformanceMode.Auto);
@@ -96,7 +97,7 @@ public static partial class SettingsScreenModel
         var detCell = SetupModel.DetailCell(maxKm, Detail.Normal, SetupModel.TierOf(det.Tier));
         var saverWind = SetupModel.DetailCell(maxKm, Detail.Normal, SetupModel.TierOf(saver.Tier)).TwoD ? ", simple 2-D wind" : "";
         static string N(int x) => x.ToString("#,##0", CultureInfo.InvariantCulture);
-        return $"Saver: up to {N(saver.MaxEmbers)} embers instead of {N(bal.MaxEmbers)}{(saver.Smoke ? "" : ", no smoke")}{saverWind}, for long runs on battery. " +
+        return $"Saver: up to {N(saver.MaxEmbers)} embers instead of {N(bal.MaxEmbers)}{(saver.Smoke || !picture ? "" : ", no smoke")}{saverWind}, for long runs on battery. " +
             $"Detail: up to {N(det.MaxEmbers)} embers and {detCell.CellM.ToString(CultureInfo.InvariantCulture)} m cells for areas up to {maxKm} km (the {ThisDevice.Noun} gets warmer). Applies to the next model you build.";
     }
 }
