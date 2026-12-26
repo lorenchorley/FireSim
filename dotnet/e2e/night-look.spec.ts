@@ -63,7 +63,7 @@ async function buildKatoomba(page: Page): Promise<void> {
   if (await online.isChecked()) await page.getByTestId('online').click();
   await page.getByTestId('build').click();
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 180_000 });
-  await page.waitForFunction(() => { const f = (window as unknown as { __firesim?: { view?: unknown; scenario?: unknown; session?: unknown } }).__firesim; return !!(f?.view && f.scenario && f.session); }, undefined, { timeout: 60_000 });
+  await page.waitForFunction(() => { const f = (window as unknown as { __firesim?: { view?: unknown; scenario?: unknown; session?: unknown } }).__firesim; return !!(f?.view && f.scenario && f.session && (f as { snapshot?: unknown }).snapshot); }, undefined, { timeout: 90_000 });
 }
 
 /** Open the app and build Katoomba; `again` is a second run in the same browser profile (the safety notice is already accepted). */
