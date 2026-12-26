@@ -30,6 +30,7 @@ public interface IPreferenceStore
     Task Load();
     string? Get(string key);
     void Set(string key, string value);
+    void Remove(string key);
 }
 
 /// <summary>Keeps the screen of the device lit while a run goes on. A shell of a phone registers one.</summary>
