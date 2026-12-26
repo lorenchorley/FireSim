@@ -1,7 +1,8 @@
 /**
  * Which way the flames lean at each place, for J4 [two fronts meet] and J2 [fire in a gully]. Without them all flames lean with
  * the mean wind, as today. Only simulated values go in: the wind near the ground, which the fire itself changes in the standard
- * and high detail, and how far the model holds the flame to the slope (its layers `attach` and `trench`).
+ * and high detail, and how far the model holds the flame to the slope (its layer `attach`).
+ * Its layer `trench` is not used: that one only says what shape the ground has, not that the fire does anything there.
  * Pure: no drawing, no write to the simulation's result.
  */
 import type { FireField } from '../../../../../src/core/types';
@@ -56,7 +57,7 @@ export function leanField(
       const b = j + j0;
       if (ask.gully && a >= 0 && b >= 0 && a < g.nx && b < g.ny) {
         const k = b * g.nx + a;
-        const held = Math.min(1, Math.max(layers?.attach?.[k] ?? 0, layers?.trench?.[k] ?? 0));
+        const held = Math.min(1, layers?.attach?.[k] ?? 0);
         if (held > 0) {
           const ex = (heightAt(x + h, y) - heightAt(x - h, y)) / (2 * h);
           const ey = (heightAt(x, y + h) - heightAt(x, y - h)) / (2 * h);

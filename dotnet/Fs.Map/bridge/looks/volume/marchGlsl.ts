@@ -12,6 +12,8 @@ const f = (n: number): string => n.toFixed(5);
 const FULL_FROM = 700;
 /** Smoke of a cell of the air (100 m) stands closer together over the front, which is about a third as deep. */
 const GATHERED = 3;
+/** Steps for the smoke beyond the model (J5). */
+const LONG_STEPS = 28;
 
 export const MARCH_FRAG = /* glsl */ `
 ${VIEW_GLSL}
@@ -109,6 +111,8 @@ float smoke(vec3 p, float t, out vec4 s, out float above) {
     vec2 slow = p.xy - uDrift.xy * 0.5;
     n = mix(n, textureLod(uNoise, vec3(slow / 1900.0, p.z / 520.0), 0.0).g * 0.6 + textureLod(uNoise, vec3(slow.yx / 610.0, p.z / 150.0 + uClock * 0.003), 0.0).g * 0.4, still);
   }
+  // Beyond the model the steps are long: only large billows there, small ones would become grain.
+  if (left < 1.0) n = mix(n, textureLod(uNoise, q / 3400.0, 0.0).g, smoothstep(0.0, 0.12, 1.0 - left));
   float shape = 1.0 - exp(-1.7 * amount);
   // Thin smoke is a veil: billows cut out of it would hang in the sky one by one.
   float body = smoothstep(0.0, mix(0.42, 0.26, still), shape * 1.08 - (1.0 - n) * mix(0.86, 0.60, still) * smoothstep(0.05, 0.60, shape));
@@ -191,7 +195,7 @@ void main() {
     vec3 a = (uFarLow - ro) / rd, b = (uFarHigh - ro) / rd, lo = min(a, b), hi = max(a, b);
     float e0 = max(max(lo.x, lo.y), max(lo.z, 0.0)), e1 = min(min(hi.x, hi.y), min(hi.z, dist));
     if (e1 > e0) {
-      outer = max((e1 - e0 - (i1 - i0)) / 14.0, 4.0);
+      outer = max((e1 - e0 - (i1 - i0)) / ${LONG_STEPS}.0, 4.0);
       s0 = e0;
       s1 = e1;
     }
@@ -210,7 +214,7 @@ void main() {
   float clearing = clamp(0.8 * uTallest, 3.0, 16.0);
   float t = uFlamesOn ? 0.0 : s0, end = min(dist, max(uFlamesOn ? 3.0e4 : 0.0, s1)), start = jitter;
   if (!uFlamesOn && !smoky) end = -1.0;
-  for (int i = 0; i < uSteps + int(uSmokeSteps) + (uAway.z > 0.0 ? 14 : 0); i++) {
+  for (int i = 0; i < uSteps + int(uSmokeSteps) + (uAway.z > 0.0 ? ${LONG_STEPS} : 0); i++) {
     if (t >= end) break;
     if (through.r < 0.04) {
       through = vec3(0.0);
@@ -218,7 +222,8 @@ void main() {
     }
     vec3 p = ro + rd * t;
     float jump = 1.0e9;
-    if (uFlamesOn) {
+    // A ray that skims the ground takes many small steps. The last ones are kept for the smoke: else it is missing in a line on the horizon.
+    if (uFlamesOn && i < uSteps) {
       float highest = max(uTallest, t * uLeastAngle) * 1.6;
       float side = freeAround(p.xy), reach = leanMost * highest + (veils ? 0.2 * uTallest : 0.0), gap = side - reach;
       float ground = 0.0;

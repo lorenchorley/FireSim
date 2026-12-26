@@ -48,12 +48,12 @@ describe('leanField', () => {
     expect([f.data[0], f.data[1]]).toEqual([Math.fround(HELD), 0]);
   });
 
-  /** What:  on a slope where the model does not hold the flame, the slope changes nothing.
+  /** What:  in a gully where the model does not hold the flame, the slope changes nothing.
    *  Why:   the picture would show a gully fire that the simulation does not have (rule 2).
-   *  ELI18: The hill alone is not enough. The model must say that the flame lies on it. */
-  it('leanField ignores the slope when the model does not hold the flame to it (J2, rule 2)', () => {
+   *  ELI18: The gully alone is not enough. The model must say that the flame lies on it. */
+  it('leanField ignores the slope when the ground is a gully but the model does not hold the flame to it (J2, rule 2)', () => {
     // Arrange
-    const layers = { attach: all(0), trench: all(0) };
+    const layers = { attach: all(0), trench: all(1) };
     // Act
     const f = leanField(fire, layers, PLACE, { local: false, gully: true }, [0, 0], still, slope);
     // Assert

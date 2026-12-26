@@ -1,6 +1,8 @@
 /**
- * G4 [flames with volume] and G9 [smoke with volume], and what belongs to them: H1 [crown fire] to G4, H4 [flames behind dark smoke]
- * to both, H6 [smoke that shows the fuel], H7 [smoke in the valley] and J7 [smoke under a lid] to G9. One reduced picture for all, made by one walk along each ray (marchGlsl.ts).
+ * G4 [flames with volume] and G9 [smoke with volume], and what belongs to them: H1 [crown fire], J1 [head, flanks and rear],
+ * J2 [fire in a gully] and J4 [two fronts meet] to G4, H4 [flames behind dark smoke]
+ * to both, H6 [smoke that shows the fuel], H7 [smoke in the valley],
+ * J5 [the long plume] and J7 [smoke under a lid] to G9. One reduced picture for all, made by one walk along each ray (marchGlsl.ts).
  * The numbers come from the simulation through the shared fields (../fields.ts). What is decoration is listed in LOOKS.md.
  */
 import * as THREE from 'three';
