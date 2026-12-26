@@ -377,6 +377,77 @@ public class SessionTimelineTests
         Assert.HasCount(1, St(s).Insights);
     }
 
+    private static Insight Keyed(string id, double time, InsightSeverity severity)
+    {
+        var card = Make.Card(id, time, severity);
+        card.Key = "heavy-fuel:12";
+        return card;
+    }
+
+    /// <summary>
+    /// What:  a card and its more severe repeat that arrive in one picture.
+    /// Why:   a fast engine puts more than one minute in a picture, and the more severe warning was lost.
+    /// ELI18: One picture brings a mild card and then a severe card. The list keeps the two cards.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Insights")]
+    public async Task Snapshot_WithACardAndItsMoreSevereRepeat_KeepsBothCards()
+    {
+        // Arrange
+        var (e, s) = await Start();
+        e.InsightsAt[360] = [Keyed("mild", 240, InsightSeverity.Info), Keyed("severe", 300, InsightSeverity.Watch)];
+
+        // Act
+        e.History(360);
+
+        // Assert
+        CollectionAssert.AreEqual(new[] { "mild", "severe" }, St(s).Insights.Select(i => i.Id).ToArray());
+    }
+
+    /// <summary>
+    /// What:  the announcement of a Danger card that arrives in one picture with its milder first report.
+    /// Why:   the vibration and the pause for danger start from this announcement: without it the danger passes in silence.
+    /// ELI18: The clock comes to a danger card. The screen is told about it, also when a mild card came with it.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Insights")]
+    public async Task Seek_PastACardAndItsDangerRepeatInOnePicture_RevealsTheDangerCard()
+    {
+        // Arrange
+        var (e, s) = await Start();
+        e.InsightsAt[360] = [Keyed("mild", 240, InsightSeverity.Watch), Keyed("danger", 300, InsightSeverity.Danger)];
+        e.History(600);
+        s.Seek(200);
+        var revealed = new List<string>();
+        s.Reveal += i => revealed.Add(i.Id);
+
+        // Act
+        s.Seek(400);
+
+        // Assert
+        CollectionAssert.Contains(revealed, "danger");
+    }
+
+    /// <summary>
+    /// What:  a card and its repeat of the same severity that arrive in one picture.
+    /// Why:   the same warning would be in the list twice.
+    /// ELI18: The same card comes two times with the same severity. The list keeps one card.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Insights")]
+    public async Task Snapshot_WithACardAndItsRepeatOfTheSameSeverity_KeepsOneCard()
+    {
+        // Arrange
+        var (e, s) = await Start();
+        e.InsightsAt[360] = [Keyed("first", 240, InsightSeverity.Watch), Keyed("again", 300, InsightSeverity.Watch)];
+
+        // Act
+        e.History(360);
+
+        // Assert
+        CollectionAssert.AreEqual(new[] { "first" }, St(s).Insights.Select(i => i.Id).ToArray());
+    }
+
     /// <summary>
     /// What:  a pause made by the reveal of a Danger card when the jump lands.
     /// Why:   the landing would start playback again and hide the warning.
