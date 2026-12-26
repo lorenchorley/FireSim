@@ -85,24 +85,38 @@ const save = (name, png) => writeFileSync(`${out}/${name}.png`, Buffer.from(png.
 {
   // J12 leaves ground and layers as they are and is on in both, so the same drawing is compared.
   const page = await open('looks=j12,k1&view=wide&overlay=slope&trees=0');
+  const draw = async (looks) => {
+    await page.evaluate((ids) => window.__looksPage.map.setLooks(ids), looks);
+    await page.waitForFunction((n) => window.__looksPage.map.lookStats().drawn.length === n, looks.length, { timeout: 60_000 });
+    await page.evaluate(async () => { for (let i = 0; i < 5; i++) { window.__looksPage.view.renderNow(); await new Promise((d) => setTimeout(d, 100)); } }); // prettier-ignore
+    return read(page);
+  };
   await page.evaluate(() => window.__looksPage.map.setLayers({ flames: false, smoke: false }));
-  const withLine = await read(page);
+  const before = await draw(['j12']);
+  const withLine = await draw(['j12', 'k1']);
   save('layer', withLine.png);
-  await page.evaluate(() => window.__looksPage.map.setLooks(['j12']));
-  await page.waitForFunction(() => { const s = window.__looksPage.map.lookStats(); return s.drawn.length === 1; }, null, { timeout: 60_000 }); // prettier-ignore
-  await page.evaluate(async () => { for (let i = 0; i < 5; i++) { window.__looksPage.view.renderNow(); await new Promise((d) => setTimeout(d, 100)); } }); // prettier-ignore
-  const without = await read(page);
-  const again = await read(page);
-  const moved = without.shown.filter((v, i) => v !== again.shown[i]).length;
-  say(moved === 0, `the same picture drawn twice is the same: ${moved} values differ`);
+  const without = await draw(['j12']);
+  save('layer-without', without.png);
+  const moved = without.shown.filter((v, i) => v !== before.shown[i]).length;
+  say(moved === 0, `without the line before and after: ${moved} values differ`);
   let onLine = 0;
   let changed = 0;
+  let most = 0;
+  const box = [1e9, 1e9, -1, -1];
   for (let i = 0; i < withLine.shown.length; i += 4) {
     const drawn = withLine.line[i] + withLine.line[i + 2] > 0;
     if (drawn) onLine++;
-    else if ([0, 1, 2].some((c) => withLine.shown[i + c] !== without.shown[i + c])) changed++;
+    else {
+      const by = Math.max(...[0, 1, 2].map((c) => Math.abs(withLine.shown[i + c] - without.shown[i + c])));
+      if (by === 0) continue;
+      const x = (i / 4) % withLine.w;
+      const y = Math.floor(i / 4 / withLine.w);
+      changed++;
+      most = Math.max(most, by);
+      box.splice(0, 4, Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y));
+    }
   }
-  say(onLine > 20 && changed === 0, `coloured layer: ${onLine} pixels of the line, ${changed} other pixels changed`);
+  say(onLine > 20 && changed === 0, `coloured layer: ${onLine} pixels of the line, ${changed} other pixels changed${changed ? `, by ${most} at most, in x ${box[0]} to ${box[2]}, y ${box[1]} to ${box[3]}` : ''}`);
   await page.close();
 }
 await browser.close();
