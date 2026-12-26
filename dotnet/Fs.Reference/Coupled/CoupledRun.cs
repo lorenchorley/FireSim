@@ -2,7 +2,10 @@ using Fs.Reference.Fire;
 
 namespace Fs.Reference.Coupled;
 
-public sealed record AreaAt(double Time, double Hectares, double HeatMegawatt, double StrongestUpdraught);
+/// <param name="Most">largest change of the 10 m wind by the fire, anywhere in the inner box (m/s)</param>
+/// <param name="Upwind">wind the fire makes at 10 m, towards the fire, 400 m from its middle: against the wind, to the side (mean of both), down the wind</param>
+/// <param name="Without">10 m wind without the fire at the middle (m/s)</param>
+public sealed record AreaAt(double Time, double Hectares, double HeatMegawatt, double StrongestUpdraught, double Most, double Upwind, double Side, double Downwind, double Without);
 
 /// <summary>Result of one level: arrival time for each cell of the coarsest fire lattice (s after the ignition, NaN = not reached), row by row from the south-west.</summary>
 public sealed record LevelResult(Level Level, int Nx, int Ny, double Cell, double[] Arrival, IReadOnlyList<AreaAt> History, double[] MeanU, double[] MeanV, double GroundChanged, bool ReachedEdge, long OuterSteps, int FrontSteps, double Seconds);
@@ -14,7 +17,7 @@ public sealed record LevelResult(Level Level, int Nx, int Ny, double Cell, doubl
 /// </summary>
 public sealed class CoupledRun
 {
-    const string Magic = "FsReference restart 4";
+    const string Magic = "FsReference restart 6", Before = "FsReference restart 5";
 
     readonly Case c;
     readonly Level level;
@@ -32,7 +35,7 @@ public sealed class CoupledRun
 
     /// <summary>For each fire cell: heat it gives in all (J/m²), and the part of it that the air has received.</summary>
     readonly double[] energy, given;
-    readonly double[] power, u, v, ub, vb, sumU, sumV;
+    readonly double[] power, u, v, ub, vb, sumU, sumV, madeU, madeV;
     readonly List<AreaAt> history = [];
     readonly double toTen;
     readonly int resultCell, threads;
@@ -41,6 +44,9 @@ public sealed class CoupledRun
 
     /// <summary>Time of the air after the ignition (s).</summary>
     public double Time { get; private set; }
+
+    /// <summary>Time of the air without the fire: it starts with the time in which the wind settles (s).</summary>
+    public double AirTime => without.Outer.Time;
     public FrontSolver Front => front;
     public AirBoxes Air => with;
     public AirBoxes AirWithoutFire => without;
@@ -58,7 +64,7 @@ public sealed class CoupledRun
         fuel = new Fuel?[nx * ny]; slope = new (double, double)[nx * ny]; energy = new double[nx * ny]; given = new double[nx * ny];
         for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) { fuel[j * nx + i] = c.Fuel(front.X(i), front.Y(j)); slope[j * nx + i] = c.Slope(front.X(i), front.Y(j)); }
         var g = with.Inner.G; int n = g.Nx * g.Ny;
-        power = new double[n]; u = new double[n]; v = new double[n]; ub = new double[n]; vb = new double[n]; sumU = new double[n]; sumV = new double[n];
+        power = new double[n]; u = new double[n]; v = new double[n]; ub = new double[n]; vb = new double[n]; sumU = new double[n]; sumV = new double[n]; madeU = new double[n]; madeV = new double[n];
         toTen = Math.Log(10 / c.Roughness) / Math.Log(c.WindHeight / c.Roughness);
     }
 
@@ -100,10 +106,11 @@ public sealed class CoupledRun
         Time = (s + 1) * level.Step;
         Winds();
         for (int n = 0; n < u.Length; n++) { sumU[n] += u[n] * level.Step; sumV[n] += v[n] * level.Step; }
+        if (Time > c.WindFrom + 1e-9 && Time <= c.WindTo + 1e-9) for (int n = 0; n < u.Length; n++) { madeU[n] += (u[n] - ub[n]) * level.Step; madeV[n] += (v[n] - vb[n]) * level.Step; }
         front.AdvanceTo(s + 1 == steps ? Time : Time + level.Step / 2, new Speeds(this));
         double perMinute = 60 / level.Step;
         if ((s + 1) % Math.Max(1, (int)Math.Round(perMinute)) == 0 || s + 1 == steps)
-            history.Add(new(front.Time, front.Area() / 10_000, total / 1e6, with.Inner.MaxSpeed().W));
+            history.Add(new(front.Time, front.Area() / 10_000, total / 1e6, with.Inner.MaxSpeed().W, MadeMost(), Made(-400, 0), 0.5 * (Made(0, 400) + Made(0, -400)), Made(400, 0), Without()));
     }
 
     /// <summary>
@@ -143,7 +150,7 @@ public sealed class CoupledRun
     {
         public bool Steady => run.c.Rule != WindRule.AsApplication;
 
-        double Between(double[] a, double x, double y)
+        public double Between(double[] a, double x, double y)
         {
             var g = run.with.Inner.G; double cell = run.level.InnerCell;
             double p = (x + run.c.InnerMargin) / cell - 0.5, q = (y + run.c.InnerMargin) / cell - 0.5; int i = (int)Math.Floor(p), j = (int)Math.Floor(q), o = j * g.Nx + i;
@@ -177,6 +184,50 @@ public sealed class CoupledRun
         }
     }
 
+    /// <summary>10 m wind that the fire made, on the inner columns, mean between <see cref="Case.WindFrom"/> and <see cref="Case.WindTo"/> (m/s).</summary>
+    public (double[] U, double[] V) MeanMade()
+    {
+        double time = Math.Min(Time, c.WindTo) - c.WindFrom;
+        return time > 0 ? ([.. madeU.Select(a => a / time)], [.. madeV.Select(a => a / time)]) : throw new InvalidOperationException("the run has not reached the time from which the wind is averaged");
+    }
+
+    double MadeMost() { double m = 0; for (int n = 0; n < u.Length; n++) m = Math.Max(m, Math.Sqrt((u[n] - ub[n]) * (u[n] - ub[n]) + (v[n] - vb[n]) * (v[n] - vb[n]))); return m; }
+
+    /// <summary>Wind the fire makes at a place (from the middle of the first burning area), towards that middle.</summary>
+    double Made(double dx, double dy)
+    {
+        var s = new Speeds(this); double x = c.Centre.X + dx, y = c.Centre.Y + dy, r = Math.Sqrt(dx * dx + dy * dy);
+        return -((s.Between(u, x, y) - s.Between(ub, x, y)) * dx + (s.Between(v, x, y) - s.Between(vb, x, y)) * dy) / r;
+    }
+
+    double Without() { var s = new Speeds(this); double a = s.Between(ub, c.Centre.X, c.Centre.Y), b = s.Between(vb, c.Centre.X, c.Centre.Y); return Math.Sqrt(a * a + b * b); }
+
+    /// <summary>
+    /// The run at its end, and its front alone for some more time in the last wind, until the cells beside the front of a time have burnt too. It is for reading the size at that time only:
+    /// arrival times after the end of the run are not a result. The head may leave the site meanwhile: the front only brings news outwards, so the cells beside a slow back do not feel it.
+    /// The run must not be saved afterwards.
+    /// </summary>
+    public ArrivalMap MapAt(double time, double radius)
+    {
+        while (true)
+        {
+            var map = Read(radius);
+            if (map.Whole(time)) return map;
+            if (front.Time > Time + 3600) throw new InvalidOperationException($"the cells beside the front of {time} s are not reached at {map.Gap(time)} (degrees, m) after {front.Time:F0} s");
+            FrontAlone(60);
+        }
+    }
+
+    /// <summary>The arrival times as they are now.</summary>
+    public ArrivalMap Read(double radius)
+    {
+        var r = Result();
+        return new(r.Arrival, r.Nx, r.Ny, r.Cell, r.Cell / 2 - c.Centre.X, r.Cell / 2 - c.Centre.Y, radius);
+    }
+
+    /// <summary>The front goes on in the last wind, the air stands. The run must not be saved afterwards.</summary>
+    public void FrontAlone(double seconds) => front.AdvanceTo(front.Time + seconds, new Speeds(this));
+
     LevelResult Result()
     {
         int m = resultCell, nx = front.Nx / m, ny = front.Ny / m; var a = new double[nx * ny];
@@ -203,23 +254,29 @@ public sealed class CoupledRun
         {
             to.Write(Magic); to.Write(Key); to.Write(Time); to.Write(seconds); to.Write(spun); to.Write(HeatGiven);
             without.Save(to); with.Save(to); front.Save(to);
-            Binary.Write(to, energy); Binary.Write(to, given); Binary.Write(to, sumU); Binary.Write(to, sumV);
+            Binary.Write(to, energy); Binary.Write(to, given); Binary.Write(to, sumU); Binary.Write(to, sumV); Binary.Write(to, madeU); Binary.Write(to, madeV);
             to.Write(history.Count);
-            foreach (var h in history) { to.Write(h.Time); to.Write(h.Hectares); to.Write(h.HeatMegawatt); to.Write(h.StrongestUpdraught); }
+            foreach (var h in history) { to.Write(h.Time); to.Write(h.Hectares); to.Write(h.HeatMegawatt); to.Write(h.StrongestUpdraught); to.Write(h.Most); to.Write(h.Upwind); to.Write(h.Side); to.Write(h.Downwind); to.Write(h.Without); }
         }
         File.Move(part, path, true);
     }
 
+    /// <summary>Block centres without a time in the file that was read, and the error of the times they got (s), see <see cref="FrontSolver.FillMissedBlocks"/>.</summary>
+    public (int Filled, double Largest, double Mean) Repaired { get; private set; }
+
     public void Load(string path)
     {
         using var from = new BinaryReader(File.OpenRead(path));
-        if (from.ReadString() != Magic) throw new InvalidDataException("not a restart file of this version");
+        string magic = from.ReadString();
+        if (magic != Magic && magic != Before) throw new InvalidDataException("not a restart file of this version");
         if (from.ReadString() != Key) throw new InvalidDataException("the restart file belongs to another case or level");
         Time = from.ReadDouble(); seconds = from.ReadDouble(); spun = from.ReadBoolean(); HeatGiven = from.ReadDouble();
-        without.Load(from); with.Load(from); front.Load(from);
+        without.Load(from); with.Load(from); front.Load(from); Repaired = front.FillMissedBlocks();
         Binary.Read(from, energy); Binary.Read(from, given); Binary.Read(from, sumU); Binary.Read(from, sumV);
+        // the version before had no averaged wind; its cases did not ask for one
+        if (magic == Magic) { Binary.Read(from, madeU); Binary.Read(from, madeV); }
         history.Clear();
-        for (int n = from.ReadInt32(); n > 0; n--) history.Add(new(from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble()));
+        for (int n = from.ReadInt32(); n > 0; n--) history.Add(new(from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble(), from.ReadDouble()));
         if (spun) Winds();
     }
 }

@@ -99,12 +99,37 @@ public sealed partial class FrontSolver
                 int o = band[n], j = o / stride - Rim, i = o % stride - Rim;
                 if (i < 0 || j < 0 || i >= Nx || j >= Ny || i % b != b / 2 || j % b != b / 2) continue;
                 double p0 = Corner(phi, o), p1 = Corner(stage, o);
-                if (!(p0 > 0 && p1 <= 0)) continue;
+                if (!(p0 > 0 && p1 <= 0) || !double.IsPositiveInfinity(blocks[j / b * nx + i / b])) continue;
                 double m0 = dt * Corner(rate, o), lo = 0, hi = 1;
                 for (int it = 0; it < 50; it++) { double s = 0.5 * (lo + hi); if (p0 + s * (m0 + s * (p1 - p0 - m0)) > 0) lo = s; else hi = s; }
                 blocks[j / b * nx + i / b] = Time + hi * dt;
             }
         });
+    }
+
+    /// <summary>
+    /// Give a time to block centres that burnt without one: files written before rebuilds recorded their crossings have such places. The time is the cubic through the arrival at the
+    /// 16 cells around. Returns how many got one, and the largest and the mean error of the same formula at the centres that do have a time.
+    /// </summary>
+    public (int Filled, double Largest, double Mean) FillMissedBlocks()
+    {
+        int b = Options.Block, nx = Nx / b, filled = 0, known = 0; double largest = 0, sum = 0;
+        if (b == 1) return (0, 0, 0);
+        for (int j = b / 2; j < Ny - 1; j += b)
+            for (int i = b / 2; i < Nx - 1; i += b)
+            {
+                int k = j / b * nx + i / b; double t = 0; bool all = i > 1 && j > 1;
+                for (int q = -2; q < 2 && all; q++)
+                    for (int p = -2; p < 2; p++)
+                    {
+                        double a = arrival[(j + q) * Nx + i + p]; if (!(a > 0 && double.IsFinite(a))) { all = false; break; }
+                        t += (q is -1 or 0 ? 9 : -1) * (p is -1 or 0 ? 9 : -1) * a / 256;
+                    }
+                if (!all) continue;
+                if (double.IsPositiveInfinity(blocks[k])) { blocks[k] = t; filled++; }
+                else { double e = Math.Abs(blocks[k] - t); largest = Math.Max(largest, e); sum += e; known++; }
+            }
+        return (filled, largest, known > 0 ? sum / known : 0);
     }
 
     int At(int i, int j) => (j + Rim) * stride + i + Rim;

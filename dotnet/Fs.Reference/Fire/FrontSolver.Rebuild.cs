@@ -71,8 +71,23 @@ public sealed partial class FrontSolver
             band[count++] = o;
             if ((i == 0 || j == 0 || i == Nx - 1 || j == Ny - 1) && phi[o] <= width) ReachedEdge = true;
         }
+        if (Options.Block > 1) BlocksPassedByRebuild();
         Array.Copy(phi, stage, phi.Length);
         moved = 0; speedsKnown = false; Rebuilds++;
+    }
+
+    /// <summary>
+    /// A rebuild keeps the side of every cell, but the value at a corner between cells may go through 0 by it. No step sees that crossing, so it is recorded here;
+    /// without this the place never got a time.
+    /// </summary>
+    void BlocksPassedByRebuild()
+    {
+        int b = Options.Block, nx = Nx / b;
+        for (int n = 0; n < count; n++)
+        {
+            int o = band[n], j = o / stride - Rim, i = o % stride - Rim, k = j / b * nx + i / b;
+            if (i % b == b / 2 && j % b == b / 2 && double.IsPositiveInfinity(blocks[k]) && Corner(phi, o) <= 0) blocks[k] = Time;
+        }
     }
 
     double[] NewFilled(double v) { var a = new double[phi.Length]; Array.Fill(a, v); return a; }
