@@ -42,8 +42,8 @@ describe('EdgeLine', () => {
   it('EdgeLine closes round the fire when the fire lies inside the map', () => {
     // Arrange
     const ends = new Map<string, number>();
-    // Act
-    const line = lineOf(lineFire());
+    // Act: not at a time at which the front stands exactly on the middle of a cell, where all its ends would fall together.
+    const line = lineOf(lineFire(), NOW - 30);
     // Assert
     for (const [ax, ay, bx, by] of pieces(line)) for (const p of [`${ax!.toFixed(2)} ${ay!.toFixed(2)}`, `${bx!.toFixed(2)} ${by!.toFixed(2)}`]) ends.set(p, (ends.get(p) ?? 0) + 1);
     expect([line.count > 40, [...ends.values()].every((n) => n === 2)]).toEqual([true, true]);
@@ -88,6 +88,22 @@ describe('EdgeLine', () => {
     // Assert
     const front = Math.max(...all.map((p) => p[0]!));
     expect(all.filter((p) => p[0] === front && p[2] === front).every((p) => p[4] === 1)).toBe(true);
+  });
+
+  /** What:  a cell inside the fire that has not burnt keeps a line round it with some room.
+   *  Why:   the line would shrink to a stray stroke inside the burnt ground, and nobody could tell what it means.
+   *  ELI18: One cell did not burn. The line goes round it, so a person sees a small free place. */
+  it('EdgeLine goes round a place when one cell inside the fire has not burnt', () => {
+    // Arrange: the cell in column 10, row 12; its middle is at x = 300, y = -60.
+    const fire = lineFire();
+    const k = 12 * 24 + 10;
+    fire.arrivalTime[k] = Infinity;
+    fire.burnState[k] = BurnState.Unburnt;
+    // Act
+    const line = lineOf(fire);
+    // Assert: 0.3 of a cell of 20 m to each side.
+    const round = pieces(line).filter((p) => Math.hypot(p[0]! - 300, p[1]! + 60) < 15);
+    expect([round.length, Math.max(...round.map((p) => p[0]!))]).toEqual([4, expect.closeTo(306, 3)]);
   });
 
   /** What:  towards rock or water the line stops at the border of the cell.

@@ -11,6 +11,14 @@ const NEVER = 1e29;
 const STOP_S = 600;
 /** ... and here it stops at the border between the two cells. */
 const BORDER = 0.5;
+/**
+ * A cell that should have caught fire by now but has not: today's ground says "any second", so the edge would close to a point on its
+ * middle, and a row of such cells would show as a stray line inside the burnt ground. The edge stops here instead, and they show as what
+ * they are, a place that has not burnt.
+ */
+const OVERDUE = 0.7;
+/** Today's ground gives such a cell the time of the snapshot and one second more. */
+const ANY_SECOND = 1.5;
 /** A front that crosses a cell needs this many times as long as its rate of spread says before it counts as stopped: the rate changes on the way. */
 const PATIENCE = 1.5;
 /** Slower than this (m/s) nothing spreads. Today's ground takes the same least rate. */
@@ -30,6 +38,7 @@ export class EdgeLine {
   private arrival: ArrayLike<number> = [];
   /** Squares that the edge can cross between the two times of the snapshot. */
   private squares: number[] = [];
+  private until = 0;
   private readonly crossing = new Float64Array(12);
 
   /** A new snapshot: `arrival` is the picture of arrival times of today's ground, `from` and `to` the times that are shown with it. */
@@ -42,6 +51,7 @@ export class EdgeLine {
       return;
     }
     this.arrival = arrival;
+    this.until = to;
     const { nx, ny } = fire.grid;
     for (let j = 0; j < ny - 1; j++) {
       for (let k = j * nx, end = k + nx - 1; k < end; k++) {
@@ -93,7 +103,9 @@ export class EdgeLine {
   private part(inside: number, outside: number, time: number): number {
     const from = this.arrival[inside]!;
     const to = this.arrival[outside]!;
-    return to >= NEVER ? Math.min(BORDER, (time - from) / STOP_S) : (time - from) / (to - from);
+    if (to >= NEVER) return Math.min(BORDER, (time - from) / STOP_S);
+    const part = (time - from) / (to - from);
+    return to > this.until && to < this.until + ANY_SECOND ? Math.min(OVERDUE, part) : part;
   }
 
   /** The fire is active here: the reached cell burns, or the front is still on its way to the next one. */

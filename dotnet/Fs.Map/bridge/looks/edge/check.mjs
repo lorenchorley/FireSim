@@ -31,7 +31,15 @@ async function open(hash) {
 const read = (page) => page.evaluate(() => {
   const { view } = window.__looksPage;
   const r = view.renderer;
-  view.renderNow();
+  // Always the same moment: what moves by itself (flicker, decoration) then stands in one place in every picture.
+  const real = performance.now;
+  performance.now = () => 1e6;
+  try {
+    view.renderNow();
+    view.renderNow();
+  } finally {
+    performance.now = real;
+  }
   const gl = r.getContext();
   const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
   const shown = new Uint8Array(w * h * 4);
@@ -75,12 +83,16 @@ const save = (name, png) => writeFileSync(`${out}/${name}.png`, Buffer.from(png.
 {
   // J12 leaves ground and layers as they are and is on in both, so the same drawing is compared.
   const page = await open('looks=j12,k1&view=wide&overlay=slope&trees=0');
+  await page.evaluate(() => window.__looksPage.map.setLayers({ flames: false, smoke: false }));
   const withLine = await read(page);
   save('layer', withLine.png);
   await page.evaluate(() => window.__looksPage.map.setLooks(['j12']));
   await page.waitForFunction(() => { const s = window.__looksPage.map.lookStats(); return s.drawn.length === 1; }, null, { timeout: 60_000 }); // prettier-ignore
   await page.evaluate(async () => { for (let i = 0; i < 5; i++) { window.__looksPage.view.renderNow(); await new Promise((d) => setTimeout(d, 100)); } }); // prettier-ignore
   const without = await read(page);
+  const again = await read(page);
+  const moved = without.shown.filter((v, i) => v !== again.shown[i]).length;
+  say(moved === 0, `the same picture drawn twice is the same: ${moved} values differ`);
   let onLine = 0;
   let changed = 0;
   for (let i = 0; i < withLine.shown.length; i += 4) {
