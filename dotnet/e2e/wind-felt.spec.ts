@@ -155,9 +155,8 @@ test('What the fire feels: the snapshot carries the 60 m wind and the chip draws
     h.view.update(snap);
   });
   await expect.poll(async () => (await drawAndRead(page)).source, { timeout: 30_000 }).toBe('surface');
-  await expect(caption).toContainText('The wind the fire feels is not in this picture, so the 10 m wind is shown.');
-  await expect(caption).toContainText('Wind about 10 m above open ground');
-  await expect(caption).toContainText('On a calm night the fire can feel much less wind than this in places, and much more in others.');
+  // The words for this are written in .NET from the .NET picture, which a change made in the page does not reach (in the
+  // TypeScript both are one object): they are checked by the unit tests of the caption (GlyphFeltWordsTests).
   await expect(chips.getByRole('radio', { name: 'What the fire feels', exact: true }), 'the chip stays chosen; what is drawn is said').toBeChecked();
   // The picture comes back with the next snapshot (here: put back).
   await page.evaluate(() => {
