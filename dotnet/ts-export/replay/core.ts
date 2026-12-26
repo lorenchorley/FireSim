@@ -13,12 +13,13 @@ function fnv(a: Float32Array): string {
   return h.toString(16);
 }
 
-export function replay(frames: Uint8Array[]): Figure[] {
+export function replay(frames: Uint8Array[], embers = true): Figure[] {
   const messages = frames.map((f) => decodeMessage(f) as { type: string; scenario?: never; ignition?: never });
-  const init = messages[0]!;
+  const init = messages[0] as unknown as { type: string; scenario: { options: { embers: boolean } } };
   if (init.type !== 'init') throw new Error('the first frame is not init');
+  if (!embers) init.scenario.options.embers = false;
   // 'standard' is what Auto chose in both applications: given here, so that no clock takes part.
-  const sim = new Simulation(init.scenario!, { minSnapshotWallMs: 0, tier: 'standard' });
+  const sim = new Simulation(init.scenario as never, { minSnapshotWallMs: 0, tier: 'standard' });
   sim.spinUp();
   let ran = false;
   for (const m of messages.slice(1)) {

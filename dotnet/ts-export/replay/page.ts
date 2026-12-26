@@ -7,5 +7,5 @@ const text = (u: Uint8Array): string => {
   for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode(...u.subarray(i, i + 0x8000));
   return btoa(t);
 };
-(window as unknown as { replayFrames: unknown }).replayFrames = (frames: string[]) =>
-  replay(frames.map(bytes)).map((f) => ({ ...f, arrival: text(new Uint8Array(f.arrival.buffer)) }));
+(window as unknown as { replayFrames: unknown }).replayFrames = (frames: string[], embers: boolean) =>
+  replay(frames.map(bytes), embers).map((f) => ({ ...f, arrival: text(new Uint8Array(f.arrival.buffer)) }));
