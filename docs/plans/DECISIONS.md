@@ -55,6 +55,7 @@ One line for each decision. The reasons and the alternatives are in section 3 of
 | D55 | Last goal of the .NET plan: 20 graphical improvements to pick from, from cartoon to ultra realistic, for every part of the picture and above all the fire, the smoke and the embers. Corrected by the owner on 2026-12-26: first a page of moving sketches to pick from; only the picks are built into the application | Owner; the list of 20: agent, open to change | Sketches in progress |
 | D56 | One exception to the freeze of the web application (D49): 0.9.1 mends the area choice, which opened Katoomba for every area with a historic day | Owner, 2026-12-25 ("Yes, release 0.9.1") | Released |
 | D57 | Which of the twenty looks go into the application: keep G4, G5, G6, G9, G10, G12, G13, G15, G16, G17, G19, G20 ([list](dotnet/GRAPHICS.md)); maybe G2, G3, G8, G18; no G1, G7, G11, G14. A second selection of twenty follows, refined by these | Owner, 2026-12-26 | The twelve: being built. The second selection: being drawn |
+| D58 | Second selection of looks: keep H1, H3, H6, H7, H8, H9, H11, H13, H15, H16, H17, H18, H19, H20 ([list](dotnet/GRAPHICS.md)); maybe H2, H4, H10; no H12, H14; H5 without a mark. A third selection of twenty follows | Owner, 2026-12-26 | To be built after the first twelve. H13 and H15 need the simulation first |
 
 The next free number is D57. Write a new decision here, with the date and the owner's words when there are any.
 

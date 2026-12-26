@@ -1,0 +1,222 @@
+{
+ "parts": [
+  "Fire",
+  "Smoke",
+  "Embers",
+  "Trees and ground",
+  "Air, sky and camera"
+ ],
+ "sketches": [
+  {
+   "id": "J1",
+   "name": "Head, flanks and rear",
+   "part": "Fire",
+   "realism": 5,
+   "text": "One fire with its real parts: high leaning flames at the head, lower ones along the sides, a thin slow line at the rear.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J2",
+   "name": "Fire in a gully",
+   "part": "Fire",
+   "realism": 5,
+   "text": "The fire is drawn up a narrow gully as in a chimney and leaps out at the top.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J3",
+   "name": "The range at night",
+   "part": "Fire",
+   "realism": 5,
+   "text": "From far away: chains of fire over dark ridges, and their red light under smoke and cloud.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J4",
+   "name": "Two fronts meet",
+   "part": "Fire",
+   "realism": 5,
+   "text": "Two lines of fire lean towards each other, rise where they join, then die down together.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J5",
+   "name": "The long plume",
+   "part": "Smoke",
+   "realism": 5,
+   "text": "Strong wind bends the column flat; the smoke stretches over ridge after ridge to the horizon.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J6",
+   "name": "Copper light",
+   "part": "Smoke",
+   "realism": 5,
+   "text": "Smoke between the sun and the land turns the whole day copper, with soft shadows and a small red sun.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J7",
+   "name": "Smoke under a lid",
+   "part": "Smoke",
+   "realism": 5,
+   "text": "In still air the smoke spreads flat at one height, until the fire breaks through it at one place.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J8",
+   "name": "Embers along the ground",
+   "part": "Embers",
+   "realism": 5,
+   "text": "Strong wind rolls embers over the ground; they gather behind logs and rocks and start to glow there.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J9",
+   "name": "Small fires join",
+   "part": "Embers",
+   "realism": 5,
+   "text": "Many small fires ahead of the front grow, draw each other in and become one.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J10",
+   "name": "Embers over the edge",
+   "part": "Embers",
+   "realism": 5,
+   "text": "Embers pour over the edge of a cliff, fall, and are caught again by the air that rises along the wall.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J11",
+   "name": "Four kinds of country",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "Dry woodland, tall wet forest with ferns, low heath and open grass, each with its own plants and its own fire.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J12",
+   "name": "What the fire left",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "From above: black where it burnt hardest, brown crowns where it was milder, green where it never came.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J13",
+   "name": "Rain on the burnt ground",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "Rain on hot ash: steam rises, the soil turns dark and shiny, grey water runs down the slope.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J14",
+   "name": "New green",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "Some weeks later: bright shoots on black trunks and the first grass in the ash.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J15",
+   "name": "Green creeks",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "Damp gullies with ferns and dark trees where the fire gets low, slow, or stops.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J16",
+   "name": "Cliff country at sunset",
+   "part": "Trees and ground",
+   "realism": 5,
+   "text": "Sandstone walls that glow orange, blue ridges fading into the distance, smoke in the valley.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J17",
+   "name": "The wind change",
+   "part": "Air, sky and camera",
+   "realism": 5,
+   "text": "A line of dust and cloud arrives, the smoke swings round, and the long side of the fire becomes its front.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J18",
+   "name": "From the helicopter",
+   "part": "Air, sky and camera",
+   "realism": 5,
+   "text": "A slow flight along the front, looking down through gaps in the smoke.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J19",
+   "name": "Heat lens",
+   "part": "Air, sky and camera",
+   "realism": 4,
+   "text": "A round window in the real picture shows the heat camera: hot spots appear where you look.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  },
+  {
+   "id": "J20",
+   "name": "Real picture with training lines",
+   "part": "Air, sky and camera",
+   "realism": 4,
+   "text": "The real look with thin clear lines on the ground: the front now, where it was, and where it may be next.",
+   "computer": "",
+   "phone": "",
+   "simulated": ""
+  }
+ ],
+ "styles": [],
+ "open": [
+  "G2",
+  "G3",
+  "G8",
+  "G18",
+  "H2",
+  "H4",
+  "H5",
+  "H10"
+ ]
+}

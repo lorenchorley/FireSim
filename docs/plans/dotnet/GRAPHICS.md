@@ -81,6 +81,46 @@ The owner asked for "another 20 choices of various aspects like this, refined by
 
 H1, H2, H7, H11 and H19 show things that a fire does. Rule 2 holds: the application may show them only when the simulation has them. Each card says whether the simulation has them today.
 
+## The owner's choice from the second twenty
+
+Made on 2026-12-26 on the second page (decision D58).
+
+| Choice | Improvements |
+|---|---|
+| Keep (14) | H1, H3, H6, H7, H8, H9, H11, H13, H15, H16, H17, H18, H19, H20 |
+| Maybe (3) | H2, H4, H10 |
+| No (2) | H12, H14 |
+| No mark | H5 |
+
+The owner keeps the large natural picture: weather, light, plants, what the fire leaves. Close-ups and photographic effects are out. H13 and H15 are kept and not simulated today: the simulation must compute them first (rule 2). That is work of its own, planned after the looks that need none.
+
+## The third twenty
+
+Asked for on the same day: "Give me another 20 graphical design choices to make based on these previous choices". The base picture holds the 26 looks kept so far, and more of the sketches show a whole landscape. The open ones (G2, G3, G8, G18, H2, H4, H5, H10) are at the end of the page with *Keep* and *No*.
+
+| # | Part | Improvement | Realism | What it looks like |
+|---|---|---|---|---|
+| J1 | Fire | Head, flanks and rear | 5 | One fire with its real parts: high leaning flames at the head, lower ones along the sides, a thin slow line at the rear |
+| J2 | Fire | Fire in a gully | 5 | The fire is drawn up a narrow gully as in a chimney and leaps out at the top |
+| J3 | Fire | The range at night | 5 | From far away: chains of fire over dark ridges, and their red light under smoke and cloud |
+| J4 | Fire | Two fronts meet | 5 | Two lines of fire lean towards each other, rise where they join, then die down together |
+| J5 | Smoke | The long plume | 5 | Strong wind bends the column flat; the smoke stretches over ridge after ridge to the horizon |
+| J6 | Smoke | Copper light | 5 | Smoke between the sun and the land turns the whole day copper, with soft shadows and a small red sun |
+| J7 | Smoke | Smoke under a lid | 5 | In still air the smoke spreads flat at one height, until the fire breaks through it at one place |
+| J8 | Embers | Embers along the ground | 5 | Strong wind rolls embers over the ground; they gather behind logs and rocks and start to glow there |
+| J9 | Embers | Small fires join | 5 | Many small fires ahead of the front grow, draw each other in and become one |
+| J10 | Embers | Embers over the edge | 5 | Embers pour over the edge of a cliff, fall, and are caught again by the air that rises along the wall |
+| J11 | Trees and ground | Four kinds of country | 5 | Dry woodland, tall wet forest with ferns, low heath and open grass, each with its own plants and its own fire |
+| J12 | Trees and ground | What the fire left | 5 | From above: black where it burnt hardest, brown crowns where it was milder, green where it never came |
+| J13 | Trees and ground | Rain on the burnt ground | 5 | Rain on hot ash: steam rises, the soil turns dark and shiny, grey water runs down the slope |
+| J14 | Trees and ground | New green | 5 | Some weeks later: bright shoots on black trunks and the first grass in the ash |
+| J15 | Trees and ground | Green creeks | 5 | Damp gullies with ferns and dark trees where the fire gets low, slow, or stops |
+| J16 | Trees and ground | Cliff country at sunset | 5 | Sandstone walls that glow orange, blue ridges fading into the distance, smoke in the valley |
+| J17 | Air, sky and camera | The wind change | 5 | A line of dust and cloud arrives, the smoke swings round, and the long side of the fire becomes its front |
+| J18 | Air, sky and camera | From the helicopter | 5 | A slow flight along the front, looking down through gaps in the smoke |
+| J19 | Air, sky and camera | Heat lens | 4 | A round window in the real picture shows the heat camera: hot spots appear where you look |
+| J20 | Air, sky and camera | Real picture with training lines | 4 | The real look with thin clear lines on the ground: the front now, where it was, and where it may be next |
+
 ## Ready-made styles
 
 Choosing one by one takes time, so five styles combine them. The owner can start from a style and change single lines.
