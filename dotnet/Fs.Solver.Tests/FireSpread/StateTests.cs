@@ -309,7 +309,7 @@ public sealed class StateTests
     // ── Determinism and checkpoints ──
 
     /// <summary>A mountain scenario that uses the generator (VLS periods, breaks, debris) and all lists.</summary>
-    private static Scenario Busy(double seed = 2)
+    internal static Scenario Busy(double seed = 2, Action<SpreadParams>? @params = null)
     {
         const double h = 250;
         var terrain = SpreadKit.SyntheticTerrain(1800, 30, (x, _) =>
@@ -321,7 +321,7 @@ public sealed class StateTests
         int ib = (int)Math.Round((-450 - g.X0) / g.CellSize);
         for (int j = 0; j < g.Ny; j++) bw[j * g.Nx + ib] = 3;
         fuel.BreakWidth = bw;
-        Scenario s = SpreadKit.Make(terrain, fuel, new Air(WindKmh: 35, MoisturePct: 6, Mountain: true, CrestURidge: true), seed: seed);
+        Scenario s = SpreadKit.Make(terrain, fuel, new Air(WindKmh: 35, MoisturePct: 6, Mountain: true, CrestURidge: true), @params, seed);
         s.Line(-700, -200, -700, 200);
         s.Model.Ignite(new Ignition { Id = "s", Kind = IgnitionKind.Point, Points = [(-600, 400)], Time = 0, Origin = IgnitionOrigin.Spot });
         return s;

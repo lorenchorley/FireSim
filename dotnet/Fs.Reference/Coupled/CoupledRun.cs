@@ -14,7 +14,7 @@ public sealed record LevelResult(Level Level, int Nx, int Ny, double Cell, doubl
 /// </summary>
 public sealed class CoupledRun
 {
-    const string Magic = "FsReference restart 2";
+    const string Magic = "FsReference restart 4";
 
     readonly Case c;
     readonly Level level;
@@ -52,14 +52,14 @@ public sealed class CoupledRun
         ground = new AirGround(c);
         with = new AirBoxes(c, level, ground, coarsest.InnerCell, threads);
         without = new AirBoxes(c, level, ground, coarsest.InnerCell, threads);
+        resultCell = (int)Math.Round(coarsest.FireCell / level.FireCell);
         int nx = (int)Math.Round(c.Width / level.FireCell), ny = (int)Math.Round(c.Height / level.FireCell);
-        front = new FrontSolver(nx, ny, level.FireCell, 0, 0, new FrontOptions { MaxThreads = threads });
+        front = new FrontSolver(nx, ny, level.FireCell, 0, 0, new FrontOptions { MaxThreads = threads, Block = resultCell });
         fuel = new Fuel?[nx * ny]; slope = new (double, double)[nx * ny]; energy = new double[nx * ny]; given = new double[nx * ny];
         for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) { fuel[j * nx + i] = c.Fuel(front.X(i), front.Y(j)); slope[j * nx + i] = c.Slope(front.X(i), front.Y(j)); }
         var g = with.Inner.G; int n = g.Nx * g.Ny;
         power = new double[n]; u = new double[n]; v = new double[n]; ub = new double[n]; vb = new double[n]; sumU = new double[n]; sumV = new double[n];
         toTen = Math.Log(10 / c.Roughness) / Math.Log(c.WindHeight / c.Roughness);
-        resultCell = (int)Math.Round(coarsest.FireCell / level.FireCell);
     }
 
     /// <summary>Go on to the end. <paramref name="checkpoint"/> is called from time to time and may save the run.</summary>
@@ -183,10 +183,7 @@ public sealed class CoupledRun
         for (int j = 0; j < ny; j++)
             for (int i = 0; i < nx; i++)
             {
-                // centre of the big cell: a cell centre when m = 1, else the corner of the four cells around it
-                double s = 0;
-                if (m == 1) s = front.Arrival(i, j);
-                else for (int q = 0; q < 2; q++) for (int p = 0; p < 2; p++) s += 0.25 * front.Arrival(i * m + m / 2 - 1 + p, j * m + m / 2 - 1 + q);
+                double s = front.BlockArrival(i, j);
                 a[j * nx + i] = double.IsFinite(s) ? s : double.NaN;
             }
         var mu = new double[u.Length]; var mv = new double[u.Length];

@@ -88,7 +88,7 @@ public static class Location
     }
 
     public static readonly ClipboardRead BLOCKED = new(false, Reason: "blocked",
-        Message: "The phone did not let the app read the clipboard. Touch and hold the box, then choose Paste.");
+        Message: $"The {ThisDevice.Noun} did not let the app read the clipboard. Touch and hold the box, then choose Paste.");
 
     public static readonly ClipboardRead EMPTY = new(false, Reason: "empty",
         Message: "The clipboard is empty. Copy a link in Google Maps first (Share, then Copy).");

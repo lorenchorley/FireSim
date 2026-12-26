@@ -173,7 +173,9 @@ public sealed class SimHost
             PerfStats = extra.PerfStats,
             MinSnapshotWallMs = extra.MinSnapshotWallMs ?? SimParams.SnapshotMinWallMs,
             TestHooks = extra.TestHooks,
+            Spread = extra.Spread,
             Threads = extra.Threads,
+            HeadFire = extra.HeadFire,
             ExplainFactory = extra.ExplainFactory,
             Clock = _clock,
             Hooks = new SimulationHooks

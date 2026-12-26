@@ -69,6 +69,10 @@ public sealed class SimulationOptions
     public bool? PerfStats { get; set; }
     public double? MinSnapshotWallMs { get; set; }
     public SimulationTestHooks? TestHooks { get; set; }
+    /// <summary>The speed shown for an edge that no longer burns. A comparison with a TypeScript recording needs AsInTypeScript.</summary>
+    public HeadFireRule HeadFire { get; set; } = HeadFireRule.Moving;
+    /// <summary>Changes a copy of the parameters of the fire spread, for example to turn on a correction. Null: those of the TypeScript.</summary>
+    public Action<Fire.Spread.SpreadParams>? Spread { get; set; }
     /// <summary>Builds the insight engine. Not in the TypeScript, which imports the engine.</summary>
     public Func<ExplainEngineArgs, IExplainEngine>? ExplainFactory { get; set; }
 }
@@ -247,6 +251,7 @@ public sealed partial class Simulation
     /// <summary>Wall clock (ms) of the last emitted snapshot (coalescing).</summary>
     double _lastSnapWall = double.NegativeInfinity;
     readonly double _minSnapshotWallMs;
+    readonly HeadFireRule _headFire;
     double _nextCheckpoint = SimParams.CheckpointIntervalS;
     double _lastSector = -1;
     /// <summary>Fast tier: next surface wind recomputation (s) and the "inputs changed" flag.</summary>
@@ -319,6 +324,7 @@ public sealed partial class Simulation
         _hooks = o.Hooks ?? new SimulationHooks();
         _testHooks = o.TestHooks ?? new SimulationTestHooks();
         _threads = o.Threads;
+        _headFire = o.HeadFire;
         _heatingOn = _testHooks.SurfaceHeating != false;
         Func<ExplainEngineArgs, IExplainEngine> explainFactory = o.ExplainFactory
             ?? throw new ArgumentException("SimulationOptions.ExplainFactory is not set: the insight engine is in Fs.Explain.", nameof(o));
@@ -409,7 +415,7 @@ public sealed partial class Simulation
         Mark("moistureSpinUp");
 
         // fire
-        _fire = new FireSpreadModel(terrain, _fuel, _features, so, _rngs.Fire);
+        _fire = new FireSpreadModel(terrain, _fuel, _features, so, _rngs.Fire, o.Spread);
         // The level set runs serial and scalar whatever the thread count: with the band of the fire the vector and
         // chunked forms of its kernels were slower than the plain one (their bits are the same). The air uses the threads.
         _fire.SetTime(0);
