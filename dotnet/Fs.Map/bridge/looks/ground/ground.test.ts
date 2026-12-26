@@ -51,7 +51,7 @@ describe('burntGroundText', () => {
     // Act
     const text = burntGroundText(today);
     // Assert
-    expect([text.indexOf('gbGround(p, dt') > 0, text.indexOf('gbGround(p, dt') < text.indexOf('vec4 ov = overlayColour(')]).toEqual([true, true]);
+    expect([text.indexOf('gbGround(gbP, dt') > 0, text.indexOf('gbGround(gbP, dt') < text.indexOf('vec4 ov = overlayColour(')]).toEqual([true, true]);
   });
 
   /** What:  a shader without these places gives a clear error.

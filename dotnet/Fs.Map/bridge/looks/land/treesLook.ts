@@ -13,7 +13,8 @@ import { VegGroup, VEG_GROUP_COUNT } from '../../../../../src/render/vegetationP
 import { leafAtlas } from '../../../../../src/render/treeTextures';
 import { lightOf } from './landInside';
 import { PlantPictures } from './plantPictures';
-import { planPlants, type PlanLimits } from './plantPlan';
+import { PLANTS_FIRST } from './groundFirst';
+import { inPicture, planPlants, type PlanLimits } from './plantPlan';
 import { isLow, type PlantStore } from './plantStore';
 import { FAR_FRAG, FAR_VERT, PLANT_FRAG, PLANT_VERT } from './plantsGlsl';
 import { plantMesh, type PlantMesh } from './treeMaker';
@@ -65,6 +66,9 @@ export class TreesLook implements Look {
   private pictures: PlantPictures | null = null;
   private meshes: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>[] = [];
   private readonly materials: THREE.ShaderMaterial[] = [];
+  private lists: number[][] = [];
+  /** The camera that the lists on the graphics card were made for. */
+  private readonly sight = new THREE.Matrix4();
   private planned: { serial: number; at: THREE.Vector3; px: number; vex: number; when: number } | null = null;
   /** For the measuring page. */
   readonly counts = { close: 0, simple: 0, far: 0, triangles: 0 };
@@ -169,7 +173,8 @@ export class TreesLook implements Look {
 
   private mesh(base: THREE.BufferGeometry, material: THREE.ShaderMaterial): void {
     const m = new THREE.Mesh(withPlants(base, 1), material);
-    m.frustumCulled = false; // each plant is tested in the shader
+    m.frustumCulled = false; // each plant is tested in fill() and in the shader
+    m.renderOrder = PLANTS_FIRST;
     this.meshes.push(m);
     this.group.add(m);
   }
@@ -178,7 +183,7 @@ export class TreesLook implements Look {
   light(): void {
     if (this.group.parent !== this.inside.scene) this.inside.scene.add(this.group);
     this.group.visible = this.natural && this.inside.vegetation!.group.visible;
-    if (this.group.visible) this.plan();
+    if (this.group.visible) this.fill(this.plan());
   }
 
   march(): void {
@@ -186,31 +191,45 @@ export class TreesLook implements Look {
   }
 
   /** New lists when the plants changed, or the eye has moved by a part of the way to what it sees. */
-  private plan(): void {
+  private plan(): boolean {
     const { store } = this;
     const cam = this.camera!.position;
     const px = this.u.uPxPerRad!.value as number;
     const vex = this.u.uVex!.value as number;
     const now = performance.now();
     const p = this.planned;
-    if (p && p.serial === store.serial && p.vex === vex && Math.abs(p.px / px - 1) < 0.1 && (now - p.when < 200 || p.at.distanceTo(cam) < 4)) return;
+    if (p && p.serial === store.serial && p.vex === vex && Math.abs(p.px / px - 1) < 0.1 && (now - p.when < 200 || p.at.distanceTo(cam) < 4)) return false;
     this.planned = { serial: store.serial, at: cam.clone(), px, vex, when: now };
     const lists = planPlants({ count: store.count, places: store.places, kinds: store.kinds, far: FAR, camera: [cam.x, -cam.z, cam.y / vex], vex, pxPerRad: px }, LIMITS[this.tier]);
+    this.lists = this.meshes.map((_, i) => lists[Math.floor(i / 3)]![i % 3]!);
+    return true;
+  }
+
+  /** Gives the graphics card the plants that can be in the picture. */
+  private fill(planned: boolean): void {
+    const camera = this.camera as THREE.PerspectiveCamera;
+    const view = new THREE.Matrix4().copy(camera.matrixWorld).invert();
+    const { places, shapes } = this.store;
+    const p = camera.projectionMatrix.elements;
+    const sight = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, view);
+    const turned = !sight.equals(this.sight);
+    if (!planned && !turned) return;
+    this.sight.copy(sight);
     const c = this.counts;
     c.close = c.simple = c.far = c.triangles = 0;
     this.meshes.forEach((m, i) => {
-      const list = lists[Math.floor(i / 3)]![i % 3]!;
+      const list = this.lists[i]!;
       // three.js keeps the number of instances that a geometry was first drawn with: a longer list needs a new one.
       if (m.geometry.getAttribute('aPlant').count < list.length) m.geometry = withPlants(m.geometry, Math.ceil(list.length * 1.5));
       const a = m.geometry.getAttribute('aPlant') as THREE.InstancedBufferAttribute;
-      a.array.set(list);
+      const count = inPicture(list, places, (k) => shapes[k * 4]!, this.u.uVex!.value as number, view.elements, p[0]!, p[5]!, a.array as Float32Array);
       a.clearUpdateRanges();
-      a.addUpdateRange(0, list.length);
+      a.addUpdateRange(0, count);
       a.needsUpdate = true;
-      m.geometry.instanceCount = list.length;
-      m.visible = list.length > 0;
-      c[(['close', 'simple', 'far'] as const)[i % 3]!] += list.length;
-      c.triangles += (list.length * m.geometry.getIndex()!.count) / 3;
+      m.geometry.instanceCount = count;
+      m.visible = count > 0;
+      c[(['close', 'simple', 'far'] as const)[i % 3]!] += count;
+      c.triangles += (count * m.geometry.getIndex()!.count) / 3;
     });
   }
 

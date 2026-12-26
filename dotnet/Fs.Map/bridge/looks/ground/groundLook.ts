@@ -1,31 +1,35 @@
 /**
- * G16 [burnt ground], J12 [what the fire left], and G17 [real ground and rock] with H16 [fire at the cliff] of land/realGround.ts:
- * one object, because all change the same ground. Today's ground keeps its mesh,
+ * G16 [burnt ground], J12 [what the fire left] and G5 [light from the fire], and G17 [real ground and rock] with H16 [fire at the cliff] of
+ * land/realGround.ts: one object, because all change the same ground. Today's ground keeps its mesh,
  * its uniforms and its whole text; the material is changed for one with the text of groundGlsl.ts while a look is on, and put
  * back when it goes off. What is simulated and what is decoration is listed in LOOKS.md.
  */
 import * as THREE from 'three';
 import type { SimSnapshot } from '../../../../../src/core/types';
 import type { SceneInside } from '../../air/sceneInside';
-import type { Look, TodayPart } from '../lookTypes';
+import type { Look, LookFrame, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
 import { RealGround } from '../land/realGround';
 import { realGroundText } from '../land/realGroundGlsl';
 import { prepareShaders } from '../prepare';
 import { burnField } from './burnField';
+import { FireLight } from './fireLight';
 import { burntGroundText } from './groundGlsl';
 import { fuelOf, groundOf, type GroundInside } from './groundInside';
 import { threadPlaces, Threads } from './threads';
 
 export class GroundLook implements Look {
-  readonly ids: readonly LookId[] = ['g16', 'j12', 'g17', 'h16'];
+  readonly ids: readonly LookId[] = ['g16', 'j12', 'g5', 'g17', 'h16'];
+  /** It changes the ground and the trees themselves and adds threads of smoke: the picture is not needed. */
+  readonly plain = true;
   private on: ReadonlySet<LookId> = new Set();
   /** Today's ground that the material below was made for: a new scenario has a new one. */
   private ground: GroundInside | null = null;
   private material: THREE.ShaderMaterial | null = null;
   private ready = false;
-  /** The ground could not be changed: today's stays, and the message is written once. */
-  private broken: unknown = null;
+  /** The ground that could not be changed: today's stays, and the message is written once. */
+  private brokenGround: unknown = null;
+  private readonly fireLight: FireLight;
   /** The snapshot that the pictures below hold. */
   private seen: SimSnapshot | null = null;
   private readonly u: Record<string, THREE.IUniform>;
@@ -42,6 +46,8 @@ export class GroundLook implements Look {
     this.aux = bytes(new Uint8Array(4), 1, 1);
     this.u = { uBurn: { value: this.burn }, uBurntOn: { value: 0 }, uLeftOn: { value: 0 }, uMove: view.uClock!, ...this.real.u };
     this.threads = new Threads(view.uClock!);
+    this.fireLight = new FireLight(inside, view);
+    this.u.uFireLit = this.fireLight.lit;
   }
 
   setOn(on: ReadonlySet<LookId>): void {
@@ -56,12 +62,16 @@ export class GroundLook implements Look {
     return [];
   }
 
+  get broken(): boolean {
+    return this.brokenGround !== null && this.brokenGround === this.inside.terrainLayer;
+  }
+
   prepare(renderer: THREE.WebGLRenderer, camera: THREE.Camera): boolean {
-    if (this.broken !== null && this.broken === this.inside.terrainLayer) return false;
+    if (this.broken) return false;
     try {
       return this.make(renderer, camera);
     } catch (e) {
-      this.broken = this.inside.terrainLayer;
+      this.brokenGround = this.inside.terrainLayer;
       this.putBack();
       console.error(e);
       return false;
@@ -77,6 +87,7 @@ export class GroundLook implements Look {
       this.ground = now;
       this.ready = false;
       this.seen = null;
+      this.fireLight.forget();
       const today = now.material;
       const material = new THREE.ShaderMaterial({
         vertexShader: today.vertexShader, fragmentShader: realGroundText(burntGroundText(today.fragmentShader)), defines: { ...today.defines }, uniforms: { ...now.uniforms, ...this.u }, toneMapped: false,
@@ -84,11 +95,12 @@ export class GroundLook implements Look {
       this.material = material;
       this.threads.share(now.uniforms);
       const scene = new THREE.Scene();
-      scene.add(new THREE.Mesh(now.mesh.geometry, material), new THREE.Mesh(this.threads.mesh.geometry, this.threads.mesh.material));
+      scene.add(new THREE.Mesh(now.mesh.geometry, material), new THREE.Mesh(this.threads.mesh.geometry, this.threads.mesh.material), ...this.fireLight.objects());
       void prepareShaders(renderer, scene, camera).then(() => {
         if (this.material === material) this.ready = true;
       });
     }
+    if (this.on.has('g5')) this.fireLight.prepareTrees(renderer, camera);
     if (!this.ready) return false;
     const snap = this.inside.snap;
     if (snap && snap !== this.seen) {
@@ -138,6 +150,8 @@ export class GroundLook implements Look {
       this.auxToday = aux.value;
       aux.value = this.aux;
     }
+    if (this.on.has('g5')) this.fireLight.putIn(uniforms);
+    else this.fireLight.putBack(uniforms);
     if (!this.on.has('g16')) this.threads.mesh.removeFromParent();
     else if (!this.threads.mesh.parent) this.inside.scene.add(this.threads.mesh);
     // As in groundGlsl.ts: nothing of the look lies over the colours of a layer.
@@ -152,13 +166,18 @@ export class GroundLook implements Look {
   /** Today's ground and trees, as src/render made them. */
   private putBack(): void {
     this.threads.mesh.removeFromParent();
+    this.fireLight.putBack(this.ground?.uniforms);
     if (!this.ground) return;
     this.auxBack();
     this.ground.mesh.material = this.ground.material;
   }
 
+  march(frame: LookFrame): void {
+    if (this.on.has('g5')) this.fireLight.step(frame);
+  }
+
   get moving(): boolean {
-    return (this.on.has('g16') || this.on.has('h16')) && this.burnt > 0;
+    return ((this.on.has('g16') || this.on.has('h16')) && this.burnt > 0) || (this.on.has('g5') && this.fireLight.lamps > 0);
   }
 
   dispose(): void {
@@ -167,6 +186,7 @@ export class GroundLook implements Look {
     this.burn.dispose();
     this.aux.dispose();
     this.threads.dispose();
+    this.fireLight.dispose();
     this.real.dispose();
   }
 }
