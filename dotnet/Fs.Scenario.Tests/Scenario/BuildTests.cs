@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using Fs.Scenario.Data;
 using Fs.Scenario.Tests.DataLoading;
 using Fs.Solver.Core;
+using Fs.Solver.Fire;
 
 namespace Fs.Scenario.Tests.Scenario;
 
@@ -223,6 +224,29 @@ public sealed class BuildTests
         Assert.IsGreaterThan(200, Enumerable.Range(0, n).Count(i => s.Terrain.CliffFraction![i] > 0));
         Assert.IsGreaterThan(0.9, Enumerable.Range(0, n).Count(i => s.Terrain.SlopeP90Deg![i] >= s.Terrain.SlopeDeg[i] - 1) / (double)n);
         Assert.IsGreaterThan(600, s.Terrain.MaxElevation - s.Terrain.MinElevation);
+    }
+
+    private static int WallCells(ScenarioData s) =>
+        Enumerable.Range(0, s.Terrain.SlopeDeg.Length).Count(k => CliffRule.WallToday(s.Terrain.SlopeDeg[k], s.Terrain.CliffFraction![k], s.Terrain.SlopeP90Deg![k]));
+
+    /// What:  the walls of the Katoomba demo built with cliffs under trees opened, against the same demo without it.
+    /// Why:   the option would be read by nobody, or it would open every cliff.
+    /// ELI18: With the option, some cliffs do not stop the fire. The other cliffs stay.
+    [TestMethod]
+    [TestCategory("Build")]
+    public async Task BuildScenario_OpenWoodedWalls_OpensSomeWallsAndKeepsTheOthers()
+    {
+        // Arrange
+        var (closed, _, _) = await Katoomba();
+        ScenarioRequest req = Req(weather: Preset("hot-nw-sw-change"), site: "katoomba");
+        req.OpenWoodedWalls = true;
+        using ScenarioKit.Network n = Offline();
+
+        // Act
+        ScenarioData opened = await Built(req);
+
+        // Assert
+        Assert.IsInRange(WallCells(closed) / 2, WallCells(closed) - 100, WallCells(opened));
     }
 
     /// What:  the fuel of the Katoomba demo.

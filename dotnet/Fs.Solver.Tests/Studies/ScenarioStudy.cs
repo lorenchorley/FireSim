@@ -33,6 +33,38 @@ public sealed class ScenarioStudy
     }
 
     /// <summary>
+    /// What:  the wall time of a recorded scenario without and with the corrections of the front, five times each, one after the other in turn.
+    /// Why:   the corrections turn off the vector form of the front solver, and nobody would know what that costs.
+    /// ELI18: We measure how much longer the calculation takes with the corrections.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Study")]
+    [DataRow("katoomba3-fast")]
+    [DataRow("katoomba6-fast-4h")]
+    [DataRow("katoomba3-standard")]
+    public void Advance_FrontCorrections_WritesTheTime(string scenario)
+    {
+        // Arrange
+        StudyOut.Folder();
+        string folder = WholeRun.Folder(scenario);
+        List<string> lines = ["scenario,rule,turn,wall_s"];
+        Burn(folder, null, null);
+
+        // Act
+        for (int turn = 1; turn <= 5; turn++)
+            foreach (string rule in new[] { "today", "closing", "front" })
+            {
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                Burn(folder, GrassFireStudy.Rules[rule], null);
+                lines.Add($"{scenario},{rule},{turn},{StudyOut.N(System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalSeconds, "0.00")}");
+            }
+
+        // Assert
+        StudyOut.Write($"time-{scenario}.csv", lines);
+        Assert.HasCount(16, lines);
+    }
+
+    /// <summary>
     /// What:  burnt area, head speed, spot fires and arrival times at the end of a recorded scenario with each parameter on, against the run without it, and
     ///        the same after going back in time.
     /// Why:   nobody could say what a correction costs or brings on a real landscape.
@@ -54,7 +86,7 @@ public sealed class ScenarioStudy
         Result off = Burn(folder, null, null);
 
         // Act
-        foreach (string rule in new[] { "today", "fault-wind", "fault-checkpoint", "ground", "rule" })
+        foreach (string rule in new[] { "today", "fault-wind", "fault-checkpoint", "ground", "rule", "closing", "front", "rule-front" })
         {
             Action<SpreadParams>? change = GrassFireStudy.Rules[rule];
             Result on = rule == "today" ? off : Burn(folder, change, null), back = Burn(folder, change, 900);
