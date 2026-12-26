@@ -56,6 +56,10 @@ export interface Woody {
   strips?: number;
   /** Thin twigs in each clump of the close mesh (1 when not given), and clumps on each limb itself (0). */
   twigs?: number;
+  /** Sides of a limb of the close mesh. */
+  sides?: number;
+  /** The wind bends the crown to one side by this much at the top. */
+  wind?: number;
   along?: number;
   flowers?: Flowers;
 }
@@ -128,7 +132,7 @@ function curve(from: V3, dir: V3, to: V3, steps: number, crooked: number, lift: 
     const s = 1 - t;
     const p = add(add(mul(from, s * s * s), mul(a, 3 * s * s * t)), add(mul(b, 3 * s * t * t), mul(to, t * t * t)));
     const free = crooked * L * Math.sin(Math.PI * t) * 0.62;
-    const side = (k: number): number => 0.7 * Math.sin(swing[k]! + 5.2 * t) + 0.45 * Math.sin(swing[k + 3]! + 9.5 * t);
+    const side = (k: number): number => 0.75 * Math.sin(swing[k]! + 4.6 * t) + 0.3 * Math.sin(swing[k + 3]! + 7.5 * t);
     out.push([p[0] + side(0) * free, p[1] + side(1) * free * 0.8, p[2] + side(2) * free]);
   }
   return out;
@@ -144,6 +148,12 @@ const radiusOn = (l: Limb, t: number): number => {
   const x = clamp(t) * (l.radii.length - 1);
   const i = Math.min(l.radii.length - 2, Math.floor(x));
   return lerp(l.radii[i]!, l.radii[i + 1]!, x - i);
+};
+
+/** Where along a line that rises a height is reached (0 to 1). */
+const atHeight = (line: V3[], y: number): number => {
+  const i = Math.max(0, line.findIndex((_, k) => k + 1 < line.length && line[k + 1]![1] >= y));
+  return (i + clamp((y - line[i]![1]) / (line[i + 1]![1] - line[i]![1]))) / (line.length - 1);
 };
 
 const STANDS: ReadonlySet<SpeciesTile> = new Set([SpeciesTile.Serrata, SpeciesTile.Waratah, SpeciesTile.Heath, SpeciesTile.Cypress, SpeciesTile.Young]);
@@ -249,25 +259,25 @@ export function woody(j: Job, s: Woody): void {
   const lean2 = (r() - 0.5) * s.crooked * 1.5;
   let trunk: Limb | null = null;
   if (!s.bush) {
-    const steps = close ? 9 : 2;
-    const line: V3[] = [];
-    let [x, z] = [0, 0];
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const y = s.top * (close ? Math.pow(t, 1.25) : t);
-      if (i > 0) {
-        x += (lean + (r() - 0.5) * s.crooked) / steps;
-        z += (lean2 + (r() - 0.5) * s.crooked) / steps;
-      }
-      line.push([x, y, z]);
-    }
-    trunk = b.wood(line, line.map((p) => s.trunk * (1 - 0.52 * (p[1] / s.top)) * (1 + s.flare * Math.exp((-p[1] * j.metres) / 0.45))), close ? 10 : 4, 0); // prettier-ignore
+    // Rings close together at the foot, where the roots begin.
+    const low = close && j.metres > 9 ? [0, 0.3 / j.metres, 1 / j.metres] : [0];
+    const more = close ? 8 : 2;
+    const ys = low.concat(Array.from({ length: more }, (_, i) => lerp(low[low.length - 1]!, s.top, (i + 1) / more)));
+    const swing = [r(), r(), r(), r()].map((x) => x * TURN);
+    const line = ys.map((y): V3 => {
+      const t = y / s.top;
+      const free = s.crooked * 0.3 * Math.min(1, t * 2);
+      return [lean * t + free * (Math.sin(swing[0]! + 4.4 * t) - Math.sin(swing[0]!)) * 0.7, y, lean2 * t + free * (Math.sin(swing[1]! + 4.9 * t) - Math.sin(swing[1]!)) * 0.7];
+    });
+    const roots = close && j.metres > 9 ? (y: number, a: number): number => 1 + 0.26 * Math.exp((-y * j.metres) / 0.4) * (0.6 + Math.cos(4 * a + swing[2]!)) : undefined;
+    trunk = b.wood(line, line.map((p) => s.trunk * (1 - 0.52 * (p[1] / s.top)) * (1 + s.flare * 1.25 * Math.exp((-p[1] * j.metres) / 0.5))), close ? 12 : 4, 0, roots ? { foot: roots } : {}); // prettier-ignore
   }
   const clumps: Clump[] = [];
   const tips: { at: V3; dir: V3 }[] = [];
   const aim = (y: number, a: number, d: number): V3 => {
     const ring = Math.sqrt(Math.max(0.03, 1 - y * y));
-    return add(C, [Math.cos(a) * ring * s.crown.wide * d, y * s.crown.high * d, Math.sin(a) * ring * s.crown.wide * d]);
+    const up = C[1] + y * s.crown.high * d;
+    return [Math.cos(a) * ring * s.crown.wide * d + (s.wind ?? 0) * up * up, up, Math.sin(a) * ring * s.crown.wide * d];
   };
   for (let k = 0; k < s.limbs; k++) {
     const q = (k + 0.35) / s.limbs;
@@ -278,16 +288,22 @@ export function woody(j: Job, s: Woody): void {
     let thick: number;
     const el = lerp(s.rise[1], s.rise[0], q);
     if (trunk) {
-      const t = clamp(lerp(s.top, s.clear, Math.pow(q, 0.9)) / s.top, 0, k === 0 ? 1 : 0.97);
-      from = pointOn(trunk.line, close ? Math.pow(t, 0.8) : t);
-      thick = Math.min(radiusOn(trunk, close ? Math.pow(t, 0.8) : t) * (k === 0 ? 0.95 : s.limbThick), s.trunk * 0.62);
+      const t = k === 0 ? 1 : atHeight(trunk.line, lerp(s.top * 0.97, s.clear, Math.pow(q, 0.9)));
+      from = pointOn(trunk.line, t);
+      thick = k === 0 ? radiusOn(trunk, 1) : Math.min(radiusOn(trunk, t) * s.limbThick, s.trunk * 0.62);
     } else {
       from = [Math.cos(a) * s.trunk * s.flare * r(), 0, Math.sin(a) * s.trunk * s.flare * r()];
       thick = s.trunk * (0.75 + 0.5 * r());
     }
-    const dir: V3 = [Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)];
-    const line = curve(from, dir, end, close ? 5 : 2, s.crooked, 0.35, r);
-    const limb = b.wood(line, taper(thick, thick * 0.36, line.length), close ? (s.bush ? 5 : 6) : 3, s.bush ? 0.2 : 0.25);
+    let dir: V3 = [Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)];
+    // The first limb goes on where the trunk ends.
+    if (trunk && k === 0) dir = unit(sub(trunk.line[trunk.line.length - 1]!, trunk.line[trunk.line.length - 2]!));
+    else if (trunk) dir = unit(add(dir, [0, 0.45, 0]));
+    const line = curve(from, dir, end, close ? (s.sides === 8 ? 10 : 8) : 2, s.crooked, 0.35, r);
+    const radii = taper(thick, thick * 0.36, line.length);
+    // A collar where the limb leaves the trunk.
+    if (trunk && k > 0 && close) [radii[0], radii[1]] = [Math.min(thick * 1.3, s.trunk * 0.7), thick * 1.1];
+    const limb = b.wood(line, radii, close ? (s.sides ?? (s.bush ? 5 : 6)) : 3, s.bush ? 0.2 : 0.25, trunk ? { root: 0.05 } : {});
     for (let n = 0; n < (s.along ?? 0); n++) {
       const t = lerp(0.3, 0.95, n / Math.max(1, (s.along ?? 1) - 1));
       clumps.push({ at: pointOn(line, t), r: s.clumpR * 0.8, dir: unit(add(unit(sub(pointOn(line, t + 0.05), pointOn(line, t - 0.05))), [0, 0.2, 0])) });
@@ -297,12 +313,18 @@ export function woody(j: Job, s: Woody): void {
       const t = first ? 1 : lerp(0.42, 0.85, (n - 1 + 0.6 * r()) / Math.max(1, s.subs - 1));
       const wideStep = 1.75 / Math.sqrt(s.limbs);
       const side = n % 2 ? 1 : -1;
-      const target = first ? aim(clamp(y + 0.1, -1, 0.99), a, 0.99) : aim(clamp(y + (r() - 0.5) * 0.75, -0.95, 0.98), a + side * wideStep * (0.55 + 0.5 * r()), 0.78 + 0.22 * r());
+      let target = first ? aim(clamp(y + 0.1, -1, 0.99), a, 0.99) : aim(clamp(y + (r() - 0.5) * 0.75, -0.95, 0.98), a + side * wideStep * (0.55 + 0.5 * r()), 0.78 + 0.22 * r());
       const root = pointOn(line, t);
-      const go = unit(add(unit(sub(target, root)), [0, 0.45, 0]));
-      const path = curve(root, go, target, close ? 3 : 1, s.crooked * 1.2, 0.4, r);
+      // A branch goes on with its limb and to the side; it does not turn back and cross the others.
+      const along = unit(sub(pointOn(line, Math.min(1, t + 0.08)), pointOn(line, Math.min(1, t + 0.08) - 0.16)));
+      const way = sub(target, root);
+      const far = length(way);
+      const same = (way[0] * along[0] + way[1] * along[1] + way[2] * along[2]) / (far || 1);
+      if (same < 0.5) target = add(root, mul(unit(add(mul(way, 1 / (far || 1)), mul(along, 0.75 - same * 0.7))), far * 0.85));
+      const go = unit(add(unit(sub(target, root)), mul(along, 0.9)));
+      const path = curve(root, go, target, close ? 4 : 1, s.crooked * 1.2, 0.4, r);
       const thin = Math.max(radiusOn(limb, t) * (first ? 0.95 : 0.66), 0.0012);
-      const br = b.wood(path, taper(thin, thin * 0.3, path.length), close ? 4 : 3, 0.55);
+      const br = b.wood(path, taper(thin, thin * 0.3, path.length), 3, 0.55);
       const tip = path[path.length - 1]!;
       const out = unit(sub(tip, path[path.length - 2]!));
       tips.push({ at: tip, dir: out });
@@ -312,10 +334,10 @@ export function woody(j: Job, s: Woody): void {
         const off: V3 = c === 0 ? [0, 0, 0] : [(r() - 0.5) * size * 1.7, (r() - 0.2) * size * s.flat, (r() - 0.5) * size * 1.7];
         const mid = add(at, off);
         clumps.push({ at: mid, r: size, dir: out });
-        if (!close) continue;
+        if (!close || c > 0) continue;
         for (let w = 0; w < (s.twigs ?? 1); w++) {
           const e = r() * TURN;
-          const twig = add(mid, [Math.cos(e) * size * 0.85, (0.1 + 0.8 * r()) * size * s.flat, Math.sin(e) * size * 0.85]);
+          const twig = add(mid, mul(unit(add(out, [Math.cos(e) * 0.6, 0.25, Math.sin(e) * 0.6])), size * 0.7));
           b.wood([at, twig], [Math.max(radiusOn(br, c === 0 ? 1 : 0.6), 0.0009), 0.0005], 3, 1);
         }
       }

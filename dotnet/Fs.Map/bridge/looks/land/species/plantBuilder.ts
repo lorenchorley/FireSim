@@ -75,8 +75,10 @@ export class PlantBuilder {
     return m.pos.length / 3 - 1;
   }
 
-  /** Round wood along a line. u goes round (whole numbers, one for about a metre), v along (one for two metres): the scale of the bark pictures. */
-  wood(line: V3[], radii: number[], sides: number, thin: number): Limb {
+  /**
+   * Round wood along a line. `foot` makes it wider at some places of a ring (roots); `root` is how thin it counts at its first two rings,
+   * so that the bark of the trunk goes on over the beginning of a limb. u goes round (whole numbers, one for about a metre), v along (one for two metres): the scale of the bark pictures. */
+  wood(line: V3[], radii: number[], sides: number, thin: number, o: { foot?: (y: number, a: number) => number; root?: number } = {}): Limb {
     const round = Math.max(1, Math.round(TURN * (radii[0]! * 0.6 + radii[radii.length - 1]! * 0.4) * this.metres));
     let side: V3 | null = null;
     let v = (line[0]![1] * this.metres) / 2;
@@ -89,10 +91,11 @@ export class PlantBuilder {
       side = s;
       const t = cross(along, s);
       const ring: number[] = [];
+      const here = o.root !== undefined && i < 2 ? o.root : thin;
       for (let k = 0; k <= sides; k++) {
         const a = (k / sides) * TURN;
         const n = add(mul(s, Math.cos(a)), mul(t, Math.sin(a)));
-        ring.push(this.point(add(c, mul(n, radii[i]!)), n, (k / sides) * round, v, PlantPart.Wood, 1, thin, 0));
+        ring.push(this.point(add(c, mul(n, radii[i]! * (o.foot ? o.foot(c[1], a) : 1))), n, (k / sides) * round, v, PlantPart.Wood, 1, here, 0));
       }
       if (before) for (let k = 0; k < sides; k++) this.m.idx.push(before[k]!, ring[k]!, before[k + 1]!, before[k + 1]!, ring[k]!, ring[k + 1]!);
       before = ring;

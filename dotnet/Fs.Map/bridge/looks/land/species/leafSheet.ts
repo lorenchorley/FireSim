@@ -112,14 +112,14 @@ const DOWN = -Math.PI / 2;
 const UP = Math.PI / 2;
 
 const PAINT: Record<SpeciesTile, (t: Tile, r: () => number) => void> = {
-  [SpeciesTile.Gum]: (t, r) => hanging(t, r, 46, 0.27, 0.05, 0.16),
-  [SpeciesTile.GumNarrow]: (t, r) => hanging(t, r, 66, 0.25, 0.027, 0.1),
+  [SpeciesTile.Gum]: (t, r) => hanging(t, r, 104, 0.185, 0.035, 0.16),
+  [SpeciesTile.GumNarrow]: (t, r) => hanging(t, r, 135, 0.185, 0.0205, 0.1),
   [SpeciesTile.GumBroad]: (t, r) => {
     for (let k = 0; k < 6; k++) t.twig(0.5, 0.5, k * 1.05 + r() * 0.5, 0.36, 0.012, 0.1);
-    for (let k = 0; k < 44; k++) {
+    for (let k = 0; k < 88; k++) {
       const a = k * 2.4;
-      const d = 0.06 + 0.31 * Math.sqrt(k / 44);
-      t.blade(0.5 + Math.cos(a) * d, 0.5 + Math.sin(a) * d, a + (r() - 0.5) * 1.6, 0.17 + 0.05 * r(), 0.062, { bend: (r() - 0.5) * 0.3, shade: 0.5 + 0.35 * r(), form: 0.38, second: r() < 0.12 ? 0.6 : 0 });
+      const d = 0.06 + 0.31 * Math.sqrt(k / 88);
+      t.blade(0.5 + Math.cos(a) * d, 0.5 + Math.sin(a) * d, a + (r() - 0.5) * 1.6, 0.125 + 0.035 * r(), 0.044, { bend: (r() - 0.5) * 0.3, shade: 0.5 + 0.35 * r(), form: 0.38, second: r() < 0.12 ? 0.6 : 0 });
     }
   },
   [SpeciesTile.Broad]: (t, r) => {
@@ -130,7 +130,7 @@ const PAINT: Record<SpeciesTile, (t: Tile, r: () => number) => void> = {
       const out = a + (r() - 0.5) * 1.4;
       for (const q of [-0.75, 0.75, 0]) {
         const long = Math.min(0.17, 0.02 + Math.max(0.05, 0.49 - Math.hypot(x - 0.5, y - 0.5)) * 1.2);
-        t.blade(x, y, out + q, long * (q ? 0.85 : 1), 0.05, { shade: 0.45 + 0.4 * r(), form: 0.45, teeth: 0.12, second: r() < 0.05 ? 0.7 : 0 });
+        t.blade(x, y, out + q, long * (q ? 0.85 : 1), 0.05, { shade: 0.45 + 0.4 * r(), form: 0.45, second: r() < 0.05 ? 0.7 : 0 });
       }
     }
   },
@@ -183,9 +183,13 @@ const PAINT: Record<SpeciesTile, (t: Tile, r: () => number) => void> = {
     for (let k = 0; k < 24; k++) t.blade(0.08 + 0.84 * r(), 0, UP + (r() - 0.5) * 0.22, 0.6 + 0.39 * r(), 0.024, { bend: (r() - 0.5) * 0.12, shade: 0.4 + 0.5 * r(), form: 0.35, blunt: 0.35, rib: 0.1 });
   },
   [SpeciesTile.Serrata]: (t, r) => {
-    for (let k = 0; k < 19; k++) {
-      const a = ((k * 0.618) % 1 - 0.5) * 3.5;
-      t.blade(0.5 + Math.sin(a) * 0.03, 0.2 + 0.05 * r(), UP - a, (0.44 + 0.13 * r()) * (Math.abs(a) > 1.2 ? 0.82 : 1), 0.085, { bend: (r() - 0.5) * 0.12, shade: 0.42 + 0.42 * r(), form: 0.62, blunt: 0.6, teeth: 0.28, rib: 0.3, second: k > 16 ? 0.35 : 0 });
+    // Several rosettes on short branches.
+    for (const [x, y, lean] of [[0.5, 0.6, 0], [0.24, 0.42, -0.5], [0.77, 0.45, 0.5], [0.4, 0.24, -0.25], [0.66, 0.2, 0.3]] as const) {
+      t.twig(0.5, 0, Math.atan2(y, x - 0.5), Math.hypot(x - 0.5, y), 0.018);
+      for (let k = 0; k < 17; k++) {
+        const a = ((k * 0.618) % 1 - 0.5) * 3.9 + lean;
+        t.blade(x, y, UP - a, (0.23 + 0.09 * r()) * (Math.abs(a - lean) > 1.4 ? 0.8 : 1), 0.042, { bend: (r() - 0.5) * 0.14, shade: 0.42 + 0.42 * r(), form: 0.62, blunt: 0.6, teeth: 0.25, rib: 0.3, second: k > 15 ? 0.35 : 0 });
+      }
     }
   },
   [SpeciesTile.Waratah]: (t, r) => {
@@ -248,7 +252,7 @@ const PAINT: Record<SpeciesTile, (t: Tile, r: () => number) => void> = {
 
 /** Leaves on a branch that comes in above; they hang, as those of most gum trees do. */
 function hanging(t: Tile, r: () => number, count: number, long: number, wide: number, bend: number): void {
-  const twigs = [-1, -0.45, 0.1, 0.55, 1].map((x) => ({ a: DOWN + x * 0.95 + (r() - 0.5) * 0.2, long: 0.56 + 0.1 * r(), bend: x * 0.12 }));
+  const twigs = [-1, -0.68, -0.36, -0.05, 0.28, 0.6, 1].map((x) => ({ a: DOWN + x * 0.95 + (r() - 0.5) * 0.2, long: 0.56 + 0.1 * r(), bend: x * 0.12 }));
   for (const w of twigs) t.twig(0.5, 0.96, w.a, w.long, 0.012, w.bend);
   for (let k = 0; k < count; k++) {
     const w = twigs[k % twigs.length]!;

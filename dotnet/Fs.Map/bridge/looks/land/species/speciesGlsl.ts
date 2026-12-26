@@ -62,7 +62,7 @@ vec3 barkOf(vec3 n, out vec3 bent, out float gloss) {
   float slow = texture(uBark, vec3(vUv * vec2(1.0, 0.5), uLayer.x)).a;
   float fine = texture(uBark, vec3(vUv, uLayer.x)).g;
   float edge = uRough.x + (slow - 0.5) * 0.10 + (fine - 0.5) * 0.02;
-  float rough = (1.0 - smoothstep(edge - 0.012, edge + 0.012, vMore.x)) * step(thin, uRough.y);
+  float rough = (1.0 - smoothstep(edge - 0.012, edge + 0.012, vMore.x)) * step(thin + (slow - 0.5) * 0.12 * step(0.01, thin), uRough.y);
   vec4 t = texture(uBark, vec3(vUv, rough > 0.5 ? uLayer.x : uLayer.y));
   float high = t.g;
   // Rough bark is grey outside; its cracks show the inner colour.
@@ -73,6 +73,8 @@ vec3 barkOf(vec3 n, out vec3 bent, out float gloss) {
   float relief = (rough > 0.5 ? uRough.z : uRough.w) * (1.0 - 0.8 * smoothstep(0.2, 0.6, thin));
   vec3 px = dFdx(vAt), py = dFdy(vAt);
   vec3 r1 = cross(py, n), r2 = cross(n, px);
+  // At the rim of a trunk the slope cannot be known: no relief there.
+  relief *= smoothstep(0.12, 0.45, abs(dot(n, normalize(uEye - vAt))));
   float det = dot(px, r1);
   vec3 slope = sign(det) * (dFdx(high) * r1 + dFdy(high) * r2) * relief;
   bent = normalize(abs(det) * n - slope + n * 1e-9);
@@ -97,7 +99,7 @@ vec3 leafOf(vec4 t, vec3 n, vec3 view) {
   float one = vMore.y, other = fract(vMat.z * 37.0 + one * 7.0);
   vec3 green = gl_FrontFacing ? uTop : mix(uTop, uUnder, 0.45);
   green *= 0.82 + 0.36 * other;
-  green = mix(green, green * vec3(1.22, 1.08, 0.62), 0.45 * one * one);
+  green = mix(green, green * vec3(1.16, 1.02, 0.68), 0.4 * one * one);
   vec3 c = mix(green, flower ? uFlower : uNew, t.g);
   if (flower) c = mix(uFlowerB, uFlower, smoothstep(0.35, 0.8, t.r));
   if (uState > 2.5 && !flower) c = mix(mix(uNew, uTop, 0.35 * other), uYoung, t.g * 0.7);
@@ -106,7 +108,9 @@ vec3 leafOf(vec4 t, vec3 n, vec3 view) {
     vec3 dead = mix(vec3(0.27, 0.125, 0.045), vec3(0.34, 0.21, 0.085), other);
     c = mix(dead, vec3(0.17, 0.115, 0.07), one * one) * (0.75 + 0.5 * other);
   }
-  return c * (0.35 + 1.05 * t.r);
+  c *= 0.22 + 0.72 * t.r;
+  // Leaves of these trees are dull: less colour than the plain number has.
+  return flower ? c * 1.35 : mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.8);
 }
 `;
 
@@ -161,7 +165,7 @@ void main() {
   float glare = pow(clamp(dot(-view, uSun), 0.0, 1.0), 5.0) * through;
   vec3 sky = mix(uGroundCol, uSkyCol, 0.5 + 0.5 * n.y);
   vec3 c = albedo * (uSunCol * lit * day * (0.45 + 0.55 * open) + sky * open * open);
-  c += albedo * vec3(1.15, 1.25, 0.45) * uSunCol * lit * (0.42 * back + 0.9 * glare);
+  c += albedo * vec3(1.15, 1.25, 0.45) * uSunCol * lit * (0.3 * back + 0.6 * glare);
   vec3 h = normalize(view + uSun);
   c += uSunCol * lit * gloss * pow(clamp(dot(n, h), 0.0, 1.0), 22.0) * 0.55;
   oCol = vec4(screen(c), cover);

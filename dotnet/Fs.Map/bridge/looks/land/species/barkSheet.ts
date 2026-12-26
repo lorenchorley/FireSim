@@ -34,9 +34,11 @@ export const Bark = {
   Packed: 11,
   /** Thin smooth bark with rings and pale lichen. */
   Ringed: 12,
+  /** Smooth, with long streaks and patches of several colours. */
+  Streaked: 13,
 } as const;
 export type Bark = (typeof Bark)[keyof typeof Bark];
-export const BARK_COUNT = 13;
+export const BARK_COUNT = 14;
 
 const T = new Float32Array(65536);
 {
@@ -164,6 +166,12 @@ const PAINT: Record<Bark, (u: number, v: number) => Texel> = {
     cells(u, v, 22, 80, 0.35, 111, cell);
     const h = step(0.02, 0.4, cell[0]) * (0.55 + 0.45 * cell[1]);
     return [0.5 * cell[1] + 0.4 * n2(u, v, 5, 9, 112), h, 0];
+  },
+  [Bark.Streaked]: (u, v) => {
+    const w = u + 0.09 * (n2(u, v, 3, 4, 131) - 0.5);
+    const a = n2(w, v, 9, 2, 132);
+    const b = n2(w, v, 13, 3, 133);
+    return [0.85 * step(0.44, 0.6, a) + 0.15 * n2(u, v, 20, 6, 134), 0.8 + 0.14 * noise(w * 30, v * 5, 30, 5, 135), step(0.56, 0.68, b)];
   },
   [Bark.Ringed]: (u, v) => {
     const ring = strands(v, u, 26, 3, 0.03, 121);

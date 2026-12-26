@@ -31,13 +31,14 @@ const EXTRA: Record<string, Partial<Look>> = {
   T7: { black: 1, relief: [0.05, 0.004] },
   T8: { black: 0.3 },
   T9: { black: 0.25, mark: '#dda77c', marks: [0, 0.6] },
-  T10: { black: 0.16, mark: '#d9a184', marks: [0.5, 0.5] },
+  T10: { black: 0.16, smoothB: '#92957c', mark: '#cf9a7c', marks: [0.6, 0.6] },
   T11: { black: 0.7, fresh: '#b0565c', mark: '#e9ece4', marks: [0.8, 0.8] },
   T13: { black: 1, relief: [0.07, 0.07], mark: '#5e1f16', marks: [0.5, 0.5] },
   T15: { black: 1, relief: [0.05, 0.05] },
   T16: { black: 1, relief: [0.04, 0.04], dead: '#6b4a33' },
   T17: { black: 1, relief: [0.03, 0.03], dead: '#b39a63' },
   T18: { black: 1, marks: [0, 0] },
+  T20: { black: 1, under: '#6f8260' },
   T19: { black: 1, mark: '#d8a48c', marks: [0.5, 0.5] },
 };
 
