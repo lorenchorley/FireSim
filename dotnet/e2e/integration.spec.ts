@@ -6,8 +6,8 @@
  * the high-contrast switch, Android's 200 % font scale, a deletion that always asks first, and a whole run in which every
  * screen is visited while nothing pops up and nothing pauses the run. Mock engine (?mock=1) unless a test says otherwise.
  *
- * On the .NET screens: the same checks. The page waits for the server before a read. The storage test waits for a shell that registers IPhoneStorage
- * (dotnet/reports/WIRING.md).
+ * On the .NET screens: the same checks. The page waits for the server before a read. The stored copy of the storage test is put on the host, where the .NET app keeps its
+ * downloads.
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
@@ -154,24 +154,20 @@ test('every way into Data sets and How this simulation works, in Setup and in th
   expect(await stageInert(page)).toBe(false);
   await expect(all).toBeFocused();
 
-  // The rows need ISetupData, which no shell registers yet (dotnet/reports/WIRING.md): without it Setup says the plan is not available.
-  if ((await page.getByTestId('plan-terrain').count()) === 0) test.info().annotations.push({ type: 'not-ported', description: 'the planned data of Setup (ISetupData)' });
-  else {
-    // ── Setup: a row of "Data for this run" opens that data set's page of the PLANNED data; Escape: page → list → closed ──
-    const plan = page.getByTestId('plan-terrain');
-    await plan.scrollIntoViewIfNeeded();
-    await plan.click();
-    await expect(datasets).toBeVisible();
-    await expect(page.getByTestId('dataset-detail')).toBeVisible();
-    await expect(datasets).toContainText(/Planned|planned|≈/);
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('dataset-detail')).toBeHidden();
-    await expect(datasets).toBeVisible();
-    await expect(page.getByTestId('datasets-summary')).toContainText('Planned data for this run');
-    await page.keyboard.press('Escape');
-    await expect(datasets).toHaveCount(0);
-    await expect(plan).toBeFocused();
-  }
+  // ── Setup: a row of "Data for this run" opens that data set's page of the PLANNED data; Escape: page → list → closed ──
+  const plan = page.getByTestId('plan-terrain');
+  await plan.scrollIntoViewIfNeeded();
+  await plan.click();
+  await expect(datasets).toBeVisible();
+  await expect(page.getByTestId('dataset-detail')).toBeVisible();
+  await expect(datasets).toContainText(/Planned|planned|≈/);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('dataset-detail')).toBeHidden();
+  await expect(datasets).toBeVisible();
+  await expect(page.getByTestId('datasets-summary')).toContainText('Planned data for this run');
+  await page.keyboard.press('Escape');
+  await expect(datasets).toHaveCount(0);
+  await expect(plan).toBeFocused();
 
   // ── Setup: How this simulation works (a preview of the form) ──
   const setupModel = page.getByTestId('setup-model-card');
@@ -557,42 +553,11 @@ test('nothing pops up and nothing pauses the run while every screen is visited d
 
 test('storage: Clear asks to confirm; Cancel (and Back) keep the stored copies; only Clear removes them', async ({ page }) => {
   test.setTimeout(120_000);
-  test.skip(true, 'not ported: no shell registers IPhoneStorage yet, so the Data sets screen has no stored copies to clear');
   await page.goto('/?mock=1&debug=1&theme=light');
   await acceptNotice(page);
-  // A stored copy of a weather download, the way the app's cache writes one (IndexedDB 'firesim' / 'kv').
-  const seed = (): Promise<void> =>
-    page.evaluate(
-      () =>
-        new Promise<void>((resolve, reject) => {
-          const open = indexedDB.open('firesim', 1);
-          open.onupgradeneeded = () => {
-            if (!open.result.objectStoreNames.contains('kv')) open.result.createObjectStore('kv');
-          };
-          open.onerror = () => reject(open.error);
-          open.onsuccess = () => {
-            const tx = open.result.transaction('kv', 'readwrite');
-            tx.objectStore('kv').put({ t: Date.now(), n: 40_000, url: 'e2e' }, 'openmeteo/e2e-seed');
-            tx.oncomplete = () => (open.result.close(), resolve());
-            tx.onerror = () => reject(tx.error);
-          };
-        }),
-    );
-  const stored = (): Promise<boolean> =>
-    page.evaluate(
-      () =>
-        new Promise<boolean>((resolve, reject) => {
-          const open = indexedDB.open('firesim', 1);
-          open.onerror = () => reject(open.error);
-          open.onsuccess = () => {
-            const db = open.result;
-            if (!db.objectStoreNames.contains('kv')) return resolve(false);
-            const get = db.transaction('kv').objectStore('kv').get('openmeteo/e2e-seed');
-            get.onsuccess = () => (db.close(), resolve(get.result !== undefined));
-            get.onerror = () => reject(get.error);
-          };
-        }),
-    );
+  // A stored copy of a weather download. The .NET app keeps its downloads on the host, so the test host's door puts it there.
+  const seed = async (): Promise<void> => expect((await page.request.post('/test/weather-copy')).ok()).toBe(true);
+  const stored = async (): Promise<boolean> => ((await (await page.request.get('/test/keys')).json()) as string[]).includes('openmeteo/e2e-seed');
   await seed();
   expect(await stored()).toBe(true);
 
