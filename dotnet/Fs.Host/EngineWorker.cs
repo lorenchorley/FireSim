@@ -3,6 +3,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using Fs.Solver.Sim;
 
 namespace Fs.Host;
 
@@ -55,6 +56,7 @@ internal sealed class WorkerEngineSession : IEngineSession, IEngineCorePort
         _factory = factory;
         _options = options;
         _gate = new HoldGate(() => _wakes++);
+        PictureMemory.Shared.SessionStarted();
         new Thread(Run) { IsBackground = true, Name = "firesim-session" }.Start();
     }
 
@@ -138,6 +140,8 @@ internal sealed class WorkerEngineSession : IEngineSession, IEngineCorePort
             }
             _events.Exited();
             _ended.TrySetResult();
+            core = null;
+            PictureMemory.Shared.SessionEnded();
         }
     }
 

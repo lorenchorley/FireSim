@@ -27,6 +27,16 @@ public sealed class AirGrid
     /// <summary>Mass weights of a face from the cell above and below (sum 1); the linear interpolation weights are the same two, exchanged.</summary>
     public readonly double[] WUp, WDn;
 
+    /// <summary>Derivative with zeta at centre k from the five centres that begin at Start[k] (four centres next to ground and top; the fifth weight is 0),
+    /// and the same derivative of B at centres.</summary>
+    public readonly double[][] D1;
+    public readonly int[] Start;
+    public readonly double[] B1;
+
+    /// <summary>Mean over the way from centre k - 1 to centre k, from the four centres that begin at QStart[k]: the integral of the cubic through them. Used from k = 1.</summary>
+    public readonly double[][] Q;
+    public readonly int[] QStart;
+
     /// <summary>Terrain height above the zero of zeta at cell centres, with halo, index Map(i, j); and its slopes at west and south faces.</summary>
     public readonly double[] H, Hx, Hy;
 
@@ -64,6 +74,28 @@ public sealed class AirGrid
         }
         DZW[0] = DZ[0]; DZW[Nz] = DZ[Nz - 1]; DBW[0] = DB[0]; DBW[Nz] = DB[Nz - 1];
 
+        if (Nz < 5) throw new ArgumentException("at least five levels");
+        D1 = new double[Nz][]; Start = new int[Nz]; B1 = new double[Nz]; Q = new double[Nz][]; QStart = new int[Nz];
+        for (int k = 0; k < Nz; k++)
+        {
+            int from = Math.Clamp(k - 2, 0, Nz - 5), first = k < 2 ? 0 : k > Nz - 3 ? 1 : 0, count = k < 2 || k > Nz - 3 ? 4 : 5;
+            Start[k] = from; D1[k] = new double[5];
+            QStart[k] = Math.Clamp(k - 2, 0, Nz - 4); Q[k] = new double[4];
+            for (int n = 0; n < count; n++)
+            {
+                // Lagrange polynomial that is 1 at this centre and 0 at the others, written around centre k
+                var c = Lagrange(ZC, from + first, count, n, ZC[k]);
+                D1[k][first + n] = c[1];
+                B1[k] += c[1] * BC[from + first + n];
+            }
+            for (int n = 0; n < 4 && k > 0; n++)
+            {
+                var c = Lagrange(ZC, QStart[k], 4, n, ZC[k]); double d = -DZW[k];
+                // mean of the polynomial over (d, 0)
+                for (int m = 0; m < 4; m++) Q[k][n] += c[m] * Math.Pow(d, m) / (m + 1);
+            }
+        }
+
         H = new double[MapStride * (ny + 2 * Halo + 1)];
         Hx = new double[H.Length]; Hy = new double[H.Length];
         bool flat = true;
@@ -83,6 +115,19 @@ public sealed class AirGrid
                 if (i > -Halo) Hx[Map(i, j)] = (H[Map(i, j)] - H[Map(i - 1, j)]) / dx;
                 if (j > -Halo) Hy[Map(i, j)] = (H[Map(i, j)] - H[Map(i, j - 1)]) / dy;
             }
+    }
+
+    /// <summary>Coefficients in powers of (z - about) of the polynomial that is 1 at point from + n and 0 at the other points.</summary>
+    static double[] Lagrange(double[] z, int from, int count, int n, double about)
+    {
+        var c = new double[count]; c[0] = 1; int degree = 0;
+        for (int m = 0; m < count; m++)
+        {
+            if (m == n) continue;
+            double inv = 1 / (z[from + n] - z[from + m]), at = z[from + m] - about; degree++;
+            for (int d = degree; d >= 0; d--) c[d] = ((d > 0 ? c[d - 1] : 0) - at * c[d]) * inv;
+        }
+        return c;
     }
 
     /// <summary>True height of a cell centre and of a face, above the zero of zeta.</summary>

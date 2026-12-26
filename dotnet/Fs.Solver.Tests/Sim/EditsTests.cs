@@ -32,6 +32,7 @@ public sealed class EditsTests
         var sim = new Simulation(init.Scenario, new SimulationOptions
         {
             MinSnapshotWallMs = 0,
+            HeadFire = HeadFireRule.AsInTypeScript,
             Threads = threads,
             ExplainFactory = InsightEngine.Create,
             Hooks = new SimulationHooks

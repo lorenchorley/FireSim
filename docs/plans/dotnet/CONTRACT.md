@@ -127,6 +127,8 @@ In this order, each behind a parameter so that the comparison with the TypeScrip
 3. The limits (0.7, 60 degrees, 0.3) are varied once, to know how much the result depends on them.
 4. The wording changes of the study go in: legend of landforms, coarse terrain warning, and a line in the help that says that a cliff stops the simulated fire but not always a real one.
 
+**Warnings: one difference from the TypeScript, in the C# application now.** When a card and its more severe repeat arrive in one picture, the TypeScript shows only the milder one. C# shows both, because a training application must not lose the more severe of two warnings. The simulation is the same: only the list of cards differs. Details: [`PORT-NOTES.md`](../../../dotnet/reports/PORT-NOTES.md).
+
 ## 9. The gate
 
 A merge into `develop` that changes `dotnet/` needs, in the container: a build with no error, all tests of the projects it touches passed, and for solver code the comparison with the recorded samples. The old gate stays for the frozen TypeScript, which nobody changes.
