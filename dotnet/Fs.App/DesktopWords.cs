@@ -101,7 +101,10 @@ public static partial class DesktopWords
     /// <summary>The engine row of the debug statistics for a run on the desktop.</summary>
     public static string EngineWhereText(string name, int cores, string node, double? rttMs, bool closed, bool restarted = false)
     {
-        var who = $"Desktop {CleanName(name)}, {CoresWords(cores)}, Node {CleanName(node, 20)}";
+        // The old host sends the version of Node alone ("v22.11.0"); the C# host sends ".NET 11.0.1", which says it all.
+        var runtime = CleanName(node, 20);
+        if (!runtime.StartsWith(".NET", StringComparison.Ordinal)) runtime = $"Node {runtime}";
+        var who = $"Desktop {CleanName(name)}, {CoresWords(cores)}, {runtime}";
         if (restarted) return "This device (the run was started again here, from the start, after the desktop connection closed)";
         if (closed) return $"{who} (the connection closed)";
         var link = rttMs is double rtt && double.IsFinite(rtt)

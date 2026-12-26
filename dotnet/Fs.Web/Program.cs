@@ -4,7 +4,6 @@
 using Fs.App;
 using Fs.Scenario.Data;
 using Fs.Web.Components;
-using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 var port = builder.Configuration.GetValue("port", 4180);
@@ -15,11 +14,14 @@ builder.Services.AddFireSimApp();
 var data = Path.GetFullPath(builder.Configuration["public"] ?? Path.Combine(builder.Environment.ContentRootPath, "..", "..", "public"));
 Assets.SetNodePublicDir(data);
 Cache.SetCacheFolder(builder.Configuration["cache"]);
+var store = new Fs.Web.TestStore(Cache.OpenCache());
+Cache.SetDefaultCache(store);
+builder.Services.AddScoped(s => Fs.Web.ShortLinkScript.For(s.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>())!);
 builder.Services.AddSingleton<Fs.Web.RunShelf>(); // the pages under /dev/
 
 var app = builder.Build();
 app.UseAntiforgery();
 app.MapStaticAssets();
-if (Directory.Exists(data)) app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(data) }); // the aerial photos the map asks for
+Fs.Web.TestDoors.MapTestDoors(app, store);
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.Run();

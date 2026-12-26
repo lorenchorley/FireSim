@@ -1,5 +1,6 @@
 // The real builder and engine as the screens use them (LocalEngine.cs).
 using System.Diagnostics;
+using Fs.App.Screens.Sim;
 using Fs.Scenario.Data;
 
 namespace Fs.App.Tests;
@@ -91,6 +92,24 @@ public sealed class LocalEngineTests
         engine.Ignite(new Ignition { Id = "a", Kind = IgnitionKind.Point, Points = [(-500, 300)], Time = 0, Radius = 60, Origin = IgnitionOrigin.Observed });
         engine.Run(until);
         return (forecast, await done.Task.WaitAsync(TimeSpan.FromMinutes(2)));
+    }
+
+    /// <summary>
+    /// What:  the working memory of a run whose engine reports the fast detail, against one that reports the standard detail.
+    /// Why:   the Data sets screen would show the memory of the detail that was asked, not of the one that runs.
+    /// ELI18: A simple simulation needs less memory. The screen must show the memory of the simulation that runs.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Engine")]
+    public async Task WorkingMemoryOf_FastEngine_IsLessThanStandard()
+    {
+        // Arrange
+        var scenario = await Build();
+        // Act
+        var fast = SimRunReport.WorkingMemoryOf(scenario, QualityTier.Fast, "medium")!;
+        var standard = SimRunReport.WorkingMemoryOf(scenario, QualityTier.Standard, "medium")!;
+        // Assert
+        Assert.IsLessThan(standard.WorkerBytes, fast.WorkerBytes);
     }
 
     /// <summary>
