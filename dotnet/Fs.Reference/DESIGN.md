@@ -302,7 +302,14 @@ Written before its first run. The question: **is the wind that the fire makes in
 
 **The case `heath-calm`.** Heath of the application's table (20 t/ha, 1.3 m tall, 8 % moisture), 10 m wind of 2 m/s from the west, flat ground, a first burning circle of 60 m radius, 6 minutes (run to 6.5 so that minute 6 is measured like the others). Site of 800 m, air 3.2 km wide around it at the finer cells and 5.6 km at the coarser ones, 3 km high. The air is evenly mixed up to 1500 m and gets 3.3 K warmer for each km above: this is what the application takes by day when it has no sounding. First level: 20 levels in the air with the lowest 60 m thick, else as for grass. Levels 1 and 2 first.
 
-**Expected strength of the coupling.** (From the command `strength`, before the first run.)
+**Expected strength of the coupling.** The convective number of Byram compares the power of the heat with the power of the wind: 2 g I / (density · cp · T · (wind - rate)³), with I the heat of a metre of head. From the command `strength`, with the 10 m wind:
+
+| Case | Head rate | Heat of the fuel | Heat of a metre of head | Convective number |
+|---|---|---|---|---|
+| `grass-flat`, 4 m/s | 0.68 m/s | 9.5 MJ/m² | 6.5 MW | 10 |
+| `heath-calm`, 2 m/s | 0.19 m/s | 37.2 MJ/m² | 7.1 MW | 67 |
+
+So the plume should be nearly seven times stronger against the wind than in grass, and air should flow in from all sides.
 
 **Why flat ground.** The reference can stand still over a slope (A1, C1), and this air has no inversion inside the lowest 1500 m. But from about 18 degrees on, the application adds rules that the reference does not have (gullies, attached flames, lee slopes), and the wind without fire over a hill is not the same in both programs. A difference could then not be given to the wind of the fire. A slope needs its own case, after this one.
 
