@@ -251,7 +251,7 @@ void main() {
     } else {
       float fire;
       float order = vMat.z * 0.8 + tx.r * 0.2, grain = fsNoise(vPlace.xz * 1.9 + vPlace.y * 2.3);
-      albedo = leafColour(vTint * tx.rgb * 1.6, vBurn, order, vMat.w, grain, fire);
+      albedo = leafColour(vTint * tx.rgb * 1.95, vBurn, order, vMat.w, grain, fire);
       if (vBurn.y > 0.5 && vBurn.x > 0.0) {
         // Holes with a glowing edge grow until the leaf has gone.
         float hole = 0.65 * fsNoise(vec2(vUv.x * LEAVES * 7.0, vUv.y * 6.0) + vMat.z * 40.0) + 0.35 * fsNoise(vec2(vUv.x * LEAVES * 19.0, vUv.y * 17.0));
@@ -340,7 +340,7 @@ void main() {
   float black = vBurn.x > 0.0 ? 1.0 - smoothstep(-0.4, 0.4, vMore.x - vBurn.z * min(1.0, vBurn.x / (CLIMB * 2.0))) : 0.0;
   black = max(black, step(up01, vYears.x) * 0.9);
   wood = mix(wood, vec3(0.022, 0.020, 0.018), black);
-  vec3 leaves = leafColour(vTint * (0.30 + 1.25 * t.r), vBurn, t.b, up01, t.r, fire);
+  vec3 leaves = leafColour(vTint * (0.34 + 1.45 * t.r), vBurn, t.b, up01, t.r, fire);
   float gone = 0.0;
   if (vBurn.y > 0.5 && vBurn.x > 0.0) gone = smoothstep(0.3, 1.0, eaten(vBurn, t.b));
   // The wood shows where no leaf is in front of it, and all of it when the leaves have gone.

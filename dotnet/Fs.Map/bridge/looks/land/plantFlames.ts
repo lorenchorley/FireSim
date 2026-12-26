@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { SceneInside } from '../../air/sceneInside';
 import type { Look, TodayPart } from '../lookTypes';
+import { prepareShaders } from '../prepare';
 import type { LookFields } from '../fields';
 import type { LookId } from '../looks';
 import { VegGroup } from '../../../../../src/render/vegetationPlacement';
@@ -58,8 +59,7 @@ export class PlantFlamesLook implements Look {
   private on = false;
   private state: 'no' | 'compiling' | 'done' = 'no';
   private readonly geometry = new THREE.InstancedBufferGeometry();
-  private readonly materials: THREE.ShaderMaterial[];
-  private readonly u: Record<string, THREE.IUniform> = {};
+  private readonly material: THREE.ShaderMaterial;
   private made: { fire: number; serial: number; from: number; to: number; at: THREE.Vector3 } | null = null;
   private camera: THREE.Camera | null = null;
   flames = 0;
@@ -73,19 +73,16 @@ export class PlantFlamesLook implements Look {
     this.geometry.setAttribute('position', card.getAttribute('position'));
     this.geometry.setAttribute('aFlame', new THREE.InstancedBufferAttribute(new Float32Array(MOST[tier] * 4), 4));
     this.geometry.instanceCount = 0;
-    const uniforms = { ...this.u, ...store.u, uNoise: view.uNoise!, uLean: view.uLean!, uLookClock: view.uClock!, uLasts: { value: [...LASTS] } };
-    // Light first; then only the depth of the thick part, so that smoke behind a burning tree is not drawn over its flames.
-    this.materials = [false, true].map((depth) => {
-      const m = new THREE.ShaderMaterial({
-        vertexShader: FLAMES_VERT, fragmentShader: FLAMES_FRAG, uniforms: { ...uniforms, uCore: { value: depth } }, toneMapped: false, side: THREE.DoubleSide, transparent: true, depthWrite: depth, colorWrite: !depth,
-        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      }); // prettier-ignore
-      const mesh = new THREE.Mesh(this.geometry, m);
-      mesh.frustumCulled = false;
-      mesh.renderOrder = depth ? 5.2 : 5.1;
-      this.group.add(mesh);
-      return m;
-    });
+    const uniforms = { ...store.u, uNoise: view.uNoise!, uLean: view.uLean!, uLookClock: view.uClock!, uLasts: { value: [...LASTS] } };
+    // No depth: written depth would cut the flames with volume (G4) with hard edges.
+    this.material = new THREE.ShaderMaterial({
+      vertexShader: FLAMES_VERT, fragmentShader: FLAMES_FRAG, uniforms, toneMapped: false, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    }); // prettier-ignore
+    const mesh = new THREE.Mesh(this.geometry, this.material);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 5.1; // after today's flames, before today's smoke
+    this.group.add(mesh);
   }
 
   setOn(on: ReadonlySet<LookId>): void {
@@ -104,14 +101,13 @@ export class PlantFlamesLook implements Look {
     this.camera = camera;
     for (const from of [light, inside.vegetation.uniforms]) {
       for (const k of ['uVex', 'uTime', 'uExposure', 'uFogColour', 'uFogDensity', 'uTopFade', 'uSway', 'uWindDir', 'uSwayAmp', 'uClock', 'uPxPerRad']) {
-        if (!from[k]) continue;
-        for (const m of this.materials) (m.uniforms[k] ??= { value: null }).value = from[k]!.value;
+        if (from[k]) (this.material.uniforms[k] ??= { value: null }).value = from[k]!.value;
       }
     }
     if (this.state === 'no') {
       this.state = 'compiling';
       this.group.visible = true;
-      const ready = renderer.compileAsync(this.group, camera, inside.scene);
+      const ready = prepareShaders(renderer, new THREE.Scene().add(this.group), camera);
       this.group.visible = false;
       void ready.then(() => (this.state = 'done'));
     }
@@ -129,7 +125,7 @@ export class PlantFlamesLook implements Look {
     const m = this.made;
     if (!m || m.fire !== store.fireSerial || m.serial !== store.serial || m.from !== from || m.to !== to || m.at.distanceTo(cam) > 25) {
       this.made = { fire: store.fireSerial, serial: store.serial, from, to, at: cam.clone() };
-      const vex = this.materials[0]!.uniforms.uVex!.value as number;
+      const vex = this.material.uniforms.uVex!.value as number;
       const list = flamesOf(store, from, to, [cam.x, -cam.z, cam.y / vex], inside.vegetation!.uniforms.uPxPerRad!.value as number, MOST[this.tier]);
       const a = this.geometry.getAttribute('aFlame') as THREE.InstancedBufferAttribute;
       a.array.set(list);
@@ -150,6 +146,6 @@ export class PlantFlamesLook implements Look {
   dispose(): void {
     this.group.removeFromParent();
     this.geometry.dispose();
-    for (const m of this.materials) m.dispose();
+    this.material.dispose();
   }
 }

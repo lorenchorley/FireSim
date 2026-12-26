@@ -287,9 +287,10 @@ function pine(detail: PlantDetail): PlantMesh {
       const normal = (p: V3): V3 => unit([p[0] * 1.6, 0.35, p[2] * 1.6]);
       const order = clamp(0.6 * t + 0.4 * r());
       const wide = long * (close ? 0.36 : 0.62) + 0.02;
+      const hang = Math.min(wide, y / 0.83); // the lowest ones do not hang into the ground
       // Two pieces for a branch: one lies on it, one hangs from it.
       leaf(m, mix(root, tip, 0.56), across, along, [wide, long * 0.52], LeafTile.Dense, normal, light, order, k + 1, r() < 0.5);
-      leaf(m, add(mix(root, tip, 0.56), [0, -wide * 0.28, 0]), along, unit([out[0] * 0.15, 1, out[2] * 0.15]), [long * 0.5, wide * 0.55], LeafTile.Needle, normal, light, order, k + 1, false);
+      leaf(m, add(mix(root, tip, 0.56), [0, -hang * 0.28, 0]), along, unit([out[0] * 0.15, 1, out[2] * 0.15]), [long * 0.5, hang * 0.55], LeafTile.Needle, normal, light, order, k + 1, false);
     }
   }
   return m;

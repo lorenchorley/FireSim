@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { SceneInside } from '../../air/sceneInside';
 import type { Look, TodayPart } from '../lookTypes';
+import { prepareShaders } from '../prepare';
 import type { LookId } from '../looks';
 import { hexToRgb, srgbToLinear } from '../../../../../src/render/palette';
 import { VegGroup, VEG_GROUP_COUNT } from '../../../../../src/render/vegetationPlacement';
@@ -132,7 +133,7 @@ export class TreesLook implements Look {
       } else this.mesh(this.simple[g]!, near);
     }
     this.group.visible = true;
-    const compiled = [renderer.compileAsync(this.group, camera, this.inside.scene), this.pictures.compile(renderer)];
+    const compiled = [prepareShaders(renderer, new THREE.Scene().add(this.group), camera), this.pictures.compile(renderer)];
     this.group.visible = false;
     void Promise.all(compiled).then(() => (this.state = 'pictures'));
   }

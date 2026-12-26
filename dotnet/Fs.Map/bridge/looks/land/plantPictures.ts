@@ -3,6 +3,7 @@
  * Red: light on the leaves. Green: the bare wood, also where leaves hide it. Blue: when the leaves burn. Alpha: leaves and wood.
  */
 import * as THREE from 'three';
+import { prepareShaders } from '../prepare';
 import { PICTURE_FRAG, PICTURE_VERT } from './plantsGlsl';
 
 const WIDTH = 96;
@@ -46,7 +47,7 @@ export class PlantPictures {
   compile(renderer: THREE.WebGLRenderer): Promise<unknown> {
     const s = new THREE.Scene();
     for (const m of [this.leaves, this.wood]) s.add(new THREE.Mesh(this.kinds[0]!.geometry, m));
-    return renderer.compileAsync(s, this.camera);
+    return prepareShaders(renderer, s, this.camera);
   }
 
   /** Draws one kind; true when all are done. */

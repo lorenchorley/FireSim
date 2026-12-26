@@ -62,7 +62,6 @@ ${TONEMAP}
 ${FOG}
 uniform sampler3D uNoise;
 uniform float uLookClock;
-uniform bool uCore;
 varying vec2 vAt; varying vec4 vFlame; varying vec2 vMore;
 /** The colours of hot soot of the flames with volume (volume/marchGlsl.ts). */
 vec3 glow(float k) { return vec3(1.75, 0.80, 0.24) * pow(vec3(k), vec3(1.5, 2.7, 4.6)); }
@@ -81,7 +80,6 @@ void main() {
   float g = side * 0.95 + (0.5 - abs(2.0 * fold - 1.0)) * (0.75 + 0.7 * u) - 0.55 * u * u - 0.10;
   g *= 1.0 - smoothstep(0.80, 1.0, abs(vAt.x));
   float a = smoothstep(0.0, 0.42, g) * vFlame.w * (1.0 - smoothstep(0.86, 1.0, u));
-  if (uCore) { if (a < 0.62) discard; gl_FragColor = vec4(0.0); return; }
   if (a < 0.01) discard;
   float heat = clamp(0.44 + 0.52 * clamp(g, 0.0, 1.0) + 0.26 * (1.0 - u) * (1.0 - u) - 0.20 * u, 0.0, 1.1);
   vec3 c = glow(heat) * 1.25;
