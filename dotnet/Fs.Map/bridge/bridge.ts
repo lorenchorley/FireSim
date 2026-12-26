@@ -132,9 +132,17 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       snapshot = decodeValue(frame) as Any;
       view.update(snapshot);
       expose();
-      for (const tap of taps) tap(snapshot);
     },
-    /** For the browser specs' hook: each snapshot as it arrives, and a frame's records. */
+    /** frame: what the Air slice recorder reads of one picture of the engine; sent while a line is held, also for pictures never drawn. */
+    recordSlice(frame: Uint8Array): void {
+      const made = decodeValue(frame) as Any;
+      view.sliceRecording?.record(made);
+      for (const tap of taps) tap(made);
+    },
+    truncateSliceRecording: (time: number) => view.sliceRecording?.truncateAfter(time),
+    clearSliceRecording: () => view.sliceRecording?.clear(),
+    setSliceRecordingBudget: (historyBytes: number) => view.sliceRecording?.setHistoryBudget?.(historyBytes),
+    /** For the browser specs' hook: each picture that the recorder is given, and a frame's records. */
     tapSnapshots: (tap: (snapshot: Any) => void) => void taps.push(tap),
     decode: (frame: Uint8Array) => decodeValue(frame) as Any,
 

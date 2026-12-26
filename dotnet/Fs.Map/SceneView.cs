@@ -48,6 +48,12 @@ public sealed class SceneView : IAsyncDisposable
     public ValueTask RefreshFuel(byte[] frame) => _map.InvokeVoidAsync("refreshFuel", frame);
     public ValueTask Update(byte[] frame) => _map.InvokeVoidAsync("update", frame);
 
+    /// <summary>The Air slice recorder. frame: { time, atmosphere, fire: { grid }, stats: { weather } } of one picture of the engine.</summary>
+    public ValueTask RecordSlice(byte[] frame) => _map.InvokeVoidAsync("recordSlice", frame);
+    public ValueTask TruncateSliceRecording(double time) => _map.InvokeVoidAsync("truncateSliceRecording", time);
+    public ValueTask ClearSliceRecording() => _map.InvokeVoidAsync("clearSliceRecording");
+    public ValueTask SetSliceRecordingBudget(double historyBytes) => _map.InvokeVoidAsync("setSliceRecordingBudget", historyBytes);
+
     /// <summary>A partial LayerState of src/render/layers.ts, for example new { overlay = "slope" }.</summary>
     public ValueTask SetLayers(object partial) => _map.InvokeVoidAsync("setLayers", partial);
     /// <summary>frame: { ignitions, spots }.</summary>
