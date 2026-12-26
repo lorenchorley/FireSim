@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Fs.App.Components;
+using ScenarioParams = Fs.Scenario.ScenarioParams;
 using static Fs.App.Core.Units;
 
 namespace Fs.App;
@@ -78,18 +79,8 @@ public static partial class SetupModel
 
     public static readonly IReadOnlyList<int> EXTENTS_KM = [3, 6, 9];
 
-    // scenario/params.ts: a copy until Fs.Scenario is referenced by this project (ScenarioParams.BuiltFireCell).
-    public const double FIRE_CELL_M = 30;
-    public const double HIGH_DETAIL_CELL_M = 20;
-    public const double HIGH_DETAIL_MAX_EXTENT_M = 6000;
-
-    public static (double CellM, bool Coarsened) BuiltFireCell(double extentM, double? requestedCellM = null, TierRequest? tier = null, DesktopDetailLevel? desktopDetail = null)
-    {
-        if (desktopDetail is { } level) return (level == DesktopDetailLevel.Finest ? 10 : 20, false);
-        var wantsHigh = requestedCellM <= HIGH_DETAIL_CELL_M || tier == TierRequest.High;
-        if (!wantsHigh) return (FIRE_CELL_M, false);
-        return extentM <= HIGH_DETAIL_MAX_EXTENT_M ? (HIGH_DETAIL_CELL_M, false) : (FIRE_CELL_M, true);
-    }
+    public static (double CellM, bool Coarsened) BuiltFireCell(double extentM, double? requestedCellM = null, TierRequest? tier = null, DesktopDetailLevel? desktopDetail = null) =>
+        ScenarioParams.BuiltFireCell(extentM, requestedCellM, tier, desktopDetail);
 
     /// <summary>Round up to the next 10 minutes.</summary>
     public static double RoundTo10(double ms) => Math.Ceiling(ms / 600_000) * 600_000;
@@ -184,7 +175,7 @@ public static partial class SetupModel
         // A form saved by 0.9.0 or before can hold a day of another area: the area is what the person chose, so the day follows it.
         return DayOfPlace(s with
         {
-            DemoSiteId = DemoSiteList.DEMO_SITES.Any(x => x.Id == s.DemoSiteId) ? s.DemoSiteId : d.DemoSiteId,
+            DemoSiteId = DemoSites.All.Any(x => x.Id == s.DemoSiteId) ? s.DemoSiteId : d.DemoSiteId,
             Gps = null,
             Where = where,
             ManualText = manualText,
@@ -231,7 +222,11 @@ public static partial class SetupModel
     /// <summary>The form with a historic day chosen: the place becomes the area where that fire was.</summary>
     public static SetupState WithReplay(SetupState s, ReplayOption replay) => s with { ReplayId = replay.Id, Where = WhereMode.Demo, DemoSiteId = replay.SiteId };
 
-    private static SetupState DayOfPlace(SetupState s)
+    /// <summary>
+    /// With historic weather in a demo area: the form with a day of that area, when it has one (else unchanged, and ValidateSetup refuses).
+    /// The screen applies it after every change, so the area shown is the area that is built.
+    /// </summary>
+    public static SetupState DayOfPlace(SetupState s)
     {
         if (s.Weather != WeatherChoice.Replay || s.Where != WhereMode.Demo || ReplayFitsPlace(s)) return s;
         var day = Content.REPLAYS.FirstOrDefault(r => r.SiteId == s.DemoSiteId);
@@ -242,8 +237,8 @@ public static partial class SetupModel
     {
         if (s.Where == WhereMode.Demo)
         {
-            var site = DemoSiteList.DEMO_SITES.FirstOrDefault(x => x.Id == s.DemoSiteId);
-            return site is null ? new SetupCentre(Error: "Pick a demo site.") : new SetupCentre(site.Centre, site.Id, site.Name);
+            var site = DemoSites.All.FirstOrDefault(x => x.Id == s.DemoSiteId);
+            return site is null ? new SetupCentre(Error: "Pick a demo site.") : new SetupCentre(site.Centre.Copy(), site.Id, site.Name);
         }
 
         if (s.Where == WhereMode.Gps)
@@ -409,7 +404,7 @@ public static partial class SetupModel
         var n = JsRound(extentM / built.CellM);
         var cells = n * n;
         var count = cells >= 1e5 ? $"{JsRound(cells / 1000).ToString(CultureInfo.InvariantCulture)}k" : cells.ToString("#,##0", CultureInfo.InvariantCulture);
-        var why = built.Coarsened ? $" (20 m needs an area of {(HIGH_DETAIL_MAX_EXTENT_M / 1000).ToString(CultureInfo.InvariantCulture)} km or less)" : detail == Detail.Fast ? ", simple 2-D wind" : "";
+        var why = built.Coarsened ? $" (20 m needs an area of {(ScenarioParams.HighDetailMaxExtentM / 1000).ToString(CultureInfo.InvariantCulture)} km or less)" : detail == Detail.Fast ? ", simple 2-D wind" : "";
         return $"{built.CellM.ToString(CultureInfo.InvariantCulture)} m cells · {count} cells{why}";
     }
 
@@ -451,25 +446,9 @@ public static partial class SetupModel
 
     // ── planned data ("Data for this run") ──
 
-    // src/core/datasets.ts formatBytes and isoDate. Fs.Solver.Core.Datasets is not ported yet: then call it and delete these.
-    public static string FormatBytes(double? bytes)
-    {
-        if (bytes is not { } b || !double.IsFinite(b) || b <= 0) return "0 B";
-        if (b < 1000) return $"{JsRound(b).ToString(CultureInfo.InvariantCulture)} B";
-        string[] units = ["KB", "MB", "GB", "TB"];
-        var v = b / 1000;
-        var u = 0;
-        while (JsRound(v * 10) / 10 >= 1000 && u < units.Length - 1)
-        {
-            v /= 1000;
-            u++;
-        }
+    public static string FormatBytes(double? bytes) => Datasets.FormatBytes(bytes);
 
-        return $"{(JsRound(v * 10) / 10).ToString("F1", CultureInfo.InvariantCulture)} {units[u]}";
-    }
-
-    public static string IsoDate(double? ms) =>
-        ms is { } t && double.IsFinite(t) && t > 0 ? DateTimeOffset.FromUnixTimeMilliseconds((long)t).ToString("yyyy'-'MM'-'dd", CultureInfo.InvariantCulture) : "";
+    public static string IsoDate(double? ms) => Datasets.IsoDate(ms);
 
     [GeneratedRegex(@"\s*\(.*$")]
     private static partial Regex Parenthesis();

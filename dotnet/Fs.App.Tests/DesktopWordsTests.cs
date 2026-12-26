@@ -283,4 +283,21 @@ public sealed partial class DesktopWordsTests
         // Assert
         Assert.AreEqual(expected, text);
     }
+
+    /// <summary>
+    /// What:  the statistics row of a run on the C# host names .NET, without the word "Node".
+    /// Why:   the row would say that the computer runs a program that it does not have.
+    /// ELI18: The desktop program uses .NET. The statistics say so.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Desktop")]
+    public void EngineWhereText_HostInDotNet_NamesDotNetOnly()
+    {
+        // Arrange
+        const string runtime = ".NET 11.0.1";
+        // Act
+        var text = DesktopWords.EngineWhereText("Studio PC", 8, runtime, 4.2, false);
+        // Assert
+        Assert.AreEqual("Desktop Studio PC, 8 cores, .NET 11.0.1, link 4.2 ms", text);
+    }
 }

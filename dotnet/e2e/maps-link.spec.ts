@@ -1,10 +1,11 @@
 /**
  * Setup → Where → "Or paste a Google Maps link or coordinates" on the .NET screens (Pixel 7 profile): e2e/maps-link.spec.ts with
- * the same checks. The short links under the Android app and the data plan are marked fixme with what they wait for.
+ * the same checks. The answers of Google are those of the test host (doors.ts): nothing leaves the computer.
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, animationsDone } from '../../e2e/helpers';
+import { APP, answerShortLinks, shortLinkCalls, type ShortLinkAnswer } from './doors';
 
 const SHOTS = process.env.FS_SHOTS ?? 'test-results/shots';
 
@@ -16,7 +17,7 @@ const SHORT_LINK = 'https://maps.app.goo.gl/TomahGarden1';
 const GARDEN_LATLON = '33.5447° S, 150.4097° E';
 const LABEL = 'Or paste a Google Maps link or coordinates';
 
-async function open(page: Page, query = 'mock=1&theme=light'): Promise<void> {
+async function open(page: Page, query = `${APP}&theme=light`): Promise<void> {
   await page.goto(`/?${query}`);
   await acceptNotice(page);
   await expect(page.getByTestId('manual-coords')).toBeVisible();
@@ -35,6 +36,7 @@ async function pasteInto(page: Page, text: string): Promise<void> {
   }, text);
 }
 
+const shortRoute = (extra: Partial<ShortLinkAnswer> = {}): ShortLinkAnswer => ({ match: SHORT_LINK, location: GARDEN_LINK, ...extra });
 const stored = (page: Page): Promise<string> => page.evaluate(() => localStorage.getItem('firesim.lastSetup') ?? '');
 
 test('a long Mount Tomah link: the result row, the chips and Build on', async ({ page }) => {
@@ -56,11 +58,27 @@ test('a long Mount Tomah link: the result row, the chips and Build on', async ({
   await expect(page.getByTestId('site-katoomba')).toHaveAttribute('aria-checked', 'false');
   // The link goes in the box as pasted; the place is what the form keeps.
   await expect(page.getByTestId('manual-coords')).toHaveValue(GARDEN_LINK);
-
 });
 
-// Not run: needs ISetupData (the data planner is not ported yet).
-test.fixme('a long Mount Tomah link: the plan follows the place', () => {});
+test('a long Mount Tomah link: the plan follows the place', async ({ page }) => {
+  await open(page);
+  const plan = page.getByTestId('plan-total');
+  await page.getByTestId('site-katoomba').click();
+  await expect(plan).toContainText('Works offline: yes');
+  await page.waitForTimeout(600);
+  await page.getByTestId('manual-coords').fill(GARDEN_LINK);
+  // At 3 km the whole square lies inside the bundled Mount Tomah site, so nothing is downloaded.
+  await page.getByTestId('extent').getByRole('radio', { name: '3 km' }).check({ force: true });
+  await expect(plan).toContainText('Works offline: yes');
+  await expect(plan).toContainText('Nothing to download');
+  await expect(page.getByTestId('plan-terrain')).toContainText(/Bundled/);
+  // And a place far from every site needs a download and does not work offline: the same box, a plain pair of coordinates.
+  await page.getByTestId('manual-coords').fill('-33.70, 149.86');
+  await expect(page.getByTestId('manual-latlon')).toHaveText('33.7000° S, 149.8600° E');
+  await expect(plan).toContainText('Works offline: no');
+  await expect(page.getByTestId('manual-name')).toHaveCount(0);
+  await expect(page.getByTestId('manual-fix')).toContainText('Coordinates');
+});
 
 test('Google share text: the name is the first line, not the address', async ({ page }) => {
   await open(page);
@@ -96,14 +114,47 @@ test('the Paste button when the phone refuses: a plain message and the box is re
   await expect(page.getByTestId('manual-latlon')).toHaveText(GARDEN_LATLON);
 });
 
-// Not run: needs a scripted IShortLinkTransport in the test host (dotnet/Fs.Web); the lookup itself is covered by Fs.App.Tests/MapsShortLinkTests.cs.
-test.fixme('a short link under the Android app: "Looking up…", then the place from the address Google redirects to', () => {});
+test('a short link under the Android app: "Looking up…", then the place from the address Google redirects to', async ({ page }) => {
+  const query = await answerShortLinks(page, [shortRoute({ delayMs: 900 })]);
+  await open(page, query);
+  await pasteInto(page, `Mount Tomah Botanic Garden\n${SHORT_LINK}`);
+  await expect(page.getByTestId('manual-looking')).toContainText('Looking up the place with Google Maps…');
+  await expect(page.getByTestId('build')).toHaveAttribute('aria-disabled', 'true'); // no place yet
+  await expect(page.getByTestId('manual-latlon')).toHaveText(GARDEN_LATLON, { timeout: 10_000 });
+  await expect(page.getByTestId('manual-name')).toHaveText('Mount Tomah Botanic Garden');
+  await expect(page.getByTestId('manual-fix')).toContainText('Google Maps short link');
+  await expect(page.getByTestId('build')).toHaveAttribute('aria-disabled', 'false');
+  // One request, to the short link only, asking for the redirect and nothing else: no headers, no redirect following.
+  // (NativeShortLinkTransport sends no headers and follows no redirect: MapsShortLinkTests.cs.)
+  expect(await shortLinkCalls(page, query)).toEqual([SHORT_LINK]);
+  // What the phone remembers is the coordinates: neither the short link nor the place id nor the name.
+  await page.waitForTimeout(300);
+  const prefs = await stored(page);
+  expect(prefs).toContain('-33.54470, 150.40970');
+  expect(prefs).not.toMatch(/goo\.gl|google|0x6b1292|Botanic/i);
+});
 
-// Not run: needs a scripted IShortLinkTransport in the test host (dotnet/Fs.Web); the lookup itself is covered by Fs.App.Tests/MapsShortLinkTests.cs.
-test.fixme('a short link: editing the text while it looks up cancels it', () => {});
+test('a short link: editing the text while it looks up cancels it', async ({ page }) => {
+  const query = await answerShortLinks(page, [shortRoute({ delayMs: 1500 })]);
+  await open(page, query);
+  await pasteInto(page, SHORT_LINK);
+  await expect(page.getByTestId('manual-looking')).toBeVisible();
+  await page.getByTestId('manual-coords').fill('-33.70, 149.86');
+  await expect(page.getByTestId('manual-latlon')).toHaveText('33.7000° S, 149.8600° E');
+  await page.waitForTimeout(2200); // the lookup's answer arrives and is ignored
+  await expect(page.getByTestId('manual-latlon')).toHaveText('33.7000° S, 149.8600° E');
+  await expect(page.getByTestId('manual-name')).toHaveCount(0);
+});
 
-// Not run: needs a scripted IShortLinkTransport in the test host (dotnet/Fs.Web); the lookup itself is covered by Fs.App.Tests/MapsShortLinkTests.cs.
-test.fixme('a short link that Google no longer knows, and one that leads nowhere useful: the friendly message', () => {});
+test('a short link that Google no longer knows, and one that leads nowhere useful: the friendly message', async ({ page }) => {
+  const query = await answerShortLinks(page, [{ match: 'https://maps.app.goo.gl/Gone1', status: 404, body: '' }, { match: 'https://maps.app.goo.gl/Odd1', location: 'https://www.google.com/maps/place/Nowhere+Cafe/data=!4m2!3m1!1s0x1:0x2' }, { match: 'https://www.google.com/maps/place/Nowhere+Cafe', body: '<html><head></head><body>Maps</body></html>' }]);
+  await open(page, query);
+  await pasteInto(page, 'https://maps.app.goo.gl/Gone1');
+  await expect(page.getByTestId('manual-message')).toContainText('Google Maps does not know this short link any more');
+  await pasteInto(page, 'Nowhere Cafe\nhttps://maps.app.goo.gl/Odd1');
+  await expect(page.getByTestId('manual-message')).toContainText('names a place but does not say where it is');
+  await expect(page.getByTestId('build')).toHaveAttribute('aria-disabled', 'true');
+});
 
 test('a short link in the plain web build: it says short links need the app and asks Google nothing', async ({ page }) => {
   let asked = 0;
