@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using Fs.Explain;
 using Fs.Solver.Core;
+using Fs.Solver.Derived;
 using Fs.Solver.Sim;
 using Fs.Solver.Sim.Remote;
 using Fs.Solver.Tests.Probes;
@@ -15,7 +16,8 @@ internal static class WholeRun
     sealed class Differs(string message) : Exception(message);
 
     /// <summary>Null when every snapshot of the recording was met bit for bit, else what differed first.</summary>
-    public static string? FirstDifference(string folder, int threads)
+    /// <param name="derived">Computes the derived fields too. Their layers must be there and hold something at the end; the recording does not have them, so they are taken out before the hash.</param>
+    public static string? FirstDifference(string folder, int threads, DerivedOptions? derived = null)
     {
         var init = (ToWorker.Init)Codec.DecodeMessage(File.ReadAllBytes(Path.Combine(folder, "init.bin")));
         using JsonDocument meta = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "meta.json")));
@@ -23,12 +25,20 @@ internal static class WholeRun
         var expected = JsonSerializer.Deserialize<Dictionary<string, uint>>(File.ReadAllText(Path.Combine(folder, "hashes.json")))!;
         var met = new HashSet<string>(StringComparer.Ordinal);
         float[] arrival = [];
+        string[] extra = [.. new[] { derived?.Ash == true ? DerivedFields.AshLayer : "", derived?.LeafDrying == true ? DerivedFields.LeafLayer : "" }.Where(x => x != "")];
+        var most = new Dictionary<string, float>();
 
         void OnSnapshot(SimSnapshot s)
         {
             if (s.Time > runTo + 1e-6) return;
             string key = s.Time.ToString("R", CultureInfo.InvariantCulture);
             if (!expected.TryGetValue(key, out uint want)) throw new Differs($"a snapshot at t = {key} that the recording does not have");
+            foreach (string layer in extra)
+            {
+                if (!s.Layers.TryGetValue(layer, out float[]? values)) throw new Differs($"no layer {layer} at t = {key}");
+                most[layer] = values.Max();
+                s.Layers.Remove(layer);
+            }
             uint got = Hash.SnapshotHash(s);
             arrival = s.Fire.ArrivalTime;
             if (got != want)
@@ -46,6 +56,7 @@ internal static class WholeRun
                 MinSnapshotWallMs = 0,
                 HeadFire = HeadFireRule.AsInTypeScript,
                 Threads = threads,
+                Derived = derived,
                 ExplainFactory = InsightEngine.Create,
                 Hooks = new SimulationHooks { Snapshot = OnSnapshot },
             });
@@ -58,6 +69,8 @@ internal static class WholeRun
         {
             return d.Message;
         }
+        foreach (string layer in extra)
+            if (!(most[layer] > 0)) return $"the layer {layer} stayed empty: the run proves nothing about it";
         if (met.Count != expected.Count) return $"{met.Count} snapshots of {expected.Count} were made";
 
         byte[] bytes = File.ReadAllBytes(Path.Combine(folder, "arrival.f32"));
