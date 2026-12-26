@@ -97,7 +97,7 @@
 
     private string Why(PhoneNow now) => now.Quality switch
     {
-        PhoneQuality.Automatic when _test is null => $"Automatic: the {ThisDevice.Noun} is not tested yet, so it starts with Balanced.",
+        PhoneQuality.Automatic when _test is null => $"Automatic: the {ThisDevice.Noun} is not tested yet. It starts with Balanced, and the land follows its cores and memory.",
         PhoneQuality.Automatic => $"Automatic: from the test of this {ThisDevice.Noun}.",
         PhoneQuality.Own => "My own: you changed one of the settings below.",
         _ => "Change one of the settings below, and this becomes “My own”.",

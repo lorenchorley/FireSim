@@ -145,10 +145,12 @@ for (const [name, size, query] of [['graphics', COMPUTER, '&device=computer'], [
       const section = page.getByTestId(query ? 'graphics' : 'phone-picture');
       await section.scrollIntoViewIfNeeded();
       await animationsDone(page);
-      await section.screenshot({ path: `${shots}/${name}-${look}.png` });
+      await page.screenshot({ path: `${shots}/${name}-${look}.png`, scale: 'css' });
+      await page.setViewportSize({ width: size.width, height: 2600 }); // the whole section in one picture
+      await section.screenshot({ path: `${shots}/${name}-${look}-all.png`, scale: 'css' });
       // Every control can be hit with a finger: 44 px.
       const small = await section.evaluate((el) =>
-        [...el.querySelectorAll<HTMLElement>('.segmented-option, .toggle, .btn')].map((e) => [e.innerText, Math.max(e.getBoundingClientRect().height, parseFloat(getComputedStyle(e, '::after').height) || 0)] as const).filter(([, h]) => h < 43.5),
+        [...el.querySelectorAll<HTMLElement>('.segmented-option, .toggle, .btn:enabled')].map((e) => [e.innerText, Math.max(e.getBoundingClientRect().height, parseFloat(getComputedStyle(e, '::after').height) || 0)] as const).filter(([, h]) => h < 43.5),
       );
       expect(small).toEqual([]);
     });

@@ -30,7 +30,7 @@
             <h3 class="section-header settings-sub">@GraphicsModel.GroupTitle(group)</h3>
             @if (styles.Count > 0)
             {
-                <Segmented @key="style" TValue="string" Label="@(style == MapLooks.Flames ? "Flames" : "Smoke")" Options="Styles(styles)" Columns="2"
+                <Segmented @key="style" TValue="string" Label="@(style == MapLooks.Flames ? "Style of the flames" : "Style of the smoke")" Options="Styles(styles)" Columns="2"
                            Value="@(styles.FirstOrDefault(l => now.Looks.Contains(l.Id))?.Id ?? PLAIN)" ValueChanged="@(id => Set(c => GraphicsModel.Style(c, now, style!, id == PLAIN ? null : id)))" TestId="@($"style-{style}")" />
             }
             @if (switches.Count > 0)
@@ -63,7 +63,7 @@
         <p class="hint" data-testid="picture-quality-note" aria-live="polite" hidden="@(note is null)">@note</p>
     </fieldset>
 
-    <h3 class="section-header settings-sub">Cost on this @ThisDevice.Noun</h3>
+    <h3 class="section-header settings-sub">Cost on this computer</h3>
     <p class="hint">@CostHint()</p>
     @if (busy)
     {
@@ -71,7 +71,7 @@
     }
     else
     {
-        <Button Label="@($"Measure on this {ThisDevice.Noun}")" Icon="gauge" Variant="tonal" OnClick="Measure" Disabled="OpenMap.Current is null" TestId="measure-looks" />
+        <Button Label="Measure on this computer" Icon="gauge" Variant="tonal" OnClick="Measure" Disabled="OpenMap.Current is null" TestId="measure-looks" />
     }
     <p class="hint" role="status" data-testid="measure-state">@(_progress ?? _said)</p>
 </CardSection>
@@ -140,9 +140,9 @@
     {
         { Chosen: true, Quality: GraphicsQuality.Own } => "My own: you changed a switch.",
         { Chosen: true } => "Change one switch below, and this becomes “My own”.",
-        _ when _measured is null => $"Balanced is the start on a {ThisDevice.Noun} that is not measured yet.",
-        { Quality: GraphicsQuality.Everything } => $"Chosen for you: this {ThisDevice.Noun} is fast enough for all looks.",
-        _ => $"Chosen for you, from what was measured on this {ThisDevice.Noun}.",
+        _ when _measured is null => "Balanced is the start on a computer that is not measured yet.",
+        { Quality: GraphicsQuality.Everything } => "Chosen for you: this computer is fast enough for all looks.",
+        _ => "Chosen for you, from what was measured on this computer.",
     };
 
     private string CostHint()
@@ -162,7 +162,7 @@
         {
             var measured = await map.Measure();
             _measured = measured ?? _measured;
-            _said = measured is not null ? "Done. The costs are shown above." : _said ?? $"The graphics chip of this {ThisDevice.Noun} cannot draw these looks.";
+            _said = measured is not null ? "Done. The costs are shown above." : _said ?? "The graphics chip of this computer cannot draw these looks.";
         }
         catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
         {
