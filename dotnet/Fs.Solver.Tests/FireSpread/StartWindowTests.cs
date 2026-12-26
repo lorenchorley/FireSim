@@ -114,7 +114,8 @@ public sealed class StartWindowTests
     }
 
     /// <summary>
-    /// What:  the same with the three corrections of the front: no junction inside one fire, slopes of second order, slopes from the side where the fire comes from.
+    /// What:  the same with the three corrections of the front: no junction inside one fire, burnt cells follow the same equation as
+    ///        the others, slopes of second order.
     /// Why:   the corrections exist for this, and would lose it without a sign.
     /// ELI18: With the corrections, the fire is the same when the wind turns by 45 degrees.
     /// </summary>
@@ -128,7 +129,7 @@ public sealed class StartWindowTests
         void Change(SpreadParams p)
         {
             Rule(rule)(p);
-            p.Junction.OnlyClosing = p.LevelSet.SecondOrder = p.LevelSet.Characteristic = true;
+            GrassFireStudy.Front(p);
         }
 
         // Act

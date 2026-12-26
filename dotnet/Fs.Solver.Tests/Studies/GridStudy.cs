@@ -16,17 +16,12 @@ public sealed class GridStudy
 {
     private const int Angles = 720;
 
-    /// <summary>
-    /// The model as in the TypeScript; with junctions only where two fronts close on each other; and with that, slopes of second order, slopes from the side
-    /// where the fire comes from, and both.
-    /// </summary>
+    /// <summary>The model as in the TypeScript; with junctions only where two fronts close on each other; with the three corrections of the front.</summary>
     internal static readonly Dictionary<string, Action<SpreadParams>> Schemes = new()
     {
         ["today"] = _ => { },
         ["closing"] = p => p.Junction.OnlyClosing = true,
-        ["closing second"] = p => p.Junction.OnlyClosing = p.LevelSet.SecondOrder = true,
-        ["closing origin"] = p => p.Junction.OnlyClosing = p.LevelSet.Characteristic = true,
-        ["closing both"] = p => p.Junction.OnlyClosing = p.LevelSet.SecondOrder = p.LevelSet.Characteristic = true,
+        ["front"] = GrassFireStudy.Front,
     };
 
     private static readonly string[] SlowStarts = ["none", "today", "rule"];
@@ -165,18 +160,10 @@ public sealed class GridStudy
     [DataRow(15.0, "closing")]
     [DataRow(10.0, "closing")]
     [DataRow(7.5, "closing")]
-    [DataRow(30.0, "closing second")]
-    [DataRow(15.0, "closing second")]
-    [DataRow(10.0, "closing second")]
-    [DataRow(7.5, "closing second")]
-    [DataRow(30.0, "closing origin")]
-    [DataRow(15.0, "closing origin")]
-    [DataRow(10.0, "closing origin")]
-    [DataRow(7.5, "closing origin")]
-    [DataRow(30.0, "closing both")]
-    [DataRow(15.0, "closing both")]
-    [DataRow(10.0, "closing both")]
-    [DataRow(7.5, "closing both")]
+    [DataRow(30.0, "front")]
+    [DataRow(15.0, "front")]
+    [DataRow(10.0, "front")]
+    [DataRow(7.5, "front")]
     public void Front_PointFireAtAnAngle_WritesTheErrorAgainstTheExactFront(double cell, string scheme)
     {
         // Arrange
@@ -235,10 +222,9 @@ public sealed class GridStudy
     {
         // Arrange
         StudyOut.Folder();
-        static Action<LevelSetSpreadParams> Set(bool second, bool origin, bool extension = true, double extra = 2, int every = 10, double nu = 0.2) => p =>
+        static Action<LevelSetSpreadParams> Set(bool second, bool extension, double extra = 2, int every = 10, double nu = 0.2) => p =>
         {
             p.SecondOrder = second;
-            p.Characteristic = origin;
             p.BurntExtension = extension;
             p.BurntExtensionMaxExtraCells = extra;
             p.ReinitEvery = every;
@@ -246,10 +232,8 @@ public sealed class GridStudy
         };
         (string Name, Action<LevelSetSpreadParams>? Set)[] settings =
         [
-            ("as in the TypeScript", null), ("closing", Set(false, false)), ("both", Set(true, true)),
-            ("0.5 extra cells", Set(false, false, extra: 0.5)), ("0 extra cells", Set(false, false, extra: 0)), ("both, 0.5 extra cells", Set(true, true, extra: 0.5)), ("both, 0 extra cells", Set(true, true, extra: 0)),
-            ("no extension", Set(false, false, false)), ("no extension, second", Set(true, false, false)), ("no extension, origin", Set(false, true, false)), ("no extension, both", Set(true, true, false)),
-            ("no extension, both, every 3 steps", Set(true, true, false, every: 3)), ("no extension, both, every 30 steps", Set(true, true, false, every: 30)), ("no extension, both, no smoothing", Set(true, true, false, nu: 0)),
+            ("as in the TypeScript", null), ("closing", Set(false, true)), ("second order", Set(true, true)), ("0 extra cells", Set(false, true, extra: 0)), ("no extension", Set(false, false)), ("front", Set(true, false)),
+            ("front, every step", Set(true, false, every: 1)), ("front, every 3 steps", Set(true, false, every: 3)), ("front, every 30 steps", Set(true, false, every: 30)), ("front, no smoothing", Set(true, false, nu: 0)),
         ];
         var jobs = (from s in settings from cell in new double[] { 30, 15 } from a in new double[] { 0, 45 } select (s, cell, a)).ToArray();
         var found = new string[jobs.Length];

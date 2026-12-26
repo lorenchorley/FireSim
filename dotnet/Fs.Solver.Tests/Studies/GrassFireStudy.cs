@@ -26,8 +26,13 @@ public sealed class GrassFireStudy
         ["none-front"] = p => { p.Build.MinBuild = 1; Front(p); },
     };
 
-    /// <summary>The three corrections of the front: no junction inside one fire, slopes of second order, slopes from the side where the fire comes from.</summary>
-    internal static void Front(SpreadParams p) => p.Junction.OnlyClosing = p.LevelSet.SecondOrder = p.LevelSet.Characteristic = true;
+    /// <summary>The three corrections of the front: no junction inside one fire, burnt cells follow the same equation as the others, slopes of second order.</summary>
+    internal static void Front(SpreadParams p)
+    {
+        p.Junction.OnlyClosing = true;
+        p.LevelSet.BurntExtension = false;
+        p.LevelSet.SecondOrder = true;
+    }
 
     internal static List<Dictionary<string, string>> Table(string file)
     {

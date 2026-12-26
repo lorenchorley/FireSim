@@ -23,12 +23,6 @@ public sealed class LevelSetSpreadParams
     /// TypeScript, which uses the first order. The vector form of the kernel is not used then.
     /// </summary>
     public bool SecondOrder { get; set; }
-
-    /// <summary>
-    /// The slopes of the front are taken from the side where the fire comes from. Off, as in the TypeScript: the side is that of the normal of the
-    /// front, which is wrong on a flank in the wind, because there the fire travels mostly along the front.
-    /// </summary>
-    public bool Characteristic { get; set; }
 }
 
 public sealed class HybridParams

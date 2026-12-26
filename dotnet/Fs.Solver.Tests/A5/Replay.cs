@@ -200,7 +200,7 @@ public static class Replay
     {
         ["BuildParams.ByWidthAndFuel"] = false, ["BuildParams.RoundWhenYoung"] = true, ["SpreadParams.NoFireWindWhereNoSpread"] = false,
         ["SpreadParams.KeepFarDistances"] = false, ["SpreadParams.RatesAlongGround"] = false, ["LevelSetSpreadParams.SecondOrder"] = false,
-        ["LevelSetSpreadParams.Characteristic"] = false, ["JunctionParams.OnlyClosing"] = false,
+        ["JunctionParams.OnlyClosing"] = false,
     };
 
     // Constants that are read only when BuildParams.ByWidthAndFuel is on.

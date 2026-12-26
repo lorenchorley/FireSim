@@ -5,14 +5,11 @@ using Fs.Kernel.Air;
 namespace Fs.Kernel.LevelSet;
 
 /// <summary>The numbers of <c>SPREAD_PARAMS.levelSet</c> (src/fire/spread/params.ts) that the kernels read. <c>BandCells</c>, <c>FarCells</c>, <c>SweepIterations</c> and <c>ReinitEvery</c> are whole numbers in the app (8, 9, 2, 10); here they are ints so that no float-to-integer conversion is needed.
-/// <c>SecondOrder</c> is not in the TypeScript: the one-sided slopes of phi take in the smaller of the two nearest second differences (ENO, Osher and Sethian 1988); scalar form only.
-/// <c>Characteristic</c> is not in the TypeScript either: each one-sided slope is taken from the side where the fire comes from (the direction in which a piece of the front travels), and both the
-/// direction and the size of the slope come from it. The TypeScript takes the direction from the central slope and picks the side by the normal of the front, although a flank in the wind travels
-/// mostly along itself. Scalar form only.</summary>
+/// <c>SecondOrder</c> is not in the TypeScript: the one-sided slopes of phi take in the smaller of the two nearest second differences (ENO, Osher and Sethian 1988); scalar form only.</summary>
 public sealed record LevelSetParams(
     double Nu = 0.2, double CflSafety = 0.9, double CflGuard = 1.0001, double RosMaxMs = 6, int BandCells = 8, int FarCells = 9, double LazyPrepareCells = 4,
     int ReinitEvery = 10, bool BurntExtension = true, double BurntExtensionMaxExtraCells = 2, int SweepIterations = 2, double NormalEps = 1e-6,
-    bool SecondOrder = false, bool Characteristic = false);
+    bool SecondOrder = false);
 
 /// <summary>Callbacks from the core into the fire model (<c>LevelSetHooks</c>): the owner fills the speed coefficients of a cell, and receives arrivals.</summary>
 public interface ILevelSetHooks
@@ -246,7 +243,7 @@ public sealed class LevelSetCore
         EnsureScratch();
         int count = BandCount;
         bool lazy = stage1 && Lazy && @out is not null;
-        if (P.SecondOrder || P.Characteristic) exec = exec with { Vector = false };
+        if (P.SecondOrder) exec = exec with { Vector = false };
         if (!exec.Vector && exec.Threads < 2) return EvalRange<InlineHooks, LiteralEval>(0, count, src, @out, stage1, lazy);
         // the chunked and vector forms: ask for the speeds first (serial, band order), then compute with no hook in the loop
         if (lazy) RequestSpeeds(src);
@@ -334,7 +331,7 @@ public sealed class LevelSetCore
         double eps = P.NormalEps;
         double rMax = P.RosMaxMs;
         double lazyH = P.LazyPrepareCells * h;
-        bool second = P.SecondOrder, characteristic = P.Characteristic;
+        bool second = P.SecondOrder;
         int stamp = Stamp;
         var hooks = Hooks;
         float[] r1 = _r1, n1x = _n1x, n1y = _n1y;
@@ -445,22 +442,6 @@ public sealed class LevelSetCore
             }
             R *= W(SJun, k);
             if (R > rMax) R = rMax;
-            if (characteristic && !burntExt && cn > eps)
-            {
-                double t0 = CharacteristicTendency(src, k, p, pl, pr, pd, pu, cx, cy, ex, ey, a2, b2, vr, rMax, inv, nu4, second && edge[k] == 0, ref maxC);
-                if (@out is not null)
-                {
-                    double l0 = TM.Lap(pl, pr, pd, pu, p, inv2);
-                    @out[a] = t0 + (l0 < 0 ? TM.Visc(nuH, R, l0) : 0);
-                }
-                if (stage1)
-                {
-                    r1[a] = (float)R;
-                    n1x[a] = (float)nxv;
-                    n1y[a] = (float)nyv;
-                }
-                continue;
-            }
             if (burntExt)
             {
                 // Burnt cell not reached by the front (ignition): unit-slope extension at its own normal speed.
@@ -496,44 +477,6 @@ public sealed class LevelSetCore
             }
         }
         return maxC;
-    }
-
-    /// <summary>
-    /// The change of phi with slopes taken from the side where the fire comes from. (cx, cy) is the central slope: the front moves with the gradient of
-    /// H(q) = c q.e + sqrt(a2 (q.e)^2 + b2 (q.e')^2) there, e' across e. Raises <paramref name="maxC"/> to the limit of the time step of this scheme.
-    /// </summary>
-    double CharacteristicTendency(double[] src, int k, double p, double pl, double pr, double pd, double pu, double cx, double cy, double ex, double ey, double a2, double b2, double vr, double rMax, double inv,
-        double nu4, bool second, ref double maxC)
-    {
-        double c = W(SC, k), jun = W(SJun, k);
-        double along = cx * ex + cy * ey, across = cy * ex - cx * ey;
-        double root = Math.Sqrt(a2 * along * along + b2 * across * across), size = Math.Sqrt(cx * cx + cy * cy);
-        double tx = W(STx, k), ty = W(STy, k), side = cx * tx + cy * ty;
-        double vx, vy;
-        if (vr > 0 && vr * Math.Abs(side) > c * along + root)
-        {
-            double s = side < 0 ? -vr : vr;
-            vx = s * tx;
-            vy = s * ty;
-        }
-        else
-        {
-            double va = c + (root > 0 ? a2 * along / root : 0), vc = root > 0 ? b2 * across / root : 0;
-            vx = va * ex - vc * ey;
-            vy = va * ey + vc * ex;
-        }
-        double dmx = (p - pl) * inv, dpx = (pr - p) * inv, dmy = (p - pd) * inv, dpy = (pu - p) * inv;
-        if (second) SecondOrderSlopes(src, k, p, pl, pr, pd, pu, 0.5 * inv, ref dmx, ref dpx, ref dmy, ref dpy);
-        double gx = vx > 0 ? dmx : dpx, gy = vy > 0 ? dmy : dpy;
-        double g = Math.Sqrt(gx * gx + gy * gy);
-        double limit = ((Math.Abs(vx) + Math.Abs(vy)) * jun + nu4 * Math.Min(rMax, (c * along + root) / size * jun)) * inv;
-        if (limit > maxC) maxC = limit;
-        if (!(g > P.NormalEps)) return 0;
-        double cosp = (gx * ex + gy * ey) / g, c2 = cosp * cosp, s2 = 1 - c2;
-        double r = LiteralEval.Speed(c, cosp, a2, c2, b2, s2);
-        if (vr > 0) r = Math.Max(r, vr * Math.Abs(gx * tx + gy * ty) / g);
-        r = Math.Min(rMax, r * jun);
-        return -r * g;
     }
 
     /// <summary>Adds to each one-sided slope the half cell of curvature that it leaves out: the smaller of the second differences on its two sides, none when their signs differ.</summary>
