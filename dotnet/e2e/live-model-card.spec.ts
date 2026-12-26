@@ -62,8 +62,8 @@ test('model card on the real engine: opens while playing, shows the engine’s o
 
   // The entry point in the Stats tab ("How the model runs"): it opens the card on top of the running simulation.
   await page.getByTestId('tab-stats').click();
+  await expect(page.getByTestId('dock')).not.toHaveAttribute('data-detent', 'closed');
   const detent = await page.getByTestId('dock').getAttribute('data-detent');
-  expect(detent).not.toBe('closed');
   await page.getByTestId('stats-model-card').click();
   const card = page.getByTestId('model-card');
   await expect(card).toBeVisible();

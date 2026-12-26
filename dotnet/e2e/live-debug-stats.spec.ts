@@ -41,6 +41,9 @@ async function openAllGroups(page: Page): Promise<void> {
   }
 }
 
+// The software-drawn 3-D view starves the page in the container at the phone's pixel ratio: the connection to the host then times out.
+test.use({ deviceScaleFactor: 1 });
+
 test('on the real engine: the menu row under Settings, live in-place values, Copy as text, the clipboard fallback, Escape and Back', async ({ page }) => {
   test.setTimeout(420_000);
   const external: string[] = [];

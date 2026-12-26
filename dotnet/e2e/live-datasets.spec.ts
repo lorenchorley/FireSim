@@ -5,8 +5,10 @@ import { armPopupWatch, popups, session, watchPopups } from '../../e2e/helpers';
 import { APP } from './doors';
 import { buildKatoomba } from './liveKit';
 
-async function openDatasets(page: Page, id?: string): Promise<void> {
-  await page.evaluate((i) => (window as unknown as { __firesim: { app: { openDatasets(id?: string): void } } }).__firesim.app.openDatasets(i), id);
+/** From the Stats tab, as a person does: "See all", or (detail) the first of its largest data sets. The .NET page's hook cannot open a screen. */
+async function openDatasets(page: Page, detail = false): Promise<void> {
+  if (!(await page.getByTestId('data-open').isVisible())) await page.getByTestId('tab-stats').click();
+  await (detail ? page.locator('[data-testid^=data-row-]').first() : page.getByTestId('data-open')).click();
   await expect(page.getByTestId('datasets-screen')).toBeVisible();
 }
 
@@ -91,7 +93,7 @@ test('data sets: summary, filters, sort, detail, copy, Escape / Back one level a
   expect((await session(page)).playing).toBe(true);
 
   // Back (Android hardware Back = history back): detail → list → closed, and the simulation stays.
-  await openDatasets(page, 'terrain');
+  await openDatasets(page, true);
   await expect(page.getByTestId('dataset-detail')).toBeVisible();
   await page.goBack();
   await expect(page.getByTestId('dataset-detail')).toBeHidden();

@@ -149,7 +149,7 @@ test('real engine, slow tier, played at 3600x: the signal appears after the wait
   await expect.poll(async () => (await session(page)).speed).toBeLessThan(3600);
   expect(PRESETS).toContain((await session(page)).speed);
   await expect(btn).toBeHidden({ timeout: 5000 }); // a change of speed drops the reading; judged afresh after the wait
-  expect((await pace(page))?.level ?? null).not.toBe('waiting');
+  await expect.poll(async () => (await pace(page))?.level ?? null, { timeout: 5000 }).not.toBe('waiting');
   expect((await session(page)).playing).toBe(true);
   expect((await session(page)).error).toBeNull();
   expect(D).toBe(12 * 3600);
