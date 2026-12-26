@@ -136,10 +136,10 @@ float frontSmoke(vec3 p, float up, float t, out vec4 s, out float fine) {
   return body * place * min(amount, 2.5) * ${f(GATHERED)};
 }
 
-vec3 smokeColour(vec3 p, vec3 rd, vec4 s, float d, float above, float t) {
-  // Billows shade each other: a second look a little nearer to the sun.
+vec3 smokeColour(vec3 p, vec3 rd, vec4 s, float d, float above, float t, float weight) {
+  // Billows shade each other: a second look a little nearer to the sun, where this step counts and the sun gets there.
   vec4 s2; float a2;
-  float toward = smoke(p + uToSun * 85.0, t + 1.0e4, s2, a2);
+  float toward = weight * s.a > 0.012 ? smoke(p + uToSun * 85.0, t + 1.0e4, s2, a2) : d;
   float shade = exp(-(d * 30.0 + toward * 95.0) * ${f(DARKNESS)});
   float mu = dot(rd, uToSun);
   float phase = 0.62 + 0.85 * pow(max(mu, 0.0), 6.0) + 0.22 * max(-mu, 0.0);
@@ -234,7 +234,7 @@ void main() {
       float d = smoke(q, t, s, above) * mix(uSmokeNear, 1.0, smoothstep(80.0, ${f(FULL_FROM)}, t));
       if (d > 0.002) {
         vec3 stop = 1.0 - exp(-d * slab * ${f(DARKNESS)} * holdsBack(s.b));
-        vec3 c = smokeColour(q, rd, s, d, above, t);
+        vec3 c = smokeColour(q, rd, s, d, above, t, through.g * stop.g);
         light += through * stop * mix(c, uFogColour * uLightExposure, fogPart(t));
         through *= 1.0 - stop;
       }
