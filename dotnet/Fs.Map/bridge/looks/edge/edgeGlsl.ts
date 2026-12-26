@@ -1,0 +1,113 @@
+/**
+ * Shader text of the drawn edge of the fire (edgeLook.ts). First the line alone goes into a picture of its own, as wide on the
+ * screen everywhere: red the active line, green the glow round it, blue the part that is out, alpha how much of the line lies open.
+ * Where pieces meet, the largest value counts, so no joint shows. Then the pass that joins everything puts it on the picture.
+ */
+import { GROUND_READ } from '../fieldsGlsl';
+import { VIEW_GLSL } from '../viewGlsl';
+
+/** Half the width of the line and the reach of its glow, in points of the screen. */
+export const HALF_WIDTH = 1.35;
+export const REACH = 9;
+
+export const LINE_VERT = /* glsl */ `
+${VIEW_GLSL}
+${GROUND_READ}
+in vec3 position;                // which part of the piece, its end (0 or 1), side of the line (-1 or 1)
+in vec4 aEnds;                   // from east, north, to east, north
+in vec2 aLive;
+uniform mat4 uK1Clip;
+uniform vec2 uK1Size;            // the picture, in pixels
+uniform float uK1Point;          // pixels in a point of the screen
+uniform float uK1Parts;          // a piece is laid on the ground in so many parts
+flat out vec4 vEnds;             // both ends, in pixels
+flat out vec2 vNear;             // 1 / distance along the view, at both ends
+flat out vec2 vLive;
+flat out vec2 vSeen;
+
+/** 1 when no ground stands between this place and the eye, 0 behind a ridge. */
+float seen(vec3 p) {
+  vec3 way = uCameraPlace - p;
+  float over = 0.0;
+  for (int i = 1; i < 40; i++) {
+    float s = float(i) / 40.0;
+    vec3 q = p + way * mix(s, s * s, 0.7);   // closer steps near the line, where the ground is close to the ray
+    vec2 uv = (q.xy - uGroundPlace.xy) / uGroundPlace.zw;
+    if (uv != clamp(uv, 0.0, 1.0)) break;
+    over = max(over, textureLod(uGround, uv, 0.0).r - q.z);
+  }
+  return 1.0 - smoothstep(1.0, 8.0, over);
+}
+
+void main() {
+  vec2 a = mix(aEnds.xy, aEnds.zw, position.x / uK1Parts), b = mix(aEnds.xy, aEnds.zw, (position.x + 1.0) / uK1Parts);
+  vec3 pa = vec3(a, groundAt(a) + 1.5), pb = vec3(b, groundAt(b) + 1.5);
+  vec4 ca = uK1Clip * vec4(pa.x, pa.z * uVex, -pa.y, 1.0), cb = uK1Clip * vec4(pb.x, pb.z * uVex, -pb.y, 1.0);
+  const float LEAST = 0.5;
+  if (position.x >= uK1Parts || max(ca.w, cb.w) <= LEAST) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  // An end behind the eye moves to just before it.
+  if (ca.w < LEAST) ca = mix(ca, cb, (LEAST - ca.w) / (cb.w - ca.w));
+  if (cb.w < LEAST) cb = mix(cb, ca, (LEAST - cb.w) / (ca.w - cb.w));
+  vec2 sa = (ca.xy / ca.w * 0.5 + 0.5) * uK1Size, sb = (cb.xy / cb.w * 0.5 + 0.5) * uK1Size;
+  vec2 along = sb - sa;
+  float len = length(along);
+  along = len > 0.001 ? along / len : vec2(1.0, 0.0);
+  vEnds = vec4(sa, sb);
+  vNear = 1.0 / vec2(ca.w, cb.w);
+  vLive = vec2(mix(aLive.x, aLive.y, position.x / uK1Parts), mix(aLive.x, aLive.y, (position.x + 1.0) / uK1Parts));
+  vSeen = vec2(seen(pa), seen(pb));
+  float reach = ${REACH.toFixed(1)} * uK1Point;
+  vec2 at = (position.y < 0.5 ? sa - along * reach : sb + along * reach) + vec2(-along.y, along.x) * position.z * reach;
+  gl_Position = vec4(at / uK1Size * 2.0 - 1.0, 0.0, 1.0);
+}
+`;
+
+export const LINE_FRAG = /* glsl */ `
+${VIEW_GLSL}
+uniform vec2 uK1Size;
+uniform float uK1Point;
+flat in vec4 vEnds;
+flat in vec2 vNear;
+flat in vec2 vLive;
+flat in vec2 vSeen;
+out vec4 result;
+void main() {
+  vec2 along = vEnds.zw - vEnds.xy;
+  float t = clamp(dot(gl_FragCoord.xy - vEnds.xy, along) / max(dot(along, along), 1e-6), 0.0, 1.0);
+  vec2 here = vEnds.xy + along * t;
+  float d = distance(gl_FragCoord.xy, here) / uK1Point, soft = 0.5 / uK1Point;
+  float line = 1.0 - smoothstep(${HALF_WIDTH.toFixed(2)} - soft, ${HALF_WIDTH.toFixed(2)} + soft, d);
+  float glow = exp(-d * d / 14.0) * (1.0 - smoothstep(${(REACH * 0.6).toFixed(1)}, ${REACH.toFixed(1)}, d));
+  float live = mix(vLive.x, vLive.y, t), see = mix(vSeen.x, vSeen.y, t);
+  // Does a tree or another thing stand before this place of the line? Distances along the view.
+  float far = 1.0 / mix(vNear.x, vNear.y, t);
+  vec4 v = uInvProjection * vec4(0.0, 0.0, textureLod(uDepth, here / uK1Size, 0.0).r * 2.0 - 1.0, 1.0);
+  float open = 1.0 - smoothstep(2.0 + 0.01 * far, 6.0 + 0.02 * far, far + v.z / v.w);
+  result = vec4(line * live, glow * live, line * (1.0 - live), line * open) * see;
+}
+`;
+
+/** The line on the picture. Colours are linear. */
+export const EDGE_GLSL = /* glsl */ `
+uniform bool uK1On;
+uniform bool uK1Layers;          // a coloured layer with a key is shown: only the line, no glow, so that no colour of the key changes beside it
+uniform sampler2D uK1Line;
+const vec3 K1_LIVE = vec3(1.0, 0.50, 0.09), K1_GLOW = vec3(0.90, 0.10, 0.01), K1_OUT = vec3(0.045, 0.012, 0.008);
+/** Strength of the line where something covers it. */
+const float K1_COVERED = 0.62;
+vec4 k1Line() { return texelFetch(uK1Line, ivec2(gl_FragCoord.xy), 0); }
+/** On the ground, before smoke and flames: at full strength, and they cover it. */
+vec3 k1Ground(vec3 c, vec3 place, float dist) {
+  if (!uK1On || uK1Layers) return c;
+  vec4 l = k1Line();
+  return mix(c, (K1_LIVE * l.r + K1_OUT * l.b) / max(l.r + l.b, 0.001), l.a);
+}
+/** Once more on the finished picture, at a lower strength: this is what shows through smoke and trees and in every exposure. */
+vec3 k1Finish(vec3 c, vec2 uv) {
+  if (!uK1On) return c;
+  vec4 l = k1Line();
+  if (!uK1Layers) c = mix(c, K1_GLOW, 0.5 * l.g);
+  c = mix(c, K1_LIVE, K1_COVERED * l.r);
+  return mix(c, K1_OUT, K1_COVERED * l.b);
+}
+`;
