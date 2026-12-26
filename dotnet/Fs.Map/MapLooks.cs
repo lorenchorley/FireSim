@@ -84,12 +84,12 @@ public static class MapLooks
         new("j15", "Green creeks", false, LookGroup.Land, LookControl.Small, LookFrom.Light, "Damp gullies with ferns and dark trees."),
         // Light and sky
         new("g5", "Light from the fire", false, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "The fire lights the ground, the trees and the smoke."),
-        new("g19", "Real sky and storm cloud", false, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "Day, dusk and night with true light, and the cloud of a large fire."),
+        new("g19", "Real sky, sun and haze", true, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "Sky and light from the date, the time and the weather of the run."),
         new("h8", "Sunbeams through smoke", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "Beams of light and shadows in the smoke."),
-        new("h9", "Day turned to night", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "It gets dark under thick smoke."),
+        new("h9", "Day turned to night", true, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "It gets dark under thick smoke."),
         new("h19", "Storm made by the fire", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "The cloud over the fire grows and darkens."),
         new("j3", "The range at night", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "Lines of fire over dark ridges, seen from far away."),
-        new("j6", "Copper light", false, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Smoke before the sun turns the day copper."),
+        new("j6", "Copper light", true, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Smoke before the sun turns the day copper."),
         new("j16", "Cliff country at sunset", false, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Orange rock walls and blue ridges."),
         new("j17", "The wind change", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "A line of dust and cloud arrives with the new wind."),
         // Camera

@@ -32,6 +32,8 @@ uniform float uLightExposure;
 uniform vec3 uFogColour;
 uniform float uFogDensity;
 uniform float uSmokeNear;        // part of the smoke that is drawn right at the eye
+uniform vec3 uSmokeRed;          // 0: sunlight in the smoke keeps its colour; else the power for red, green, blue of what gets through
+uniform float uSmokeShade;       // 0: a look puts daylight through smoke on the ground itself, the smoke leaves its own shade out
 const float SKY = 1.0e6;         // distance of a pixel that shows no ground
 
 vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }

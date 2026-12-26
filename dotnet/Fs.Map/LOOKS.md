@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G16 [burnt ground]** and **J12 [what the fire left]** can be drawn. H1, H4 and H6 are part of G4 and G9. The others of the plan are in the list as not built, so *Settings* does not show them.
+State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]** and **J6 [copper light]** can be drawn. H1, H4 and H6 are part of G4 and G9. The others of the plan are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -175,6 +175,29 @@ With a coloured layer or the plain ground on, the burnt ground is today's and no
 **How it is drawn.** `src/render` has one shader for the ground, with the coloured layers in it. `ground/groundGlsl.ts` puts the burnt ground into the text of that shader, before the layers, and the mesh gets this material while a look is on. A test and the first use check that the places in the text are still there. When one is missing, the map keeps today's ground and the browser's console says why. A look that also changes the ground (G17) must put its text into the same material: only one can be on the mesh.
 
 **Cost.** Both are cheap, for *Small extras*: no picture of their own, a few reads of noise in the pixels that show burnt ground, and thin ribbons. Not measured on a graphics card yet: the limit for all looks of the ground together (G16, J12, G5, H17, J13) is 4 ms at 0.78 million pixels on the owner's computer.
+
+**G19, real sky, sun and haze** (`sky/`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where the sun stands: date, time and place of the run. Its colour and the colours of the sky, from the way of the light through the air (`sky/airLight.ts`) | How far the eye opens for a dark sky (`sky/daylight.ts`). By day the ground is about as bright as today. The glare around the sun is softer than real, so that it does not hide the map |
+| How much of the sky the clouds cover, and how much sunlight they take (today's rule) | The shapes of the clouds and their drift. There is one layer; the weather does not say which kind |
+| How milky the air is: from the humidity. The numbers behind this rule are an assumption, not a measurement | Stars. They do not stand where the real ones stand, and there is no moon |
+| | Under the horizon, where the land of the model ends: an even ground colour in haze, without any detail |
+
+**H9, day turned to night** and **J6, copper light** (`sky/smokeShade.ts`). They are one calculation: H9 takes the light away, J6 gives what is left its colour. Each works alone
+
+| From the simulation | Decoration |
+|---|---|
+| How much smoke stands between each place on the ground and the sun, and over its surroundings. The same smoke as G9 | The colour: smoke holds back blue more than red (0.72, 1 and 1.42 for red, green and blue) |
+| How much smoke stands between the eye and the sun: a small red sun, or none | Only 42 % of the loss counts as dark on the ground, because smoke throws most light forward |
+| | The eye opens under dark smoke, at most to one and a half times the light |
+
+With G9 on, H9 takes the place of the shade that G9 puts on the ground (`uSmokeShade`). With J6 on, sunlight inside the smoke turns red on its way down (`uSmokeRed`).
+
+While a coloured layer, the zones or coded trees are shown, G19, H9 and J6 leave ground and trees as today draws them (rule 3). Only the sky and the smoke change.
+
+G19 is the one look that lights today's materials. It writes its light into the shared uniforms of the view just before the scene is drawn and puts today's values back right after (`SkyLook.light` and `SkyLook.march`). The setting *Night lighting* keeps its effect.
 
 ## How to add a look
 
