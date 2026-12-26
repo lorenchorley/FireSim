@@ -17,9 +17,12 @@ public static class OwnDetail
 
     public const string WHERE = "This program runs the finer grids itself, on this computer.";
 
-    /// <summary>What a run adds to the program and its page while Setup is on the screen: a part for every run and a part for each fire cell.</summary>
-    public const double RUN_BYTES = 395 * MIB;
-    public const double CELL_BYTES = 4460;
+    /// <summary>
+    /// What a run adds to the program and its page as they are on Setup: a part for every run and a part for each fire cell. Fitted to the peaks
+    /// over 6 km: 1,025 MiB with 30 m cells, 1,290 with 20 m and 2,438 with 10 m, of which 309 are there before.
+    /// </summary>
+    public const double RUN_BYTES = 540 * MIB;
+    public const double CELL_BYTES = 4630;
 
     /// <summary>What must stay free for Windows and the other programs.</summary>
     public const double SPARE_BYTES = 512 * MIB;

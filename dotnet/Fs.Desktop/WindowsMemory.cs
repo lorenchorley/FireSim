@@ -1,15 +1,29 @@
-// The memory Windows can give to programs now (the finer grids ask before a start).
+// The memory a run can have now (the finer grids ask before a start): what Windows has free, and what this program still holds of the last run.
 using System.Runtime.InteropServices;
 using Fs.App.Contracts;
 
 namespace Fs.Desktop;
 
-public sealed partial class WindowsMemory : IOwnFinerGrids
+public sealed partial class WindowsMemory(MainWindow window) : IOwnFinerGrids
 {
+    /// <summary>What the program and its web view hold on Setup before any run (309 MiB measured). OwnDetail.RUN_BYTES counts from there.</summary>
+    private const long SetupBytes = 310L * 1024 * 1024;
+
+    private (long At, double? Free) _last = (long.MinValue / 2, null);
+
+    /// <summary>Setup asks several times for each picture it draws, and a look at every process costs some milliseconds: one answer serves for a second.</summary>
     public double? FreeMemory()
     {
+        var now = Environment.TickCount64;
+        if (now - _last.At >= 1000) _last = (now, Look());
+        return _last.Free;
+    }
+
+    private double? Look()
+    {
         var status = new Status { Length = (uint)Marshal.SizeOf<Status>() };
-        return GlobalMemoryStatusEx(ref status) ? status.FreePhysical : null;
+        // The page gives the memory of a run back within 15 s of its end; the next run uses it again.
+        return GlobalMemoryStatusEx(ref status) ? status.FreePhysical + Math.Max(0, window.MemoryHeld() - SetupBytes) : null;
     }
 
     /// <summary>MEMORYSTATUSEX.</summary>

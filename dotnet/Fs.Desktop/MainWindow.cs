@@ -43,8 +43,32 @@ public sealed partial class MainWindow : Form
         Controls.Add(view);
     }
 
+    private CoreWebView2? _core;
+
+    /// <summary>Private memory (bytes) of this program and of the processes of its web view. On the thread of the window.</summary>
+    public long MemoryHeld()
+    {
+        long sum = 0;
+        int[] web = _core is null ? [] : [.. _core.Environment.GetProcessInfos().Select(p => p.ProcessId)];
+        foreach (var id in web.Append(Environment.ProcessId))
+        {
+            try
+            {
+                using var process = System.Diagnostics.Process.GetProcessById(id);
+                sum += process.PrivateMemorySize64;
+            }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                // It ended in between.
+            }
+        }
+
+        return sum;
+    }
+
     private void Prepare(CoreWebView2 core)
     {
+        _core = core;
         var s = core.Settings;
         s.AreDevToolsEnabled = AppParams.Parse("?" + _options.Query).Debug;
         s.AreDefaultContextMenusEnabled = s.AreDevToolsEnabled; // its menu has "Reload", which would end the run

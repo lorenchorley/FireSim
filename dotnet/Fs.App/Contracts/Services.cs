@@ -44,7 +44,7 @@ public interface IScreenAwake
 /// </summary>
 public interface IOwnFinerGrids
 {
-    /// <summary>Memory (bytes) the computer can give to programs now; null when it does not say.</summary>
+    /// <summary>Memory (bytes) that a run can have now; null when the computer does not say.</summary>
     double? FreeMemory();
 }
 
