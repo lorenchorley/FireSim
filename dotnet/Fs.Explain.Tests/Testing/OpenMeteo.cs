@@ -1,6 +1,7 @@
 // src/explain/testing/openMeteo.ts: reader of the bundled Open-Meteo fixtures (tests/fixtures/live/*.json).
 using System.Globalization;
 using System.Text.Json;
+using Fs.Solver.Core;
 
 namespace Fs.Explain.Tests.Testing;
 
