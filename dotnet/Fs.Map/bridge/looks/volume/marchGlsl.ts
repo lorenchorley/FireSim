@@ -311,27 +311,32 @@ uniform vec2 uVolumeFull;
 uniform bool uShadeOn;
 uniform float uShadeSun;         // part of the daylight that comes straight from the sun
 float volumeDist(vec2 uv) { float d; viewRay(uv, texelFetch(uDepth, ivec2(uv * uVolumeFull), 0).r, d); return d; }
+float volumeApart(vec2 texel, float dist) { float d = volumeDist((clamp(texel, vec2(0.0), uVolumeSize - 1.0) + 0.5) / uVolumeSize); return abs(d - dist) / min(d, dist); }
 vec3 volumeOver(vec3 c, vec2 uv, float dist) {
   vec2 at = uv * uVolumeSize - 0.5, near = floor(at + 0.5);
-  vec4 sharp = vec4(0.0), wide = vec4(0.0);
-  float sharpAll = 0.0, wideAll = 0.0;
-  // The walk starts at another place in each pixel, in a pattern that is even over 3 by 3 pixels: the wide mean hides it.
-  for (int i = 0; i < 9; i++) {
-    vec2 texel = clamp(near + vec2(float(i % 3) - 1.0, float(i / 3) - 1.0), vec2(0.0), uVolumeSize - 1.0), off = abs(texel - at);
-    vec2 a = max(1.0 - off, 0.0), b = max(1.5 - off, 0.0);
-    float d = volumeDist((texel + 0.5) / uVolumeSize), same = 1.0 / (0.02 + abs(d - dist) / min(d, dist));
-    vec4 v = texelFetch(uVolume, ivec2(texel), 0);
-    float w = (a.x * a.y + 0.001) * same;
-    sharp += w * v;
-    sharpAll += w;
-    w = (b.x * b.y + 0.001) * same;
-    wide += w * v;
-    wideAll += w;
+  vec4 sum;
+  float apart = max(max(volumeApart(near - 1.0, dist), volumeApart(near + 1.0, dist)), max(volumeApart(near + vec2(1.0, -1.0), dist), volumeApart(near + vec2(-1.0, 1.0), dist)));
+  if (apart < 0.4) {
+    // One distance all around. The walk starts at another place in each pixel: four soft looks 0.75 pixels away cancel that pattern.
+    sum = textureLod(uVolume, uv, 0.0);
+    if (sum.a < 0.995) {
+      vec2 px = 0.75 / uVolumeSize, py = vec2(px.x, -px.y);
+      vec4 wide = 0.25 * (textureLod(uVolume, uv - px, 0.0) + textureLod(uVolume, uv + px, 0.0) + textureLod(uVolume, uv - py, 0.0) + textureLod(uVolume, uv + py, 0.0));
+      // Where the two differ much there is a flame or an edge, not the pattern: that stays sharp.
+      sum = mix(wide, sum, smoothstep(0.08, 0.24, abs(wide.g - sum.g) + abs(wide.a - sum.a)));
+    }
+  } else {
+    // An edge: of the nine nearest pixels those at the same distance count.
+    float all = 0.0;
+    sum = vec4(0.0);
+    for (int i = 0; i < 9; i++) {
+      vec2 texel = clamp(near + vec2(float(i % 3) - 1.0, float(i / 3) - 1.0), vec2(0.0), uVolumeSize - 1.0), w2 = max(1.0 - abs(texel - at), 0.0);
+      float w = (w2.x * w2.y + 0.001) / (0.02 + volumeApart(texel, dist));
+      sum += w * texelFetch(uVolume, ivec2(texel), 0);
+      all += w;
+    }
+    sum /= all;
   }
-  sharp /= sharpAll;
-  wide /= wideAll;
-  // Where the two differ much there is a flame or an edge, not the pattern: that stays sharp.
-  vec4 sum = mix(wide, sharp, smoothstep(0.08, 0.24, abs(wide.g - sharp.g) + abs(wide.a - sharp.a)));
   // One number says how much is held back; the picture behind gets the mean colour of smoke for it.
   vec3 x = c * pow(vec3(sum.a), vec3(0.88, 1.0, 1.18)) + sum.rgb;
 #ifdef DEVELOPED

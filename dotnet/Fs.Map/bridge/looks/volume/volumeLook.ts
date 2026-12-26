@@ -37,7 +37,7 @@ export class VolumeLook implements Look {
   private askedAt = 0;
 
   constructor(private readonly view: Record<string, THREE.IUniform>, private readonly fields: LookFields) {
-    this.target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+    this.target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
     const v = (value: unknown): THREE.IUniform => ({ value });
     this.u = {
       uFlamesOn: v(false), uSmokeOn: v(false), uSteps: v(100), uStride: v(1), uSmokeSteps: v(40), uCrowns: v(0), uRanks: v(0), uAway: v(new THREE.Vector4()), uFarLow: v(new THREE.Vector3()), uFarHigh: v(new THREE.Vector3()), uVeilOn: v(false), uFullSize: v(new THREE.Vector2(1, 1)), uLowSize: v(new THREE.Vector2(1, 1)),
