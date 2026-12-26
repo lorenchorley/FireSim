@@ -188,12 +188,13 @@ was garbage. Each picture leaves 15 MiB of arrays and a frame of 15 MiB in the l
 last 570 MiB of allocations. Other settings of the collector did less: not concurrent 1,079 to 1,102 MiB, conserve memory 957 to 988, both 880.
 Now the host asks for a collection in the background after each 64 MiB (`PictureMemory.cs`). After the last session it gives the memory back.
 
-`link.mjs`, loopback, hold 8:4, 900 s of fire, fast tier, the three hosts in turns in a loaded container, resident memory:
+`link.mjs`, loopback except where a row says otherwise, hold 8:4, 900 s of fire, fast tier, the three hosts in turns in a loaded container, resident memory:
 
 | Ground | | C# before | C# now | Node |
 |---|---|---|---|---|
 | synthetic 10 m, 3 turns | peak | 1,100 to 1,107 MiB | 771 to 811 MiB | 757 to 776 MiB |
 | | 2 s after the page left | 1,101 to 1,108 MiB | 131 to 160 MiB | 556 to 575 MiB |
+| the same at 100 Mbit/s with 10 ms, 2 turns | peak | 1,074 to 1,075 MiB | 782 to 783 MiB | 767 to 821 MiB |
 | Katoomba 30 m, 2 turns | peak | 232 to 238 MiB | 223 MiB | 263 to 269 MiB |
 | | 2 s after the page left | 233 to 240 MiB | 106 to 107 MiB | 193 to 209 MiB |
 
