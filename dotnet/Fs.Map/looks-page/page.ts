@@ -1,6 +1,7 @@
 /**
  * The page that shows and measures the looks with recorded values of a run, in one file without a network (build-looks-page.mjs).
  * In the address, after #: looks=g4,g9  t=900 (nearest recorded time)  view=near|wide|inside  detail=0..3  night=1  measure=1  bar=0
+ * size=1280x720 (pixels of the picture)  demo=fuels (changed values, to see the three colours of smoke)
  */
 import { createMap } from '../bridge/bridge';
 import type { SceneView } from '../../../src/render/SceneView';
@@ -33,17 +34,42 @@ async function main(): Promise<void> {
     window.fetch = (input, init) => (String(input).startsWith(base) ? Promise.resolve(String(input).endsWith('imagery.json') && String(input).includes(site) ? new Response(JSON.stringify(meta)) : new Response(null, { status: 404 })) : read(input, init));
     keepSitePhoto(site, URL.createObjectURL(new Blob([bytes(jpg)], { type: 'image/jpeg' })));
   }
+  // A fixed number of pixels, whatever the window and the zoom of the screen: figures of two computers can then be compared.
+  const setSize = (text: string): void => {
+    const size = text.split('x').map(Number);
+    Object.assign(el('map').style, size.length === 2 ? { inset: 'auto', left: '0', top: '0', width: `${size[0]! / devicePixelRatio}px`, height: `${size[1]! / devicePixelRatio}px` } : { inset: '0', width: '', height: '' });
+  };
+  setSize(params.get('size') ?? '');
   const map = createMap(el('map'), { kind: '3d', quality: (params.get('quality') as 'low' | null) ?? 'high', assetBase: base, debug: true, looks: [] }, null);
   const init = decodeValue(await open(packed.init)) as any;
   const scenario = init.scenario ?? init;
-  if (params.get('night')) scenario.startTime += 12 * 3600e3;
   await map.setScenario(encodeValue({ scenario, demoSiteId: packed.photo?.site }));
   map.setLayers({ insightMarkers: false, isochroneMinutes: 0, wind: 'off', embers: params.get('embers') !== '0', vegetation: params.get('trees') !== '0' } as any);
   const view = (window as any).__firesim.view as SceneView;
+  // The recorded runs start at noon.
+  const setNight = (on: boolean): void => view.setStartTime(scenario.startTime + (on ? 12 * 3600e3 : 0));
+  if (params.get('night')) setNight(true);
   const snaps = await Promise.all(packed.snaps.map(async (s) => {
     const m = decodeValue(await open(s.data)) as any;
     return { t: s.t, snap: m.snapshot ?? m };
   })); // prettier-ignore
+
+  // Made up, only to look at H6: the south third of the fire burns weakly in damp forest, the middle third weakly in grass.
+  if (params.get('demo') === 'fuels') {
+    document.title = 'CHANGED VALUES: three fuels';
+    for (const { snap } of snaps) {
+      const { grid: g, arrivalTime, intensity } = snap.fire;
+      const reached = [...arrivalTime.keys()].filter((k: number) => snap.time - arrivalTime[k] >= 0 && snap.time - arrivalTime[k] < 900).map((k: number) => Math.floor(k / g.nx));
+      const low = Math.min(...reached);
+      const third = (Math.max(...reached) - low + 1) / 3;
+      for (let k = 0; k < arrivalTime.length; k++) {
+        const part = Math.floor((Math.floor(k / g.nx) - low) / third);
+        if (part < 2) intensity[k] = Math.min(intensity[k], 1500);
+        if (part < 1) snap.moisture[k] = 25;
+        if (part === 1) (view as any).fuel.type[k] = 2;
+      }
+    }
+  }
 
   let at = 0;
   const show = (i: number): void => {
@@ -51,6 +77,7 @@ async function main(): Promise<void> {
     map.update(encodeValue(snaps[i]!.snap));
     el('time').textContent = `${Math.round(snaps[i]!.t / 60)} min`;
     (el('slider') as HTMLInputElement).value = String(i);
+    (el('go') as HTMLSelectElement).value = String(i);
   };
   const look = (kind: string): void => {
     const s = snaps[at]!.snap;
@@ -113,6 +140,17 @@ async function main(): Promise<void> {
     } else playing = setInterval(() => show((at + 1) % snaps.length), 1500);
     el('play').textContent = playing ? 'Stop' : 'Play';
   };
+  const pick = (id: string, value: string, done: (v: string) => void): void => {
+    const box = el(id) as HTMLSelectElement;
+    box.value = value;
+    box.onchange = () => done(box.value);
+  };
+  for (const [i, s] of snaps.entries()) (el('go') as HTMLSelectElement).add(new Option(`minute ${Math.round(s.t / 60)}`, String(i)));
+  pick('go', String(at), (v) => (show(Number(v)), look('near')));
+  pick('size', params.get('size') ?? '', setSize);
+  pick('detail', params.get('detail') ?? '', (v) => map.setLookDetail(v === '' ? null : Number(v)));
+  (el('night') as HTMLInputElement).checked = params.get('night') !== null;
+  el('night').onchange = () => (setNight((el('night') as HTMLInputElement).checked), show(at));
   if (params.get('bar') === '0') el('bar').style.display = 'none';
 
   const f = (v: number | null | undefined): string => (v === null || v === undefined ? '-' : v.toFixed(1));
@@ -140,11 +178,11 @@ async function main(): Promise<void> {
         }
       }
     } finally {
-      map.setLookDetail(params.get('detail') ? Number(params.get('detail')) : null);
+      map.setLookDetail((el('detail') as HTMLSelectElement).value === '' ? null : Number((el('detail') as HTMLSelectElement).value));
       measuring = false;
     }
     const cv = (view as any).renderer.domElement as HTMLCanvasElement;
-    const result = { card, picture: `${cv.width}x${cv.height}`, readyMs: map.lookStats()?.volume?.readyMs ?? null, lines: out };
+    const result = { card, minute: Math.round(snaps[at]!.t / 60), picture: `${cv.width}x${cv.height}`, readyMs: map.lookStats()?.volume?.readyMs ?? null, lines: out };
     (window as any).__looksMeasured = result;
     el('result').textContent = JSON.stringify(result, null, 1);
     (el('result') as HTMLElement).style.display = 'block';

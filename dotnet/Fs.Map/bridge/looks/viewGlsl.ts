@@ -31,6 +31,7 @@ uniform vec3 uSkyLight;
 uniform float uLightExposure;
 uniform vec3 uFogColour;
 uniform float uFogDensity;
+uniform float uSmokeNear;        // part of the smoke that is drawn right at the eye
 const float SKY = 1.0e6;         // distance of a pixel that shows no ground
 
 vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }

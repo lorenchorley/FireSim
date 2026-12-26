@@ -3,7 +3,7 @@
  * named here once; `insideOf` says at once when one of them is missing instead of failing later in a drawn frame.
  */
 import type * as THREE from 'three';
-import type { FireField, SimSnapshot } from '../../../../src/core/types';
+import type { FireField, FuelMap, SimSnapshot } from '../../../../src/core/types';
 import type { LayerState } from '../../../../src/render/layers';
 import type { OverlayField } from '../../../../src/render/fields';
 import type { OverlayScale } from '../../../../src/render/legends';
@@ -12,6 +12,7 @@ import type { FlameLayer } from '../../../../src/render/fireLayer';
 import type { SmokeLayer } from '../../../../src/render/smokeLayer';
 import type { EmberLayer } from '../../../../src/render/emberLayer';
 import type { SkyDome } from '../../../../src/render/skyDome';
+import type { VegetationLayer } from '../../../../src/render/vegetationLayer';
 import type { AtmosphereSampler } from '../../../../src/render/atmosphereSampler';
 
 export interface SceneInside {
@@ -21,9 +22,10 @@ export interface SceneInside {
   readonly u: Record<string, THREE.IUniform>;
   readonly motionQuery: MediaQueryList | null;
   readonly hf: HeightField | null;
-  readonly terrainLayer: { setOverlay(field: OverlayField | null, scale: OverlayScale | null, fireDerived: boolean): void } | null;
+  readonly terrainLayer: { readonly group: THREE.Object3D; setOverlay(field: OverlayField | null, scale: OverlayScale | null, fireDerived: boolean): void } | null;
   readonly snap: SimSnapshot | null;
   readonly fire: FireField | null;
+  readonly fuel: FuelMap | null;
   readonly layers: LayerState;
   /** Height above sea level of the lowest ground of the air model. */
   readonly atmBase: number;
@@ -42,12 +44,13 @@ export interface SceneInside {
   readonly smoke: SmokeLayer;
   readonly embers: EmberLayer;
   readonly sky: SkyDome;
+  readonly vegetation: VegetationLayer | null;
   readonly sampler: AtmosphereSampler | null;
   /** False while a frame is drawn out of turn (renderNow): such a frame says nothing about the speed. */
   readonly measuring: boolean;
 }
 
-const NEEDED = ['renderer', 'scene', 'u', 'hf', 'terrainLayer', 'snap', 'layers', 'atmBase', 'heldStill', 'dirty', 'displayTime', 'timeFrom', 'timeTo', 'timeT0', 'timeDur', 'flames', 'smoke', 'embers', 'sky', 'sampler', 'measuring'];
+const NEEDED = ['renderer', 'scene', 'u', 'hf', 'terrainLayer', 'snap', 'fuel', 'layers', 'atmBase', 'heldStill', 'dirty', 'displayTime', 'timeFrom', 'timeTo', 'timeT0', 'timeDur', 'flames', 'smoke', 'embers', 'sky', 'vegetation', 'sampler', 'measuring'];
 
 export function insideOf(view: object): SceneInside {
   const missing = NEEDED.filter((k) => !(k in view));
