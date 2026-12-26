@@ -84,7 +84,10 @@ if (args.Length > 0 && args[0] == "run")
             string? file = folder == null ? null : Path.Combine(folder, $"level{level.Number}.restart");
             if (file != null && File.Exists(file)) run.Load(file);
             LevelResult r;
-            try { r = run.Finish(null, file == null ? null : () => run.Save(file), stop.Token); } finally { if (file != null) run.Save(file); }
+            // the time in the file, so that a run in pieces shows how far it is
+            void Say(string what) { if (file != null) Console.WriteLine($"level {level.Number} {what} at {run.Time:F1} s of {site.Duration:F0} s after the ignition"); }
+            Say("goes on");
+            try { r = run.Finish(null, file == null ? null : () => run.Save(file), stop.Token); } finally { if (file != null) run.Save(file); Say("is saved"); }
             foreach (var h in r.History) Console.WriteLine($"{h.Time,6:F0} s  {h.Hectares,8:F3} ha  {h.HeatMegawatt,8:F1} MW  strongest wind up {h.StrongestUpdraught:F2} m/s");
             Console.WriteLine($"level {level.Number}: {r.Seconds:F0} s of calculation, {r.OuterSteps} air steps, {r.FrontSteps} front steps");
             return 0;
