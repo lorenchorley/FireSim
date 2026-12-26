@@ -1,6 +1,6 @@
 /**
  * The layers, wind and air panels, the legend and the Wind detail sheet on the real screen with the real engine, on a
- * phone in the dark theme and on a desktop in the light one. Nothing in the console. With FS_SHOTS, one picture of each:
+ * phone and on a desktop, in the dark and in the light theme. Nothing in the console. With FS_SHOTS, one picture of each:
  * the same spec runs against the TypeScript application, so the pictures can be laid side by side.
  */
 import { expect, test } from '../../e2e/fixtures';
@@ -11,6 +11,8 @@ const shots = process.env.FS_SHOTS;
 
 const looks = [
   { name: 'phone-dark', theme: 'dark', size: null },
+  { name: 'phone-light', theme: 'light', size: null },
+  { name: 'desktop-dark', theme: 'dark', size: { width: 1280, height: 800 } },
   { name: 'desktop-light', theme: 'light', size: { width: 1280, height: 800 } },
 ] as const;
 
