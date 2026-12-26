@@ -31,8 +31,8 @@ vec3 gbCells(vec2 p) {
   return vec3(a, b - a, id);
 }
 
-/** Ground that the fire has passed: its own colour, before light. glow: light that it gives. */
-vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, out vec3 glow) {
+/** Ground that the fire has passed: its own colour, before light. soil: 1 where soil and wood can lie, 0 on a steep face. glow: light that it gives. */
+vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, float soil, out vec3 glow) {
   float fine = 1.0 - smoothstep(0.03, 0.22, pxm);    // centimetres can be seen
   float mid = 1.0 - smoothstep(0.35, 2.2, pxm);      // metres can be seen
   float gone = burn.b;
@@ -46,7 +46,7 @@ vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, o
   float settled = 0.3 + 0.7 * smoothstep(120.0, 1800.0, dt);
   float at = 0.74 - 0.24 * gone;
   float white = mix(0.22 * gone, smoothstep(at, at + 0.13, 0.55 * n1 + 0.30 * n2 + 0.10 * n3 + 0.05 * n0), mix(0.35, 1.0, mid));
-  c = mix(c, vec3(0.30, 0.29, 0.275) * (0.72 + 0.5 * n4), white * settled * 0.85);
+  c = mix(c, vec3(0.30, 0.29, 0.275) * (0.72 + 0.5 * n4), white * settled * soil * 0.85);
 
   float young = 1.0 - smoothstep(0.0, band, dt);
   float ember = max(0.75 * burn.a, 0.55 * exp(-dt / 1500.0)); // the simulation says how long a cell burns; a few logs glow on after it
@@ -55,7 +55,7 @@ vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, o
     // One fallen branch or log in some squares of 7 m, where a forest burnt: white ash beside it, black wood, glowing cracks.
     vec2 sq = floor(p / 7.0);
     float h = gbHash(sq + 3.0), a = 6.2832 * gbHash(sq + 11.0);
-    if (h < 0.55 && gone > 0.42) {
+    if (h < 0.55 && gone > 0.42 && soil > 0.6) {
       vec2 way = vec2(cos(a), sin(a)), q = p - (sq + 0.5) * 7.0 - 1.3 * (vec2(gbHash(sq + 5.0), gbHash(sq + 17.0)) - 0.5);
       float half1 = 0.8 + 1.7 * gbHash(sq + 23.0), r = 0.08 + 0.13 * gbHash(sq + 29.0);
       float along = dot(q, way), across = dot(q, vec2(-way.y, way.x)) + 0.10 * (n2 - 0.5) * along;
@@ -86,7 +86,7 @@ vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, o
   }
   float spots = smoothstep(0.80 - 0.18 * ember, 0.93, gbNoise(p / 3.1 + 9.0)) * ember;
   spots = mix(0.10 * ember * ember, spots, 1.0 - smoothstep(3.0, 9.0, pxm)) * (1.0 - 0.7 * fine);
-  float heat = bed + crackHeat + 0.9 * logHeat * max(ember, young) + 0.8 * spots;
+  float heat = (bed + crackHeat + 0.9 * logHeat * max(ember, young) + 0.8 * spots) * (0.15 + 0.85 * soil);
   glow = mix(vec3(0.85, 0.10, 0.012), vec3(1.25, 0.46, 0.075), clamp(young + 0.25 * heat, 0.0, 1.0)) * heat * breath * (0.55 + 0.9 * n4) * 1.5;
   return c;
 }
@@ -116,7 +116,9 @@ const CALL = /* glsl */ `
         vec2 gbSun = uSunDir.y > 0.0 ? vec2(uSunDir.x, -uSunDir.z) * min(1.0, uSunI) : vec2(0.0);
         vec3 gbGlow = emit;
         if (uBurntOn > 0.5) {
-          vec3 gbC = gbGround(p, dt, gbBurn, gbPxm, uBurnBand, gbSun, gbGlow);
+          float gbSoil = (1.0 - smoothstep(0.9, 1.9, slope)) * (1.0 - 0.85 * rock);
+          vec3 gbC = gbGround(p, dt, gbBurn, gbPxm, uBurnBand, gbSun, gbSoil, gbGlow);
+          gbC = mix(gbC, gbNatural * 0.3, 0.7 * smoothstep(0.3, 0.9, rock)); // rock keeps its bands under the soot
           gbGlow *= 0.35 + 0.65 * fw;
           col = mix(gbBefore, gbC * (light * 0.95 + glowLight + 0.02) * 1.15, smoothstep(0.0, 45.0, dt));
         }

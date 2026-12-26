@@ -152,7 +152,7 @@ A snapshot names the embers that lit a fire only afterwards. Which ember in the 
 |---|---|
 | Where the ground is burnt, and since when: only where the fire has arrived | The pattern of char, pale ash, cracks and embers; fallen logs and branches, painted on the ground |
 | Which cells still burn (`burnState`): they glow most | Glow after that: it dies down over about 25 minutes (the rule of today's ground) |
-| How much pale ash: the fuel that is gone, from intensity and spread rate (Byram) | The size and place of the patches |
+| How much pale ash: the fuel that is gone, from intensity and spread rate (Byram) | The size and place of the patches. On steep faces and bare rock there is only soot: no ash, no logs, little glow |
 | Thin smoke only over burnt cells that lost fuel, leaning with the simulated wind | Which places have a thread of smoke, its height and its curls; it dies down over about 90 minutes |
 
 Four states can be told apart: *not burnt* (the photo), *burning* (bright beds behind the front), *glowing* (black with red spots), *burnt* (black and grey).
@@ -174,7 +174,7 @@ With a coloured layer or the plain ground on, the burnt ground is today's and no
 
 **How it is drawn.** `src/render` has one shader for the ground, with the coloured layers in it. `ground/groundGlsl.ts` puts the burnt ground into the text of that shader, before the layers, and the mesh gets this material while a look is on. A test and the first use check that the places in the text are still there. When one is missing, the map keeps today's ground and the browser's console says why. A look that also changes the ground (G17) must put its text into the same material: only one can be on the mesh.
 
-**Cost.** Both are cheap, for *Small extras*: no picture of their own, a few reads of noise in the pixels that show burnt ground, and thin ribbons.
+**Cost.** Both are cheap, for *Small extras*: no picture of their own, a few reads of noise in the pixels that show burnt ground, and thin ribbons. Not measured on a graphics card yet: the limit for all looks of the ground together (G16, J12, G5, H17, J13) is 4 ms at 0.78 million pixels on the owner's computer.
 
 ## How to add a look
 

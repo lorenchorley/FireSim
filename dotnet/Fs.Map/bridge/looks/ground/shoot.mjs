@@ -29,7 +29,7 @@ for (const job of jobs) {
   const got = await pages.get(key).evaluate(async ([w, wait]) => {
     const p = window.__looksPage, q = Object.fromEntries(new URLSearchParams(w)), sleep = (ms) => new Promise((done) => setTimeout(done, ms));
     if (q.t) p.show(p.times().reduce((b, t, i, all) => (Math.abs(t - q.t) < Math.abs(all[b] - q.t) ? i : b), 0));
-    if (q.layer !== undefined) p.map.setLayers({ overlay: q.layer || 'none' });
+    p.map.setLayers({ overlay: q.layer || 'none' });
     const looks = (q.looks ?? '').split(',').filter(Boolean);
     p.map.setLooks(looks);
     p.view.displayTime = p.view.timeTo;
