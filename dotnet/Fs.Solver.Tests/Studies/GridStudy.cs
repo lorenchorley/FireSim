@@ -175,11 +175,11 @@ public sealed class GridStudy
 
         // Act
         Parallel.For(0, jobs.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, q =>
-            found[q] = Burn(cell, jobs[q].Angle, With(jobs[q].Rule, Schemes[scheme]), [5400, 10800], (0, 0)));
+            found[q] = Burn(cell, jobs[q].Angle, With(jobs[q].Rule, Schemes[scheme]), [1800, 5400, 10800], (0, 0)));
 
         // Assert
         StudyOut.Write($"grid-{StudyOut.N(cell)}-{scheme.Replace(' ', '-')}.csv", [$"scheme,cell_m,rule,angle,{Header}", .. jobs.SelectMany((j, q) => found[q].Select(r => $"{scheme},{StudyOut.N(cell)},{j.Rule},{j.Angle},{Text(r)}"))]);
-        Assert.IsTrue(found.All(f => f.Count == 2));
+        Assert.IsTrue(found.All(f => f.Count == 3));
     }
 
     /// <summary>
