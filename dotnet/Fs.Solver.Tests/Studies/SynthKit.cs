@@ -16,28 +16,42 @@ internal sealed record Synth
     public double Cell { get; init; } = 30;
     public Func<double, double, double> Elevation { get; init; } = (_, _) => 500;
     public FuelType Fuel { get; init; } = FuelType.DryForestShrubby;
+    /// <summary>Another fuel at (x, y); null keeps <see cref="Fuel"/>.</summary>
+    public Func<double, double, FuelType?>? FuelAt { get; init; }
     public Action<FuelMap>? ChangeFuel { get; init; }
     public double TemperatureC { get; init; } = 32;
     public double Rh { get; init; } = 20;
     public double WindKmh { get; init; } = 20;
     public double WindFromDeg { get; init; } = 270;
+    public double CloudPct { get; init; }
+    public double DroughtFactor { get; init; } = 10;
+    public double Kbdi { get; init; } = 100;
+    /// <summary>In place of the constant weather.</summary>
+    public WeatherSeries? Weather { get; init; }
+    public DateTime StartUtc { get; init; } = new(2025, 12, 20, 2, 0, 0, DateTimeKind.Utc);
     public double Duration { get; init; } = 4 * 3600;
     public double SourceElevation { get; init; } = 500;
     public Ignition[] Ignitions { get; init; } = [];
+    public ScenarioEdit[] Edits { get; init; } = [];
+    public QualityTier Tier { get; init; } = QualityTier.Fast;
     public Action<SimOptions>? Options { get; init; }
     /// <summary>Constant dead fuel moisture (%).</summary>
     public double? MoisturePct { get; init; }
     public bool Heating { get; init; } = true;
     public Action<SpreadParams>? Spread { get; init; }
     public Action<SimSnapshot>? OnSnapshot { get; init; }
+    public Action<EmberLandingEvent>? OnLanding { get; init; }
+    /// <summary>Called on the new simulation, before the spin-up.</summary>
+    public Action<Simulation>? Setup { get; init; }
 
     /// <summary>The run, ready to advance.</summary>
     public Simulation Start()
     {
         ScenarioData s = Scenario();
-        var hooks = new SimulationTestHooks { SurfaceHeating = Heating ? null : false };
+        var hooks = new SimulationTestHooks { SurfaceHeating = Heating ? null : false, EmberLanding = OnLanding };
         if (MoisturePct is double m) hooks.Moisture = (field, _, _) => Array.Fill(field, (float)m);
-        var sim = new Simulation(s, new SimulationOptions { Tier = TierRequest.Fast, TestHooks = hooks, ExplainFactory = InsightEngine.Create, Spread = Spread, Hooks = new SimulationHooks { Snapshot = OnSnapshot ?? (_ => { }) } });
+        var sim = new Simulation(s, new SimulationOptions { Tier = Enum.Parse<TierRequest>(Tier.ToString()), TestHooks = hooks, ExplainFactory = InsightEngine.Create, Spread = Spread, Hooks = new SimulationHooks { Snapshot = OnSnapshot ?? (_ => { }) } });
+        Setup?.Invoke(sim);
         sim.SpinUp();
         return sim;
     }
@@ -49,12 +63,12 @@ internal sealed record Synth
         var z = new float[grid.Nx * grid.Ny];
         for (int j = 0; j < grid.Ny; j++)
             for (int i = 0; i < grid.Nx; i++) z[j * grid.Nx + i] = (float)Elevation(grid.X0 + i * Cell, grid.Y0 + j * Cell);
-        FuelMap fuel = SpreadKit.UniformFuel(grid, Fuel);
+        FuelMap fuel = SpreadKit.UniformFuel(grid, Fuel, FuelAt is { } at ? (x, y, _) => at(x, y) : null);
         ChangeFuel?.Invoke(fuel);
-        double start = (new DateTime(2025, 12, 20, 2, 0, 0, DateTimeKind.Utc) - DateTime.UnixEpoch).TotalMilliseconds;
+        double start = (StartUtc - DateTime.UnixEpoch).TotalMilliseconds;
         var hours = new List<WeatherHour>();
         for (int h = -72; h <= (int)Math.Ceiling(Duration / 3600) + 6; h++)
-            hours.Add(new WeatherHour { Time = start + h * 3.6e6, Temperature = TemperatureC, RelativeHumidity = Rh, WindSpeed10 = WindKmh / 3.6, WindDir10 = WindFromDeg, CloudCover = 0, Precipitation = 0 });
+            hours.Add(new WeatherHour { Time = start + h * 3.6e6, Temperature = TemperatureC, RelativeHumidity = Rh, WindSpeed10 = WindKmh / 3.6, WindDir10 = WindFromDeg, CloudCover = CloudPct, Precipitation = 0 });
         SimOptions options = SimOptions.Default();
         options.Seed = 7;
         options.Embers = false;
@@ -64,12 +78,12 @@ internal sealed record Synth
         return new ScenarioData
         {
             Id = "synthetic-validation", Name = "Synthetic validation", Origin = origin, Extent = Extent, Terrain = Analysis.BuildTerrain(grid, z, "synthetic"), Fuel = fuel,
-            Weather = new WeatherSeries
+            Weather = Weather ?? new WeatherSeries
             {
                 Kind = WeatherSourceKind.Manual, Source = "synthetic", Location = origin, SourceElevation = SourceElevation, Timezone = "Australia/Sydney", Hours = [.. hours],
-                Kbdi = 100, DroughtFactor = 10,
+                Kbdi = Kbdi, DroughtFactor = DroughtFactor,
             },
-            StartTime = start, Duration = Duration, Ignitions = Ignitions, Edits = [], Options = options,
+            StartTime = start, Duration = Duration, Ignitions = Ignitions, Edits = Edits, Options = options,
         };
     }
 
@@ -131,16 +145,25 @@ internal static class Arrivals
 /// <summary>The seeded cases of randomCases.ts, with the same draws from the same seeds.</summary>
 internal sealed record DrawnCase(Func<double, double, double> Elevation, double WindKmh, double WindFromDeg, double X, double Y)
 {
-    public static DrawnCase Draw(double seed, double extent)
+    public static DrawnCase Draw(double seed, double extent, double windFrom = 10, double windTo = 40, double ignitionRadius = 300)
+    {
+        var ground = Ground(seed, extent);
+        var q = new Rng(seed * 40503 + 99);
+        return new DrawnCase(ground, FsConv.Round(q.Range(windFrom, windTo)), FsConv.Round(q.Range(0, 360)), FsConv.Round(q.Range(-ignitionRadius, ignitionRadius)), FsConv.Round(q.Range(-ignitionRadius, ignitionRadius)));
+    }
+
+    /// <summary>A plane and a few hills (randomTerrain).</summary>
+    public static Func<double, double, double> Ground(double seed, double extent, double planeDeg = 12, int? hillCount = null, double hillM = 150, double narrowest = 150)
     {
         var r = new Rng(seed * 2654435761 + 17);
-        double tilt = FsMath.Tan(12 * SpreadKit.Deg) * r.Next();
+        double tilt = FsMath.Tan(planeDeg * SpreadKit.Deg) * r.Next();
         double dir = r.Range(0, 2 * Math.PI);
-        int n = 2 + r.Int(4);
-        var hills = new (double X, double Y, double Sx, double Sy, double H)[n];
-        for (int i = 0; i < n; i++) hills[i] = (r.Range(-0.4, 0.4) * extent, r.Range(-0.4, 0.4) * extent, r.Range(150, 500), r.Range(150, 500), r.Range(-0.6, 1) * 150);
+        var hills = new (double X, double Y, double Sx, double Sy, double H)[hillCount ?? 2 + r.Int(4)];
+        double widest = narrowest + 350;
+        for (int i = 0; i < hills.Length; i++)
+            hills[i] = (r.Range(-0.4, 0.4) * extent, r.Range(-0.4, 0.4) * extent, r.Range(narrowest, widest), r.Range(narrowest, widest), r.Range(-0.6, 1) * hillM);
         double gx = tilt * FsMath.Cos(dir), gy = tilt * FsMath.Sin(dir);
-        double Z(double x, double y)
+        return (x, y) =>
         {
             double z = 500 + gx * x + gy * y;
             foreach (var k in hills)
@@ -149,9 +172,7 @@ internal sealed record DrawnCase(Func<double, double, double> Elevation, double 
                 z += k.H * FsMath.Exp(-0.5 * (a * a + b * b));
             }
             return z;
-        }
-        var q = new Rng(seed * 40503 + 99);
-        return new DrawnCase(Z, FsConv.Round(q.Range(10, 40)), FsConv.Round(q.Range(0, 360)), FsConv.Round(q.Range(-300, 300)), FsConv.Round(q.Range(-300, 300)));
+        };
     }
 
     /// <summary>The case turned anticlockwise by quarter turns about the middle.</summary>
