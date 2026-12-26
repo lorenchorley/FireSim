@@ -154,7 +154,7 @@ void main() {
   vMat = vec4(part, aMat.y, aMat.z, clamp(position.y, 0.0, 1.0));
   vec3 tint = pow(colour.rgb, vec3(2.2));
   float young = 1.0 - smoothstep(0.4, 5.0, years);
-  vTint = mix(tint, uLow > 0.5 ? vec3(0.05, 0.22, 0.03) : vec3(0.11, 0.3, 0.05), (uLow > 0.5 ? 0.55 : 0.4) * young);
+  vTint = mix(tint, uLow > 0.5 ? vec3(0.07, 0.17, 0.04) : vec3(0.11, 0.3, 0.05), (uLow > 0.5 ? 0.55 : 0.4) * young);
   vTint *= 0.8 + 0.4 * chanceOf(aMat.w, chance.x * 13.0);
   int bark = int(colour.a * 255.0 + 0.5);
   vBark = uBarkCol[clamp(bark, 0, 2)];
@@ -168,7 +168,7 @@ void main() {
 }
 `;
 
-/** Light on a plant and the way to the screen: as src/render/treeShaders.ts, so that the plants fit today's ground. */
+/** Light on a plant and the way to the screen: as src/render/treeShaders.ts, so that the plants fit today's ground. The light of the fire has an upper limit: at night whole forests would shine like flames. */
 const LIT = /* glsl */ `
 uniform vec3 uSunDir; uniform vec3 uSunColour; uniform float uSunI;
 uniform vec3 uSkyAmb; uniform vec3 uGroundAmb; uniform float uAmbI; uniform float uGlowGain;
@@ -179,7 +179,7 @@ vec3 lit(vec3 albedo, vec3 n, vec3 view, float open, float wrap, float through, 
   vec3 below = uGroundAmb + (through > 0.0 ? 0.5 : 0.0) * uSkyAmb;
   vec3 sky = mix(below, uSkyAmb, 0.5 + 0.5 * n.y) * uAmbI;
   float back = pow(clamp(dot(-view, uSunDir), 0.0, 1.0), 4.0) * through;
-  vec3 c = albedo * (sun * ndl * 0.85 * (0.35 + 0.65 * open) + sky * 0.85 * open + vec3(1.0, 0.36, 0.09) * glow * glow * uGlowGain * 1.3 + sun * back * vec3(0.5, 0.75, 0.2) * 0.35) / LIGHT_REF;
+  vec3 c = albedo * (sun * ndl * 0.85 * (0.35 + 0.65 * open) + sky * 0.85 * open + vec3(1.0, 0.36, 0.09) * min(glow * glow * uGlowGain * 1.3, 1.8) * (0.4 + 0.6 * open) + sun * back * vec3(0.5, 0.75, 0.2) * 0.35) / LIGHT_REF;
   return c + albedo * uMapNight * 0.05 * vec3(0.32, 0.45, 0.75) * (0.5 + 0.5 * open);
 }
 `;
@@ -311,7 +311,7 @@ void main() {
   vUv = (vec2(side + float(row) * 4.0, uTile[row].z) + 0.5 + 0.5 * c * vec2(chance.y > 0.5 ? 1.0 : -1.0, 1.0)) / uTiles;
   vec3 tint = pow(colour.rgb, vec3(2.2));
   float young = 1.0 - smoothstep(0.4, 5.0, years);
-  vTint = mix(tint, uLow > 0.5 ? vec3(0.05, 0.22, 0.03) : vec3(0.11, 0.3, 0.05), (uLow > 0.5 ? 0.55 : 0.4) * young);
+  vTint = mix(tint, uLow > 0.5 ? vec3(0.07, 0.17, 0.04) : vec3(0.11, 0.3, 0.05), (uLow > 0.5 ? 0.55 : 0.4) * young);
   vBark = uBarkCol[clamp(int(colour.a * 255.0 + 0.5), 0, 2)];
   vBurn = vec4(b.age - 6.0 * chance.y, b.crown, b.charred, b.scorch);
   float glow = uHasFire > 0.5 ? texture2D(uGlow, (place.xy - uGlowXf.xy) / uGlowXf.zw).r : 0.0;
