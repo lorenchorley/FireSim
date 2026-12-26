@@ -53,7 +53,7 @@ public sealed class FixedScenarioTests
                 if (!marks.Contains(s.Time)) return;
                 numbers[$"burntAreaHa@{s.Time}s"] = s.Stats.BurntAreaHa;
                 numbers[$"headRosKmh@{s.Time}s"] = 3.6 * s.Stats.HeadRos;
-                hashes.Add(Hash.SnapshotHash(s));
+                hashes.Add(Hash.SnapshotHash(s, ["stats.msPerSimMinute", "insights", "layers.landing"])); // GOLDEN_HASH_SKIP of engines.ts
             },
         }).Start();
         sim.Advance(until);
