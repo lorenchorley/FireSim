@@ -59,6 +59,12 @@ public sealed class BrowserPreferenceStore(Page page) : MemoryPreferenceStore
         base.Set(key, value);
         _ = page.Invoke("setPref", key, value);
     }
+
+    public override void Remove(string key)
+    {
+        base.Remove(key);
+        _ = page.Invoke("removePref", key);
+    }
 }
 
 public sealed class BrowserLocation(Page page) : ILocationFixer

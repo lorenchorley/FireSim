@@ -4,6 +4,7 @@
 float gNight = 0.0;           // 0 late afternoon, 1 night
 vec2  gTreeLean = vec2(0.02, 0.0); // metres of lean for each metre of height
 float gSway = 0.012;          // how much the crowns move
+float gFront = 0.0;           // moves the whole front uphill, metres
 float gLeaf = 1.0;            // 1 full crowns, 0 bare branches
 vec3  gSun = vec3(-0.8132, 0.3456, -0.4676); // direction to the sun, length 1
 vec3  gSunTint = vec3(1.0);   // changes the colour and strength of the sunlight
@@ -70,7 +71,7 @@ float loopT() { return mod(uTime, 12.0); }
 float frontX(float z) {
   float t = loopT(), go = t < 10.5 ? t / 10.5 : 1.0 - smoothstep(10.5, 12.0, t);
   float d = max(0.0, abs(z + 14.0) - 15.0);
-  return -3.0 + 4.0 * go + 2.6 * (noise2(vec2(z * 0.13, 5.0)) - 0.5) + 1.0 * (noise2(vec2(z * 0.5, 2.0)) - 0.5) - 0.04 * d * d;
+  return gFront - 3.0 + 4.0 * go + 2.6 * (noise2(vec2(z * 0.13, 5.0)) - 0.5) + 1.0 * (noise2(vec2(z * 0.5, 2.0)) - 0.5) - 0.04 * d * d;
 }
 float frontMask(float z) { return 1.0 - smoothstep(20.0, 33.0, abs(z + 14.0)); }       // 1 in the head, 0 where no flame is left
 float burnt(vec2 p) { return abs(p.y + 14.0) > 40.0 ? -9.0 : (frontX(p.y) - p.x) / 0.45; }
