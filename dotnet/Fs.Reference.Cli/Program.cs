@@ -9,6 +9,7 @@ using Fs.Reference.Fire;
 //   filters              stability and errors for several strengths of the filters of DESIGN.md 2.4
 //   run CASE [options]   a fire and its air on three levels of detail, with the error (DESIGN.md section 4 to 6)
 //   arrival [none|application|all] [minutes]   what sets the error of the arrival times: one thing refined at a time
+//   narrow cells|levels FOLDER   does the change of the arrival get smaller when the inner air cells go down to 12.5 m
 //   explain FOLDER CASE [options of run]   from the level files of a finished run: how much of the change between levels the wind without the fire explains
 //   split [none|application|all] [fire step lowest levels air air+levels all]   which part of level 3 makes the change from level 2
 //   front                what sets the error of the front, on the circle
@@ -112,6 +113,30 @@ if (args.Length > 0 && args[0] == "split")
         double[] Mean(Func<double, double, bool> test) => [.. Enumerable.Range(0, r.Arrival.Length).Where(k => start.Arrival[k] > 0 && r.Arrival[k] > 0 && test((k % r.Nx + 0.5) * r.Cell - 350, (k / r.Nx + 0.5) * r.Cell - 600)).Select(k => r.Arrival[k] - start.Arrival[k])];
         var head = Mean((x, y) => x > Math.Abs(y)); var flank = Mean((x, y) => Math.Abs(y) >= Math.Abs(x));
         Console.WriteLine($"{rule}, level 2 with {name} of level 3: head {head.Average():F3} s (size {head.Average(Math.Abs):F3}), flank {flank.Average():F3} s (size {flank.Average(Math.Abs):F3}); area {start.History[^1].Hectares:F4} to {r.History[^1].Hectares:F4} ha; {r.Seconds:F0} s");
+    }
+    return 0;
+}
+if (args.Length > 2 && args[0] == "narrow")
+{
+    // narrow cells|levels FOLDER: does the change of the arrival get smaller when the inner air cells go down to 12.5 m? Runs go on from the files in the folder
+    Directory.CreateDirectory(args[2]);
+    bool cells = args[1] == "cells";
+    var site = Cases.Small(cells ? 600 : 300); var two = Cases.FirstLevel.Finer(); var three = two.Finer();
+    Level[] levels = cells ? [two, two with { OuterCell = 50 }, two with { OuterCell = 25 }] : [three, three.Finer()];
+    LevelResult? before = null;
+    foreach (var level in levels)
+    {
+        var run = new CoupledRun(site, level, Cases.FirstLevel); string file = Path.Combine(args[2], $"{args[1]}-{level.InnerCell}.restart");
+        if (File.Exists(file)) run.Load(file);
+        var r = run.Finish(null, () => run.Save(file)); run.Save(file);
+        Console.WriteLine($"inner cells {level.InnerCell} m, {level.Levels} levels: {r.History[^1].Hectares:F4} ha, strongest wind up {r.History[^1].StrongestUpdraught:F2} m/s, {r.OuterSteps} air steps, {r.Seconds:F0} s");
+        if (before is { } b)
+            foreach (var (where, test) in new (string, Func<double, double, bool>)[] { ("all", (_, _) => true), ("head", (x, y) => x > Math.Abs(y)), ("flank", (x, y) => Math.Abs(y) >= Math.Abs(x)) })
+            {
+                var d = Enumerable.Range(0, r.Arrival.Length).Where(k => b.Arrival[k] > 0 && r.Arrival[k] > 0 && test((k % r.Nx + 0.5) * r.Cell - 150, (k / r.Nx + 0.5) * r.Cell - 200)).Select(k => r.Arrival[k] - b.Arrival[k]).ToList();
+                Console.WriteLine($"   change of the arrival, {where}: mean {d.Average():F3} s, mean size {d.Average(Math.Abs):F3} s, {d.Count} places");
+            }
+        before = r;
     }
     return 0;
 }

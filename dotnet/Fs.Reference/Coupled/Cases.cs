@@ -36,6 +36,13 @@ public static class Cases
         };
     }
 
+    /// <summary>grass-flat on a smaller site with margins (m) that hold the strips of smaller cells only: for inner cells of 12.5 m. The fire starts at (150, 200).</summary>
+    public static Case Small(double innerMargin, double minutes = 1) => GrassFire(false, minutes) with
+    {
+        Name = "grass-small", Width = 400, Height = 400, InnerMargin = innerMargin, OuterMargin = 2 * innerMargin, SpinUp = 20,
+        Ignition = (x, y) => Math.Sqrt((x - 150) * (x - 150) + (y - 200) * (y - 200)) - 60,
+    };
+
     public static Case ByName(string name) => name switch
     {
         "grass-flat" => GrassFire(false),
