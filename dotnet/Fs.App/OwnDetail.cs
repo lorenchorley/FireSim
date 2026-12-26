@@ -1,6 +1,7 @@
 // The finer grids in a program that runs them with its own engine (the Windows program): what a run takes from the memory of the
 // computer, how long its calculation takes, and the words of the row on Setup. The levels, their label and their hint are those of
 // DesktopDetail.cs. The figures were measured on Windows (dotnet/reports/6-host-parity.md, "The finer grids in the Windows program").
+using Fs.Scenario;
 using Fs.Solver.Core;
 
 namespace Fs.App;
