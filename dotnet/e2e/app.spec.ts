@@ -35,6 +35,10 @@ import {
 } from '../../e2e/helpers';
 import { ESCARPMENT, SHOTS, flyTo, pause, playUntil, shot } from './app-kit';
 
+// Software draws the 3-D picture here: at the phone's pixel ratio it starves the page (as originals.config.ts says), and the
+// pictures of this spec then take most of its time. The pictures are looked at by people, not compared.
+test.use({ deviceScaleFactor: 1 });
+
 test('real engine end to end: build → escarpment fire → play → insights → why here → overlays → rewind', async ({ page }) => {
   test.setTimeout(900_000); // 600 s before the cliff drawing: software rendering of it takes CPU from the worker, and Auto picks the 3-D air here
   const errors: string[] = [];
