@@ -22,7 +22,7 @@ public static class AshParams
     /// <summary>Reach of the spread in standard deviations (chosen).</summary>
     public const double KernelReach = 2.5;
     /// <summary>Parcels per simulated minute, longest move of a parcel (s), most parcels in the air (chosen: cost).</summary>
-    public const int ParcelsPerMinute = 48, MaxParcels = 4096;
+    public const int ParcelsPerMinute = 24, MaxParcels = 4096;
     public const double MoveSeconds = 15;
 }
 

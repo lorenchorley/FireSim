@@ -56,7 +56,17 @@ public sealed class LeafDrying
     }
 
     /// <summary>Rise of the gas temperature (K) in the plume of the front, at this distance downwind and height.</summary>
-    public static double GasRise(double distance, double height, double intensity, double windTo)
+    public static double GasRise(double distance, double height, double intensity, double windTo) =>
+        GasRise(distance, height, intensity, windTo, PlumeStrength(intensity));
+
+    /// <summary>K I^(2/3), the same for every part of a step.</summary>
+    static double PlumeStrength(double intensity)
+    {
+        double third = FsMath.Cbrt(intensity);
+        return LeafParams.PlumeK * third * third;
+    }
+
+    static double GasRise(double distance, double height, double intensity, double windTo, double strength)
     {
         // Without wind towards the leaf the plume goes up or away.
         if (!(intensity > 0) || !(windTo > 0)) return 0;
@@ -67,15 +77,19 @@ public sealed class LeafDrying
         double off = height * cos - distance * sin;
         if (!(along > 0)) return 0;
         double r = off / along;
-        double third = FsMath.Cbrt(intensity);
-        return Math.Min(LeafParams.MaxGasRise, LeafParams.PlumeK * third * third / along * FsMath.Exp(-LeafParams.PlumeWidth * r * r));
+        double fall = LeafParams.PlumeWidth * r * r;
+        // Far off the axis less than a thousandth of a degree is left.
+        if (fall > 20) return 0;
+        return Math.Min(LeafParams.MaxGasRise, strength / along * FsMath.Exp(-fall));
     }
 
     /// <summary>Heat (W per m² of leaf, one side counted) left to boil water off; 0 when the leaf cannot stay at the boiling point.</summary>
-    public static double DryingHeat(in LeafExposure e, in LeafKind leaf)
+    public static double DryingHeat(in LeafExposure e, in LeafKind leaf) => DryingHeat(e, leaf, PlumeStrength(e.Intensity));
+
+    static double DryingHeat(in LeafExposure e, in LeafKind leaf, double strength)
     {
         double radiation = LeafParams.Projection * LeafParams.LeafEmissivity * Radiation(e.Distance, e.FlameHeight, e.LeafHeight);
-        double gas = e.AirC + GasRise(e.Distance, e.LeafHeight, e.Intensity, e.WindTo);
+        double gas = e.AirC + GasRise(e.Distance, e.LeafHeight, e.Intensity, e.WindTo, strength);
         double h = LeafParams.PlateH * Math.Sqrt(Math.Max(e.LeafWind, LeafParams.MinLeafWind) / leaf.Width);
         double airK = e.AirC + 273.15;
         double air2 = airK * airK;
@@ -147,22 +161,34 @@ public sealed class LeafDrying
             if (!(flame > 0) || !CanDry(d, flame, FsConv.D(field.Intensity[src]), FsConv.D(env.AirT[k]))) continue;
             double u = FsConv.D(env.WindU[k]), v = FsConv.D(env.WindV[k]);
             double speed = Math.Sqrt(u * u + v * v);
-            CellFuelParams c = FuelMapExt.FuelParamsInto(_fuel, k, _cell);
-            double wrf = c.Wrf > 0 ? c.Wrf : 1;
-            var e = new LeafExposure(d, flame, FsConv.D(field.Intensity[src]), u * gx + v * gy, speed, LeafHeight(c), speed / wrf, FsConv.D(env.AirT[k]));
+            Plants(k, out double leafHeight, out double wrf);
+            var e = new LeafExposure(d, flame, FsConv.D(field.Intensity[src]), u * gx + v * gy, speed, leafHeight, speed / wrf, FsConv.D(env.AirT[k]));
             double heat = 0;
+            double strength = PlumeStrength(e.Intensity);
             double ros = Math.Max(0, FsConv.D(field.Ros[src]));
             // The front came nearer during the step: earlier parts of the step saw it farther away.
-            for (int p = 0; p < parts; p++) heat += part * DryingHeat(e with { Distance = d + ros * (p + 0.5) * part }, leaf);
+            for (int p = 0; p < parts; p++) heat += part * DryingHeat(e with { Distance = d + ros * (p + 0.5) * part }, leaf, strength);
             if (heat > 0) Lost[k] = (float)Math.Min(1, FsConv.D(Lost[k]) + heat / FullHeat(leaf, e.AirC));
         }
     }
 
-    /// <summary>Height of the leaves that the cell shows: trees, else shrubs, else grass.</summary>
-    static double LeafHeight(CellFuelParams c)
+    /// <summary>Height of the leaves that the cell shows (trees, else shrubs, else grass) and the wind reduction factor.</summary>
+    void Plants(int k, out double leafHeight, out double wrf)
     {
-        if (c.HO > 0 && c.Cover > 0 && c.Type is not (FuelType.Heath or FuelType.AlpineHeathGrass or FuelType.Grassland)) return LeafParams.TreeLevel * c.HO;
-        return LeafParams.LowLevel * (c.HEl > 0 ? c.HEl : c.HNs);
+        var type = (FuelType)_fuel.Type[k];
+        float tree = _fuel.CanopyHeight[k], cover = _fuel.CanopyCover[k], shrub = _fuel.ElevatedHeight[k], low = _fuel.NearSurfaceHeight[k];
+        float reduction = _fuel.Wrf is { } w ? w[k] : float.NaN;
+        double ho = FsConv.D(tree), co = FsConv.D(cover), el = FsConv.D(shrub), ns = FsConv.D(low);
+        wrf = FsConv.D(reduction);
+        if (!float.IsFinite(tree + cover + shrub + low + reduction))
+        {
+            // At least one is "the value of the fuel type": the full lookup, which is slower.
+            CellFuelParams c = FuelMapExt.FuelParamsInto(_fuel, k, _cell);
+            (ho, co, el, ns, wrf) = (c.HO, c.Cover, c.HEl, c.HNs, c.Wrf);
+        }
+        if (!(wrf > 0)) wrf = 1;
+        bool trees = ho > 0 && co > 0 && type is not (FuelType.Heath or FuelType.AlpineHeathGrass or FuelType.Grassland);
+        leafHeight = trees ? LeafParams.TreeLevel * ho : LeafParams.LowLevel * (el > 0 ? el : ns);
     }
 
     static double Slope(double before, double here, double after) =>
