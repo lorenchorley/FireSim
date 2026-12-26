@@ -14,14 +14,12 @@
  * TypeScript spec (the edits and the spot fire in the past, the far jumps) is in app-edits.spec.ts and app-jumps.spec.ts: in one
  * test it does not fit in the time a browser with software drawing is given.
  */
-import type { Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
 import {
   acceptNotice,
   animationsDone,
   armPopupWatch,
   composeSideBySide,
-  expectStillPlaying,
   jumpWithPopover,
   openMenu,
   pickTool,
@@ -31,17 +29,13 @@ import {
   session,
   setDock,
   setSpeed,
-  settledAt,
-  tapTimeline,
   viewMenuAction,
-  waitForSeekEnd,
   watchPopups,
   zoomView,
-  type SessionView,
 } from '../../e2e/helpers';
 import { ESCARPMENT, SHOTS, flyTo, pause, playUntil, shot } from './app-kit';
 
-test('real engine end to end: build → escarpment fire → play → insights → why here → overlays → rewind → edits', async ({ page }) => {
+test('real engine end to end: build → escarpment fire → play → insights → why here → overlays → rewind', async ({ page }) => {
   test.setTimeout(900_000); // 600 s before the cliff drawing: software rendering of it takes CPU from the worker, and Auto picks the 3-D air here
   const errors: string[] = [];
   const fallbacks: string[] = [];
