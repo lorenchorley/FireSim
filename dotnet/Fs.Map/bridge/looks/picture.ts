@@ -72,6 +72,7 @@ export class PictureDriver {
   private cap: number | null = null;
   private drops = 0;
   private wasTooSlow = false;
+  private ended = false;
   private readonly undo: (() => void)[] = [];
 
   constructor(view: object, private readonly looks: () => LookHost | null, private readonly onLowered: (what: Lowered) => void) {
@@ -81,8 +82,11 @@ export class PictureDriver {
     this.sharpest = { max: v.dpr.maxDpr, min: v.dpr.minDpr };
     this.lastTouch = performance.now();
 
+    // The wait for the first picture (firstPicture.ts) may stand here too, before this one or after it: this one goes only from its
+    // own place, and lets every frame through when somebody still calls it after the end.
     const frame = v.frame;
-    v.frame = (now) => this.frame(now, frame);
+    const paced = (now: number): void => (this.ended ? frame.call(v, now) : this.frame(now, frame));
+    v.frame = paced;
     const dpr = v.dpr;
     const sample = dpr.sample;
     dpr.sample = (dtMs, fps, capFps) => {
@@ -102,7 +106,7 @@ export class PictureDriver {
       removeEventListener: (...a: unknown[]) => (system?.removeEventListener as undefined | ((...x: unknown[]) => void))?.call(system, ...a),
     };
     this.undo.push(() => {
-      v.frame = frame;
+      if (v.frame === paced) v.frame = frame;
       dpr.sample = sample;
       v.motionQuery = system;
     });
@@ -205,6 +209,7 @@ export class PictureDriver {
   }
 
   dispose(): void {
+    this.ended = true;
     for (const u of this.undo.splice(0)) u();
   }
 }
