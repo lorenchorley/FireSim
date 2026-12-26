@@ -314,6 +314,7 @@ public sealed partial class FireSpreadModel
     private readonly Func<int, bool> _fireSource;
     private float[]? _junNx;
     private float[]? _junNy;
+    private int[]? _junAt;
 
     /// <summary>The solver's own arrays. To show or to explain a rate, an intensity or a flame height, read <see cref="Shown"/> instead.</summary>
     public FireField Field => _field;

@@ -153,6 +153,12 @@ public sealed class JunctionParams
     public double BoostFraction { get; set; } = 0.5;
     public double GeomCap { get; set; } = 6;
     public double TauS { get; set; } = 300;
+
+    /// <summary>
+    /// A junction needs two fronts that close on each other. Off, as in the TypeScript: the two sides of the tip of a narrow fire count too,
+    /// although they move apart, and the tip of a single fire is made faster.
+    /// </summary>
+    public bool OnlyClosing { get; set; }
 }
 
 public sealed class DebrisParams

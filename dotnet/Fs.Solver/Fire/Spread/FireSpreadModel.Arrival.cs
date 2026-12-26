@@ -402,6 +402,8 @@ public sealed partial class FireSpreadModel
         double cosMax = FsMath.Cos(JP.MinNormalDiffDeg * Deg);
         float[] bx = _junNx ??= new float[(2 * r + 1) * (2 * r + 1)];
         float[] by = _junNy ??= new float[bx.Length];
+        int[] at = _junAt ??= new int[bx.Length];
+        bool closing = JP.OnlyClosing;
         for (int a = 0; a < ls.BandCount; a++)
         {
             int k = band[a];
@@ -426,6 +428,7 @@ public sealed partial class FireSpreadModel
                     if (fx * -di + fy * -dj <= 0) continue;
                     bx[m] = (float)fx;
                     by[m] = (float)fy;
+                    at[m] = q;
                     m++;
                 }
             }
@@ -436,6 +439,8 @@ public sealed partial class FireSpreadModel
                 for (int v = u + 1; v < m; v++)
                 {
                     double d = FsConv.D(bx[u]) * FsConv.D(bx[v]) + FsConv.D(by[u]) * FsConv.D(by[v]);
+                    // The gap between the two fronts gets smaller when the normals point towards each other along the line that joins them.
+                    if (closing && (FsConv.D(bx[v]) - FsConv.D(bx[u])) * (at[v] % nx - at[u] % nx) + (FsConv.D(by[v]) - FsConv.D(by[u])) * (at[v] / nx - at[u] / nx) >= 0) continue;
                     if (d < minDot) minDot = d;
                 }
             }

@@ -16,19 +16,23 @@ public sealed class GridStudy
 {
     private const int Angles = 720;
 
-    /// <summary>The front solver: as in the TypeScript, slopes of second order, slopes from the side where the fire comes from, and both.</summary>
+    /// <summary>
+    /// The model as in the TypeScript; with junctions only where two fronts close on each other; and with that, slopes of second order, slopes from the side
+    /// where the fire comes from, and both.
+    /// </summary>
     internal static readonly Dictionary<string, Action<SpreadParams>> Schemes = new()
     {
         ["today"] = _ => { },
-        ["second"] = p => p.LevelSet.SecondOrder = true,
-        ["origin"] = p => p.LevelSet.Characteristic = true,
-        ["both"] = p => p.LevelSet.SecondOrder = p.LevelSet.Characteristic = true,
+        ["closing"] = p => p.Junction.OnlyClosing = true,
+        ["closing second"] = p => p.Junction.OnlyClosing = p.LevelSet.SecondOrder = true,
+        ["closing origin"] = p => p.Junction.OnlyClosing = p.LevelSet.Characteristic = true,
+        ["closing both"] = p => p.Junction.OnlyClosing = p.LevelSet.SecondOrder = p.LevelSet.Characteristic = true,
     };
 
     private static readonly string[] SlowStarts = ["none", "today", "rule"];
 
-    /// <summary>What a run gives, in percent of the exact front, and how far the rates differ between the cells of one step.</summary>
-    internal sealed record Row(double Minutes, double ExactHa, double ExactHead, double CellsPct, double AreaPct, double HeadPct, double WidthPct, double BackM, double MisplacedPct, double Uneven);
+    /// <summary>What a run gives, in percent of the exact front, and how far the rates differ between the cells of one step; the largest speed-up for two fronts that meet (one fire has none: 1).</summary>
+    internal sealed record Row(double Minutes, double ExactHa, double ExactHead, double CellsPct, double AreaPct, double HeadPct, double WidthPct, double BackM, double MisplacedPct, double Uneven, double Junction);
 
     /// <summary>Burns one fire and compares it with the exact front at each time (s).</summary>
     internal static List<Row> Burn(double cell, double angle, Action<SpreadParams>? change, double[] times, (double X, double Y) shift, FuelType fuel = FuelType.DryForestShrubby, double windKmh = 25, double extent = 3600, double start = 1200, double dtA = 12)
@@ -42,7 +46,7 @@ public sealed class GridStudy
         s.Point(x0, y0);
         var h = new double[Angles];
         Array.Fill(h, 0.75 * cell);
-        double uneven = 0, before = 0;
+        double uneven = 0, junction = 1, before = 0;
         void Step(double t)
         {
             LevelSetCore ls = s.Model.LevelSet;
@@ -59,6 +63,7 @@ public sealed class GridStudy
                 c += ls.SC[k];
                 lo = Math.Min(lo, head);
                 hi = Math.Max(hi, head);
+                junction = Math.Max(junction, ls.SJun[k]);
                 n++;
             }
             Assert.IsGreaterThan(0, n, $"no moving cell at {t} s");
@@ -79,12 +84,12 @@ public sealed class GridStudy
         {
             SpreadKit.Run(s, time - at, dtA, onStep: Step);
             at = time;
-            rows.Add(Compare(s, h, time, x0, y0, ux, uy, uneven));
+            rows.Add(Compare(s, h, time, x0, y0, ux, uy, uneven, junction));
         }
         return rows;
     }
 
-    private static Row Compare(Scenario s, double[] h, double time, double x0, double y0, double ux, double uy, double uneven)
+    private static Row Compare(Scenario s, double[] h, double time, double x0, double y0, double ux, double uy, double uneven, double junction)
     {
         GridSpec g = s.G;
         double[] phi = s.Model.LevelSet.Phi;
@@ -127,16 +132,16 @@ public sealed class GridStudy
         }
         double width = ring.Max(p => p.V) - ring.Min(p => p.V);
         return new Row(time / 60, exact / 1e4, h[0], 100 * (cells * g.CellSize * g.CellSize / exact - 1), 100 * (area / exact - 1), 100 * (ring.Max(p => p.U) / h[0] - 1),
-            100 * (width / (h[Angles / 4] + h[3 * Angles / 4]) - 1), -ring.Min(p => p.U) - h[Angles / 2], 100 * wrong * g.CellSize * g.CellSize / exact, uneven);
+            100 * (width / (h[Angles / 4] + h[3 * Angles / 4]) - 1), -ring.Min(p => p.U) - h[Angles / 2], 100 * wrong * g.CellSize * g.CellSize / exact, uneven, junction);
     }
 
     private static readonly double[] Cos = [.. Enumerable.Range(0, Angles).Select(q => Math.Cos(2 * Math.PI * q / Angles))];
     private static readonly double[] Sin = [.. Enumerable.Range(0, Angles).Select(q => Math.Sin(2 * Math.PI * q / Angles))];
 
-    private const string Header = "minutes,exact_ha,exact_head_m,cells_pct,area_pct,head_pct,width_pct,back_m,misplaced_pct,rates_uneven";
+    private const string Header = "minutes,exact_ha,exact_head_m,cells_pct,area_pct,head_pct,width_pct,back_m,misplaced_pct,rates_uneven,junction_max";
 
     private static string Text(Row r) => string.Join(',', StudyOut.N(r.Minutes, "0"), StudyOut.N(r.ExactHa, "0.00"), StudyOut.N(r.ExactHead, "0"), StudyOut.N(r.CellsPct, "0.00"), StudyOut.N(r.AreaPct, "0.00"), StudyOut.N(r.HeadPct, "0.00"),
-        StudyOut.N(r.WidthPct, "0.00"), StudyOut.N(r.BackM, "0.0"), StudyOut.N(r.MisplacedPct, "0.00"), StudyOut.N(r.Uneven, "0.0000"));
+        StudyOut.N(r.WidthPct, "0.00"), StudyOut.N(r.BackM, "0.0"), StudyOut.N(r.MisplacedPct, "0.00"), StudyOut.N(r.Uneven, "0.0000"), StudyOut.N(r.Junction, "0.00"));
 
     private static Action<SpreadParams> With(string rule, Action<SpreadParams>? more) => p =>
     {
@@ -156,18 +161,22 @@ public sealed class GridStudy
     [DataRow(15.0, "today")]
     [DataRow(10.0, "today")]
     [DataRow(7.5, "today")]
-    [DataRow(30.0, "second")]
-    [DataRow(15.0, "second")]
-    [DataRow(10.0, "second")]
-    [DataRow(7.5, "second")]
-    [DataRow(30.0, "origin")]
-    [DataRow(15.0, "origin")]
-    [DataRow(10.0, "origin")]
-    [DataRow(7.5, "origin")]
-    [DataRow(30.0, "both")]
-    [DataRow(15.0, "both")]
-    [DataRow(10.0, "both")]
-    [DataRow(7.5, "both")]
+    [DataRow(30.0, "closing")]
+    [DataRow(15.0, "closing")]
+    [DataRow(10.0, "closing")]
+    [DataRow(7.5, "closing")]
+    [DataRow(30.0, "closing second")]
+    [DataRow(15.0, "closing second")]
+    [DataRow(10.0, "closing second")]
+    [DataRow(7.5, "closing second")]
+    [DataRow(30.0, "closing origin")]
+    [DataRow(15.0, "closing origin")]
+    [DataRow(10.0, "closing origin")]
+    [DataRow(7.5, "closing origin")]
+    [DataRow(30.0, "closing both")]
+    [DataRow(15.0, "closing both")]
+    [DataRow(10.0, "closing both")]
+    [DataRow(7.5, "closing both")]
     public void Front_PointFireAtAnAngle_WritesTheErrorAgainstTheExactFront(double cell, string scheme)
     {
         // Arrange
@@ -181,7 +190,7 @@ public sealed class GridStudy
             found[q] = Burn(cell, jobs[q].Angle, With(jobs[q].Rule, Schemes[scheme]), [5400, 10800], (0, 0)));
 
         // Assert
-        StudyOut.Write($"grid-{StudyOut.N(cell)}-{scheme}.csv", [$"scheme,cell_m,rule,angle,{Header}", .. jobs.SelectMany((j, q) => found[q].Select(r => $"{scheme},{StudyOut.N(cell)},{j.Rule},{j.Angle},{Text(r)}"))]);
+        StudyOut.Write($"grid-{StudyOut.N(cell)}-{scheme.Replace(' ', '-')}.csv", [$"scheme,cell_m,rule,angle,{Header}", .. jobs.SelectMany((j, q) => found[q].Select(r => $"{scheme},{StudyOut.N(cell)},{j.Rule},{j.Angle},{Text(r)}"))]);
         Assert.IsTrue(found.All(f => f.Count == 2));
     }
 
@@ -211,7 +220,7 @@ public sealed class GridStudy
 
         // Assert
         StudyOut.Write("grid-shift.csv", [.. lines, .. found]);
-        Assert.HasCount(300, found);
+        Assert.HasCount(Schemes.Count * 75, found);
     }
 
     /// <summary>
@@ -225,14 +234,13 @@ public sealed class GridStudy
     {
         // Arrange
         StudyOut.Folder();
-        (string Name, Action<LevelSetSpreadParams> Set, double DtA)[] settings =
+        (string Name, Action<LevelSetSpreadParams>? Set, double DtA)[] settings =
         [
-            ("as is", _ => { }, 12), ("second order", p => p.SecondOrder = true, 12), ("no smoothing", p => p.Nu = 0, 12), ("second order, no smoothing", p => { p.SecondOrder = true; p.Nu = 0; }, 12),
-            ("half the time step", p => p.CflSafety = 0.45, 6), ("distances renewed at every step", p => p.ReinitEvery = 1, 12), ("every 3 steps", p => p.ReinitEvery = 3, 12), ("every 30 steps", p => p.ReinitEvery = 30, 12),
+            ("as in the TypeScript", null, 12), ("closing", _ => { }, 12), ("second order", p => p.SecondOrder = true, 12), ("no smoothing", p => p.Nu = 0, 12),
+            ("half the time step", p => p.CflSafety = 0.45, 6), ("every step", p => p.ReinitEvery = 1, 12), ("every 30 steps", p => p.ReinitEvery = 30, 12), ("4 sweeps", p => p.SweepIterations = 4, 12),
             ("no extension of burnt cells", p => p.BurntExtension = false, 12), ("origin", p => p.Characteristic = true, 12), ("origin, no smoothing", p => { p.Characteristic = true; p.Nu = 0; }, 12),
-            ("origin, every 3 steps", p => { p.Characteristic = true; p.ReinitEvery = 3; }, 12), ("origin, every 30 steps", p => { p.Characteristic = true; p.ReinitEvery = 30; }, 12),
-            ("origin, half the time step", p => { p.Characteristic = true; p.CflSafety = 0.45; }, 6), ("both", p => p.Characteristic = p.SecondOrder = true, 12),
-            ("both, no smoothing", p => { p.Characteristic = p.SecondOrder = true; p.Nu = 0; }, 12), ("both, every 3 steps", p => { p.Characteristic = p.SecondOrder = true; p.ReinitEvery = 3; }, 12),
+            ("origin, every 30 steps", p => { p.Characteristic = true; p.ReinitEvery = 30; }, 12), ("both", p => p.Characteristic = p.SecondOrder = true, 12),
+            ("both, no smoothing", p => { p.Characteristic = p.SecondOrder = true; p.Nu = 0; }, 12), ("both, every 30 steps", p => { p.Characteristic = p.SecondOrder = true; p.ReinitEvery = 30; }, 12),
         ];
         var jobs = (from s in settings from a in new double[] { 0, 15, 30, 45 } select (s, a)).ToArray();
         var found = new string[jobs.Length];
@@ -241,7 +249,7 @@ public sealed class GridStudy
         Parallel.For(0, jobs.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, q =>
         {
             var (s, a) = jobs[q];
-            try { found[q] = $"\"{s.Name}\",{a},{Text(Burn(30, a, With("none", p => s.Set(p.LevelSet)), [10800], (0, 0), dtA: s.DtA)[0])}"; }
+            try { found[q] = $"\"{s.Name}\",{a},{Text(Burn(30, a, With("none", p => { p.Junction.OnlyClosing = s.Set is not null; s.Set?.Invoke(p.LevelSet); }), [10800], (0, 0), dtA: s.DtA)[0])}"; }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException or IndexOutOfRangeException) { found[q] = $"\"{s.Name}\",{a},{e.GetType().Name}"; }
         });
 
