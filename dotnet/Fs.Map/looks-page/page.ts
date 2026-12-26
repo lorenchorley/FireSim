@@ -9,6 +9,7 @@
  * eye=EAST,NORTH,UP,AZIMUTH,DOWN (a free view: metres, metres over the ground, degrees)
  */
 import { createMap } from '../bridge/bridge';
+import { cleanLooks, LOOKS } from '../bridge/looks/looks';
 import type { SceneView } from '../../../src/render/SceneView';
 import { fireLight, nearestFire } from '../bridge/looks/sky/fireLight';
 import { lossAt } from '../bridge/looks/sky/smokeShade';
@@ -43,9 +44,13 @@ async function main(): Promise<void> {
     keepSitePhoto(site, URL.createObjectURL(new Blob([bytes(jpg)], { type: 'image/jpeg' })));
   }
   // A fixed number of pixels, whatever the window and the zoom of the screen: figures of two computers can then be compared.
+  let view: any = null;
   const setSize = (text: string): void => {
     const size = text.split('x').map(Number);
-    Object.assign(el('map').style, size.length === 2 ? { inset: 'auto', left: '0', top: '0', width: `${size[0]! / devicePixelRatio}px`, height: `${size[1]! / devicePixelRatio}px` } : { inset: '0', width: '', height: '' });
+    const ratio = view ? view.renderer.getPixelRatio() : devicePixelRatio;
+    // The view lowers its own number of pixels when it is slow: not while a size is asked for.
+    if (view) view.opts.fixedDpr = size.length === 2;
+    Object.assign(el('map').style, size.length === 2 ? { inset: 'auto', left: '0', top: '0', width: `${size[0]! / ratio}px`, height: `${size[1]! / ratio}px` } : { inset: '0', width: '', height: '' });
   };
   setSize(params.get('size') ?? '');
   const map = createMap(el('map'), { kind: '3d', quality: (params.get('quality') as 'low' | null) ?? 'high', assetBase: base, debug: true, looks: [] }, null);
@@ -53,7 +58,8 @@ async function main(): Promise<void> {
   const scenario = init.scenario ?? init;
   await map.setScenario(encodeValue({ scenario, demoSiteId: packed.photo?.site }));
   map.setLayers({ insightMarkers: false, isochroneMinutes: 0, wind: 'off', embers: params.get('embers') !== '0', vegetation: params.get('trees') !== '0', ...(params.get('overlay') ? { overlay: params.get('overlay') } : {}) } as any);
-  const view = (window as any).__firesim.view as SceneView;
+  view = (window as any).__firesim.view as SceneView;
+  setSize(params.get('size') ?? '');
   // The recorded runs start at noon.
   const setHour = (hour: number): void => {
     view.setStartTime(scenario.startTime + (hour - 12) * 3600e3);
@@ -156,7 +162,7 @@ async function main(): Promise<void> {
   };
 
   const names = map.looks();
-  const chosen = new Set((params.get('looks') ?? 'g4,g9').split(',').filter(Boolean));
+  const chosen = new Set((params.get('looks') ?? cleanLooks(LOOKS.map((l) => l.id)).join()).split(',').filter(Boolean));
   for (const l of names.filter((n) => n.built)) {
     const label = document.createElement('label');
     const box = document.createElement('input');
@@ -201,6 +207,8 @@ async function main(): Promise<void> {
 
   const f = (v: number | null | undefined): string => (v === null || v === undefined ? '-' : v.toFixed(1));
   let measuring = false;
+  // Today, flames, smoke, both without and with the smoke over the front (H4), everything of the page.
+  const MEASURED: any[] = [[], ['g4', 'h1'], ['g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'h4', 'g9', 'h6', 'h7', 'j7'], cleanLooks(LOOKS.map((l) => l.id))];
   setInterval(() => {
     if (measuring) return;
     const s = map.lookStats();
@@ -218,9 +226,8 @@ async function main(): Promise<void> {
       for (const kind of params.get('views')?.split(',') ?? ['near', 'smoke', 'inside', 'wide']) {
         look(kind);
         for (const detail of [0, 2]) {
-          map.setLookDetail(detail);
           say(`Measuring ${kind}, detail ${detail} ...`);
-          for (const c of await map.measureLooks(Number(params.get('frames') ?? 40))) out.push({ view: kind, detail, ...c });
+          for (const c of await map.measureLooks(Number(params.get('frames') ?? 40), MEASURED, detail)) out.push({ view: kind, detail, ...c });
         }
       }
     } finally {

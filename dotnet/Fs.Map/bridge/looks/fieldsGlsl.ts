@@ -2,6 +2,11 @@
  * Shader text for reading the values of the simulation (fields.ts). Each block declares its own uniforms: give the blocks that a
  * look uses as separate entries of its `glsl`, then a block that two looks use goes into the pass once.
  */
+import { MOST } from './volume/smokeField';
+
+/** Smoke is drawn at its full thickness from this many metres on; nearer the eye thinner, down to uSmokeNear (LOOKS.md). */
+export const FULL_FROM = 700;
+
 export const NOISE_READ = /* glsl */ `
 uniform sampler3D uNoise;        // red folds, green billows, blue and alpha broad noise; repeats after 1
 `;
@@ -35,16 +40,19 @@ float freeAround(vec2 p) {
 /** Reading the smoke picture: also used by the shade on the ground. */
 export const SMOKE_READ = /* glsl */ `
 uniform sampler3D uSmoke;        // smoke before, smoke now, colour (0 black, 0.5 grey, 1 white), sunlight
-uniform sampler2D uSmokeGround;
+uniform sampler2D uSmokeGround;  // ground of the air model (m), how still the air is that carries the smoke
 uniform vec4 uSmokePlace;        // west edge, south edge, width, height
 uniform float uSmokeTop;
 uniform float uSmokeMix;         // 0: the snapshot before, 1: this one
 uniform vec3 uBoxLow;
 uniform vec3 uBoxHigh;           // the box of the smoke; heights above sea level
 uniform vec3 uDrift;             // the way that the billows have moved (m)
+float smokeStill;                // of the last smokeRead: 0 moving air, 1 still
 vec4 smokeRead(vec3 p, out float above) {
   vec2 uv = (p.xy - uSmokePlace.xy) / uSmokePlace.zw;
-  above = p.z - textureLod(uSmokeGround, uv, 0.0).r;
+  vec2 column = textureLod(uSmokeGround, uv, 0.0).rg;
+  above = p.z - column.r;
+  smokeStill = column.g;
   return textureLod(uSmoke, vec3(uv, sqrt(max(above, 0.0) / uSmokeTop)), 0.0);
 }
 `;
@@ -64,4 +72,25 @@ float beamAt(vec3 p, float sun) {
   float gaps = mix(1.0, 0.08 + 2.2 * smoothstep(0.42, 0.60, n), smoothstep(0.01, 0.12, sun) * (1.0 - smoothstep(0.75, 0.98, sun)));
   return min(sun * mix(1.0, smoothstep(-14.0, 14.0, p.z - top) * gaps, uBeams), 1.0);
 }
+`;
+
+/** How thick the smoke of a place is drawn. After VIEW_GLSL and SMOKE_READ. Shared, so that what lies behind smoke is hidden as much as the smoke shows. */
+export const SMOKE_THICK = /* glsl */ `
+/** What smokeRead gave, between the two snapshots, in parts of the thick reference. */
+float smokeAmount(vec4 s) { return mix(s.r * s.r, s.g * s.g, uSmokeMix) * ${MOST.toFixed(5)}; }
+const float SMOKE_PLAIN = 0.535; // billows of this height take away the mean of what the noise takes away
+uniform vec2 uStill;             // H7 near the ground, J7 higher up
+/** How much the smoke of the last smokeRead lies in flat sheets: 0 not, 1 fully. */
+float smokeLies(float above) { return smokeStill * mix(uStill.x, uStill.y, smoothstep(120.0, 320.0, above)); }
+/** Thickness, 0 to about 1 and more: n is the height of the billows here (0 to 1). They only take away from the simulated smoke. */
+float smokeThick(float amount, float n, float still) {
+  float shape = 1.0 - exp(-1.7 * amount);
+  // Thin smoke is a veil: billows cut out of it would hang in the sky one by one.
+  float body = smoothstep(0.0, mix(0.42, 0.26, still), shape * 1.08 - (1.0 - n) * mix(0.86, 0.60, still) * smoothstep(0.05, 0.60, shape));
+  return body * (0.35 + 0.65 * shape) * max(1.0, amount) + 0.05 * amount;
+}
+/** Part of the smoke that is drawn at this distance from the eye. */
+float smokeNearEye(float t) { return mix(uSmokeNear, 1.0, smoothstep(80.0, ${FULL_FROM.toFixed(5)}, t)); }
+/** Dark smoke holds back blue and green more than red: a fire behind it is deep red (H4). Pale smoke does so much less. */
+vec3 holdsBack(float tone) { return mix(vec3(0.72, 1.0, 1.45), vec3(0.95, 1.0, 1.06), smoothstep(0.1, 0.7, tone)); }
 `;

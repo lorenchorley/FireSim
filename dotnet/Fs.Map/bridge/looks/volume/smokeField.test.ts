@@ -1,8 +1,51 @@
 import { describe, expect, it } from 'vitest';
 import { fingerprint, smokyAir } from '../testRun';
-import { amountOf, carryOver, LEVELS, lightSmoke, smokeFromAir, smokeFromPuffs } from './smokeField';
+import { amountOf, calmColumns, carryOver, LEVELS, lightSmoke, smokeFromAir, smokeFromPuffs } from './smokeField';
 
 const TRACE = 0.02;
+
+/** Column of the block of smoke in smokyAir. */
+const SMOKY = 4 * 12 + 5;
+
+describe('calmColumns', () => {
+  /** What:  smoke in air that stands still counts as still.
+   *  Why:   smoke in a valley and under a warm layer would be drawn in rising billows (H7, J7).
+   *  ELI18: The air does not move. The smoke must lie flat. */
+  it('calmColumns gives 1 when the air around the smoke stands still (H7, J7)', () => {
+    // Arrange
+    const air = smokyAir();
+    // Act
+    const calm = calmColumns(air);
+    // Assert
+    expect(calm[SMOKY]).toBe(1);
+  });
+
+  /** What:  smoke in a strong wind does not count as still.
+   *  Why:   the plume of a windy day would be drawn as flat sheets.
+   *  ELI18: The wind blows hard. The smoke must keep its billows. */
+  it('calmColumns gives 0 when a strong wind carries the smoke (H7, J7)', () => {
+    // Arrange
+    const air = smokyAir();
+    air.u.fill(10);
+    // Act
+    const calm = calmColumns(air);
+    // Assert
+    expect(calm[SMOKY]).toBe(0);
+  });
+
+  /** What:  a column with rising air does not count as still while the smoke beside it does.
+   *  Why:   the place where the fire breaks through the flat smoke would not show.
+   *  ELI18: The hot air goes up in one place only. There the smoke must look like a column. */
+  it('calmColumns gives 0 only for the column where the air rises when the rest stands still (J7)', () => {
+    // Arrange
+    const air = smokyAir();
+    for (let l = 0; l < air.nz; l++) air.w[l * 120 + SMOKY] = 3;
+    // Act
+    const calm = calmColumns(air);
+    // Assert
+    expect([calm[SMOKY], calm[SMOKY + 1]]).toEqual([0, 1]);
+  });
+});
 
 describe('smokeField', () => {
   /** What:  smoke stands only in columns where the simulated air has smoke.
