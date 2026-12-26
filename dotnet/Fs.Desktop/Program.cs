@@ -72,9 +72,6 @@ public static class Program
         services.AddScoped<IPreferenceStore>(s => preferences.With(s.GetRequiredService<Page>()));
         services.AddScoped<IClipboard, WindowsClipboard>();
         services.AddScoped<IFileSave, WindowsFileSave>();
-        services.AddSingleton<LocalData>();
-        services.AddSingleton<ISetupData>(s => s.GetRequiredService<LocalData>());
-        services.AddSingleton<IPhoneStorage>(s => s.GetRequiredService<LocalData>());
         services.AddSingleton<IShortLinkTransport>(_ => new NativeShortLinkTransport());
         var link = new PhoneLink(bundled, options.PhoneBind, options.PhonePort);
         services.AddSingleton<IPhoneLink>(link);
