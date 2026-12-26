@@ -381,3 +381,5 @@ Written before its runs. Section 11 found that the wind towards the fire in `sta
 - The rest of the first list: domain (4.8 and 9.2 km, so that the cell stays 133 m), lowest level 15 and 60 m, top 5 km, cells 67 m, no pull, and `fast`.
 
 **Fourth round, chosen after the third was read.** S5 is not met: without the limits the inflow at 400 m is 0.166 m/s, but 0.243 with a step of 3 s. The agreement at 133 m is luck. But the air cells stand out: at 67 m `standard` gives 0.219 as it is and 0.174 with the length of the reference, against 0.192. The question is now whether 67 m is settled. Marks as in S5: cells of 50 m and a step of 3 s must each leave the inflow at 67 m within 10 % at both places, for the application as it is and with the length of the reference. The rest of the changes in the reference (constant 0.10, no wall length, heat depth 100 m) are run too.
+
+**Fifth round: the candidate for a proposal.** Cells of 67 m in `high`, which today has 100 m, by the same marks (W1, and S3 against `high` as it is). In the same job `standard` as it is and with 67 m, so that the times can be compared.

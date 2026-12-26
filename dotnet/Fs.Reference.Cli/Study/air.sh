@@ -43,6 +43,7 @@ C
     sed -i -E "s/public const double $n = ([^;]*);/public static readonly double $n = Study.D(\"$n\", \1);/" $A/Params.cs; done
   for n in ProjExtraCycles DaviesSteps; do sed -i -E "s/public const int $n = ([^;]*);/public static readonly int $n = Study.I(\"$n\", \1);/" $A/Params.cs; done
   sed -i -E 's/(Standard = new\(\) \{ )NTier = 45, Levels = 20, Dz1 = 30, VCycles = 1/\1NTier = Study.I("NTier", 45), Levels = Study.I("Levels", 20), Dz1 = Study.D("Dz1", 30), VCycles = Study.I("VCycles", 1)/' $A/Params.cs
+  sed -i -E 's/(High = new\(\) \{ )NTier = 60/\1NTier = Study.I("NTierHigh", 60)/' $A/Params.cs
   sed -i 's/double cd = Math.Min(AtmosParams.CdMax, k \* k);/double cd = Study.D("CdTimes", 1) * Math.Min(AtmosParams.CdMax, k * k);/' $A/Grid.cs
   sed -i 's/double cs2v = csdz \* csdz;/double cs2v = csdz * csdz; if (Study.Length != 0) cs2h = cs2v = Study.L2(dx, dz, g.ZetaC[k] * J);/' $A/Dynamics.cs
   sed -i 's#double limH = (AtmosParams.SmagLimit \* dx \* dx) / dt;#double limH = Study.CapH * (AtmosParams.SmagLimit * dx * dx) / dt; Study.Step(dt);#; s#double limV = (AtmosParams.SmagLimit \* dz \* dz) / dt;#double limV = Study.CapV * (AtmosParams.SmagLimit * dz * dz) / dt;#' $A/Dynamics.cs
