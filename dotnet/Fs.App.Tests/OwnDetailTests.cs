@@ -86,6 +86,25 @@ public sealed class OwnDetailTests
     }
 
     /// <summary>
+    /// What:  the standard detail in a nearly full computer gets a word, and in one with room none.
+    /// Why:   a run would start in a full computer without a word, or a good computer would show a warning for nothing.
+    /// ELI18: When little memory is free, the program warns the person. It still lets the person start.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Desktop")]
+    [DataRow(0.5, true)]
+    [DataRow(4.0, false)]
+    public void NearlyFull_StandardDetail_WarnsOnlyWhenMemoryIsShort(double freeGb, bool warned)
+    {
+        // Arrange
+        var free = freeGb * GIB;
+        // Act
+        var word = OwnDetail.NearlyFull(DetailChoice.Standard, 6, free);
+        // Assert
+        Assert.AreEqual(warned, word is not null);
+    }
+
+    /// <summary>
     /// What:  a computer that does not say how much memory is free.
     /// Why:   the finer grids would be closed there for no reason.
     /// ELI18: When the program cannot read the free memory, it does not stop the person.

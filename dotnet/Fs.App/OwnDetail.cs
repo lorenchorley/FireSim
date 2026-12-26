@@ -45,6 +45,12 @@ public static class OwnDetail
             instead, $"Go on with {CellWords(instead)}");
     }
 
+    /// <summary>The word before a run of the standard detail in a computer that is nearly full. It refuses nothing: there is no coarser grid to offer.</summary>
+    public static string? NearlyFull(DetailChoice level, double extentKm, double? free) =>
+        level == DetailChoice.Standard && free is { } has && MemoryNeeded(level, extentKm) is var need && need > has
+            ? Inv($"This computer has only {has / GIB:0.0}{NB}GB of free memory and the run needs about {need / GIB:0.0}{NB}GB: it can become slow. Close other programs first.")
+            : null;
+
     // ───────────────────────────── the tiers that are bearable ─────────────────────────────
 
     /// <summary>
