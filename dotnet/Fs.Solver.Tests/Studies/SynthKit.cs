@@ -3,6 +3,7 @@
 using Fs.Explain;
 using Fs.Kernel;
 using Fs.Solver.Core;
+using Fs.Solver.Embers;
 using Fs.Solver.Fire.Spread;
 using Fs.Solver.Sim;
 using Fs.Solver.Terrain;
@@ -12,6 +13,8 @@ namespace Fs.Solver.Tests.Studies;
 
 internal sealed record Synth
 {
+    /// <summary>A ready scenario, in place of the made-up one.</summary>
+    public ScenarioData? Given { get; init; }
     public double Extent { get; init; } = 3000;
     public double Cell { get; init; } = 30;
     public Func<double, double, double> Elevation { get; init; } = (_, _) => 500;
@@ -58,6 +61,7 @@ internal sealed record Synth
 
     public ScenarioData Scenario()
     {
+        if (Given is not null) return Given;
         var origin = new LatLon { Lat = -33.715, Lon = 150.285 };
         GridSpec grid = Grid.MakeGridSpec(origin, Extent, Cell);
         var z = new float[grid.Nx * grid.Ny];

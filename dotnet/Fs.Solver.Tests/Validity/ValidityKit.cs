@@ -2,8 +2,11 @@
 // seeded ground, and a file of measured results (FS_VALIDITY_OUT names it; nothing is written without it).
 using System.Text.Json;
 using Fs.Solver.Core;
+using Fs.Solver.Fire.Models;
+using Fs.Solver.Fuel;
 using Fs.Solver.Sim;
 using Fs.Solver.Tests.Studies;
+using ModelKernel = Fs.Solver.Fire.Models.Kernel;
 
 namespace Fs.Solver.Tests.Validity;
 
@@ -60,6 +63,68 @@ internal static class ValidityKit
 
     /// <summary>The farthest burnt cell downwind of the ignition after one hour (m).</summary>
     public static double Farthest(Burn b, DrawnCase c) => Arrivals.Reach(b.Grid, b.Arrival, Hour, c.X, c.Y, Downwind(c));
+}
+
+/// <summary>A run that is looked at while it advances, with all its insight cards (runSim of harness.ts).</summary>
+internal sealed class Watched
+{
+    public required Simulation Sim { get; init; }
+    public List<Insight> Cards { get; } = [];
+
+    /// <param name="look">Called after every <paramref name="every"/> seconds, with the time.</param>
+    public static Watched Run(Synth s, double until, double every, Action<Simulation, double>? look = null)
+    {
+        var cards = new List<Insight>();
+        Simulation sim = (s with { OnSnapshot = x => { lock (cards) cards.AddRange(x.Insights); s.OnSnapshot?.Invoke(x); } }).Start();
+        var run = new Watched { Sim = sim };
+        run.Cards.AddRange(sim.ForecastInsights);
+        for (double t = every; t <= until + 1e-6; t += every)
+        {
+            sim.Advance(t);
+            look?.Invoke(sim, t);
+        }
+        if (sim.Time < until) sim.Advance(until);
+        run.Cards.AddRange(cards);
+        return run;
+    }
+
+    public GridSpec Grid => Sim.Terrain.Grid;
+    public float[] Arrival => Sim.StateView().Fire.ArrivalTime;
+    public bool Has(InsightKind kind) => Cards.Exists(c => c.Kind == kind);
+    public string Kinds => string.Join(", ", Cards.Select(c => c.Kind).Distinct());
+
+    /// <summary>Speed (m/h) of the front away from (x0, y0), from its arrival times between d0 and d1 m.</summary>
+    public double Speed(double x0, double y0, double az, double d0, double d1) => 3600 * Arrivals.Speed(Grid, Arrival, x0, y0, az, d0, d1);
+
+    /// <summary>The flat head speeds (m/h) of the fuel formula at a cell, without wind and with a wind of <paramref name="kmh"/>.</summary>
+    public (double R0, double Rw) Formula(double x, double y, double kmh, double moisture)
+    {
+        int k = Core.Grid.CellAt(Grid, x, y);
+        SimStateView v = Sim.StateView();
+        HeadKernelOut o = ModelKernel.CreateHeadKernelOut();
+        ModelKernel.HeadRosKernel(FuelMapExt.FuelParamsAt(Sim.Fuel, k), kmh, moisture, v.Availability[k], o, v.DroughtFactor);
+        return (o.R0, o.Rw);
+    }
+
+    /// <summary>Mean wind (km/h) that the fire gets, without its own effect, on the line y = y0.</summary>
+    public double WindKmh(double fromX, double toX, double y0)
+    {
+        SimStateView v = Sim.StateView();
+        var speeds = new List<double>();
+        for (double x = fromX; x <= toX + 1e-9; x += Grid.CellSize)
+        {
+            int k = Core.Grid.CellAt(Grid, x, y0);
+            speeds.Add(3.6 * Math.Sqrt((double)v.WindBgU[k] * v.WindBgU[k] + (double)v.WindBgV[k] * v.WindBgV[k]));
+        }
+        return speeds.Average();
+    }
+
+    public static double Median(IEnumerable<double> values)
+    {
+        double[] v = [.. values.Order()];
+        int m = v.Length / 2;
+        return v.Length == 0 ? double.NaN : v.Length % 2 == 1 ? v[m] : 0.5 * (v[m - 1] + v[m]);
+    }
 }
 
 internal sealed record Burn(float[] Arrival, int[] Burnt, double HeadRos, double AreaHa, GridSpec Grid);
