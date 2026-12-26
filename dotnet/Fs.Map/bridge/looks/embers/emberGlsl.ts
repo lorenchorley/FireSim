@@ -1,23 +1,21 @@
 /**
  * The shaders of the embers: a glowing head with a short tail for each simulated ember in the air (G12), the larger ember that lit a
- * new fire (H11), and the marks on the ground (H11, J9). All movement is worked out here, from numbers that change only with a snapshot.
+ * new fire (H11), and the marks on the ground (H11, J9), and fine embers that are decoration (G13, J8, J10). All movement is worked out here, from numbers that change only with a snapshot.
  * Every texture is read with an explicit level. Colours: 1 is yellow white, 0.5 orange, 0.2 dark red.
  */
 import { AHEAD_S } from './emberPaths';
 import { NEW_FOR_S } from './smallFires';
-import { SMOKE_READ } from '../fieldsGlsl';
-import { DARKNESS, MOST } from '../volume/smokeField';
+import { GROUND_READ, SMOKE_READ, SMOKE_THICK } from '../fieldsGlsl';
+import { DARKNESS } from '../volume/smokeField';
 import { VIEW_GLSL } from '../viewGlsl';
 
 const f = (n: number): string => n.toFixed(5);
-
-/** As the volume look draws it (FULL_FROM in volume/marchGlsl.ts is not exported): smoke near the eye is thinner. A test compares. */
-export const SMOKE_NEAR_EYE = 'mix(uSmokeNear, 1.0, smoothstep(80.0, 700.00000, t))';
 
 /** What the vertex shaders share: the place on the screen, and how much light comes through the simulated smoke in front of it. */
 const COMMON = /* glsl */ `
 ${VIEW_GLSL}
 ${SMOKE_READ}
+${SMOKE_THICK}
 uniform mat4 viewMatrix;
 uniform mat4 projectionMatrix;
 uniform vec2 uScreen;            // pixels
@@ -28,19 +26,24 @@ const vec4 NOWHERE = vec4(2.0, 2.0, 2.0, 1.0);
 
 vec4 onScreen(vec3 p) { return projectionMatrix * (viewMatrix * vec4(p.x, p.z * uVex, -p.y, 1.0)); }
 float farAway(vec3 p) { vec3 d = p - uCameraPlace; d.z *= uVex; return length(d); }
-/** The same thickness as the smoke with volume, without its billows: those are the shape of the drawing. */
-float throughSmoke(vec3 p) {
+/** The same thickness as the smoke with volume, without its billows: those are the shape of the drawing. "tint" is what dark smoke does to the colour. */
+float throughSmoke(vec3 p, out vec3 tint) {
+  tint = vec3(1.0);
   if (!uSmokeHides) return 1.0;
   float len = farAway(p), sum = 0.0, above;
+  vec3 back = vec3(0.0);
   for (int i = 0; i < 14; i++) {
-    float part = (float(i) + 0.5) / 14.0, t = part * len;
+    float part = (float(i) + 0.5) / 14.0;
     vec4 s = smokeRead(mix(uCameraPlace, p, part), above);
-    float amount = mix(s.r * s.r, s.g * s.g, uSmokeMix) * ${f(MOST)};
-    float shape = 1.0 - exp(-1.7 * amount);
-    sum += (smoothstep(0.0, 0.42, shape * 1.08 - 0.40) * (0.35 + 0.65 * shape) * max(1.0, amount) + 0.05 * amount) * ${SMOKE_NEAR_EYE};
+    float d = smokeThick(smokeAmount(s), SMOKE_PLAIN) * smokeNearEye(part * len);
+    sum += d;
+    back += d * holdsBack(s.b);
   }
-  return exp(-sum * len / 14.0 * ${f(DARKNESS)});
+  float scale = len / 14.0 * ${f(DARKNESS)};
+  tint = min(exp((sum - back) * scale), vec3(2.0));
+  return exp(-sum * scale);
 }
+float throughSmoke(vec3 p) { vec3 tint; return throughSmoke(p, tint); }
 `;
 
 /** Puts the four corners of a head with its tail on the screen. */
@@ -52,26 +55,31 @@ flat out float vSize;            // radius of the head (pixels)
 flat out float vHeat;
 flat out float vShow;
 flat out float vTurn;             // how the ember lies now
-void put(vec3 head, vec3 tail, float metres, float least, float most, float heat, float show) {
-  gl_Position = NOWHERE; vAt = vec2(0.0); vTail = 0.0; vSize = 1.0; vHeat = heat; vShow = 0.0; vTurn = 0.0;
+flat out float vGlow;            // glow around it
+flat out float vLong;             // more than 0: a strip
+flat out vec3 vTint;
+/** "least" and "most": radius in points of the screen; "longest": tail in points. A radius under 0.7 pixels is drawn as 0.7 and paler. */
+void put(vec3 head, vec3 tail, float metres, float least, float most, float longest, float heat, float glow, float show) {
+  gl_Position = NOWHERE; vAt = vec2(0.0); vTail = 0.0; vSize = 1.0; vHeat = heat; vShow = 0.0; vTurn = 0.0; vGlow = glow; vLong = 0.0; vTint = vec3(1.0);
   vec4 a = onScreen(head), b = onScreen(tail);
   if (show <= 0.002 || a.w < 1.0) return;
   if (b.w < 0.5) b = a;
   vec2 half2 = uScreen * 0.5, h = a.xy / a.w * half2, way = b.xy / b.w * half2 - h;
-  vSize = clamp(metres * uPxPerRad / a.w, least * uDot, most * uDot);
+  float want = clamp(metres * uPxPerRad / a.w, least * uDot, most * uDot);
+  vSize = max(want, 0.7);
+  show *= want * want / (vSize * vSize);
   float len = length(way);
   vec2 along = len > 0.01 ? way / len : vec2(1.0, 0.0);
-  vTail = min(len, 16.0 * vSize);
-  float room = 5.0 * vSize;
+  vTail = min(len, longest * uDot);
+  float room = (glow > 0.0 ? 5.0 : 1.3) * vSize + 0.5;
   vAt = vec2(position.x < 0.0 ? -room : vTail + room, position.y * room);
   gl_Position = vec4((h + along * vAt.x + vec2(-along.y, along.x) * vAt.y) / half2 * a.w, a.z, a.w);
-  vShow = show * throughSmoke(head) * (1.0 - 0.7 * fogPart(farAway(head)));
+  vShow = show * throughSmoke(head, vTint) * (1.0 - 0.7 * fogPart(farAway(head)));
 }
 `;
 
-export const EMBER_VERT = /* glsl */ `
-${COMMON}
-${PUT}
+/** The short way of an ember (emberPaths.ts). */
+const PATH = /* glsl */ `
 in vec4 aNow;                    // place, temperature
 in vec3 aNowWay;                 // m/s
 in vec3 aNowTurn;                // m/s2
@@ -83,28 +91,92 @@ uniform float uSwitch;
 const float TAU = 6.2831853;
 vec3 placeAt(vec3 seed, vec3 way, vec3 turn, float s, float age, float speed) {
   vec3 p = seed + way * s + 0.5 * turn * s * s;
-  // The small turns of the air, about a fifth of the wind: decoration, no two embers alike.
-  float k = aLife.y * 7.0, own = 0.8 + 0.5 * fract(k * 3.7);
-  return p + (0.3 + 0.045 * length(way) * speed) * own * vec3(sin(age * 3.1 * own + k), sin(age * 2.6 * own + 2.0 * k), 0.7 * sin(age * 4.3 * own + 3.0 * k));
+  // The turns of the air: decoration, no two embers alike. Some fly nearly straight, some swing far out of the way of the wind.
+  float k = aLife.y * 7.0, own = 0.7 + 0.8 * fract(k * 3.7), loose = fract(aLife.y * 61.0), pull = length(way);
+  p += pull * s * 0.24 * (vec3(fract(k * 5.3), fract(k * 8.9), 0.7 * fract(k * 2.3)) - vec3(0.5, 0.5, 0.35));
+  return p + (0.3 + (0.02 + 0.11 * loose * loose) * pull * speed) / own * vec3(sin(age * 3.1 * own + k), sin(age * 2.6 * own + 2.0 * k), 0.8 * sin(age * 3.9 * own + 3.0 * k));
 }
+`;
+
+export const EMBER_VERT = /* glsl */ `
+${COMMON}
+${PUT}
+${PATH}
 void main() {
   float begun = floor((uClock + aLife.y) / aLife.x) * aLife.x - aLife.y, age = uClock - begun;
   bool fresh = begun >= uSwitch;
   vec4 seed = fresh ? aNow : aOld;
   vec3 way = fresh ? aNowWay : aOldWay, turn = fresh ? aNowTurn : aOldTurn;
-  if (seed.w <= 0.0) { put(uCameraPlace, uCameraPlace, 0.1, 1.0, 1.0, 0.0, 0.0); return; }
+  if (seed.w <= 0.0) { put(uCameraPlace, uCameraPlace, 0.1, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0); return; }
   // Near the eye the flight is slower, or nobody could follow it.
-  float speed = clamp(farAway(seed.xyz) / 55.0, 1.5, 12.0);
-  // Few large ones, many small ones; the large ones leave the longer tail.
-  float kind = fract(aLife.y * 37.0), size = 0.55 + 1.35 * kind * kind * kind, trail = 0.07 + 0.09 * fract(aLife.y * 91.0) + 0.05 * size;
+  float far = farAway(seed.xyz), speed = clamp(far / 55.0, 1.5, 12.0);
+  // Many fine ones, some larger, one in twenty a large flake. Light ones are quicker. A tail is what the eye keeps of the way, so it
+  // is longer for a quick ember; a third of the larger ones tumble and leave nearly none.
+  float kind = fract(aLife.y * 37.0), own = fract(aLife.y * 91.0);
+  float size = kind < 0.72 ? mix(0.42, 0.75, kind / 0.72) : kind < 0.95 ? mix(0.8, 1.35, (kind - 0.72) / 0.23) : mix(1.9, 2.8, (kind - 0.95) / 0.05);
+  bool tumbles = kind >= 0.72 && fract(aLife.y * 23.0) < 0.36;
+  speed *= mix(1.45, 0.55, clamp(0.55 * own + 0.25 * size, 0.0, 1.0));
+  float trail = tumbles ? 0.012 : 0.03 + 0.15 * own * own;
   float s = min((age - 0.2 * aLife.x) * speed, ${f(AHEAD_S * 1.5)}), back = min(s, (age - 0.2 * aLife.x - trail) * speed);
   vec3 head = placeAt(seed.xyz, way, turn, s, age, speed), tail = placeAt(seed.xyz, way, turn, back, age - trail, speed);
   float heat = clamp(seed.w * (0.86 + 0.12 * fract(aLife.y * 53.0)) - 0.16 * (age / aLife.x - 0.2), 0.16, 1.0);
   float show = smoothstep(0.0, 0.25, age) * (1.0 - smoothstep(aLife.x - 0.4, aLife.x, age));
-  // From far away they are all as small as a point: then the brightness tells them apart.
-  show *= mix(1.0, 0.35 + 0.65 * kind, smoothstep(250.0, 1200.0, farAway(head)));
-  put(head, tail, 0.20 * size, 0.85 + 0.45 * size, 6.0, heat, show);
+  // From far away they are fine points: then the brightness tells them apart.
+  float away = smoothstep(250.0, 1200.0, far);
+  show *= mix(1.0, 0.45 + 0.55 * kind, away);
+  put(head, tail, 0.17 * size, mix(0.55 + 0.45 * size, 0.40 + 0.28 * size, away), 7.0, 14.0 + 34.0 * own, heat, mix(1.0, 0.6, away), show);
   vTurn = aLife.y * 20.0 + age * (1.5 + 3.0 * kind);
+}
+`;
+
+/**
+ * Fine embers that are decoration (fineEmbers.ts): over the flames (uKind 0, G13), along the ground (1, J8), over an edge (2, J10).
+ * Always smaller than the simulated ones, without a glow around them, and gone before they land.
+ */
+export const FINE_VERT = /* glsl */ `
+${COMMON}
+${GROUND_READ}
+${PUT}
+${PATH}
+uniform int uKind;
+void main() {
+  float begun = floor((uClock + aLife.y) / aLife.x) * aLife.x - aLife.y, age = uClock - begun;
+  bool fresh = begun >= uSwitch;
+  vec4 seed = fresh ? aNow : aOld;
+  vec3 way = fresh ? aNowWay : aOldWay, turn = fresh ? aNowTurn : aOldTurn;
+  gl_Position = NOWHERE; vAt = vec2(0.0); vTail = 0.0; vSize = 1.0; vHeat = 0.0; vShow = 0.0; vTurn = 0.0; vGlow = 0.0; vLong = 0.0; vTint = vec3(1.0);
+  float far = farAway(seed.xyz), gone = uKind == 0 ? 750.0 : uKind == 1 ? 550.0 : 2200.0;
+  if (seed.w <= 0.0 || far > gone) return;
+  float kind = fract(aLife.y * 37.0), own = fract(aLife.y * 91.0), size = 0.6 + 0.9 * kind * kind * kind;
+  // Each flight begins a little elsewhere: the same ones do not come again and again.
+  float again = fract(begun * 0.731 + aLife.y * 3.3);
+  seed.xy += (vec2(again, fract(again * 17.0)) - 0.5) * (uKind == 1 ? 6.0 : 14.0);
+  float speed = clamp(far / 55.0, 1.5, uKind == 2 ? 5.0 : 3.5) * mix(0.65, 1.35, own), trail = 0.03 + 0.10 * own * own;
+  float s = age * speed, before = max(age - trail, 0.0);
+  float show = smoothstep(0.0, 0.2, age) * (1.0 - smoothstep(aLife.x * 0.6, aLife.x, age)) * (1.0 - smoothstep(0.45 * gone, gone, far));
+  vec3 head, tail;
+  if (uKind == 1) {
+    // Rolling and hopping, slower than the wind; the tail lies on the ground too.
+    way *= vec3(0.6, 0.6, 0.0); turn = vec3(0.0);
+    head = placeAt(seed.xyz, way, turn, s, age, speed * 0.5); tail = placeAt(seed.xyz, way, turn, before * speed, before, speed * 0.5);
+    float beat = 3.0 + 3.0 * own, high = 0.15 + 0.8 * kind * kind;
+    head.z = groundAt(head.xy) + 0.3 + high * abs(sin(age * beat + aLife.y * 9.0));
+    tail.z = groundAt(tail.xy) + 0.3 + high * abs(sin(before * beat + aLife.y * 9.0));
+  } else {
+    head = placeAt(seed.xyz, way, turn, s, age, speed); tail = placeAt(seed.xyz, way, turn, before * speed, before, speed);
+    show *= smoothstep(0.5, 4.0, head.z - groundAt(head.xy));
+  }
+  if (show <= 0.002) return;
+  float heat = clamp(seed.w - 0.35 * age / aLife.x, 0.12, 0.85);
+  put(head, tail, (uKind == 1 ? 0.11 : 0.085) * size, 0.30 + 0.16 * size, 4.5, 10.0 + 24.0 * own, heat, 0.0, show);
+  // Strips of bark among the leaves and twigs: seen only close up.
+  vLong = kind > 0.6 ? 2.5 : 0.0;
+  vTurn = aLife.y * 20.0 + age * (1.0 + 3.0 * own);
+  if (uKind == 1 && gl_Position.w > 0.0) {
+    // The drawn ground is a little coarser than the height that is read here: so they are taken as four metres nearer.
+    vec4 n = onScreen(head + (uCameraPlace - head) * min(0.3, 4.0 / far));
+    gl_Position.z = n.z / n.w * gl_Position.w;
+  }
 }
 `;
 
@@ -124,7 +196,7 @@ vec3 placeAt(float u) {
 void main() {
   float age = mod(uClock + aWhen.x, aWhen.y), u = age / aTo.w, since = uTime - aWhen.z;
   float show = smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(1.0, 1.0 + 0.5 / aTo.w, u)) * step(0.0, since) * (1.0 - smoothstep(${f(NEW_FOR_S - 60)}, ${f(NEW_FOR_S)}, since));
-  put(placeAt(clamp(u, 0.0, 1.0)), placeAt(clamp(u - 0.09, 0.0, 1.0)), 0.55, 2.9, 11.0, 1.0 - 0.40 * clamp(u, 0.0, 1.0), show);
+  put(placeAt(clamp(u, 0.0, 1.0)), placeAt(clamp(u - 0.09, 0.0, 1.0)), 0.55, 2.6, 11.0, 48.0, 1.0 - 0.40 * clamp(u, 0.0, 1.0), 1.0, show);
 }
 `;
 
@@ -141,20 +213,23 @@ flat in float vSize;
 flat in float vHeat;
 flat in float vShow;
 flat in float vTurn;
+flat in float vGlow;
+flat in float vLong;
+flat in vec3 vTint;
 uniform float uDot;
 out vec4 result;
 ${HEAT}
-void over(inout vec4 c, vec3 colour, float a) { a = clamp(a, 0.0, 1.0); c = vec4(toScreen(colour) * a, a) + c * (1.0 - a); }
+void over(inout vec4 c, vec3 colour, float a) { a = clamp(a, 0.0, 1.0); c = vec4(toScreen(colour * vTint) * a, a) + c * (1.0 - a); }
 void main() {
   if (vShow <= 0.0) discard;
   float s = clamp(vAt.x / max(vTail, 0.001), 0.0, 1.0), d = length(vec2(vAt.x - s * vTail, vAt.y)), head = length(vAt);
   // Near the eye it is a flake that turns, hot in the middle and darker at its edge; from afar a point.
   float near = smoothstep(1.6, 4.0, vSize / uDot), cs = cos(vTurn), sn = sin(vTurn);
   vec2 q = vec2(cs * vAt.x + sn * vAt.y, cs * vAt.y - sn * vAt.x);
-  q.y *= 1.0 + near * (1.1 + 0.6 * sin(vTurn * 1.7));
+  q.y *= 1.0 + near * (1.1 + vLong + 0.6 * sin(vTurn * 1.7));
   float flake = length(q + near * 0.18 * vSize * vec2(sin(q.y / vSize * 3.0 + vTurn), 0.0)) / vSize;
   vec4 c = vec4(0.0);
-  over(c, vec3(1.7, 0.42, 0.04) * (0.35 + 0.65 * vHeat), max(exp(-head / (vSize * 1.5)) - 0.036, 0.0) * (0.45 + 0.35 * uNight) * (0.3 + 0.7 * vHeat));
+  if (vGlow > 0.0) over(c, vec3(1.7, 0.42, 0.04) * (0.35 + 0.65 * vHeat), max(exp(-head / (vSize * 1.5)) - 0.036, 0.0) * (0.45 + 0.35 * uNight) * (0.3 + 0.7 * vHeat) * vGlow);
   over(c, heatColour(vHeat * (0.92 - 0.45 * s)), (1.0 - smoothstep(vSize * 0.15, vSize * (1.15 - 0.85 * s), d)) * (1.0 - s) * 0.85);
   over(c, heatColour(vHeat * (1.08 - 0.42 * near * smoothstep(0.2, 0.95, flake))) * 1.1, 1.0 - smoothstep(mix(0.55, 0.45, near), 1.2, flake));
   result = c * vShow;

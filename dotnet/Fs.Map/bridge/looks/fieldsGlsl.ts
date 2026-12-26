@@ -2,6 +2,11 @@
  * Shader text for reading the values of the simulation (fields.ts). Each block declares its own uniforms: give the blocks that a
  * look uses as separate entries of its `glsl`, then a block that two looks use goes into the pass once.
  */
+import { MOST } from './volume/smokeField';
+
+/** Smoke is drawn at its full thickness from this many metres on; nearer the eye thinner, down to uSmokeNear (LOOKS.md). */
+export const FULL_FROM = 700;
+
 export const NOISE_READ = /* glsl */ `
 uniform sampler3D uNoise;        // red folds, green billows, blue and alpha broad noise; repeats after 1
 `;
@@ -47,4 +52,20 @@ vec4 smokeRead(vec3 p, out float above) {
   above = p.z - textureLod(uSmokeGround, uv, 0.0).r;
   return textureLod(uSmoke, vec3(uv, sqrt(max(above, 0.0) / uSmokeTop)), 0.0);
 }
+`;
+
+/** How thick the smoke of a place is drawn. After VIEW_GLSL and SMOKE_READ. Shared, so that what lies behind smoke is hidden as much as the smoke shows. */
+export const SMOKE_THICK = /* glsl */ `
+/** What smokeRead gave, between the two snapshots, in parts of the thick reference. */
+float smokeAmount(vec4 s) { return mix(s.r * s.r, s.g * s.g, uSmokeMix) * ${MOST.toFixed(5)}; }
+const float SMOKE_PLAIN = 0.535; // billows of this height take away the mean of what the noise takes away
+/** Thickness, 0 to about 1 and more: n is the height of the billows here (0 to 1). They only take away from the simulated smoke. */
+float smokeThick(float amount, float n) {
+  float shape = 1.0 - exp(-1.7 * amount);
+  return smoothstep(0.0, 0.42, shape * 1.08 - (1.0 - n) * 0.86) * (0.35 + 0.65 * shape) * max(1.0, amount) + 0.05 * amount;
+}
+/** Part of the smoke that is drawn at this distance from the eye. */
+float smokeNearEye(float t) { return mix(uSmokeNear, 1.0, smoothstep(80.0, ${FULL_FROM.toFixed(5)}, t)); }
+/** Dark smoke holds back blue and green more than red: a fire behind it is deep red (H4). Pale smoke does so much less. */
+vec3 holdsBack(float tone) { return mix(vec3(0.72, 1.0, 1.45), vec3(0.95, 1.0, 1.06), smoothstep(0.1, 0.7, tone)); }
 `;

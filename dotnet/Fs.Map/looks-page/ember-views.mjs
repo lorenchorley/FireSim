@@ -2,7 +2,7 @@
 //   node looks-page/ember-views.mjs PAGE.html
 import { readFileSync, writeFileSync } from 'node:fs';
 
-/** Runs in the page. window.__emberView(kind, far, high, side): the camera looks at the newest fire of an ember, or at the thickest embers. */
+/** Runs in the page. window.__emberView(kind, far, high, side): the camera looks at the newest fire of an ember (spot), at the thickest embers (cloud), at the flames, at embers on the ground, or at a cliff edge. */
 function views() {
   window.__emberView = (kind, far, high, side = 60) => {
     const { view } = window.__looksPage;
@@ -26,6 +26,31 @@ function views() {
         if (clear > clearest) (clearest = clear), (at = [s.x, s.y, z + 0.06 * far, a]);
         if (clear > 0) break;
       }
+    } else if (kind === 'ground' || kind === 'flames') {
+      // The place where most embers land beside the fire; or the hottest flames.
+      const g = snap.fire.grid;
+      const v = kind === 'ground' ? snap.layers?.landing : snap.fire.intensity.map((x, k) => (snap.time - snap.fire.arrivalTime[k] < 90 ? x : 0));
+      let best = 0;
+      for (let k = 0; v && k < v.length; k++) {
+        if (!(v[k] > best) || (kind === 'ground' && snap.fire.arrivalTime[k] <= snap.time)) continue;
+        const [x, y] = [g.x0 + (k % g.nx) * g.cellSize, g.y0 + Math.floor(k / g.nx) * g.cellSize];
+        (best = v[k]), (at = [x, y, hf.heightAt(x, y) + (kind === 'ground' ? 1 : 0.1 * far), (side * Math.PI) / 180]);
+      }
+      if (!at) return false;
+    } else if (kind === 'edge') {
+      // Where the look itself (J10) has put most of its embers: it must be on, and drawn once.
+      let mesh = null;
+      view.scene.traverse((o) => o.name === 'j10 edge' && (mesh = o));
+      const n = mesh?.geometry.instanceCount ?? 0;
+      if (!n) return false;
+      const d = mesh.geometry.attributes.aNow.data.array;
+      let best = -1;
+      for (let i = 0; i < n; i += 5) {
+        let near = 0;
+        for (let k = 0; k < n; k++) if (Math.hypot(d[k * 22] - d[i * 22], d[k * 22 + 1] - d[i * 22 + 1]) < 50) near++;
+        // Seen from the side to which they fall, a little across.
+        if (near > best) (best = near), (at = [d[i * 22], d[i * 22 + 1], d[i * 22 + 2] - 0.12 * far, Math.atan2(d[i * 22 + 4], d[i * 22 + 5]) + ((side - 20) * Math.PI) / 180]);
+      }
     } else {
       // The ember that has the most others near it.
       const { count, data } = snap.embers;
@@ -41,16 +66,19 @@ function views() {
     const ex = x + far * Math.sin(a);
     const ey = y + far * Math.cos(a);
     rig.controls.target.set(x, z, -y);
-    rig.camera.position.set(ex, Math.max(z + high, hf.heightAt(ex, ey) + 6), -ey);
+    rig.camera.position.set(ex, Math.max(z + high, hf.heightAt(ex, ey) + (kind === 'ground' ? 2.5 : 6)), -ey);
     rig.controls.update();
     return true;
   };
   const add = (text, act) => {
     const b = document.createElement('button');
     b.textContent = text;
-    b.onclick = () => act() || (document.getElementById('facts').textContent = 'No ember has lit a fire yet at this time: move the slider to the right.');
+    b.onclick = () => act() || (document.getElementById('facts').textContent = 'Not to be seen at this time, or its look is not on: move the slider, or switch the look on.');
     document.getElementById('v-wide').after(b);
   };
+  add('Over a cliff edge', () => window.__emberView('edge', 220, 20));
+  add('Embers on the ground', () => window.__emberView('ground', 45, 9));
+  add('Close to the flames', () => window.__emberView('flames', 70, 14));
   add('In the embers', () => window.__emberView('cloud', 160, 25));
   add('Where an ember lit a fire', () => window.__emberView('spot', 260, 110));
 }

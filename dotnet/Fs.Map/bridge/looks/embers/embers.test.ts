@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { EmberParticles, SpotFire } from '../../../../../src/core/types';
 import { MARCH_FRAG } from '../volume/marchGlsl';
 import { fingerprint, lineFire } from '../testRun';
-import { SMOKE_NEAR_EYE } from './emberGlsl';
+import { SMOKE_THICK } from '../fieldsGlsl';
+import { EMBER_VERT, FINE_VERT } from './emberGlsl';
 import { EmberLook } from './emberLook';
 import { AHEAD_S, EmberPaths, flightStart, STRIDE, type Wind } from './emberPaths';
 import { FLIGHT_STRIDE, flights, LANDED, LIGHT, MARK_STRIDE, marks, NEW_FOR_S, patchOf, rise } from './smallFires';
@@ -249,16 +250,16 @@ describe('EmberLook', () => {
 });
 
 describe('the ember shaders', () => {
-  /** What:  embers are hidden by the same thinning of the smoke near the eye as the smoke itself has.
+  /** What:  embers are hidden by the same thickness of smoke that the smoke look draws.
    *  Why:   after a change of the smoke, embers would shine through thick smoke or vanish in clear air.
-   *  ELI18: Two shaders use the same rule for smoke. This test compares the two texts. */
-  it('the ember shaders thin the smoke near the eye as the smoke look does when both are drawn', () => {
+   *  ELI18: Three shaders use the same rule for smoke. This test finds the rule in all three texts. */
+  it('the ember shaders use the thickness of the drawn smoke when smoke hides embers', () => {
     // Arrange
-    const rule = SMOKE_NEAR_EYE;
+    const texts = [MARCH_FRAG, EMBER_VERT, FINE_VERT];
     // Act
-    const found = MARCH_FRAG.includes(rule);
+    const found = texts.map((t) => t.includes(SMOKE_THICK));
     // Assert
-    expect(found).toBe(true);
+    expect(found).toEqual([true, true, true]);
   });
 
   /** What:  no ember shader reads a texture with an automatic level.
