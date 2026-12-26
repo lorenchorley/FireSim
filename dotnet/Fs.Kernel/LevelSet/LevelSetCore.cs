@@ -978,9 +978,8 @@ public sealed class LevelSetCore
                 {
                     // Crossing cells keep their exact phi; a burnt one at most `extra` cells deeper than dx.
                     v = Phi[k];
-                    if (neg && ext && W(SBurnt, k) > 0 && v < -(h + extraH)) v = -(h + extraH);
-                    // The front is less than one cell away from it. Without this limit, a cell beside a barrier would get deeper as long as the fire waits.
-                    if (neg && P.SecondOrder && v < -h) v = -h;
+                    // With the second order this holds for every burnt cell: beside a barrier it would get deeper as long as the fire waits.
+                    if (neg && (P.SecondOrder || (ext && W(SBurnt, k) > 0)) && v < -(h + extraH)) v = -(h + extraH);
                 }
                 else if (!neg) v = d;
                 else if (ext && W(SBurnt, k) > 0)
