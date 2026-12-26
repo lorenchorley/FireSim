@@ -39,7 +39,7 @@ public sealed class CalmHeathStudy
         for (int m = 1; m <= 7; m++)
         {
             for (int ten = 10; ten <= 60; ten += 10) sim.Advance(60 * (m - 1) + ten);
-            SimSnapshot now = sim.StateView();
+            SimStateView now = sim.StateView();
             mw[m - 1] = now.AtmosDiag.FirePowerMW * AtmosParams.ChiC;
             ha[m - 1] = now.Fire.ArrivalTime.Count(t => t <= 60 * m) * cell * cell / 1e4;
         }
