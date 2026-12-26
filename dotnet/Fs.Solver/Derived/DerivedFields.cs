@@ -5,6 +5,8 @@ using Fs.Solver.Fire.Spread;
 
 namespace Fs.Solver.Derived;
 
+using Terrain = Fs.Solver.Core.Terrain;
+
 public sealed class DerivedFields
 {
     /// <summary>Names of the layers of a snapshot that hold the fields.</summary>
