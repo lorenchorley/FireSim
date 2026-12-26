@@ -431,7 +431,8 @@ test(`Android font scale 200 % at ${vw}x${vh}: Setup, Settings, the run, its men
   test.setTimeout(240_000);
   await page.setViewportSize({ width: vw, height: vh });
   const scale = Number(process.env.FIRESIM_FONT_SCALE ?? 2); // 4 is a negative control: the checks below must then fail
-  await page.goto('/?mock=1&debug=1&theme=light');
+  // (The real engine: the .NET demo engine has no data inventory, so it would have no data set page to check.)
+  await page.goto('/?debug=1&theme=light');
   await acceptNotice(page);
   await fontScale(page, scale);
   const check = async (what: string): Promise<void> => expect(await layoutDamage(page), what).toEqual([]);
@@ -441,8 +442,12 @@ test(`Android font scale 200 % at ${vw}x${vh}: Setup, Settings, the run, its men
   await page.getByTestId('open-settings').click();
   await check('Settings');
   await page.getByTestId('close-settings').click();
+  await page.getByTestId('weather-source').getByRole('radio', { name: 'Preset' }).check({ force: true });
+  await page.getByTestId('preset-hot-nw-sw-change').click();
+  const online = page.getByTestId('online').getByRole('switch');
+  if (await online.isChecked()) await page.getByTestId('online').click();
   await page.getByTestId('build').click();
-  await expect(page.getByTestId('sim')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('sim')).toBeVisible({ timeout: 180_000 });
   await page.waitForFunction(() => { const f = (window as unknown as { __firesim?: { view?: unknown; scenario?: unknown; session?: unknown } }).__firesim; return !!(f?.view && f.scenario && f.session); }, undefined, { timeout: 60_000 });
   await fontScale(page, scale);
   await page.waitForTimeout(300);
