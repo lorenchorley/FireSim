@@ -38,7 +38,8 @@ const SOOT = 2.2;
 
 /**
  * For each cell the burnt cell nearby, no higher than itself, that marks it most (high soot, short way): height of its ground, height that the soot
- * reaches, arrival, flame height. The last is 0 where there is none. `height` is the ground (m).
+ * reaches, arrival, flame height. The last is 0 where there is none; the third is then 1 when a cell with a fire is at most two cells
+ * away, so that the shader can leave out all other places at once. `height` is the ground (m).
  */
 export function cliffFire(fire: FireField, time: number, height: (x: number, y: number) => number): Float32Array<ArrayBuffer> {
   const { nx, ny, x0, y0, cellSize } = fire.grid;
@@ -63,6 +64,12 @@ export function cliffFire(fire: FireField, time: number, height: (x: number, y: 
           out[k * 4 + 3] = fire.flameHeight[from]!;
         }
       }
+    }
+  }
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) {
+      if (!(out[(j * nx + i) * 4 + 3]! > 0)) continue;
+      for (let b = Math.max(0, j - 2); b <= Math.min(ny - 1, j + 2); b++) for (let a = Math.max(0, i - 2); a <= Math.min(nx - 1, i + 2); a++) if (out[(b * nx + a) * 4 + 3] === 0) out[(b * nx + a) * 4 + 2] = 1;
     }
   }
   return out;

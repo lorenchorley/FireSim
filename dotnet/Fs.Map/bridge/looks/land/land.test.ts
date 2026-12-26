@@ -4,7 +4,7 @@ import { crowns } from '../ground/burnField';
 import { fingerprint, lineFire } from '../testRun';
 import { Crown, FIRE_VALUES, NEVER, plantFire, type PlantPlaces } from './plantFire';
 import { flamesOf, FlameKind } from './plantFlames';
-import { planPlants } from './plantPlan';
+import { inPicture, planPlants } from './plantPlan';
 import { PlantPart, plantMesh } from './treeMaker';
 
 /** Plants in the middle of these cells of a fire, 12 m high, with numbers of chance from 0 to 1. */
@@ -144,6 +144,24 @@ describe('planPlants', () => {
     const lists = plan(distances, { close: 1, simple: 10 });
     // Assert
     expect([lists[0]![0], [...lists[0]![1]!].sort()]).toEqual([[1], [0, 2]]);
+  });
+});
+
+describe('inPicture', () => {
+  /** Four trees of 10 m around an eye at the origin that looks north (-z): ahead, behind, far to the side, and just beside the edge. */
+  const places = Float32Array.from([0, 100, 0, 10, 0, -100, 0, 10, 300, 100, 0, 10, 105, 100, 0, 10]);
+  const eye = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+
+  /** What:  only the plants that can touch the picture are in the list.
+   *  Why:   a missing tree would be a hole at the edge of the picture; too many would cost time for nothing.
+   *  ELI18: The camera looks north. The tree in the south and the tree far in the east are not visible. The program does not draw them. */
+  it('inPicture keeps the plants ahead and at the edge when others stand behind or beside the picture (G15)', () => {
+    // Arrange
+    const out = new Float32Array(4);
+    // Act
+    const n = inPicture([0, 1, 2, 3], places, () => 6, 1, eye, 1, 1, out);
+    // Assert
+    expect([...out.subarray(0, n)]).toEqual([0, 3]);
   });
 });
 

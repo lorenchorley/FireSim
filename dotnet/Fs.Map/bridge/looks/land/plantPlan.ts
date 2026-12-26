@@ -27,6 +27,28 @@ export interface PlanInput {
   pxPerRad: number;
 }
 
+/**
+ * The plants of `list` that can be in the picture, written into `out`; returns how many. The same rule as `shown` in plantsGlsl.ts,
+ * with a little more room: the graphics card then has no work for the points of plants beside the picture.
+ * view: the matrix of the camera (column by column); across, up: the first two numbers on the diagonal of its projection.
+ */
+export function inPicture(list: ArrayLike<number>, places: Float32Array, widths: (i: number) => number, vex: number, view: ArrayLike<number>, across: number, up: number, out: Float32Array): number {
+  const m = view;
+  let n = 0;
+  for (let k = 0; k < list.length; k++) {
+    const i = list[k]!;
+    const h = places[i * 4 + 3]!;
+    const x = places[i * 4]!;
+    const y = places[i * 4 + 2]! * vex + 0.5 * h;
+    const z = -places[i * 4 + 1]!;
+    const rad = 0.8 * Math.max(h, widths(i));
+    const depth = -(m[2]! * x + m[6]! * y + m[10]! * z + m[14]!);
+    if (depth < -rad || Math.abs(m[0]! * x + m[4]! * y + m[8]! * z + m[12]!) > depth / across + rad * 1.6 || Math.abs(m[1]! * x + m[5]! * y + m[9]! * z + m[13]!) > depth / up + rad * 1.6) continue;
+    out[n++] = i;
+  }
+  return n;
+}
+
 /** For each kind three lists: close, simple, far. */
 export function planPlants(p: PlanInput, limits: PlanLimits): number[][][] {
   const key = new Float32Array(p.count);
@@ -51,6 +73,9 @@ export function planPlants(p: PlanInput, limits: PlanLimits): number[][][] {
   const out: number[][][] = p.far.map(() => [[], [], []]);
   for (const i of c) out[p.kinds[i]!]![0]!.push(i);
   for (const i of s) out[p.kinds[i]!]![1]!.push(i);
-  for (const i of far.concat(s2)) if (p.far[p.kinds[i]!]) out[p.kinds[i]!]![2]!.push(i);
+  // The many far ones are put into order by steps of a tenth of their distance: exact order would cost more than it saves.
+  const steps: number[][] = Array.from({ length: 80 }, () => []);
+  for (const i of far.concat(s2)) steps[Math.min(79, Math.max(0, Math.floor(Math.log(key[i]! * SIMPLE_PX + 1) * 10)))]!.push(i);
+  for (const step of steps) for (const i of step) if (p.far[p.kinds[i]!]) out[p.kinds[i]!]![2]!.push(i);
   return out;
 }
