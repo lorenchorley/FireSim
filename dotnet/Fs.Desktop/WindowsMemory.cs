@@ -23,7 +23,7 @@ public sealed partial class WindowsMemory(MainWindow window) : IOwnFinerGrids
     {
         var status = new Status { Length = (uint)Marshal.SizeOf<Status>() };
         // The page gives the memory of a run back within 15 s of its end; the next run uses it again.
-        return GlobalMemoryStatusEx(ref status) ? status.FreePhysical + Math.Max(0, window.MemoryHeld() - SetupBytes) : null;
+        return GlobalMemoryStatusEx(ref status) ? status.FreePhysical + (double)Math.Max(0, window.MemoryHeld() - SetupBytes) : null;
     }
 
     /// <summary>MEMORYSTATUSEX.</summary>
