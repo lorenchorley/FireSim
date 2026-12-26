@@ -12,7 +12,7 @@
    "name": "Head, flanks and rear",
    "part": "Fire",
    "realism": 5,
-   "text": "One fire with its real parts: high leaning flames at the head, lower ones along the sides, a thin slow line at the rear.",
+   "text": "One fire with its real parts: high leaning flames at the head, lower ones along the sides, a thin slow line at the rear. The fire has its own shape and place here, so “Before” shows another fire.",
    "computer": "heavy",
    "phone": "heavy",
    "simulated": "yes. Head, sides and rear each have their own speed and flame height. The shape of the flames is drawn."
@@ -24,7 +24,7 @@
    "realism": 5,
    "text": "The fire is drawn up a narrow gully as in a chimney and leaps out at the top.",
    "computer": "medium",
-   "phone": "medium",
+   "phone": "heavy",
    "simulated": "yes. Fire runs faster uphill, turns into a gully, and can suddenly speed up there. The leap at the top is drawn."
   },
   {
@@ -42,7 +42,7 @@
    "name": "Two fronts meet",
    "part": "Fire",
    "realism": 5,
-   "text": "Two lines of fire lean towards each other, rise where they join, then die down together.",
+   "text": "Two lines of fire lean towards each other, rise where they join, then die down together. The fire has its own shape and place here, so “Before” shows another fire.",
    "computer": "heavy",
    "phone": "heavy",
    "simulated": "partly. Fronts that meet run faster, and the fire draws in air. Flames that lean together are drawn."
@@ -82,7 +82,7 @@
    "name": "Embers along the ground",
    "part": "Embers",
    "realism": 5,
-   "text": "Strong wind rolls embers over the ground; they gather behind logs and rocks and start to glow there.",
+   "text": "Strong wind rolls embers over the ground; they gather behind logs and rocks and start to glow there. The logs and rocks were added for this sketch; “Before” does not have them.",
    "computer": "heavy",
    "phone": "heavy",
    "simulated": "partly. Embers land, wait and start fires, and logs roll down steep slopes. Embers that roll in the wind are not computed."
@@ -92,7 +92,7 @@
    "name": "Small fires join",
    "part": "Embers",
    "realism": 5,
-   "text": "Many small fires ahead of the front grow, draw each other in and become one.",
+   "text": "Many small fires ahead of the front grow, draw each other in and become one. The fire has its own shape and place here, so “Before” shows another fire.",
    "computer": "heavy",
    "phone": "heavy",
    "simulated": "yes. Embers start small fires that grow and join. The way they lean towards each other is drawn."
@@ -102,7 +102,7 @@
    "name": "Embers over the edge",
    "part": "Embers",
    "realism": 5,
-   "text": "Embers pour over the edge of a cliff, fall, and are caught again by the air that rises along the wall.",
+   "text": "Embers pour over the edge of a cliff and fall along the wall; the air there lifts a few of them again. The high wall was added for this sketch; “Before” shows the low step.",
    "computer": "heavy",
    "phone": "heavy",
    "simulated": "partly. Embers fly in the wind of the model, cliffs included. The thin rising air along a wall is finer than its grid."

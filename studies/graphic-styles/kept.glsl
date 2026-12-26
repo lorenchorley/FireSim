@@ -113,7 +113,7 @@ float keptGas(float s, float h, float z, float H, out float heat) {
   float slow = n1(vec3(q.x * 0.3, h * 0.06 - uTime * 1.4, q.z * 0.34)); q.xz += (n2(q * vec3(0.7, 0.8, 0.7) + 17.0) - 0.5) * (0.6 + 2.6 * min(u, 1.0));
   float fold = 1.0 - abs(1.24 * n4(q * vec3(0.85, 0.75, 0.85)) + 0.76 * n4(q.zyx * vec3(2.3, 1.7, 2.3) + 5.0) - 1.0) * 3.5, wide = mix(1.9, 0.7, clamp(u, 0.0, 1.0));
   float room = 1.0 - s * s / (wide * wide) - smoothstep(0.15, 1.15, u + 1.7 * (0.5 - slow)) * 1.7;
-  float g = clamp(fold + room * 0.7 - 0.70 + 0.25 * (1.0 - smoothstep(0.0, 0.3, u)), 0.0, 1.0) * (1.0 - smoothstep(0.80, 1.30, u));
+  float g = clamp(fold + room * 0.7 - 0.70 + 0.25 * (1.0 - smoothstep(0.0, 0.3, u)), 0.0, 1.0) * (1.0 - smoothstep(0.80, 1.30, u)); g = max(g - 0.22 * u * u, 0.0);
   heat = clamp(0.10 + 0.92 * g + 0.34 * (1.0 - u) * (1.0 - u) - 0.12 * u, 0.0, 1.15); return g;
 }
 vec4 keptFire(vec3 ro, vec3 rd, float depth, int steps) {

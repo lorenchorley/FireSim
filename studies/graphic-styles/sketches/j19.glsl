@@ -1,5 +1,6 @@
 // scene: land
 // view: above
+// still: 11
 // J19 Heat lens: a round window in the real picture shows the heat. It looks through the smoke and finds hot spots.
 vec2 lens() { float a = uTime * PI / 6.0; return vec2(0.34 + 0.40 * cos(a), 0.02 + 0.17 * sin(2.0 * a)); }
 vec3 heatColour(float h) { vec3 c = vec3(0.90, 0.96, 1.0) * pow(h, 1.25); c = mix(c, vec3(1.0, 0.83, 0.32), smoothstep(0.55, 0.68, h)); c = mix(c, vec3(1.0, 0.50, 0.10), smoothstep(0.66, 0.78, h)); return mix(c, vec3(1.0, 0.97, 0.90), smoothstep(0.80, 0.96, h)); }

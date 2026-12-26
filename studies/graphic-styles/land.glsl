@@ -3,7 +3,7 @@
 // Metres; x to the right, y up, -z the far side of the valley. All colours are linear light. See SCENE.md, "The third page".
 uniform highp sampler2D uLand;  // height / 1000, slope to x, slope to z, forest
 uniform highp sampler2D uBurn;  // time the fire comes, how fast it runs there, damp, cliff
-float gFireTime = 45.0;         // which part of the fire's day the 12 s show: 45 the valley, 80 the gully, 0 nothing burnt yet, 200 all over
+float gFireTime = 45.0;         // which part of the fire's day the 12 s show: 45 the valley, 97 the gully, 0 nothing burnt yet, 200 all over
 float gFlame = 1.0;             // height of the flames
 vec3  gEye = vec3(0);           // set by landCamera
 vec3  gPlume = vec3(2900.0, 230.0, 3020.0); // foot of the plume
@@ -107,7 +107,7 @@ vec3 landBase(vec3 ro, vec3 rd, vec3 sun, vec3 sunColour, out float depth) { // 
   float t = landTrace(ro, rd); depth = t > 0.0 ? t : 1e5; if (t < 0.0) return landSky(rd, sun); vec3 p = ro + rd * t; return landShade(p, landNormal(p.xz), sun, sunColour);
 }
 vec3 land(vec2 pixel) {
-  if (uView == 7) { gFireTime = 88.0; gPlume = vec3(3280.0, 480.0, 1500.0); }
+  if (uView == 7) { if (gFireTime == 45.0) gFireTime = 97.0; gPlume = vec3(3280.0, 480.0, 1500.0); }
   vec3 ro, rd; float d; landCamera(pixel, ro, rd); vec3 c = landBase(ro, rd, LAND_SUN, mix(LAND_LIGHT, vec3(0.04, 0.055, 0.10), gNight), d);
   vec4 f = landFire(ro, rd, d); c = c * (1.0 - f.a) + f.rgb; f = landSmoke(ro, rd, d, LAND_WIND, 1.0, 40); return c * (1.0 - f.a) + f.rgb;
 }

@@ -100,3 +100,10 @@ vec3  landShade(vec3 p, vec3 n, vec3 sun, vec3 sunColour);    // forest, rock la
 vec3  landSky(vec3 rd, vec3 sun);
 vec3  land(vec2 pixel);                                       // all of it, linear
 ```
+
+| File | What |
+|---|---|
+| `land.mjs` | Makes the two textures of the land, always the same: `uLand` (height, slopes, forest) and `uBurn` (when the fire comes, how hard, damp, cliff). The page has a copy of it |
+| `compose-3.mjs`, `build-3.mjs` | As for the second page. A function of a sketch replaces the one with the same name in the scene files |
+
+Also in `land.glsl`: `landDamp`, `landSpeed`, `landShadow`, `landHaze`, `landLit`, `landBase` (ground and sky in one call), `landPlume`, `landPuff`. Switches: `gFireTime` (45 the valley, 97 the gully, 200 all burnt), `gFlame`, `gPlume`, `gGlow`, `gNight`.
