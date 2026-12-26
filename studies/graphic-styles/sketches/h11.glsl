@@ -22,11 +22,11 @@ void mainImage(out vec4 colour, in vec2 pixel) {
     if (age < 0.0 || grow < 0.004) continue;
     float R = 0.30 + 2.6 * grow, k = float(i); vec2 mid = q.xy - vec2(R * 0.75, 0.0);
     if (onGround) {
-      vec2 v = (P.xz - mid) * vec2(0.62, 1.0); float d = length(v) + 1.1 * (n1(vec3(P.xz * 0.9, k)) - 0.5) * min(R, 1.6);
+      vec2 v = (P.xz - mid) * vec2(0.62, 1.0); float d = length(v) + (1.3 * (n1(vec3(P.xz * 0.9, k)) - 0.5) + 0.7 * (n1(vec3(P.xz * 3.1, k)) - 0.5)) * min(R, 1.6);
       float n = n1(vec3(P.xz * 4.0, uTime * 0.5));
-      c *= 1.0 - 0.88 * (1.0 - smoothstep(R - 0.5, R, d));
-      c += vec3(2.8, 0.75, 0.07) * exp(-pow((d - R) / 0.28, 2.0)) * (0.35 + n) * min(1.0, grow * 8.0);
-      c += vec3(0.75, 0.24, 0.04) * grow * exp(-max(d - R, 0.0) / 2.2) * 0.30 * step(R, d);
+      c *= 1.0 - 0.80 * (1.0 - smoothstep(0.45 * R, R + 0.35, d)) * smoothstep(0.0, 0.15, grow);
+      c += vec3(2.8, 0.75, 0.07) * exp(-pow((d - R) / 0.40, 2.0)) * smoothstep(0.25, 0.75, n) * min(1.0, grow * 8.0);
+      c += vec3(0.75, 0.24, 0.04) * grow * exp(-max(d - R, 0.0) / 2.2) * 0.30 * smoothstep(R - 0.8, R + 0.4, d);
     }
     vec3 e = vec3(mid.x, ground(mid), mid.y), to = e - ro; float t = length(to.xz) / max(length(rd.xz), 0.01);
     if (t > depth + R + 1.0) continue;
@@ -36,9 +36,9 @@ void mainImage(out vec4 colour, in vec2 pixel) {
     float lean = side.x * smokeLean(h) * 0.9, w = 0.6 * R + 0.17 * h, n = n4(vec3((x - lean) * 0.13 + k * 3.0, h * 0.10 - uTime * 0.40, k));
     float a = exp(-pow((x - lean) / w, 2.0)) * smoothstep(0.30, 0.62, n) * (1.0 - smoothstep(10.0, 36.0, h)) * min(1.0, grow * 3.0) * 0.92;
     c = mix(c, mix(vec3(0.13, 0.11, 0.10), vec3(0.58, 0.54, 0.50), smoothstep(0.0, 14.0, h) * (0.5 + n * 0.8)) + vec3(0.7, 0.18, 0.02) * exp(-h / 1.6), a);
-    float H = 0.8 + 4.6 * grow, y = h / H, m = n4(vec3((x - side.x * 0.35 * h) * 0.62 + k * 5.0, h * 0.26 - uTime * 0.75, k * 2.0 + uTime * 0.10));
-    float g = 1.0 - smoothstep(0.0, 0.40, pow(abs(x - side.x * 0.35 * h) / (R * 1.25), 2.0) * 0.8 + y * 1.0 - 2.7 * (m - 0.36));
-    g *= step(y, 1.8); c = mix(c, mix(vec3(1.5, 0.26, 0.02), vec3(2.3, 1.00, 0.18), g * (1.0 - 0.75 * y)), g);
+    float H = 0.8 + 4.6 * grow, y = h / H, m = n4(vec3((x - side.x * 0.35 * h) * 0.62 + k * 5.0, h * 0.26 - uTime * 0.75, k * 2.0 + uTime * 0.10)), e2 = n4(vec3((x - side.x * 0.35 * h) * 2.3 + k * 3.0, h * 0.85 - uTime * 2.2, k * 4.0)); m = 0.5 * m + 0.5 * e2;
+    float g = 1.0 - smoothstep(0.0, 0.40, pow(abs(x - side.x * 0.35 * h) / (R * 1.25), 2.0) * 0.8 + y * 1.0 - 3.6 * (m - 0.40));
+    g *= step(y, 1.8) * smoothstep(0.0, 0.35, h); c = mix(c, mix(vec3(1.3, 0.20, 0.015), vec3(2.3, 1.05, 0.20), clamp(g * (1.05 - 0.8 * y) + 2.6 * (e2 - 0.5), 0.0, 1.0)), 0.92 * g);
   }
 
   vec4 s = keptSmoke(ro, rd, depth, 24); c = c * (1.0 - s.a) + s.rgb;

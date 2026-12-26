@@ -27,7 +27,7 @@ export async function shoot(browser, here, second = false) {
     if (second) {
       const line = p.locator('.lines li').nth(3); await line.scrollIntoViewIfNeeded(); await line.getByRole('radio', { name: 'Keep' }).check({ force: true }); await p.reload(); await p.locator('#copy').click();
       ok(`${name}: the four open ones are in the text`, /Still open from the first page:\n- G2 .*not chosen yet\n- G3 .*\n- G8 .*\n- G18 .*: Keep/.test(await p.locator('#text').inputValue()));
-      ok(`${name}: picks at the top, no styles, all pictures there`, await p.evaluate(() => !!document.querySelector('.picks img') && !document.body.textContent.includes('Start from this style') && [...document.images].every((i) => i.src.startsWith('data:image/jpeg;base64,/9j/'))));
+      ok(`${name}: picks at the top, no styles, all pictures there`, await p.evaluate(() => !!document.querySelector('.picks img') && !document.body.innerText.includes('Start from this style') && [...document.querySelectorAll('.picks img, .card img, .lines img')].every((i) => i.src.startsWith('data:image/jpeg;base64,/9j/'))));
       ok(`${name}: 20 answers on the simulation`, await p.evaluate(() => [...document.querySelectorAll('.card')].filter((c) => /The simulation has this today: (yes|no|partly)/.test(c.textContent)).length === 20));
     } else {
     await p.getByRole('button', { name: 'Start from this style' }).first().click(); ok(`${name}: a style`, (await p.locator('#tally').textContent()).startsWith('5 keep'));

@@ -1,5 +1,5 @@
 // view: ground
-// still: 7.5
+// still: 5
 // H9 Day turned to night: the column closes over the place where you stand; only a red edge of light is left on the horizon.
 
 void mainImage(out vec4 colour, in vec2 pixel) {

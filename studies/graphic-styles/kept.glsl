@@ -113,16 +113,16 @@ float keptGas(float s, float h, float z, float H, out float heat) {
   float slow = n1(vec3(q.x * 0.3, q.y * 0.55, q.z * 0.34)); q.xz += (n2(q * vec3(0.7, 0.8, 0.7) + 17.0) - 0.5) * (0.6 + 2.6 * min(u, 1.0));
   float fold = 1.0 - abs(1.24 * n4(q * vec3(0.85, 0.75, 0.85)) + 0.76 * n4(q.zyx * vec3(2.3, 1.7, 2.3) + 5.0) - 1.0) * 3.5, wide = mix(1.9, 0.7, clamp(u, 0.0, 1.0));
   float room = 1.0 - s * s / (wide * wide) - smoothstep(0.15, 1.15, u + 1.7 * (0.5 - slow)) * 1.7;
-  float g = clamp(fold + room * 0.7 - 0.70 + 0.25 * (1.0 - smoothstep(0.0, 0.3, u)), 0.0, 1.0) * (1.0 - smoothstep(1.0, 1.45, u));
+  float g = clamp(fold + room * 0.7 - 0.70 + 0.25 * (1.0 - smoothstep(0.0, 0.3, u)), 0.0, 1.0) * (1.0 - smoothstep(0.80, 1.30, u));
   heat = clamp(0.10 + 0.92 * g + 0.34 * (1.0 - u) * (1.0 - u) - 0.12 * u, 0.0, 1.15); return g;
 }
 vec4 keptFire(vec3 ro, vec3 rd, float depth, int steps) {
   float t = 0.5 + 0.3 * keptJitter(), T = 1.0; vec3 L = vec3(0);
   for (int i = 0; i < 48; i++) {
     if (i >= steps || t > min(depth, 200.0) || T < 0.03) break;
-    vec3 p = ro + rd * t; float h = max(p.y - ground(p.xz), 0.0), s = p.x - frontX(p.z) - keptLean(h), away = max(abs(s) - 2.0, h - 13.0), dt = 0.27 + 0.004 * t;
+    vec3 p = ro + rd * t; float h = max(p.y - ground(p.xz), 0.0), s = p.x - frontX(p.z) - keptLean(h), H = max(flameHeight(p.z) * 1.1, 0.05), away = max(abs(s) - 2.0, 0.6 * (h - 1.3 * H)), dt = 0.27 + 0.004 * t;
     if (away > 0.0) dt = max(away * 0.75, 0.3);
-    else { float heat, g = keptGas(s, h, p.z, max(flameHeight(p.z) * 1.1, 0.05), heat), a = 1.0 - exp(-g * 4.0 * dt); L += T * a * keptHeat(heat); T *= 1.0 - a; }
+    else { float heat, g = keptGas(s, h, p.z, H, heat), a = 1.0 - exp(-g * 4.0 * dt); L += T * a * keptHeat(heat); T *= 1.0 - a; }
     t += dt;
   }
   return vec4(L, 1.0 - T);
@@ -163,7 +163,7 @@ vec3 keptEmbers(vec3 c, vec3 ro, vec3 rd, float depth) { // sparks, leaves and s
     a += vec3(5.0 * age + 0.5 * sway * sin(age * 3.1 + seed * 60.0), 1.3 * age + rise * age - fall * age * age + 0.6 * sway * sin(age * 4.3 + seed * 20.0), sway * sin(age * 2.6 + seed * 90.0));
     vec3 to = a - ro; float t = dot(to, rd); if (t < 0.5 || t > depth) continue;
     vec3 v = ro + rd * t - a, dir = normalize(vec3(5.0, 1.3 + rise - 2.0 * fall * age, 0.0)); float size = 0.075 + 0.12 * big, r = max(size, t * 0.6 / uRes.y), thin = size / r, d = length(v);
-    float s = clamp(dot(v, -dir), 0.0, 1.1), tail = 1.0 - smoothstep(0.0, r * (1.1 - 0.7 * s), length(v + dir * s)), heat = 1.0 - pow(u, 1.4), show = smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.92, 1.0, u)) * thin;
+    float s = clamp(dot(v, -dir), 0.0, 1.1), tail = 1.0 - smoothstep(0.0, r * (1.1 - 0.7 * s), length(v + dir * s)), heat = 1.0 - pow(u, 1.4), show = smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.92, 1.0, u)) * thin * smoothstep(2.5, 7.0, t);
     vec3 hot = vec3(2.6, 1.45, 0.65) * smoothstep(vec3(0.02, 0.22, 0.62), vec3(0.55, 1.0, 1.1), vec3(heat));
     c = mix(c, vec3(1.7, 0.42, 0.04) * heat, clamp(exp(-d / (r * 2.6)) * 0.75 * heat * show, 0.0, 0.8));
     c = mix(c, hot, clamp(tail * (1.0 - s / 1.1) * 0.7 * show * (0.35 + heat), 0.0, 1.0));
@@ -174,8 +174,8 @@ vec3 keptEmbers(vec3 c, vec3 ro, vec3 rd, float depth) { // sparks, leaves and s
 vec3 keptCamera(vec3 c, vec2 pixel) { // glare round the flames, exposure, darker corners
   vec3 ro, w; camera(uRes * 0.5, ro, w); vec3 u = normalize(cross(w, vec3(0, 1, 0))), v = cross(u, w); vec2 p = (2.0 * pixel - uRes) / uRes.y; float f = uView == 0 ? 2.1 : uView == 1 ? 1.75 : uView == 4 ? 1.7 : 1.6, all = 0.0;
   for (int i = 0; i < 12; i++) {
-    float z = -42.0 + 4.9 * float(i), H = flameHeight(z); vec3 e = vec3(frontX(z) - 0.6, 0.0, z); e.y = ground(e.xz) + 0.4 * H; e -= ro; float d = max(dot(e, w), 1.0), s = H / d, b = s * s * f * 2.0 * step(1.5, dot(e, w));
-    vec2 q = p - f * vec2(dot(e, u), dot(e, v)) / d; all += b; c += b * vec3(1.0, 0.42, 0.12) * 0.085 * mix(1.0, 1.6, gNight) / (0.10 + 2.6 * dot(q, q));
+    float z = -42.0 + 4.9 * float(i), H = flameHeight(z); vec3 e = vec3(frontX(z) - 0.6, 0.0, z); e.y = ground(e.xz) + 0.4 * H; e -= ro; float d = max(dot(e, w), 1.0), s = H / d, b = min(s * s, 0.35) * f * 2.0 * step(1.5, dot(e, w));
+    vec2 q = p - f * vec2(dot(e, u), dot(e, v)) / d; all += b; c += b * vec3(1.0, 0.42, 0.12) * 0.085 * mix(1.0, 1.6, gNight) / (0.05 + 0.9 * s + 2.6 * dot(q, q));
   }
   c *= mix(1.08, 0.72, smoothstep(0.15, 0.8, all) * (1.0 - 0.6 * gNight)); return c * (1.0 - 0.22 * dot(p * vec2(0.5, 0.75), p * vec2(0.5, 0.75)));
 }

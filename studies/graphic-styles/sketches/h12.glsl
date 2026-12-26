@@ -1,5 +1,5 @@
 // view: near
-// before: night
+// before: 0.95
 // H12 Embers at night: long glowing curves that show every turn of the wind, as in a photograph with a long exposure.
 // Three kinds: many thin fast sparks, leaves that swing, heavy bark that burns in pulses and falls early.
 

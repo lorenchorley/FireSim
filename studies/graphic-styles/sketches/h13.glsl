@@ -7,12 +7,13 @@ void mainImage(out vec4 colour, in vec2 pixel) {
   gSunTint = vec3(0.62, 0.56, 0.52);                                           // the sun is weak behind the smoke
   vec3 ro, rd; camera(pixel, ro, rd);
   float depth; vec3 c = keptBase(ro, rd, depth), P = ro + rd * depth;
-  float bright = dot(c, vec3(0.3, 0.55, 0.15)); vec3 grey = vec3(0.50, 0.475, 0.45);
+  float bright = dot(c, vec3(0.3, 0.55, 0.15)); vec3 grey = vec3(0.47, 0.42, 0.365);
   if (depth < 200.0) {
     bool land = abs(P.y - ground(P.xz)) < 0.06 + 0.004 * depth;
     float n = n4(vec3(P.xz * 0.32, 1.5)), m = n1(P * 5.0), flat_ = land ? smoothstep(0.66, 0.90, groundNormal(P.xz).y) : 0.45;
     float a = smoothstep(0.0, 0.40, lie * 1.25 + 0.55 * (n - 0.5) + 0.35 * (m - 0.5) - 0.22) * flat_;
-    vec3 ash = vec3(1.04, 1.0, 0.96) * (0.12 + 1.15 * bright) * (0.82 + 0.36 * m);
+    if (land) a *= 1.0 - 0.70 * smoothstep(0.50, 0.68, 0.55 * n1(vec3(P.x * 25.0, 7.0, P.z * 10.0)) + 0.45 * n4(P * 0.9)); // dry grass still stands through it
+    vec3 ash = vec3(1.02, 0.93, 0.83) * (0.09 + 0.82 * bright) * (0.82 + 0.36 * m);
     c = mix(c, ash, 0.88 * a);
     if (land) { float bit = n1(vec3(P.xz * 11.0, 2.5)); c *= 1.0 - 0.45 * a * smoothstep(0.80, 0.88, bit); }   // single dark flakes in the pale layer
   }

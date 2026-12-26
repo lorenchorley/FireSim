@@ -5,9 +5,10 @@ import { join } from 'node:path';
 import { HEAD, VIEWS, readScene } from './compose.mjs';
 
 export const LIMIT = 12 * 1024;
-export const bare = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').replace(/[ \t]+/g, ' ').replace(/ ?([{}();,=+*/<>?:&|-]) ?/g, '$1').replace(/\n\s*/g, '\n').replace(/([;{},])\n/g, '$1').trim();
+export const bare = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').replace(/[ \t]+/g, ' ').replace(/ ?([{}();,=+*/<>?:&|-]) ?/g, '$1').replace(/\n\s*/g, '\n').replace(/([;{},])\n/g, '$1').replace(/(\d\.)0(?!\d)/g, '$1').replace(/(^|[^\w.])0\.(?=\d)/g, '$1.').trim();
 export const BEFORE = 'void mainImage(out vec4 c, in vec2 p) { c = vec4(toneMap(kept(p)), 1.0); }';
-export const NIGHT = 'void mainImage(out vec4 c, in vec2 p) { gNight = 0.9; c = vec4(toneMap(kept(p)), 1.0); }';
+// The same at another time of day: 0 afternoon, 1 night. For a sketch with a line "// before: 0.62".
+export const BEFORE_AT = (night) => BEFORE.replace('{', `{ gNight = ${night};`);
 
 // Cuts a text into its top-level parts. #define and #if stay with every sketch that has them.
 function parts(text) {
@@ -37,11 +38,11 @@ export function shake(here, sketch) {
 export const TAIL2 = '\nvoid main(){vec4 c=vec4(0,0,0,1);mainImage(c,gl_FragCoord.xy);outColour=vec4(c.rgb,1.0);}';
 export function everything2(here) {
   const list = Object.keys(VIEWS).map((v) => ({ id: `before-${v}`, view: v, src: shake(here, BEFORE) }));
-  list.push({ id: 'before-night', view: 'wide', src: shake(here, NIGHT) });
   for (const f of readdirSync(join(here, 'sketches')).sort()) {
     if (!/^h\d\d\.glsl$/.test(f)) continue;
     const src = readFileSync(join(here, 'sketches', f), 'utf8').replace(/\r/g, ''), tag = (n, or) => new RegExp(`^// ${n}:\\s*([\\w.]+)`, 'm').exec(src)?.[1] ?? or;
-    list.push({ id: f.slice(0, 3), view: tag('view', 'wide'), at: Number(tag('still', 5)), before: tag('before', ''), src: shake(here, src) });
+    list.push({ id: f.slice(0, 3), view: tag('view', 'wide'), at: Number(tag('still', 5)), before: tag('before', '') ? `before-${f.slice(0, 3)}` : '', src: shake(here, src) });
+    const k = list.at(-1); if (k.before) list.push({ id: k.before, view: k.view, at: k.at, src: shake(here, BEFORE_AT(tag('before'))) });
   }
   return list;
 }

@@ -15,7 +15,7 @@
    "text": "The fire climbs into the crowns and runs through them: a wall of flame about twice as high as the trees.",
    "computer": "heavy",
    "phone": "heavy",
-   "simulated": "partly. The forest model has a crown fire phase with higher flames and faster spread. It does not burn trees one by one."
+   "simulated": "yes, for each patch of forest: a strong fire goes up into the crowns, runs faster and burns higher. Trees do not burn one by one."
   },
   {
    "id": "H2",
@@ -23,17 +23,17 @@
    "part": "Fire",
    "realism": 5,
    "text": "A turning column of flame and ash that stands up on the burnt edge and dies away.",
-   "computer": "medium",
+   "computer": "heavy",
    "phone": "heavy",
-   "simulated": "no. It does not compute fire whirls."
+   "simulated": "no. Fire whirls are not computed."
   },
   {
    "id": "H3",
    "name": "Flames that fit the plants",
    "part": "Fire",
    "realism": 4,
-   "text": "Low quick flames in grass, thicker ones in shrubs, thin ones that climb the bark: you see what burns.",
-   "computer": "medium",
+   "text": "Low quick flames in grass, thicker ones in shrubs, thin ones that climb the bark: you see what burns. The shrubs were added for this sketch; “Before” does not have them.",
+   "computer": "heavy",
    "phone": "heavy",
    "simulated": "partly. Flame height follows the kind of vegetation on each patch of ground. Single plants are not computed."
   },
@@ -43,7 +43,7 @@
    "part": "Fire",
    "realism": 5,
    "text": "The smoke hides the front; deep red and orange show through its gaps.",
-   "computer": "heavy",
+   "computer": "medium",
    "phone": "heavy",
    "simulated": "partly. In the 3-D modes the smoke moves with the air. How dark it is and what it hides is drawn."
   },
@@ -53,7 +53,7 @@
    "part": "Fire",
    "realism": 4,
    "text": "Between G3 and G4: the look of flames with volume at a much lower cost, for phones and wide views.",
-   "computer": "light",
+   "computer": "medium",
    "phone": "medium",
    "simulated": "yes. The place of the front, the flame height and the wind are computed. The shape of the flames is drawn."
   },
@@ -63,7 +63,7 @@
    "part": "Smoke",
    "realism": 5,
    "text": "White from damp leaves, grey from grass, brown to black over the hottest part, side by side in one column.",
-   "computer": "medium",
+   "computer": "heavy",
    "phone": "heavy",
    "simulated": "partly. It knows which vegetation burns where. It has only one kind of smoke, without a colour."
   },
@@ -73,7 +73,7 @@
    "part": "Smoke",
    "realism": 5,
    "text": "In the evening the smoke sinks, fills the valley like a lake and flows round the ridges.",
-   "computer": "medium",
+   "computer": "heavy",
    "phone": "heavy",
    "simulated": "partly. In the 3-D modes cold air flows down into the valleys and takes smoke with it, but only on a coarse grid. The fast mode has no smoke."
   },
@@ -83,8 +83,8 @@
    "part": "Smoke",
    "realism": 5,
    "text": "Beams of light and shadows of trees that stand in the smoke.",
-   "computer": "heavy",
-   "phone": "heavy",
+   "computer": "medium",
+   "phone": "medium to heavy",
    "simulated": "partly. The place of the sun and, in the 3-D modes, the smoke are computed. The beams are drawn."
   },
   {
@@ -93,8 +93,8 @@
    "part": "Smoke",
    "realism": 5,
    "text": "Under the column it gets dark in the middle of the day, with a red edge of light on the horizon.",
-   "computer": "light",
-   "phone": "light",
+   "computer": "medium to heavy",
+   "phone": "heavy",
    "simulated": "partly. In the 3-D modes the amount of smoke is computed. The smoke does not make the day darker or cooler."
   },
   {
@@ -113,8 +113,8 @@
    "part": "Embers",
    "realism": 4,
    "text": "The wind carries embers over the rock step; small fires start ahead of the front and grow towards it.",
-   "computer": "medium",
-   "phone": "medium",
+   "computer": "heavy",
+   "phone": "heavy",
    "simulated": "yes. Embers fly, land and can start spot fires ahead of the front."
   },
   {
@@ -123,17 +123,17 @@
    "part": "Embers",
    "realism": 5,
    "text": "Long glowing curves that show every turn of the wind, as in a photograph with a long exposure.",
-   "computer": "light",
-   "phone": "medium",
+   "computer": "medium",
+   "phone": "medium to heavy",
    "simulated": "yes. The flight of the embers is computed in the wind. The long curves would be drawn from it."
   },
   {
    "id": "H13",
-   "name": "Falling ash",
+   "name": "Ash fall (burnt flakes, not snow)",
    "part": "Embers",
    "realism": 4,
    "text": "Grey flakes sink, turn and settle, until grass and rock are pale.",
-   "computer": "light",
+   "computer": "medium",
    "phone": "medium",
    "simulated": "no. Ash that falls is not computed."
   },
@@ -142,8 +142,8 @@
    "name": "Burning bark",
    "part": "Trees and ground",
    "realism": 5,
-   "text": "Close to a trunk: strips of bark curl, catch fire, tear off and fly away.",
-   "computer": "medium",
+   "text": "Close to a trunk: strips of bark curl, catch fire, tear off and fly away. The strips of bark were added for this sketch; “Before” does not have them.",
+   "computer": "heavy",
    "phone": "heavy",
    "simulated": "partly. The kind of bark decides how many embers there are and how far they can fly. A single trunk is not computed."
   },
@@ -162,7 +162,7 @@
    "name": "Fire at the cliff",
    "part": "Trees and ground",
    "realism": 5,
-   "text": "Flames at the foot of a sandstone cliff: light on the rock, a black trail of soot, sparks that rise along the wall.",
+   "text": "Flames at the foot of a sandstone cliff: light on the rock, a black trail of soot, sparks that rise along the wall. The high wall was added for this sketch; “Before” does not have it.",
    "computer": "medium",
    "phone": "heavy",
    "simulated": "partly. Steep ground changes the wind and the speed of the fire. The soot and the light on the rock are drawn."

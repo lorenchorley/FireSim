@@ -65,7 +65,9 @@ Same scene, same rules. Its base is the look the owner kept (`GRAPHICS.md`), not
 | `kept.glsl` | The kept look, cheap enough to be the background of every sketch; functions below |
 | `sketches/h01.glsl` to `h20.glsl` | One sketch each, same form as the first twenty |
 | `list-2.json` | As `list.json`; one more field, `simulated`: "yes", "partly" or "no", with a few words: does the simulation have this today? |
-| `graphic-styles-2.html` | The page: `node build.mjs 2` |
+| `noise.mjs` | Makes `uNoise`, always the same; the page has a copy of it |
+| `compose-2.mjs`, `build-2.mjs` | Give each sketch only the functions it uses; build the page and print the size of each sketch |
+| `graphic-styles-2.html` | The page: `node shots.mjs 2 --stills`, then `node build.mjs 2` |
 
 ```glsl
 uniform highp sampler3D uNoise;            // 64 x 64 x 64, repeats, made by the page: r one octave, g four octaves, b cells, a a second r
@@ -79,4 +81,4 @@ vec3  keptCamera(vec3 c, vec2 pixel);                       // glare and exposur
 vec3  kept(vec2 pixel);                                     // all of it, linear
 ```
 
-**The time to prepare counts.** Windows needed 5 to 20 s for each sketch of the first page. So: noise only from `uNoise`; one march for fire and smoke together where possible; no function with a loop called inside a loop; no loop with more than 48 steps; at most 12 KB of text for one sketch with what it uses.
+**The time to prepare counts.** Windows needed 5 to 20 s for each sketch of the first page. So: noise only from `uNoise`; one march for fire and smoke together where possible; no function with a loop called inside a loop; no loop with more than 48 steps; at most 12 KB of text for one sketch with what it uses. (The kept look alone needs about 15.7 KB, so no sketch with the whole look can meet that number; `build.mjs 2` prints each size.)

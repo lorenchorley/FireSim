@@ -10,11 +10,11 @@ export function build(here) {
   for (const s of all) {
     stills[s.id] = still(here, s.id); if (!stills[s.id]) console.warn(`no still picture for ${s.id}`);
     if (s.id === 'before-wide') shaders.before = { src: s.src }; // one program for all views
-    else if (s.id === 'before-night' || s.id[0] === 'h') shaders[s.id] = { view: s.view, src: s.src };
+    else if (/h\d\d$/.test(s.id)) shaders[s.id] = { view: s.view, src: s.src };
   }
   for (const s of list.sketches) {
     s.key = `h${s.id.slice(1).padStart(2, '0')}`; const k = all.find((x) => x.id === s.key); if (!k) { console.error(`NO SKETCH for ${s.id}`); process.exitCode = 1; continue; }
-    s.today = k.before === 'night' ? 'before-night' : `before-${k.view}`;
+    s.today = k.before || `before-${k.view}`;
   }
   list.sketches = list.sketches.filter((s) => shaders[s.key]);
   list.open = list.open.map((id) => { const { name, text } = first.find((s) => s.id === id), key = `g${id.slice(1).padStart(2, '0')}`; stills[key] = still(here, key); return { id, name, text, key }; });
