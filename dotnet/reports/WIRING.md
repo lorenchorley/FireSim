@@ -23,3 +23,4 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Solver tests | The replay of the explanations needs `FS_EXPLAIN_REC` (how to record: `dotnet/ts-export/explain`) |
 | Desktop link | Each shell registers its `DesktopShell`. Port `desktop-real` and `host-browser` (e2e) once the host runs the real engine. The owner's phone check of the link comes before any change of its behaviour |
 | Android (`Fs.Shell`) | Never run on a phone or an emulator: Back, the location question, the bars, the screen kept lit, the desktop link over Wi-Fi and the start time are untried. A release needs the owner's signing key |
+| Android (`Fs.Shell`) | The memory was measured in the container only. On a phone: three simulations one after the other, and the settings of the collector in `6-host-parity.md`, "The same inside the application" |
