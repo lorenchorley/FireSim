@@ -27,6 +27,9 @@
     <!-- One FireSim.exe to double-click, beside the folders wwwroot and public. The native libraries stay files beside it:
          packed in, they would be unpacked into the user's profile at the first start. -->
     <PublishSingleFile>true</PublishSingleFile>
+    <!-- Compiled ahead: the first run of a 3 km area took 0.4 s instead of 1.3 s on Windows, for 50 MB more on the disk. The hashes of the
+         recorded runs stay the same (Fs.Desktop.Check, published the same way). -->
+    <PublishReadyToRun>true</PublishReadyToRun>
     <DebugType>embedded</DebugType>
   </PropertyGroup>
 

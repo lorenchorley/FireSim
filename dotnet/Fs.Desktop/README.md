@@ -14,6 +14,8 @@ It runs on Linux or in Git Bash, with the .NET 11 SDK, Node 22 and the repositor
 The folders `public` (demo areas, historic days, the page for phones) and `wwwroot` (screens, map) must stay beside it.
 It is not signed: Windows may warn at the first start of a copy that was downloaded.
 
+The program is compiled ahead (ReadyToRun): the folder is about 50 MB larger, and the first run does not wait for the compiler.
+
 ## What it writes, and where
 
 Everything is in `%LOCALAPPDATA%\FireSim`, or in the folder given with `--data=FOLDER`:
@@ -49,4 +51,4 @@ because Windows Forms makes a culture object when the user changes the keyboard 
 
 `Fs.Desktop.Check` is a console program, published with `-r win-x64 --self-contained`:
 `zones` writes civil times and days of Sydney for 1916 to 2100 (the text must be the same on Linux and Windows), and
-`run FOLDER [THREADS]` calculates a recorded run again and compares its hashes.
+`run FOLDER [THREADS] [TIMES]` calculates a recorded run again, compares its hashes and prints the time it took.
