@@ -149,9 +149,9 @@
                 }
             }
         }
-        catch (Exception e) when (e is JSDisconnectedException or OperationCanceledException)
+        catch (Exception e) when (e is JSDisconnectedException or OperationCanceledException || (_gone && e is JSException or ObjectDisposedException))
         {
-            // The page is gone.
+            // The page is gone, or this screen was closed while it still asked the page for something.
         }
     }
 

@@ -113,6 +113,10 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
 
   const resizer = new ResizeObserver(() => view.resize());
   resizer.observe(container);
+  // Also on the window event, as src/ui/screens/sim/simScreen.ts does: it comes before the next frame, the observer after it.
+  // A frame drawn in between would read a dragging finger on a turned canvas with the old shape, and throw the view far away.
+  const onWindowResize = (): void => view.resize();
+  window.addEventListener('resize', onWindowResize);
 
   // A tap (no drag) on the map: report it once, with the ground point under it.
   let down: { x: number; y: number; id: number } | null = null;
@@ -139,8 +143,8 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       snapshot = null;
       const imagery = m.photo || m.demoSiteId ? await loadScenarioImagery(scenario.terrain.grid, m.demoSiteId).catch(() => null) : null;
       if (disposed) return null;
-      view.setStartTime?.(scenario.startTime);
       view.setScenario(scenario.terrain, scenario.fuel, { imagery, context: scenario.context ?? null, hiRes: scenario.terrainHiRes });
+      view.setStartTime?.(scenario.startTime); // after setScenario, which forgets the clock (src/ui/screens/sim/simScreen.ts)
       ignitions = scenario.ignitions ?? [];
       view.setIgnitions(ignitions, []);
       expose();
@@ -274,6 +278,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       air?.dispose();
       offSlice?.();
       resizer.disconnect();
+      window.removeEventListener('resize', onWindowResize);
       container.removeEventListener('pointerdown', onDown);
       container.removeEventListener('pointerup', onUp);
       view.dispose();
