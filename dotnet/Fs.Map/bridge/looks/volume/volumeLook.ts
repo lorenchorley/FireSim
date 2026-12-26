@@ -9,6 +9,7 @@ import type { FireField, SimSnapshot } from '../../../../../src/core/types';
 import type { SceneInside } from '../../air/sceneInside';
 import type { ComposePiece, Look, LookFrame, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
+import { DETAIL } from '../stepDown';
 import { FULL_SCREEN_VERT } from '../viewGlsl';
 import { flameField } from './flameField';
 import { MARCH_FRAG, OVER_GLSL } from './marchGlsl';
@@ -68,7 +69,7 @@ export class VolumeLook implements Look {
       uFlameZero: v(0), uTallest: v(0), uFlameHeat: v(0), uLeastAngle: v(0), uLean: v(new THREE.Vector2()),
       uSmokeOn: v(false), uSmoke: v(this.smokeTex), uSmokeGround: v(this.smokeGround), uSmokePlace: v(new THREE.Vector4(0, 0, 1, 1)), uSmokeTop: v(1), uSmokeMix: v(1),
       uBoxLow: v(new THREE.Vector3()), uBoxHigh: v(new THREE.Vector3()), uDrift: v(new THREE.Vector3()),
-      uSteps: v(100), uSmokeSteps: v(40), uFullSize: v(new THREE.Vector2(1, 1)), uLowSize: v(new THREE.Vector2(1, 1)),
+      uSteps: v(100), uStride: v(1), uSmokeSteps: v(40), uFullSize: v(new THREE.Vector2(1, 1)), uLowSize: v(new THREE.Vector2(1, 1)),
       uVolume: v(this.target.texture), uVolumeSize: v(new THREE.Vector2(1, 1)), uVolumeFull: v(new THREE.Vector2(1, 1)), uShadeOn: v(false), uShadeSun: v(0),
     }; // prettier-ignore
     this.material = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULL_SCREEN_VERT, fragmentShader: MARCH_FRAG, uniforms: { ...view, ...this.u }, depthTest: false, depthWrite: false });
@@ -215,6 +216,7 @@ export class VolumeLook implements Look {
     (this.u.uLowSize!.value as THREE.Vector2).set(w, h);
     (this.u.uVolumeSize!.value as THREE.Vector2).set(w, h);
     this.u.uSteps!.value = detail.steps;
+    this.u.uStride!.value = DETAIL[0]!.steps / detail.steps;
     this.u.uSmokeSteps!.value = detail.smokeSteps;
     this.u.uLeastAngle!.value = inside.flames.uniforms.uMinAngle!.value;
     (this.u.uLean!.value as THREE.Vector2).copy(inside.flames.uniforms.uLean!.value as THREE.Vector2);

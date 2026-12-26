@@ -8,7 +8,7 @@ export interface DetailLevel {
   readonly scale: number;
   /** Most pixels of the reduced picture. */
   readonly maxPixels: number;
-  /** Most steps along one ray. */
+  /** Most steps along one ray through the flames; the steps through the smoke come on top. */
   readonly steps: number;
   /** Steps through the smoke. */
   readonly smokeSteps: number;
