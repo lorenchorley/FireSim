@@ -8,6 +8,8 @@ import { acceptNotice, jumpWithPopover, pickTool, waitForSeekEnd } from '../../e
 import { simReady } from './netKit';
 
 const shots = process.env.FS_SHOTS;
+// Pictures not to take again (a screenshot is the slow part on the software GL), e.g. FS_SKIP=layers,map-legend
+const skip = (process.env.FS_SKIP ?? '').split(',');
 
 const looks = [
   { name: 'phone-dark', theme: 'dark', size: null },
@@ -22,7 +24,7 @@ for (const look of looks) test.describe(look.name, () => {
   test(`the panels on the real screen: ${look.name}`, async ({ page }) => {
     test.setTimeout(600_000);
     const shot = async (name: string): Promise<void> => {
-      if (shots) await page.screenshot({ path: `${shots}/${look.name}-${name}.png` });
+      if (shots && !skip.includes(name)) await page.screenshot({ path: `${shots}/${look.name}-${name}.png` });
     };
     await page.goto(`/?debug=1&theme=${look.theme}`);
     await acceptNotice(page);
