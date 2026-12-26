@@ -728,7 +728,7 @@ public static class WeatherRules
             mem.SunsetKey = key;
             mem.SunsetM = FrontMeanMoisture(ctx);
         }
-        if (!(mem.DayMaxRos > 0) || ctx.HeadK < 0) return [];
+        if (!(mem.DayMaxRos > 0) || ctx.HeadK < 0 || ctx.FireStopped) return [];
         double m = FrontMeanMoisture(ctx);
         double ratio = ctx.HeadRos / mem.DayMaxRos;
         double rise = m - mem.SunsetM;

@@ -74,7 +74,6 @@
 
     private BuildingModel? _building;
     private ScenarioData? _scenario;
-    private ScenarioData? _pending;
     private SimScreen? _sim;
     private CancellationTokenSource? _build;
     private (ScenarioRequest Request, GeoFix? Gps)? _last;
@@ -338,9 +337,10 @@
         Back.Sync();
         StateHasChanged();
         var warnings = (IReadOnlyList<string>)[];
+        ScenarioData scenario; // not a field: it would stay in memory after the simulation is left
         try
         {
-            _pending = await Services.Builder.BuildScenario(request, p => _ = InvokeAsync(() =>
+            scenario = await Services.Builder.BuildScenario(request, p => _ = InvokeAsync(() =>
             {
                 if (cancel.IsCancellationRequested) return;
                 warnings = p.Warnings;
@@ -359,11 +359,11 @@
 
         if (cancel.IsCancellationRequested) return;
         model.Progress(new BuildProgress("done", 1, "Starting the simulation…", warnings));
-        if (_pending.Datasets is { Length: > 0 } inventory) model.Inventory(inventory);
-        (_building, _scenario) = (null, _pending);
+        if (scenario.Datasets is { Length: > 0 } inventory) model.Inventory(inventory);
+        (_building, _scenario) = (null, scenario);
         _focusScreen = true;
         Back.Sync();
-        Announce($"Model ready: {_scenario.Name}. Mark where the fire is with the Fire tool, then press Play.");
+        Announce($"Model ready: {scenario.Name}. Mark where the fire is with the Fire tool, then press Play.");
     }
 
     public async ValueTask DisposeAsync()

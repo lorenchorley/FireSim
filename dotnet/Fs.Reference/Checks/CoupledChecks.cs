@@ -125,13 +125,19 @@ public static class CoupledChecks
 
     sealed class StopAt(double part, CancellationTokenSource stop) : IProgress<double> { public void Report(double value) { if (value >= part) stop.Cancel(); } }
 
-    public static CheckResult C6()
+    /// <summary>C6 as written first: 4, 2, 1 s.</summary>
+    public static CheckResult C6() => Coupling("C6", 4);
+
+    /// <summary>C6b: the same from the step that the runs use.</summary>
+    public static CheckResult C6b() => Coupling("C6b", 2);
+
+    static CheckResult Coupling(string id, double first)
     {
         var clock = Stopwatch.StartNew();
         var c = Cases.GrassFire(false, 4) with { SpinUp = 120 };
         LevelResult Run(double step) { var l = Cases.FirstLevel with { Step = step }; return new CoupledRun(c, l, l).Finish(); }
-        var all = Series.Combine(c, [Run(4), Run(2), Run(1)]);
-        return Done("C6", "steps of the coupling", clock, new Measure("order of the arrival time", all.Arrival.Order, ">= 1.5", all.Arrival.Order >= 1.5),
-            new Measure("mean change, 4 to 2 s (s)", all.Arrival.MeanChangeCoarseToMiddle, "reported", true), new Measure("2 to 1 s", all.Arrival.MeanChangeMiddleToFine, "reported", true), new Measure("cells", all.Arrival.Cells, "reported", true));
+        var all = Series.Combine(c, [Run(first), Run(first / 2), Run(first / 4)]);
+        return Done(id, $"steps of the coupling from {first} s", clock, new Measure("order of the arrival time", all.Arrival.Order, ">= 1.5", all.Arrival.Order >= 1.5),
+            new Measure("mean change, first to second step (s)", all.Arrival.MeanChangeCoarseToMiddle, "reported", true), new Measure("second to third", all.Arrival.MeanChangeMiddleToFine, "reported", true), new Measure("cells", all.Arrival.Cells, "reported", true));
     }
 }

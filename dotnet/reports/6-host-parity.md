@@ -179,8 +179,102 @@ One run each on 2026-12-26 in a shared, loaded container: an indication, not a b
 | synthetic 10 m, no hold | C# | closed for slowness after 14 s | 5.9 / 11.6 s | none | 1,086 MiB |
 | | Node | closed for slowness after 15 s | 5.3 / 10.8 s | none | 920 MiB |
 
-The flow control does the same on both. On the 10 m grid the C# host holds about 300 MiB more. At 10 Mbit/s the synthetic run with the hold did
+The flow control does the same on both. This table is from before the correction below: the peaks of the C# host are lower now.
+
+### The 300 MiB more on a 10 m grid: found and corrected
+
+Both hosts hold the same: about 540 MiB after a forced collection (`measure.mjs 6000 fast 900 10`: C# 544 MiB of heap, Node 530). The rest
+was garbage. Each picture leaves 15 MiB of arrays and a frame of 15 MiB in the large object heap, and .NET did not collect that heap once in the
+last 570 MiB of allocations. Other settings of the collector did less: not concurrent 1,079 to 1,102 MiB, conserve memory 957 to 988, both 880.
+Now the host asks for a collection in the background after each 64 MiB (`PictureMemory.cs`). After the last session it gives the memory back.
+
+`link.mjs`, loopback except where a row says otherwise, hold 8:4, 900 s of fire, fast tier, the three hosts in turns in a loaded container, resident memory:
+
+| Ground | | C# before | C# now | Node |
+|---|---|---|---|---|
+| synthetic 10 m, 3 turns | peak | 1,100 to 1,107 MiB | 771 to 811 MiB | 757 to 776 MiB |
+| | 2 s after the page left | 1,101 to 1,108 MiB | 131 to 160 MiB | 556 to 575 MiB |
+| the same at 100 Mbit/s with 10 ms, 2 turns | peak | 1,074 to 1,075 MiB | 782 to 783 MiB | 767 to 821 MiB |
+| Katoomba 30 m, 2 turns | peak | 232 to 238 MiB | 223 MiB | 263 to 269 MiB |
+| | 2 s after the page left | 233 to 240 MiB | 106 to 107 MiB | 193 to 209 MiB |
+
+The times of the runs differ more from turn to turn than between before and now, so they show no cost. `real-session.mjs` still says EQUAL.
+
+At 10 Mbit/s the synthetic run with the hold did
 not end within the 80 s it was given on either host (its scenario alone is 30 MiB), so there is no figure for that link.
+
+### The same inside the application, without a host
+
+`conformance/app.mjs`: the engine, the history and the encoded picture for the map as the Windows and Android programs use them, 900 s of fire
+shown at 180×, 4 threads, simulations one after the other in one process. "Web view" also makes the text message in which a web view gets the
+bytes, with the code of its package. The page's own memory is not counted. Before and now in turns, one run each in a loaded container, MiB:
+
+| Case | Held, after a forced collection | Allocated per picture shown | Peak before, simulation 1 / 2 / 3 | Peak now | 3 s after leaving, before | Now |
+|---|---|---|---|---|---|---|
+| Katoomba 30 m, fast | 103 | 6 to 8 | 246 / 477 / 470 | 228 / 255 / 262 | 239 / 442 / 439 | 84 / 100 / 101 |
+| Katoomba 30 m, standard | 101 to 115 | 6 to 8 | 286 / 468 / 501 | 238 / 249 / 252 | 260 / 393 / 384 | 84 / 99 / 102 |
+| the same, web view | 105 to 108 | 18 to 19 (fast tier) | 449 / 550 | 282 / 296 | 389 / 504 | 95 / 105 |
+| synthetic 10 m, fast | 623 to 659 | 36 to 51 | 1,634 / 2,387 / 2,179 | 760 / 823 / 827 | 1,448 / 1,524 / 1,514 | 153 / 159 / 160 |
+| the same, web view | 630 to 683 | 118 to 135 | 2,357 / 2,877 | 906 / 1,013 | 1,951 / 2,484 | 178 / 182 |
+
+The collection does not show: the longest pause was 8 to 21 ms now and 9 to 98 ms before, and the longest time that the thread of the screens did
+not answer was 20 to 230 ms now and 20 to 1,667 ms before; it grows with the size of the picture on both sides. The full collection after a simulation comes one
+second after the screen has gone. In the real screens (`e2e/memory.spec.ts`, three simulations of Katoomba left through the menu) the program ran at 389 to 423 MiB and went
+back to 185 to 236 (two runs); before, it ran at 408 to 485 and stayed at 407 to 475 (two runs).
+
+### The real Windows program
+
+`FireSim.exe` of the package (commit 987046b9 [the page lets go of the map]) on a laptop with Windows 11, an Intel Core Ultra 7 255H, its own graphics and 32 GB, while other work kept
+the processor and the memory busy. The program was started with an empty data folder and no test hook, the phone link off (the second run used the folder of the first). Two simulations of
+Katoomba, 6 km, one after the other, two hours of fire shown at 300×. Private memory in MiB, read every half second; "web view" is the sum of the WebView2 processes that the
+program started. One run for each grid. The 10 m grid is a build for this measurement only: Setup offers the finest level to a desktop engine, and the
+Windows program has 20 m at most on its own.
+
+| Simulation 1 / 2 | Program | Web view | of which the page | of which graphics |
+|---|---|---|---|---|
+| Setup, before the first | 46 | not complete | not read | not read |
+| 30 m, Normal: peak | 324 / 303 | 701 / 721 | 254 / 270 | 377 / 386 |
+| 5 s after leaving | 54 / 45 | 626 / 654 | 195 / 223 | 360 / 359 |
+| 15 s after leaving | 54 / 45 | 419 / 406 | 73 / 65 | 275 / 271 |
+| 10 m, Fast: peak | 1,394 / 1,337 | 1,012 / 994 | 556 / 521 | 407 / 417 |
+| 5 s after leaving | 47 / 46 | 739 / 747 | 269 / 276 | 398 / 396 |
+| 15 s after leaving | 47 / 46 | 428 / 436 | 59 / 65 | 295 / 296 |
+
+- The second simulation does not come on top of the first, and the program goes back to the memory of its first screen. With 30 m the peak is near the container's (282 to 296).
+  With 10 m it is higher (906 to 1,013 there), but the two are not the same run: 900 s of fire there and two hours here, and the finest level may keep 384 MiB of
+  history on a computer like this one. Which part each has was not measured.
+- The page keeps no picture: after a collection it held 4 MiB of arrays after each of the four simulations, and 1 before the first. It collects by itself within 15 s. The graphics
+  process keeps 270 to 300 MiB, the same after both simulations. With 30 m the web view takes twice the memory of the program.
+- While the fire was playing: 59.9 pictures a second with 30 m, longest pause 34 ms; 49 to 51 with 10 m, longest pause 169 ms. The longest pause of all is the first picture of the
+  first simulation after a start: 2.1 s with 30 m, 0.9 s with 10 m; in the second simulation 0.4 and 0.7 s.
+- An hour of fire took 12.3 and 13.1 s with 30 m, where 300× allows 12: the engine waits for the clock. With 10 m it took 23 and 27 s; whether the
+  solver, the encoding or the page sets that pace was not separated.
+- First screen after 6.8 and 15.2 s; each was the first start of a new file, and the page itself needed 1.1 and 1.7 s of it. A second start of the same file was not measured.
+
+A page that is too busy to answer kept the map: in the container, where the processor draws the 3-D map, the call that ends the map waited for more than the 60 s that a browser
+connection allows, the two references were not given back, and the page held 40 MiB of ground, light and mesh. Now 3 (`Fs.Map/SceneView.cs`).
+The Windows runs, made with this change, do not say whether the Windows program ever had the fault.
+
+The solver itself, `Fs.Desktop.Check` built from one commit for both, 4 threads, three runs each in one process, milliseconds for one hour of fire (all pictures and arrival times
+had the recorded bits on both):
+
+| Recording | Windows | Container, same computer |
+|---|---|---|
+| Katoomba 6 km, fast, 4 h | 2,218 to 2,623 | 2,166 to 2,920 |
+| Katoomba 3 km, standard, 16 min | 4,496 to 6,566 | 4,260 to 8,205 |
+
+For Android (`Fs.Shell` runs on CoreCLR, so the same collector), **not tried on a phone**: Katoomba standard with the web view's message, 4 simulations each, peak:
+
+| Settings | Peak |
+|---|---|
+| none | 289 to 319 MiB |
+| not concurrent | 270 to 298 MiB |
+| conserve memory 5 | 280 to 317 MiB |
+| both | 258 to 288 MiB |
+
+Keep the defaults first. If a phone closes the application, set `ConcurrentGarbageCollection` to false and `System.GC.ConserveMemory` to 5 (a `RuntimeHostConfigurationOption`)
+together: about 30 MiB less, but each collection then stops the program, for longer on a phone than here. Do not set a hard limit of the heap: the
+simulation would end with an error where the system might still have had room.
 
 ## Not tested
 

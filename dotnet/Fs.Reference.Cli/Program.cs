@@ -8,6 +8,9 @@ using Fs.Reference.Fire;
 //   check [name ...]     the checks of DESIGN.md section 7 (all when no name is given; A6-10m and A6-3m are A6 with other cells); exit code 1 when one fails
 //   filters              stability and errors for several strengths of the filters of DESIGN.md 2.4
 //   run CASE [options]   a fire and its air on three levels of detail, with the error (DESIGN.md section 4 to 6)
+//   arrival [none|application|all] [minutes]   what sets the error of the arrival times: one thing refined at a time
+//   explain FOLDER CASE [options of run]   from the level files of a finished run: how much of the change between levels the wind without the fire explains
+//   split [none|application|all] [fire step lowest levels air air+levels all]   which part of level 3 makes the change from level 2
 //   front                what sets the error of the front, on the circle
 //   rest [turbulence]    what sets the false wind of A2
 //   steps                order of the steps with and without the filters of DESIGN.md 2.4
@@ -15,9 +18,9 @@ using Fs.Reference.Fire;
 var checks = new (string Id, Func<CheckResult> Run)[]
 {
     ("A1", () => AirChecks.RestSteep()), ("A2", AirChecks.RestInversion), ("A2b", AirChecks.RestSmoothInversion), ("A3", () => AirChecks.Mass()), ("A4", AirChecks.Uniform), ("A5", AirChecks.Channel),
-    ("A6", () => AirChecks.Bubble()), ("A6-10m", () => AirChecks.Bubble(10, 0.2)), ("A6-3m", () => AirChecks.Bubble(10.0 / 3, 0.2 / 3)), ("A7", () => AirChecks.Density()), ("A7b", () => AirChecks.DensityTheta()), ("A8", () => AirChecks.Hill(true)), ("A9", AirChecks.Turned), ("A10", AirChecks.Threads), ("A11", AirChecks.StepOrder),
+    ("A6", () => AirChecks.Bubble()), ("A6-10m", () => AirChecks.Bubble(10, 0.2)), ("A6-3m", () => AirChecks.Bubble(10.0 / 3, 0.2 / 3)), ("A7", () => AirChecks.Density()), ("A7b", () => AirChecks.DensityTheta()), ("A8", () => AirChecks.Hill(true)), ("A9", AirChecks.Turned), ("A10", AirChecks.Threads), ("A11", AirChecks.StepOrder), ("A12", AirChecks.Growth),
     ("F1", FireChecks.F1), ("F2", FireChecks.F2), ("F3", FireChecks.F3), ("F4", FireChecks.F4), ("F5", FireChecks.F5), ("F6", FireChecks.F6), ("F7", FireChecks.F7),
-    ("C1", CoupledChecks.C1), ("C2", CoupledChecks.C2), ("C3", CoupledChecks.C3), ("C4", CoupledChecks.C4), ("C5", CoupledChecks.C5), ("C6", CoupledChecks.C6),
+    ("C1", CoupledChecks.C1), ("C2", CoupledChecks.C2), ("C3", CoupledChecks.C3), ("C4", CoupledChecks.C4), ("C5", CoupledChecks.C5), ("C6", CoupledChecks.C6), ("C6b", CoupledChecks.C6b),
 };
 
 if (args.Length > 0 && args[0] == "check")
@@ -91,6 +94,61 @@ if (args.Length > 0 && args[0] == "run")
     }
     catch (OperationCanceledException) { Console.Error.WriteLine("stopped" + (folder == null ? "" : "; the same command goes on from here")); return 3; }
 }
+if (args.Length > 0 && args[0] == "split")
+{
+    // split [none|application|all] [names]: from level 2 of grass-flat, 1 minute, one thing at a time is taken from level 3
+    var rule = args.Length > 1 ? args[1] switch { "none" => WindRule.WithoutFire, "all" => WindRule.All, _ => WindRule.AsApplication } : WindRule.AsApplication;
+    var site = Cases.GrassFire(false, 1) with { SpinUp = 20, Rule = rule };
+    var two = Cases.FirstLevel.Finer(); var three = two.Finer();
+    var parts = new (string Name, Level Level)[]
+    {
+        ("fire", two with { FireCell = three.FireCell }), ("step", two with { Step = three.Step }), ("lowest", two with { Lowest = three.Lowest }), ("levels", two with { Levels = three.Levels, Lowest = three.Lowest }),
+        ("air", two with { OuterCell = three.OuterCell }), ("air+levels", three with { FireCell = two.FireCell, Step = two.Step }), ("all", three),
+    };
+    var start = new CoupledRun(site, two, Cases.FirstLevel).Finish();
+    foreach (var (name, level) in parts.Where(p => args.Length < 3 || args.Skip(2).Contains(p.Name)))
+    {
+        var r = new CoupledRun(site, level, Cases.FirstLevel).Finish();
+        double[] Mean(Func<double, double, bool> test) => [.. Enumerable.Range(0, r.Arrival.Length).Where(k => start.Arrival[k] > 0 && r.Arrival[k] > 0 && test((k % r.Nx + 0.5) * r.Cell - 350, (k / r.Nx + 0.5) * r.Cell - 600)).Select(k => r.Arrival[k] - start.Arrival[k])];
+        var head = Mean((x, y) => x > Math.Abs(y)); var flank = Mean((x, y) => Math.Abs(y) >= Math.Abs(x));
+        Console.WriteLine($"{rule}, level 2 with {name} of level 3: head {head.Average():F3} s (size {head.Average(Math.Abs):F3}), flank {flank.Average():F3} s (size {flank.Average(Math.Abs):F3}); area {start.History[^1].Hectares:F4} to {r.History[^1].Hectares:F4} ha; {r.Seconds:F0} s");
+    }
+    return 0;
+}
+if (args.Length > 2 && args[0] == "explain")
+{
+    // explain FOLDER CASE [--minutes m] [--spinup s] [--rule r]
+    string? Given(string name) { int n = Array.IndexOf(args, name); return n >= 0 && n + 1 < args.Length ? args[n + 1] : null; }
+    var site = Cases.ByName(args[2]); var inv = System.Globalization.CultureInfo.InvariantCulture;
+    if (Given("--minutes") is { } m) site = site with { Duration = 60 * double.Parse(m, inv) };
+    if (Given("--spinup") is { } sp) site = site with { SpinUp = double.Parse(sp, inv) };
+    if (Given("--rule") is { } ru) site = site with { Rule = ru switch { "none" => WindRule.WithoutFire, "all" => WindRule.All, _ => WindRule.AsApplication } };
+    var level = Cases.FirstLevel; var arrivals = new List<double[]>(); var alone = new List<double[]>(); var fuel = Cases.Grass(8); int nx = 0; double size = 0;
+    for (int n = 0; n < 3; n++, level = level.Finer())
+    {
+        var run = new CoupledRun(site, level, Cases.FirstLevel); run.Load(Path.Combine(args[1], $"level{level.Number}.restart"));
+        var r = run.Finish(); arrivals.Add(r.Arrival); nx = r.Nx; size = r.Cell;
+        var g = run.AirWithoutFire.Inner.G; int i = g.Nx / 2, j = g.Ny / 2, o = j * g.Nx + i;
+        var u = new double[g.Nx * g.Ny]; var v = new double[u.Length]; var uf = new double[u.Length]; var vf = new double[u.Length];
+        run.AirWithoutFire.WindAt(site.WindHeight, u, v); run.Air.WindAt(site.WindHeight, uf, vf);
+        double made = u.Zip(uf).Max(p => Math.Abs(p.First - p.Second));
+        Console.WriteLine($"level {level.Number}: wind without fire at {site.WindHeight} m {u[o]:F4} (least {u.Min():F4}, most {u.Max():F4}) m/s; made by the fire at most {made:F2} m/s; strongest wind up {r.History[^1].StrongestUpdraught:F2} m/s; "
+            + "centres " + string.Join(" ", Enumerable.Range(0, 5).Select(k => $"{g.CentreHeight(i, j, k) - g.FaceHeight(i, j, 0):F1} m {run.AirWithoutFire.Inner.U(i, j, k):F4}")));
+        // the same fire in this wind alone, steady, on one lattice
+        double ten = u[o] * Math.Log(10 / site.Roughness) / Math.Log(site.WindHeight / site.Roughness);
+        var front = new FrontSolver((int)(site.Width / 5), (int)(site.Height / 5), 5, 0, 0); front.Ignite(site.Ignition);
+        front.AdvanceTo(site.Duration, new SpeedFunction((_, _, _) => FireModel.SpeedOf(fuel, ten, 0, 0, 0, false), true));
+        alone.Add([.. Enumerable.Range(0, front.Nx * front.Ny).Select(k => double.IsFinite(front.Arrival(k % front.Nx, k / front.Nx)) ? front.Arrival(k % front.Nx, k / front.Nx) : double.NaN)]);
+    }
+    foreach (var (name, a) in new[] { ("run", arrivals), ("wind without fire only", alone) })
+        for (int n = 1; n < 3; n++)
+            foreach (var (where, test) in new (string, Func<double, double, bool>)[] { ("all", (_, _) => true), ("head", (x, y) => x > Math.Abs(y)), ("flank", (x, y) => Math.Abs(y) >= Math.Abs(x)), ("back", (x, y) => -x > Math.Abs(y)) })
+            {
+                var d = Enumerable.Range(0, a[0].Length).Where(k => a[n - 1][k] > 0 && a[n][k] > 0 && test((k % nx + 0.5) * size - 350, (k / nx + 0.5) * size - 600)).Select(k => a[n][k] - a[n - 1][k]).ToList();
+                if (d.Count > 0) Console.WriteLine($"{name}, level {n} to {n + 1}, {where}: mean {d.Average():F3} s, mean size {d.Average(Math.Abs):F3} s, {d.Count} places");
+            }
+    return 0;
+}
 if (args.Length > 0 && args[0] == "front")
 {
     // which part of the front sets the error of the circle
@@ -126,10 +184,36 @@ if (args.Length > 0 && args[0] == "rest")
     });
     return 0;
 }
+if (args.Length > 0 && args[0] == "arrival")
+{
+    // arrival [none|application|all] [minutes] [fire step levels air]: what sets the error of the arrival times. From the first level, one thing is refined at a time
+    var rule = args.Length > 1 ? args[1] switch { "none" => WindRule.WithoutFire, "all" => WindRule.All, _ => WindRule.AsApplication } : WindRule.AsApplication;
+    double minutes = args.Length > 2 ? double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 2;
+    var site = Cases.GrassFire(false, minutes) with { SpinUp = 60, Rule = rule };
+    var first = Cases.FirstLevel;
+    var parts = new (string Name, Func<int, Level> At)[]
+    {
+        ("fire cells 5, 2.5, 1.25 m", n => first with { FireCell = first.FireCell / (1 << n) }), ("step 2, 1, 0.5 s", n => first with { Step = first.Step / (1 << n) }),
+        ("levels 16, 32, 64", n => first with { Levels = first.Levels << n, Lowest = first.Lowest / (1 << n) }), ("air cells 200, 100, 50 m", n => first with { OuterCell = first.OuterCell / (1 << n) }),
+    };
+    var start = new CoupledRun(site, first, first).Finish();
+    // names after the minutes choose the parts: fire, step, levels, air
+    foreach (var (name, at) in parts.Where(p => args.Length < 4 || args.Skip(3).Any(p.Name.StartsWith)))
+    {
+        var runs = new List<LevelResult> { start };
+        for (int n = 1; n < 3; n++) runs.Add(new CoupledRun(site, at(n), first).Finish());
+        Console.WriteLine($"{rule}, {name}: area " + string.Join("  ", runs.Select(r => $"{r.History[^1].Hectares:F4}")) + " ha; mean change of the arrival (largest) " + string.Join("  ", Enumerable.Range(1, runs.Count - 1).Select(n =>
+        {
+            var d = runs[n - 1].Arrival.Zip(runs[n].Arrival).Where(p => p.First > 0 && p.Second > 0).Select(p => Math.Abs(p.First - p.Second)).ToList();
+            return $"{d.Average():F3} ({d.Max():F2}) s";
+        })) + $"; {start.Arrival.Count(a => a > 0)} cells; {string.Join(" ", runs.Select(r => $"{r.Seconds:F0}"))} s");
+    }
+    return 0;
+}
 if (args.Length > 0 && args[0] == "coupling")
 {
     // where the error of the coupling step in C6 comes from: the same run with each wind rule
-    foreach (var rule in new[] { WindRule.WithoutFire, WindRule.All, WindRule.AsApplication })
+    foreach (var rule in new[] { WindRule.All, WindRule.WithoutFire, WindRule.AsApplication })
     {
         var site = Cases.GrassFire(false, 4) with { SpinUp = 120, Rule = rule };
         var runs = new[] { 4.0, 2, 1, 0.5 }.Select(step => { var l = Cases.FirstLevel with { Step = step }; return new CoupledRun(site, l, l).Finish(); }).ToArray();

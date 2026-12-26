@@ -29,7 +29,7 @@ public sealed class CatalogReader(MapPanelContext ctx)
     public async ValueTask<LayerCatalogData> Read(CatalogFacts facts)
     {
         if (_last is { } l && l.Facts == facts) return l.Data;
-        var data = await ctx.Map.Catalog(facts);
+        var data = SafetyWords.Apply(await ctx.Map.Catalog(facts));
         _last = (facts, data);
         return data;
     }

@@ -134,7 +134,7 @@
         var input = Input();
         var facts = ModelInfo.LayerFacts(input);
         if (_layers is not { } have || have.Facts != facts)
-            _layers = (facts, await _map!.InvokeAsync<ModelLayerCatalog>("modelLayers", _gone.Token, facts));
+            _layers = (facts, SafetyWords.Apply(await _map!.InvokeAsync<ModelLayerCatalog>("modelLayers", _gone.Token, facts)));
         _card = ModelInfo.DescribeModel(input with { Layers = _layers.Value.Catalog });
         StateHasChanged();
     }
