@@ -72,10 +72,10 @@ public static class MapLooks
         // Land and plants
         new("g15", "Trees that burn", true, LookGroup.Land, LookControl.Switch, LookFrom.Balanced, "A tree catches fire from below, then stays black."),
         new("g16", "Burnt ground", true, LookGroup.Land, LookControl.Small, LookFrom.Light, "Black soil, white ash, glowing logs."),
-        new("g17", "Real ground and rock", false, LookGroup.Land, LookControl.Switch, LookFrom.Everything, "Close detail of soil, grass and rock."),
+        new("g17", "Real ground and rock", true, LookGroup.Land, LookControl.Switch, LookFrom.Everything, "Close detail of soil, grass and rock."),
         new("g18", "Wind you can see", false, LookGroup.Land, LookControl.Small, LookFrom.OnlyByHand, "Drawn ribbons of wind, dust and leaves."),
         new("h15", "Leaves that dry before the fire", false, LookGroup.Land, LookControl.Small, LookFrom.Light, "Leaves turn brown in the heat before the flames arrive."),
-        new("h16", "Fire at the cliff", false, LookGroup.Land, LookControl.Switch, LookFrom.Everything, "Light, soot and sparks on a rock wall."),
+        new("h16", "Fire at the cliff", true, LookGroup.Land, LookControl.Switch, LookFrom.Everything, "Light, soot and sparks on a rock wall."),
         new("h17", "The morning after", false, LookGroup.Land, LookControl.Small, LookFrom.Light, "Ash where logs lay, last threads of smoke."),
         new("h18", "Wind in grass and trees", false, LookGroup.Land, LookControl.Switch, LookFrom.Balanced, "Gusts run over the grass, and the trees bend."),
         new("j11", "Four kinds of country", false, LookGroup.Land, LookControl.Switch, LookFrom.Balanced, "Woodland, wet forest, heath and grass, each with its own plants."),

@@ -39,7 +39,8 @@ Burn burnOf(vec4 fire, float H, float low, float time) {
   b.crown = step(2.5, fire.z);
   // The bark is black as high as the flames were.
   b.charred = b.crown > 0.5 ? H * 1.2 : clamp(fire.y, 0.6, H);
-  b.scorch = fire.z > 1.5 ? 1.3 : clamp(fire.w / H, 0.0, 0.75);
+  // Brown to the top or nearly: more heat than needed reaches higher.
+  b.scorch = fire.z > 1.5 ? clamp(0.62 + 0.5 * fire.w / H, 0.8, 1.3) : clamp(fire.w / H, 0.0, 0.75);
   if (low > 0.5) { b.crown = 1.0; b.charred = H * 1.2; }   // a shrub that the fire reaches burns whole, as today
   return b;
 }
@@ -129,7 +130,8 @@ void main() {
     // Each tree is a little different: its clumps are moved and some are left out.
     vec3 j = vec3(chanceOf(aMat.w, chance.y * 17.0), chanceOf(aMat.w + 3.0, chance.y * 29.0), chanceOf(aMat.w + 7.0, chance.x * 41.0)) - 0.5;
     lp += j * vec3(0.07, 0.03, 0.07) * (1.0 - uLow);
-    if (aMat.w > 5.5 && chanceOf(aMat.w * 1.7, chance.y * 91.7) > full - 0.10) lp = vec3(0.0, 0.5, 0.0);
+    if (aMat.w > 5.5 && chanceOf(aMat.w * 1.7, chance.y * 91.7) > full - 0.16) lp = vec3(0.0, 0.5, 0.0);
+    if (uLow < 0.5 && chanceOf(aMat.z * 31.0, chance.y * 53.0) > 0.86) lp = vec3(0.0, 0.5, 0.0);   // gaps for the sky
   }
   // Twigs and leaves shrink away when they have burnt.
   if (part < 0.5 && aMat.z > 0.9 && b.crown > 0.5 && b.age > CROWN * (0.6 + chanceOf(floor(position.x * 40.0), floor(position.z * 40.0)))) lp = vec3(0.0, 0.5, 0.0);
@@ -187,11 +189,17 @@ vec3 lit(vec3 albedo, vec3 n, vec3 view, float open, float wrap, float through, 
 /** Leaves on fire: 0 still there, 1 gone, with a glowing edge between. "order" says when a leaf goes. */
 const EATEN = /* glsl */ `
 float eaten(vec4 burn, float order) { return burn.x <= 0.0 ? -1.0 : (burn.x - CLIMB * 0.6 - order * CROWN * 0.62) / (CROWN * 0.30); }
-vec3 leafColour(vec3 green, vec4 burn, float order, float up01, float grain, out float fire) {
+// Dead leaves are not all alike: red brown, straw, grey brown; some trees have lost a part of them. "tree" is a number of the tree.
+vec3 brownOf(vec3 green, float tree) {
+  float a = fract(tree * 17.3), b = fract(tree * 41.7);
+  vec3 c = mix(mix(vec3(0.150, 0.066, 0.026), vec3(0.185, 0.118, 0.050), smoothstep(0.35, 0.8, a)), vec3(0.092, 0.068, 0.046), smoothstep(0.7, 1.0, b));
+  return c * (0.50 + 0.95 * fract(tree * 7.9)) * (0.5 + 3.2 * dot(green, vec3(0.3, 0.59, 0.11)));
+}
+float lostOf(vec4 burn, float tree) { return burn.x > 0.0 && burn.y < 0.5 && burn.w > 0.76 ? 0.45 * fract(tree * 5.3) * smoothstep(60.0, 400.0, burn.x) : 0.0; }
+vec3 leafColour(vec3 green, vec4 burn, float order, float up01, float grain, float tree, out float fire) {
   fire = 0.0;
   if (burn.x <= 0.0) return green;
-  float grey = dot(green, vec3(0.3, 0.59, 0.11));
-  vec3 brown = vec3(0.145, 0.074, 0.032) * (0.5 + 3.2 * grey);
+  vec3 brown = brownOf(green, tree);
   if (burn.y > 0.5) {
     // It dries, burns and falls: the fire goes through the crown.
     float e = eaten(burn, order);
@@ -238,9 +246,11 @@ void main() {
     albedo = mix(albedo, vec3(0.16, 0.34, 0.06), shoot);
     // Wood that glows in its cracks and goes out.
     float hot = black * exp(-max(vBurn.x, 0.0) / (GLOW * 0.22)) * (vBurn.x > 0.0 ? 1.0 : 0.0);
-    float crack = smoothstep(0.55, 0.85, f1 * 0.6 + f2 * 0.5 + 0.06 * sin(uClock * 1.3 + vPlace.y * 2.0 + vYears.w * 30.0));
+    // Only here and there: a few spots, almost none on thin wood.
+    float spot = smoothstep(0.60, 0.78, fsNoise(vPlace.xz * 1.7 + vPlace.y * 1.1)) * (1.0 - 0.85 * smoothstep(0.1, 0.5, vMat.z)) * smoothstep(3.0, 7.0, vYears.z);
+    float crack = spot * smoothstep(0.55, 0.85, f1 * 0.6 + f2 * 0.5 + 0.06 * sin(uClock * 1.3 + vPlace.y * 2.0 + vYears.w * 30.0));
     // From afar an even dull red: single bright cracks would be a pattern of points.
-    light = vec3(1.0, 0.22, 0.03) * hot * mix(crack * 1.2, 0.16, smoothstep(40.0, 160.0, vMore.y));
+    light = vec3(1.0, 0.22, 0.03) * hot * mix(crack * 1.3, 0.10, smoothstep(40.0, 160.0, vMore.y));
   } else {
     vec4 tx = texture2D(uLeaf, vUv);
     cover = sharp(tx.a);
@@ -251,13 +261,14 @@ void main() {
     } else {
       float fire;
       float order = vMat.z * 0.8 + tx.r * 0.2, grain = fsNoise(vPlace.xz * 1.9 + vPlace.y * 2.3);
-      albedo = leafColour(vTint * tx.rgb * 1.95, vBurn, order, vMat.w, grain, fire);
+      albedo = leafColour(vTint * tx.rgb * 1.95, vBurn, order, vMat.w, grain, vYears.w, fire);
+      cover *= step(lostOf(vBurn, vYears.w), order);
       if (vBurn.y > 0.5 && vBurn.x > 0.0) {
         // Holes with a glowing edge grow until the leaf has gone.
         float hole = 0.65 * fsNoise(vec2(vUv.x * LEAVES * 7.0, vUv.y * 6.0) + vMat.z * 40.0) + 0.35 * fsNoise(vec2(vUv.x * LEAVES * 19.0, vUv.y * 17.0));
         float k = eaten(vBurn, order) * 1.05 + 0.3 * (grain - 0.5) - hole;
         cover *= 1.0 - smoothstep(-fwidth(k), fwidth(k), k);
-        light = vec3(1.0, 0.30, 0.045) * (smoothstep(-0.22, 0.0, k) * 1.3 + 0.10 * fire);
+        light = vec3(1.0, 0.30, 0.045) * (smoothstep(-0.12, 0.0, k) * smoothstep(0.35, 0.65, grain) * 1.2 + 0.10 * fire);
       }
       wrap = 0.5; through = 0.5 * (1.0 - fire);
     }
@@ -340,9 +351,10 @@ void main() {
   float black = vBurn.x > 0.0 ? 1.0 - smoothstep(-0.4, 0.4, vMore.x - vBurn.z * min(1.0, vBurn.x / (CLIMB * 2.0))) : 0.0;
   black = max(black, step(up01, vYears.x) * 0.9);
   wood = mix(wood, vec3(0.022, 0.020, 0.018), black);
-  vec3 leaves = leafColour(vTint * (0.34 + 1.45 * t.r), vBurn, t.b, up01, t.r, fire);
+  vec3 leaves = leafColour(vTint * (0.34 + 1.45 * t.r), vBurn, t.b, up01, t.r, vMore.w, fire);
   float gone = 0.0;
   if (vBurn.y > 0.5 && vBurn.x > 0.0) gone = smoothstep(0.3, 1.0, eaten(vBurn, t.b));
+  gone = max(gone, 1.0 - smoothstep(-0.12, 0.02, t.b - lostOf(vBurn, vMore.w)));
   // The wood shows where no leaf is in front of it, and all of it when the leaves have gone.
   float bare = clamp(t.g * 1.6, 0.0, 1.0), leafy = clamp((t.a - t.g * 0.9) * 2.0, 0.0, 1.0) * (1.0 - gone);
   cover = mix(max(t.a, 0.0), bare, gone);

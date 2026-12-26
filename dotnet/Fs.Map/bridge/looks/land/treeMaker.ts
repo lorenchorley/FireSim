@@ -68,7 +68,7 @@ interface Shape {
   crooked: number;
 }
 
-const TREE: Shape = { seed: 1, thick: 0.045, forkLow: 0.36, forkHigh: 0.62, limbs: 5, crownY: 0.7, crownR: 0.29, clumps: 17, clumpR: 0.17, flat: 0.62, leaves: 9, tile: LeafTile.Eucalypt, stems: 1, strips: 0, crooked: 0.03 };
+const TREE: Shape = { seed: 1, thick: 0.045, forkLow: 0.36, forkHigh: 0.62, limbs: 5, crownY: 0.7, crownR: 0.29, clumps: 17, clumpR: 0.155, flat: 0.62, leaves: 9, tile: LeafTile.Eucalypt, stems: 1, strips: 0, crooked: 0.03 };
 
 const SHAPES: Partial<Record<VegGroup, Shape>> = {
   [VegGroup.Stringybark]: { ...TREE, seed: 11, thick: 0.055, clumps: 19 },
@@ -242,7 +242,7 @@ function forking(s: Shape, detail: PlantDetail): PlantMesh {
       const face = close ? unit([out[0] + (r() - 0.5) * 0.6, out[1] * 0.75 + 0.2, out[2] + (r() - 0.5) * 0.6]) : unit([Math.cos(a), q === 0 ? 0.9 : 0.25, Math.sin(a)]);
       const right = unit(cross([0, 1, 0], face));
       const up = cross(face, right);
-      const half = c.r * (close ? 0.72 + 0.25 * r() : 1.12);
+      const half = c.r * (close ? 0.66 + 0.24 * r() : 1.08);
       leaf(m, at, right, up, [half, half * (close ? 0.86 : s.flat * 1.15)], s.tile, normal, light, clamp(0.55 * low + 0.45 * r()), i + 1, r() < 0.5);
     }
   });
