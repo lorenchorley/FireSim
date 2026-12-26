@@ -33,6 +33,58 @@ public sealed class ScenarioStudy
     }
 
     /// <summary>
+    /// What:  every 10 minutes: burnt area, head speed as shown, the speed of the front read from the arrival times, burnt cells on the edge of the map.
+    /// Why:   the head speed at the end of a run can be that of the last flank, after the head has left the map.
+    /// ELI18: We follow the fire during the run. We see when its fastest part leaves the map.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Study")]
+    [DataRow("warrumbungles6-fast-4h")]
+    [DataRow("katoomba6-fast-4h")]
+    public void Advance_HeadOverTime_WritesTheSeries(string scenario)
+    {
+        // Arrange
+        StudyOut.Folder();
+        StudyOut.Only($"head {scenario}");
+        var init = (ToWorker.Init)Codec.DecodeMessage(File.ReadAllBytes(Path.Combine(WholeRun.Folder(scenario), "init.bin")));
+        List<string> lines = ["scenario,rule,minutes,area_ha,burnt_share_of_what_can_burn,head_kmh,wind_kmh,wind_from,front_kmh_from_arrival_p99,cells_in_10_min,burnt_cells_on_the_edge"];
+
+        // Act
+        foreach (string rule in new[] { "today", "front" })
+        {
+            var sim = new Simulation(init.Scenario, new SimulationOptions { MinSnapshotWallMs = 0, ExplainFactory = InsightEngine.Create, Spread = GrassFireStudy.Rules[rule] });
+            sim.SpinUp();
+            for (int t = 600; t <= 14400; t += 600)
+            {
+                sim.Advance(t);
+                SimStats st = sim.Stats();
+                FireField f = sim.Snapshot().Fire;
+                GridSpec g = f.Grid;
+                float[] at = f.ArrivalTime;
+                var speeds = new List<double>();
+                int edge = 0;
+                for (int k = 0; k < at.Length; k++)
+                {
+                    int i = k % g.Nx, j = k / g.Nx;
+                    bool border = i == 0 || j == 0 || i == g.Nx - 1 || j == g.Ny - 1;
+                    if (border && float.IsFinite(at[k])) edge++;
+                    if (border || !(at[k] > t - 600 && at[k] <= t)) continue;
+                    double dx = Math.Max(0, at[k] - Math.Min(at[k - 1], at[k + 1])), dy = Math.Max(0, at[k] - Math.Min(at[k - g.Nx], at[k + g.Nx]));
+                    double slow = Math.Sqrt(dx * dx + dy * dy);
+                    if (slow > 0) speeds.Add(g.CellSize / slow * 3.6);
+                }
+                speeds.Sort();
+                lines.Add(string.Join(',', scenario, rule, t / 60, StudyOut.N(st.BurntAreaHa, "0.0"), StudyOut.N(at.Count(float.IsFinite) / (double)f.BurnState.Count(b => b != (byte)BurnState.NonFlammable), "0.000"), StudyOut.N(st.HeadRos * 3.6, "0.00"),
+                    StudyOut.N(st.Weather.WindSpeed10 * 3.6, "0"), StudyOut.N(st.Weather.WindDir10, "0"), speeds.Count > 0 ? StudyOut.N(speeds[(int)(0.99 * (speeds.Count - 1))], "0.00") : "", speeds.Count, edge));
+            }
+        }
+
+        // Assert
+        StudyOut.Write($"head-{scenario}.csv", lines);
+        Assert.HasCount(49, lines);
+    }
+
+    /// <summary>
     /// What:  the wall time of a recorded scenario without and with the corrections of the front, five times each, one after the other in turn.
     /// Why:   the corrections turn off the vector form of the front solver, and nobody would know what that costs.
     /// ELI18: We measure how much longer the calculation takes with the corrections.
