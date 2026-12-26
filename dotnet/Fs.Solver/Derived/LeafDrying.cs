@@ -29,6 +29,9 @@ public sealed class LeafDrying
     /// <summary>The fuel of one cell. The arrays of the map hold NaN where the value of the fuel type counts, so they are never read directly.</summary>
     readonly CellFuelParams _cell = FuelMapExt.MakeCellFuelParams();
 
+    /// <summary>Simulated time (s) since the last update; a checkpoint holds it.</summary>
+    public double Due { get; set; }
+
     bool[] _near = [];
     int _block, _blocksX;
 
@@ -136,9 +139,13 @@ public sealed class LeafDrying
         return 0.1 * FuelMapExt.FuelParamsInto(_fuel, k, _cell).CanopyLoad * leaf.Water * FsConv.D(Lost[k]);
     }
 
-    /// <summary>The heat of a step on the cells ahead of the front. Reads the fire, writes only <see cref="Lost"/>.</summary>
+    /// <summary>The heat of the time since the last update on the cells ahead of the front. Reads the fire, writes only <see cref="Lost"/>.</summary>
     public void Step(double dt, FireSpreadModel fire, SpreadEnvironment env, HotCells hot)
     {
+        Due += dt;
+        if (Due < LeafParams.UpdateSeconds - 1e-6 && hot.Count > 0) return;
+        dt = Due;
+        Due = 0;
         if (hot.Count == 0) return;
         var ls = fire.LevelSet;
         FireField field = fire.Field;
@@ -177,7 +184,7 @@ public sealed class LeafDrying
             double heat = 0;
             double strength = PlumeStrength(e.Intensity);
             double ros = Math.Max(0, FsConv.D(field.Ros[src]));
-            // The front came nearer during the step: earlier parts of the step saw it farther away.
+            // The front came nearer in this time: the earlier parts saw it farther away.
             for (int p = 0; p < parts; p++) heat += part * DryingHeat(e with { Distance = d + ros * (p + 0.5) * part }, leaf, strength);
             if (heat > 0) Lost[k] = (float)Math.Min(1, FsConv.D(Lost[k]) + heat / FullHeat(leaf, e.AirC));
         }

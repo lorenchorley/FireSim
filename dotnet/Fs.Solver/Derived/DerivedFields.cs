@@ -16,6 +16,7 @@ public sealed class DerivedFields
     {
         public AshFall.State? Ash;
         public float[]? Lost;
+        public double Due;
     }
 
     readonly HotCells _hot = new();
@@ -46,11 +47,13 @@ public sealed class DerivedFields
         if (Leaves is not null) layers[LeafLayer] = (float[])Leaves.Lost.Clone();
     }
 
-    public State Checkpoint() => new() { Ash = Ash?.Checkpoint(), Lost = (float[]?)Leaves?.Lost.Clone() };
+    public State Checkpoint() => new() { Ash = Ash?.Checkpoint(), Lost = (float[]?)Leaves?.Lost.Clone(), Due = Leaves?.Due ?? 0 };
 
     public void Restore(State s)
     {
         if (s.Ash is not null) Ash?.Restore(s.Ash);
-        if (Leaves is not null) s.Lost?.CopyTo(Leaves.Lost, 0);
+        if (Leaves is null || s.Lost is null) return;
+        s.Lost.CopyTo(Leaves.Lost, 0);
+        Leaves.Due = s.Due;
     }
 }

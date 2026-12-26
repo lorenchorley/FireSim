@@ -23,7 +23,7 @@ public static class AshParams
     public const double KernelReach = 2.5;
     /// <summary>Parcels per simulated minute, longest move of a parcel (s), most parcels in the air (chosen: cost).</summary>
     public const int ParcelsPerMinute = 24, MaxParcels = 4096;
-    public const double MoveSeconds = 15;
+    public const double MoveSeconds = 20;
 }
 
 /// <summary>The leaves of one kind of vegetation (H15).</summary>
@@ -61,8 +61,8 @@ public static class LeafParams
     public const double Boil = 100;
     /// <summary>Heat to boil water off (J/kg), heat capacity of water and of dry leaf (J/kg/K; the dry leaf is chosen).</summary>
     public const double Latent = 2.257e6, WaterHeat = 4186, DryHeat = 1500;
-    /// <summary>Longest part of a step (s) with one flame distance, chosen.</summary>
-    public const double PartSeconds = 5;
+    /// <summary>The leaves are worked out once in this time (s), in parts of at most <see cref="PartSeconds"/> with one flame distance each. Chosen: in the fast tier an update each step cost more than 5 % of it.</summary>
+    public const double UpdateSeconds = 20, PartSeconds = 10;
     /// <summary>Height of the leaves of a cell as a share of the height of the layer: trees, shrubs and grass (chosen).</summary>
     public const double TreeLevel = 0.7, LowLevel = 0.5;
 

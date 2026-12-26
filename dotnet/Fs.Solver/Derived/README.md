@@ -35,7 +35,7 @@ summary, a search result or another paper that quotes the source, not from the s
 | Mass over the sizes | equal per step of the logarithm | none found | chosen |
 | Settling speed | 0.1 to 3 m/s, from the size | | drag of a sphere, Schiller and Naumann 1933 (not read) |
 | Spread of a spot | 0.08 x (1 + 0.0001 x)^(-1/2) | x from 100 m to 10 km | Briggs 1973, open country, class D (not read; two secondary sources agree) |
-| Reach of the spread, parcels per minute, step of a parcel | 2.5 σ, 24, 15 s | | chosen (cost) |
+| Reach of the spread, parcels per minute, step of a parcel | 2.5 σ, 24, 20 s | | chosen (cost) |
 
 Order of size, for comparison only: Scordo et al. 2026 measured 0.35 to 11.1 g/m² in 16 days, 4 to 40 km from the
 Caldor fire. Nothing here was fitted to it.
@@ -70,13 +70,14 @@ happens. The heat to warm the leaf is counted together with the heat to boil its
 | Heath, pine and grass: mass per area and water | 0.2, 0.25, 0.06 kg/m²; 1.0 | | chosen |
 | Widths of the leaves | 20, 5, 2, 5 mm (eucalypt, heath, pine, grass) | | chosen |
 | Height of the leaves | 0.7 of the trees, 0.5 of shrubs or grass | | chosen |
+| Time between two updates, longest part with one distance | 20 s, 10 s | | chosen (cost) |
 | Brown share = water lost | equal | | chosen |
 
 Steam: `LeafDrying.WaterLost(k)` gives kg/m² of water that the canopy of a cell has lost: canopy load × water × share. The
 steam between two pictures is the difference. It is the only steam that follows from the calculation.
 
 Not modelled: leaves that die at 60 °C and turn brown hours later, drying by the sun or by the dry air, the drying of the
-last metres inside the step in which the front reaches a cell.
+last metres inside the 20 s in which the front reaches a cell. The leaf layer of a picture can be up to 20 s old.
 
 ## What a look must say
 
