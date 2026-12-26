@@ -67,10 +67,10 @@
 
     private async Task<ScenarioData> Build(string site)
     {
-        var demo = DemoSiteList.DEMO_SITES.First(s => s.Id == site);
+        var demo = Fs.Scenario.Data.DemoSites.All.First(s => s.Id == site);
         return await Source.Resolve(false).Builder.BuildScenario(new Fs.App.Contracts.ScenarioRequest
         {
-            Name = demo.Name, Centre = new LatLon { Lat = demo.Lat, Lon = demo.Lon }, Extent = DemoSiteList.DEMO_EXTENT_M, DemoSiteId = site,
+            Name = demo.Name, Centre = new LatLon { Lat = demo.Centre.Lat, Lon = demo.Centre.Lon }, Extent = Fs.Scenario.Data.DemoSites.DemoExtentM, DemoSiteId = site,
             Weather = new WeatherMode.Preset("hot-nw-sw-change", 1795921200000), Duration = 3600, Online = false,
         }, _ => { });
     }

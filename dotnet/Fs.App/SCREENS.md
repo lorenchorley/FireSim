@@ -132,4 +132,4 @@ Test pages: `/dev/air?run=NAME` and `/dev/compare?a=NAME&b=NAME` in Fs.Web; `--r
 
 | Part | Files | State |
 |---|---|---|
-| Photo, places, question before sending, result, save, remove, the walls on the map | `../Fs.Cliffs.App/`; `Contracts/Cliffs.cs`; map bundle `bridge/cliff/` | done on the test page `/dev/cliffs`, not yet in the simulation screen; no desktop shell registers it yet (`AddDesktopCliffs`) |
+| Photo, places, question before sending, result, save, remove, the photo's detail on the walls | `../Fs.Cliffs.App/`; `Contracts/Cliffs.cs`; map bundle `bridge/cliff/`; button `cliffs-fab` of `SimScreen` | in the Windows program (`AddDesktopCliffs`); tested on the page `/dev/cliffs` |
