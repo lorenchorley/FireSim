@@ -144,7 +144,7 @@ Run on 2026-12-26 on commit a8f27708, with every other check of this page again:
 | Warrumbungles, S30, with embers | 1.107 and 0.903 | 1.118 and 0.894 | meets | idem |
 | Warrumbungles, S30, without embers | 1.104 and 0.907 | 1.103 and 0.908 | meets | idem |
 
-The Fast rows are the same in both. The rows with the 3-D air are not, and the reason is the version of Node. The study ran on Node 24. The C# engine follows the rounding of Node 22. One row was run again with the TypeScript on both (Katoomba, S30, without embers, hectares after 1, 2 and 3 hours): Node 22 gives 185.04, 598.77 and 946.35, **exactly the figures of C#**; Node 24 gives 185.04, 579.69 and 936.45, those of the study. So the last digit of a sine or a power moves the burnt area of a 3-D run by 3 % after two hours. With embers the difference is larger, because the random draws then change too.
+The Fast rows are the same in both. The rows with the 3-D air are not. The study ran on Node 24. The C# engine follows the rounding of Node 22. One row was run again with the TypeScript on both (Katoomba, S30, without embers, hectares after 1, 2 and 3 hours): Node 22 gives 185.04, 598.77 and 946.35, **exactly the figures of C#**; Node 24 gives 185.04, 579.69 and 936.45, those of the study. So a difference in the last digit of the maths of Node moves the burnt area of a 3-D run by 3 % after two hours. The other rows were not run again; the same cause is likely, and with embers a small difference also changes the random draws.
 
 ### Not carried over as a test of its own, and why
 
