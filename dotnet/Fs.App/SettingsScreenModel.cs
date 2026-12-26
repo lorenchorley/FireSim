@@ -65,7 +65,7 @@ public static partial class SettingsScreenModel
 
     /// <summary>What the Picture quality row does.</summary>
     public static string PICTURE_QUALITY_HINT =>
-        $"Auto picks from this {ThisDevice.Noun}'s cores and memory; Detail also asks for High. High draws more terrain and trees and needs more memory; the picture still lowers its resolution by itself if the frame rate stays under 30. Applies to the next model you build.";
+        $"Auto picks from this {ThisDevice.Noun}'s cores and memory; Detail also asks for High. High draws more terrain and trees and needs more memory; the picture still lowers its resolution by itself if the frame rate stays under 30, unless you switch that off. Applies to the next model you build.";
 
     /// <summary>High at 8 or more cores and 6 GB or more, Low at 4 or fewer cores or 3 GB or less; a missing value counts as 4.</summary>
     public static PhoneGuess GuessPhone(DeviceFacts f)
