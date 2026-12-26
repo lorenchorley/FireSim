@@ -3336,9 +3336,9 @@ function rt(e) {
 	return `${nt(t.usual, "m")}${r}${t.most && t.most !== t.usual[1] ? `, at most ${t.most} m` : ""}${n}`;
 }
 function it(e) {
-	if (e.crownWidth && e.crownWidth[0] != null) return nt(e.crownWidth, "m");
+	if (e.crownWidth && e.crownWidth[0] != null) return `${nt(e.crownWidth, "m")} wide`;
 	let t = e.ownEstimate?.crownWidth;
-	return t ? `${nt(t, "m")}, estimated` : e.id === "T16" ? "4 to 7 m, estimated" : "not known";
+	return t ? `${nt(t, "m")} wide, estimated` : e.id === "T16" ? "4 to 7 m wide, estimated" : "not known";
 }
 var at = [
 	"T11",
@@ -3750,23 +3750,23 @@ function _t(e, t) {
 		let c = V(e), l = c.metres < 7;
 		for (let u = 0; u < o; u++) for (let o = 0; o < 40; o++) {
 			let d = l ? r() * 6.283 : n.eye.yaw + Math.PI + (r() - .5) * 4.6, f = n.radius * (l ? .06 + .52 * Math.sqrt(r()) : .1 + .62 * Math.sqrt(r())), [p, m] = [Math.sin(d) * f, Math.cos(d) * f];
-			if (!a(p, m, c.wide) && o < 39) continue;
-			let h = m * Math.cos(n.eye.yaw) + p * Math.sin(n.eye.yaw);
-			i.push({
-				id: e,
-				shape: s ?? (e === "T17" ? u % 2 : u % 3),
-				state: t,
-				x: p,
-				z: m,
-				y: ut(p, m, n.radius, n.seed) - .03,
-				turn: r() * 6.283,
-				scale: .78 + .34 * r(),
-				detail: h > -6 || u === 0 ? 0 : 1
-			});
-			break;
+			if (!(!a(p, m, c.wide) && o < 39)) {
+				i.push({
+					id: e,
+					shape: s ?? (e === "T17" ? u % 2 : u % 3),
+					state: t,
+					x: p,
+					z: m,
+					y: ut(p, m, n.radius, n.seed) - (l ? .04 : .14),
+					turn: r() * 6.283,
+					scale: .78 + .34 * r(),
+					detail: 0
+				});
+				break;
+			}
 		}
 	}
-	let [o, s] = [Math.sin(n.eye.yaw + .12) * n.radius * .6, Math.cos(n.eye.yaw + .12) * n.radius * .6];
+	let [o, s] = [Math.sin(n.eye.yaw + .12) * n.radius * .42, Math.cos(n.eye.yaw + .12) * n.radius * .42];
 	return {
 		plants: i,
 		ground: {
@@ -3794,7 +3794,7 @@ function vt(e, t) {
 			shape: 0,
 			state: t,
 			x: r,
-			y: 0,
+			y: -Math.min(.09, e.metres * .006),
 			z: 0,
 			turn: 0,
 			scale: 1,
@@ -8448,7 +8448,7 @@ function an(e, t, n) {
 			shape: n,
 			state: t,
 			x: 0,
-			y: 0,
+			y: -Math.min(.09, r.metres * .006),
 			z: 0,
 			turn: 0,
 			scale: 1,
@@ -8553,7 +8553,7 @@ function un(e) {
 			let e = Math.max(r.high * 1.2, Math.min(r.wide / cn(), r.high * 1.7)) + r.high * .1;
 			Y = [
 				Math.max(0, r.wide - e * cn()) / 2,
-				e * .38,
+				e * .27,
 				0
 			], J = {
 				target: Y,
@@ -8764,7 +8764,7 @@ function Mn(e) {
 	}), U("p", {
 		className: "tell",
 		textContent: e.tell
-	}), U("dl", {}, An("Height", rt(e)), An("Crown", `${it(e)} wide`), An("Grows", `${e.areas?.length ? `${e.areas.join(", ")}. ` : ""}${e.where}`), An("Fire", `Embers: ${ot(e)}. Afterwards: ${Dn[t.back]}.`), An("Cost", On(e.id))), U("details", {}, U("summary", { textContent: "More, and sources" }), ...i.map((e) => U("p", { textContent: e })), kn(e.sources)), Jt(e)));
+	}), U("dl", {}, An("Height", rt(e)), An("Crown", it(e)), An("Grows", `${e.areas?.length ? `${e.areas.join(", ")}. ` : ""}${e.where}`), An("Fire", `Embers: ${ot(e)}. Afterwards: ${Dn[t.back]}.`), An("Cost", On(e.id))), U("details", {}, U("summary", { textContent: "More, and sources" }), ...i.map((e) => U("p", { textContent: e })), kn(e.sources)), Jt(e)));
 	return a.dataset.id = e.id, a;
 }
 H("cards").append(...W.map(Mn)), H("reserve").append(...{

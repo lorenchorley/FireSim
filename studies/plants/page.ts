@@ -99,7 +99,7 @@ function oneScene(plant: string, st: PlantState, sh: number): Scene {
   const side = s.wide * 0.5 + Math.max(0.5, s.metres * 0.05);
   const step = poleStep(s.metres);
   return {
-    plants: [{ id: plant, shape: sh, state: st, x: 0, y: 0, z: 0, turn: 0, scale: 1, detail: 0 }],
+    plants: [{ id: plant, shape: sh, state: st, x: 0, y: -Math.min(0.09, s.metres * 0.006), z: 0, turn: 0, scale: 1, detail: 0 }],
     ground: { radius: Math.max(1.4, side + 0.9 + s.metres * 0.03), seed: speciesOf(plant).seed % 17, kind: 'slab', wet: /gull|moist|rainforest/i.test(byId[plant]!.where) ? 0.6 : 0 },
     person: [side + 0.1, 0, 0.2],
     pole: { at: [-side, 0, 0], high: Math.ceil(s.metres / step - 0.05) * step },
@@ -169,7 +169,7 @@ function setMode(next: Mode): void {
     names = row.at;
     if (!same || only) {
       const see = Math.max(row.high * 1.2, Math.min(row.wide / shapeOfView(), row.high * 1.7)) + row.high * 0.1;
-      local = [Math.max(0, row.wide - see * shapeOfView()) / 2, see * 0.38, 0];
+      local = [Math.max(0, row.wide - see * shapeOfView()) / 2, see * 0.27, 0];
       eye = { target: local, yaw: 0, pitch: 0.045, dist: back(see), turn: 0 };
     }
   } else scene = placeScene(mode, state);
@@ -356,7 +356,7 @@ function card(f: Facts): HTMLElement {
     el('h3', {}, el('span', { className: 'num', textContent: f.id }), f.name),
     el('p', { className: 'latin', textContent: f.latin }),
     el('p', { className: 'tell', textContent: f.tell }),
-    el('dl', {}, line('Height', heightText(f)), line('Crown', `${widthText(f)} wide`), line('Grows', `${f.areas?.length ? `${f.areas.join(', ')}. ` : ''}${f.where}`), line('Fire', `Embers: ${embersText(f)}. Afterwards: ${BACK[s.back]}.`), line('Cost', cost(f.id))),
+    el('dl', {}, line('Height', heightText(f)), line('Crown', widthText(f)), line('Grows', `${f.areas?.length ? `${f.areas.join(', ')}. ` : ''}${f.where}`), line('Fire', `Embers: ${embersText(f)}. Afterwards: ${BACK[s.back]}.`), line('Cost', cost(f.id))),
     el('details', {}, el('summary', { textContent: 'More, and sources' }), ...more.map((t) => el('p', { textContent: t })), links(f.sources)),
     picker(f))); // prettier-ignore
   c.dataset.id = f.id;

@@ -28,12 +28,11 @@ export function placeScene(name: PlaceName, state: PlantState): Scene {
       const d = P.radius * (low ? 0.06 + 0.52 * Math.sqrt(r()) : 0.1 + 0.62 * Math.sqrt(r()));
       const [x, z] = [Math.sin(a) * d, Math.cos(a) * d];
       if (!free(x, z, s.wide) && tries < 39) continue;
-      const near = z * Math.cos(P.eye.yaw) + x * Math.sin(P.eye.yaw);
-      plants.push({ id, shape: form ?? (id === 'T17' ? k % 2 : k % 3), state, x, z, y: landHigh(x, z, P.radius, P.seed) - 0.03, turn: r() * 6.283, scale: 0.78 + 0.34 * r(), detail: near > -6 || k === 0 ? 0 : 1 });
+      plants.push({ id, shape: form ?? (id === 'T17' ? k % 2 : k % 3), state, x, z, y: landHigh(x, z, P.radius, P.seed) - (low ? 0.04 : 0.14), turn: r() * 6.283, scale: 0.78 + 0.34 * r(), detail: 0 });
       break;
     } // prettier-ignore
   }
-  const [px, pz] = [Math.sin(P.eye.yaw + 0.12) * P.radius * 0.6, Math.cos(P.eye.yaw + 0.12) * P.radius * 0.6];
+  const [px, pz] = [Math.sin(P.eye.yaw + 0.12) * P.radius * 0.42, Math.cos(P.eye.yaw + 0.12) * P.radius * 0.42];
   return { plants, ground: { radius: P.radius, seed: P.seed, kind: 'land', wet: P.wet }, person: [px, landHigh(px, pz, P.radius, P.seed), pz], pole: null };
 }
 
@@ -45,7 +44,7 @@ export function rowScene(ids: string[], state: PlantState): { scene: Scene; wide
   const plants = list.map((s): Plant => {
     x += s.wide / 2;
     at.push({ id: s.id, x });
-    const p: Plant = { id: s.id, shape: 0, state, x, y: 0, z: 0, turn: 0, scale: 1, detail: 0 };
+    const p: Plant = { id: s.id, shape: 0, state, x, y: -Math.min(0.09, s.metres * 0.006), z: 0, turn: 0, scale: 1, detail: 0 };
     x += s.wide / 2 + 0.6 + s.wide * 0.08;
     return p;
   });

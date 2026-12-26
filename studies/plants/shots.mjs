@@ -40,6 +40,7 @@ if (what === 'plants') {
   for (const v of (a || 'light,dark,phone,row,ridge,gully,slope,check').split(',')) {
     const phone = v === 'phone';
     const p = await open({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 900 }, colorScheme: v === 'dark' ? 'dark' : 'light' }, ['light', 'phone', 'dark'].includes(v) ? '' : '#nocards');
+    if (v === 'check') { await p.locator('#reserve').scrollIntoViewIfNeeded(); await p.screenshot({ path: join(out, 'page-reserve.jpg'), type: 'jpeg', quality: 85 }); console.log((await p.locator('#reserve').innerHTML()).slice(0, 700), problems.join()); }
     const shot = (n, o = {}) => p.screenshot({ path: join(out, `page-${n}.jpg`), type: 'jpeg', quality: 85, ...o });
     if (['light', 'dark', 'phone'].includes(v)) {
       await p.waitForFunction(() => document.documentElement.dataset.cards === '0', null, { timeout: 200000 });
@@ -50,7 +51,7 @@ if (what === 'plants') {
       ok('a card for each plant', await p.evaluate(() => document.querySelectorAll('.card[data-id]').length === window.plants.list.length));
       const c = p.locator('.card[data-id=T4]');
       await c.getByRole('radio', { name: 'Keep' }).check({ force: true });
-      await p.locator('.lines li').nth(1).getByRole('radio', { name: 'Maybe' }).check({ force: true });
+      await p.locator('#reserve li').nth(1).locator('input[value=maybe]').check({ force: true });
       await p.reload(); await p.waitForFunction(() => document.documentElement.dataset.ready);
       ok('choices are kept', (await p.locator('#tally').textContent()).startsWith('1 keep'));
       await p.locator('#copy').click();

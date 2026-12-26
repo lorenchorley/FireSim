@@ -66,9 +66,9 @@ export function heightText(f: Facts): string {
 }
 /** Width of the crown: from a source, or the estimate that the model was built with. */
 export function widthText(f: Facts): string {
-  if (f.crownWidth && f.crownWidth[0] != null) return span(f.crownWidth, 'm');
+  if (f.crownWidth && f.crownWidth[0] != null) return `${span(f.crownWidth, 'm')} wide`;
   const own = f.ownEstimate?.crownWidth;
-  return own ? `${span(own, 'm')}, estimated` : f.id === 'T16' ? '4 to 7 m, estimated' : 'not known';
+  return own ? `${span(own, 'm')} wide, estimated` : f.id === 'T16' ? '4 to 7 m wide, estimated' : 'not known';
 }
 /** Embers for which no source on the species was found. */
 const NO_SOURCE = ['T11', 'T14', 'T15', 'T16', 'T17', 'T18', 'T20'];
