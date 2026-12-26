@@ -249,7 +249,7 @@ All of it is made in pieces of about 6 ms for each frame, and today's trees stan
 |---|---|
 | Forest floor, grass or damp ground: the kind of vegetation in the map of fuels. How yellow the grass is: its curing | Leaves, twigs, tufts, sand and moss, and how much of each a kind of vegetation has |
 | Rock where the ground is steep or the rock mask says so. Its beds lie level because the height is that of the terrain | The thickness, hardness and colour of the beds, cracks, stains and lichen. They are not a map of the real cliff |
-| From about 300 m the photo alone, as today. Near by, the photo still says where the ground is pale or dark | |
+| Flat ground far away (a pixel covers more than 2.2 m) is the photo alone, as today. Nearer, the photo still says where the ground is pale or dark | Steep rock has the computed beds at every distance, in place of the photo that is stretched there |
 
 Everything is computed: there is no photo of a real cliff in it, because none with a free licence is in the repository. The shape of the ground is not changed, only its colour and the way it takes light.
 
@@ -257,7 +257,7 @@ Everything is computed: there is no photo of a real cliff in it, because none wi
 
 | From the simulation | Decoration |
 |---|---|
-| Soot and light only on steep rock above a burnt cell at most two cells away (`land/realGround.ts`) | How high the soot goes: 2.2 times the simulated flame height. Its streaks |
+| Soot and light only on steep rock above a burnt cell at most two cells away (`land/realGround.ts`). The edge is soft and fades out over up to two more cells | How high the soot goes: 2.2 times the simulated flame height. Its streaks |
 | When the light comes: the arrival of the fire. How strong and how high: the flame height | It fades within three minutes after the arrival. Its slow movement |
 | | The sparks against the wall. They are not the simulated embers |
 
