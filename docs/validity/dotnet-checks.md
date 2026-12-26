@@ -121,6 +121,31 @@ V21 first failed in C# (the mean 3.1 % off) because the test read the weather fi
 | Step of 5 s and 2 s, four made-up grounds and two real places | burnt area to 10 % | the same areas as the TypeScript. Seed 601 with a step of 2 s misses the mark in both: 130.32 against 118.08 ha, 10.4 % (known finding F2) |
 | Cells of 30 and 20 m against 10 m, the same places | burnt area to 35 %, 20 m not farther than 30 m | the same areas as the TypeScript. The largest difference is at Katoomba: 156.06 ha at 30 m, 213.32 at 20 m, 196.64 at 10 m |
 
+### Group 4: the long stress sweep, and the three tiers
+
+Run on 2026-12-26 on commit a8f27708, with every other check of this page again: 119 tests, all passed. The result of each test and every figure measured are in [`last-run.json`](../../dotnet/Fs.Solver.Tests/Validity/last-run.json).
+
+**Long sweep.** 500 fast cases (19,748 snapshots) and 20 standard ones (455): no fault. The TypeScript gave as many snapshots; 12 of its fast cases kept a Head fire figure after the fire had stopped (finding F3), and here none does.
+
+**Tiers.** Mark: at each hour the burnt area within 35 % of the Fast tier, and 80 % of the burnt blocks of 60 m in both. S30 is the Standard air and H30 the High air on cells of 30 m, H20 the High tier as the app builds it. The figures are the ratio of the areas at the end and the share of the blocks. 8 of 12 meet the mark, the same ones as in the TypeScript. **The 4 misses are at Katoomba, and they are the model, not the port.** Their tests hold them as known misses: they pass now, and fail on the day that a comparison changes side.
+
+| Comparison with Fast | C# | TypeScript (study of 2026-12-23) | Mark in C# | In the TypeScript |
+|---|---|---|---|---|
+| Katoomba, H20, with embers | 1.377 and 0.630 | 1.481 and 0.679 | misses | idem |
+| Katoomba, H20, without embers | 2.044 and 0.491 | 2.008 and 0.502 | misses | idem |
+| Katoomba, H30, with embers | 1.342 and 0.661 | 1.435 and 0.690 | misses | idem |
+| Katoomba, H30, without embers | 1.013 and 0.971 | 1.010 and 0.965 | meets | idem |
+| Katoomba, S30, with embers | 1.418 and 0.705 | 1.389 and 0.702 | misses | idem |
+| Katoomba, S30, without embers | 1.031 and 0.963 | 1.020 and 0.956 | meets | idem |
+| Warrumbungles, H20, with embers | 1.110 and 0.901 | 1.115 and 0.897 | meets | idem |
+| Warrumbungles, H20, without embers | 1.098 and 0.913 | 1.097 and 0.912 | meets | idem |
+| Warrumbungles, H30, with embers | 1.119 and 0.893 | 1.120 and 0.892 | meets | idem |
+| Warrumbungles, H30, without embers | 1.109 and 0.902 | 1.109 and 0.903 | meets | idem |
+| Warrumbungles, S30, with embers | 1.107 and 0.903 | 1.118 and 0.894 | meets | idem |
+| Warrumbungles, S30, without embers | 1.104 and 0.907 | 1.103 and 0.908 | meets | idem |
+
+The Fast rows are the same in both. The rows with the 3-D air are not, and the reason is the version of Node. The study ran on Node 24. The C# engine follows the rounding of Node 22. One row was run again with the TypeScript on both (Katoomba, S30, without embers, hectares after 1, 2 and 3 hours): Node 22 gives 185.04, 598.77 and 946.35, **exactly the figures of C#**; Node 24 gives 185.04, 579.69 and 936.45, those of the study. So the last digit of a sine or a power moves the burnt area of a 3-D run by 3 % after two hours. With embers the difference is larger, because the random draws then change too.
+
 ### Not carried over as a test of its own, and why
 
 | Check | Why |
