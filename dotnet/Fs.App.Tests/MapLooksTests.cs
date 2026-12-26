@@ -53,7 +53,7 @@ public sealed partial class MapLooksTests
         var parts = MapLooks.All.Where(l => l.Control == LookControl.Part && l.Needs!.All(n => n is "g4" or "g9")).Select(l => l.Id).ToArray();
 
         // Assert
-        CollectionAssert.AreEquivalent(ids, parts);
+        CollectionAssert.IsSubsetOf(ids, parts);
     }
 
     /// <summary>

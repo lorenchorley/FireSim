@@ -60,6 +60,23 @@ vec4 smokeRead(vec3 p, out float above) {
 }
 `;
 
+/** H8: sunlight in the smoke, broken by the land (simulated) and by gaps in the smoke before the sun (decoration). Needs NOISE_READ. */
+export const BEAM_READ = /* glsl */ `
+uniform sampler2D uSunTop;       // height from which the sun is seen over the land
+uniform vec4 uSunTopPlace;
+uniform float uBeams;            // 0: no beams
+uniform vec3 uBeamEast;          // the plane that the sun looks at
+uniform vec3 uBeamUp;
+/** "sun" is the simulated part of the sunlight that comes through the smoke to p: only where it is broken can there be gaps. */
+float beamAt(vec3 p, float sun) {
+  if (uBeams <= 0.0) return sun;
+  float top = textureLod(uSunTop, (p.xy - uSunTopPlace.xy) / uSunTopPlace.zw, 0.0).r;
+  float n = textureLod(uNoise, vec3(dot(p, uBeamEast) / 400.0, dot(p, uBeamUp) / 400.0, uClock * 0.0035), 0.0).g;
+  float gaps = mix(1.0, 0.08 + 2.2 * smoothstep(0.42, 0.60, n), smoothstep(0.01, 0.12, sun) * (1.0 - smoothstep(0.75, 0.98, sun)));
+  return min(sun * mix(1.0, smoothstep(-14.0, 14.0, p.z - top) * gaps, uBeams), 1.0);
+}
+`;
+
 /** How thick the smoke of a place is drawn. After VIEW_GLSL and SMOKE_READ. Shared, so that what lies behind smoke is hidden as much as the smoke shows. */
 export const SMOKE_THICK = /* glsl */ `
 /** What smokeRead gave, between the two snapshots, in parts of the thick reference. */

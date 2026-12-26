@@ -14,7 +14,7 @@ public sealed class PictureControlTests
         public LookCost[]? Costs { get; set; }
         public Task SetLooks(string[] ids) { Looks.Add(string.Join(' ', ids)); return Task.CompletedTask; }
         public Task SetPicture(MapPicture picture) { Pictures.Add(picture); return Task.CompletedTask; }
-        public Task<LookCost[]> MeasureLooks(IReadOnlyList<string[]> sets, int detail, int maxMs) => Task.FromResult(Costs ?? [.. sets.Select((s, i) => new LookCost(s, 5 + i, 7 + i, null))]);
+        public Task<LookCost[]> MeasureLooks(IReadOnlyList<string[]> sets, int detail, int maxMs) => Task.FromResult(Costs ?? [.. sets.Select((s, i) => new LookCost(s, 5 + (i * 0.1), 7 + (i * 0.1), null))]);
         public Task<PictureCost[]> TestPicture(double[] sharpness, int ms) => Task.FromResult(sharpness.Select(s => new PictureCost(s, 10, 12)).ToArray());
         public Task StopMeasuring() => Task.CompletedTask;
         public Task<string?> GraphicsChip() => Task.FromResult<string?>("chip");
