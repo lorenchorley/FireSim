@@ -14,7 +14,8 @@ It runs on Linux or in Git Bash, with the .NET 11 SDK, Node 22 and the repositor
 The folders `public` (demo areas, historic days, the page for phones) and `wwwroot` (screens, map) must stay beside it.
 It is not signed: Windows may warn at the first start of a copy that was downloaded.
 
-The program is compiled ahead (ReadyToRun): the folder is about 50 MB larger, and the first run does not wait for the compiler.
+The program is compiled ahead (ReadyToRun): the folder is about 50 MB larger, and the first run does not wait
+for the compiler. The compiler for this step needs up to 3 GB of memory: with 1.75 GB it stops with "Insufficient memory".
 
 ## What it writes, and where
 
