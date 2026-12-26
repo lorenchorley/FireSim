@@ -23,7 +23,7 @@ import type { LookId } from './looks';
 export type TodayPart = 'flames' | 'smoke' | 'embers' | 'sky' | 'trees' | 'ground';
 
 /** Values of the simulation that a look reads in its shaders (fields.ts). The height of the ground is always there. */
-export type FieldName = 'flames' | 'smoke' | 'smokeKinds';
+export type FieldName = 'flames' | 'smoke' | 'smokeKinds' | 'leanWind' | 'leanSlope';
 
 export interface LookFrame {
   readonly inside: SceneInside;

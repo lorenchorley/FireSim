@@ -1,15 +1,19 @@
 /**
  * The page that shows and measures the looks with recorded values of a run, in one file without a network (build-looks-page.mjs).
- * In the address, after #: looks=g4,g9  t=900 (nearest recorded time)  view=near|wide|inside  detail=0..3  night=1  measure=1  bar=0
+ * In the address, after #, or in window.__looksHash set by a script before this one: looks=g4,g9  t=900 (nearest recorded time)  view=near|wide|inside  detail=0..3  night=1  measure=1  bar=0
  * size=1280x720 (pixels of the picture)  demo=fuels (changed values, to see the three colours of smoke)
  * hours=6.5 (the run starts that much later than recorded: another height of the sun)
  * cover=80 humidity=90 (other weather for the sky only: clouds and humidity in per cent)  view=under (on the ground, downwind of the fire)
+ * views=near,wide (the views that are measured)  view=smoke (on the ground inside the smoke)
  * overlay=slope (a coloured layer of the map on the ground)
  * eye=EAST,NORTH,UP,AZIMUTH,DOWN (a free view: metres, metres over the ground, degrees)
  */
 import { createMap } from '../bridge/bridge';
 import { cleanLooks, LOOKS } from '../bridge/looks/looks';
 import type { SceneView } from '../../../src/render/SceneView';
+import { fireLight, nearestFire } from '../bridge/looks/sky/fireLight';
+import { lossAt } from '../bridge/looks/sky/smokeShade';
+import { smokeFromAir } from '../bridge/looks/volume/smokeField';
 import { fireCentroid } from '../../../src/render/fields';
 import { decodeValue, encodeValue } from '../../../src/sim/remote/codec';
 import { keepSitePhoto } from '../../../src/ui/imagery';
@@ -28,7 +32,7 @@ const open = async (b64: string): Promise<Uint8Array> => new Uint8Array(await ne
 const el = (id: string): HTMLElement => document.getElementById(id)!;
 const say = (text: string): void => void (el('facts').textContent = text);
 
-const params = new URLSearchParams(location.hash.slice(1));
+const params = new URLSearchParams(((window as any).__looksHash ?? location.hash).replace(/^#/, ''));
 
 async function main(): Promise<void> {
   const packed = __RUN__;
@@ -57,9 +61,12 @@ async function main(): Promise<void> {
   view = (window as any).__firesim.view as SceneView;
   setSize(params.get('size') ?? '');
   // The recorded runs start at noon.
-  const setNight = (on: boolean): void => view.setStartTime(scenario.startTime + (on ? 12 * 3600e3 : 0));
-  if (params.get('night')) setNight(true);
-  if (params.get('hours')) view.setStartTime(scenario.startTime + Number(params.get('hours')) * 3600e3);
+  const setHour = (hour: number): void => {
+    view.setStartTime(scenario.startTime + (hour - 12) * 3600e3);
+    (el('hour') as HTMLInputElement).value = String(hour);
+    el('clock').textContent = ` ${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`;
+  };
+  setHour(12 + (params.get('night') ? 12 : Number(params.get('hours') ?? 0)));
   const snaps = await Promise.all(packed.snaps.map(async (s) => {
     const m = decodeValue(await open(s.data)) as any;
     const snap = m.snapshot ?? m;
@@ -119,6 +126,24 @@ async function main(): Promise<void> {
     };
     const eye5 = params.get('eye')?.split(',').map(Number);
     if (kind === 'free' && eye5?.length === 5) return stand(eye5[0]!, eye5[1]!, eye5[2]!, eye5[3]!, eye5[4]!);
+    if (kind === 'smoke' && s.atmosphere) {
+      // On the ground in the thickest smoke that lies at least 250 m from the flames, looking to the fire.
+      const f = smokeFromAir(s.atmosphere, (view as any).atmBase);
+      const burning = fireLight(s.fire, s.time);
+      if (f && burning) {
+        let most = -1;
+        let at: [number, number] = [c.x, c.y];
+        for (let i = 0; i < f.nx * f.ny; i++) {
+          const px = f.place[0] + (((i % f.nx) + 0.5) * f.place[2]) / f.nx;
+          const py = f.place[1] + ((Math.floor(i / f.nx) + 0.5) * f.place[3]) / f.ny;
+          const [fx, fy] = nearestFire(burning, px, py);
+          const loss = Math.hypot(px - fx, py - fy) < 250 ? 0 : lossAt(f, px, py, (view as any).hf.heightAt(px, py) + 4);
+          if (loss > most) [most, at] = [loss, [px, py]];
+        }
+        const [fx, fy] = nearestFire(burning, ...at);
+        return stand(...at, Number(params.get('high') ?? 4), (Math.atan2(fx - at[0], fy - at[1]) * 180) / Math.PI, Number(params.get('down') ?? -4));
+      }
+    }
     if (kind === 'under') {
       const from = (s.stats.weather.windDir10 * Math.PI) / 180;
       const way = Number(params.get('far') ?? 900);
@@ -159,7 +184,7 @@ async function main(): Promise<void> {
   const wanted = Number(params.get('t') ?? snaps[snaps.length - 1]!.t);
   show(snaps.reduce((b, s, i) => (Math.abs(s.t - wanted) < Math.abs(snaps[b]!.t - wanted) ? i : b), 0));
   look(params.get('view') ?? 'near');
-  for (const k of ['near', 'inside', 'under', 'wide']) el(`v-${k}`).onclick = () => look(k);
+  for (const k of ['near', 'inside', 'under', 'smoke', 'wide']) el(`v-${k}`).onclick = () => look(k);
   let playing: ReturnType<typeof setInterval> | null = null;
   el('play').onclick = () => {
     if (playing) {
@@ -177,14 +202,13 @@ async function main(): Promise<void> {
   pick('go', String(at), (v) => (show(Number(v)), look('near')));
   pick('size', params.get('size') ?? '', setSize);
   pick('detail', params.get('detail') ?? '', (v) => map.setLookDetail(v === '' ? null : Number(v)));
-  (el('night') as HTMLInputElement).checked = params.get('night') !== null;
-  el('night').onchange = () => (setNight((el('night') as HTMLInputElement).checked), show(at));
+  el('hour').oninput = () => (setHour(Number((el('hour') as HTMLInputElement).value)), show(at));
   if (params.get('bar') === '0') el('bar').style.display = 'none';
 
   const f = (v: number | null | undefined): string => (v === null || v === undefined ? '-' : v.toFixed(1));
   let measuring = false;
   // Today, flames, smoke, both without and with the smoke over the front (H4), everything of the page.
-  const MEASURED: any[] = [[], ['g4', 'h1'], ['g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'h4', 'g9', 'h6', 'h7', 'j7'], cleanLooks(LOOKS.map((l) => l.id))];
+  const MEASURED: any[] = [[], ['g4', 'h1'], ['g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'h4', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'j1', 'j2', 'j4', 'h4', 'g9', 'h6', 'h7', 'j5', 'j7'], cleanLooks(LOOKS.map((l) => l.id))];
   setInterval(() => {
     if (measuring) return;
     const s = map.lookStats();
@@ -199,7 +223,7 @@ async function main(): Promise<void> {
     const ext = info.getExtension('WEBGL_debug_renderer_info');
     const card = ext ? String(info.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'unknown';
     try {
-      for (const kind of ['near', 'inside', 'wide']) {
+      for (const kind of params.get('views')?.split(',') ?? ['near', 'smoke', 'inside', 'wide']) {
         look(kind);
         for (const detail of [0, 2]) {
           say(`Measuring ${kind}, detail ${detail} ...`);
