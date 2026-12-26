@@ -19,6 +19,10 @@ public sealed record Settings
     public SpeedUnit Units { get; init; } = SpeedUnit.Kmh;
     public PerformanceMode Performance { get; init; } = PerformanceMode.Auto;
     public PictureQuality PictureQuality { get; init; } = PictureQuality.Auto;
+    /// <summary>Settings, Graphics (a computer).</summary>
+    public GraphicsChoice Graphics { get; init; } = new();
+    /// <summary>Settings, Performance (a phone).</summary>
+    public PhoneChoice Phone { get; init; } = new();
     public Handedness Handedness { get; init; } = Handedness.Right;
     public bool PauseOnDanger { get; init; }
     public bool Haptics { get; init; }
@@ -69,6 +73,8 @@ public static class SettingsModel
         Word("units", "kmh", "ms");
         Word("performance", "auto", "battery", "quality");
         Word("pictureQuality", "auto", "low", "medium", "high");
+        if (s["graphics"] is JsonObject graphics) o["graphics"] = GraphicsModel.Sanitise(graphics);
+        if (s["phone"] is JsonObject phone) o["phone"] = PhoneModel.Sanitise(phone);
         Word("handedness", "left", "right");
         // Settings saved before version 2 hold the old defaults (pause and vibrate ON), not a choice the user made.
         if (Number("settingsVersion") == SETTINGS_VERSION)

@@ -1,5 +1,5 @@
 /**
- * Picture quality (Settings, Simulation) on the .NET screens: e2e/picture-quality.spec.ts, the Settings part
+ * The detail of the land (Settings, Graphics, on a computer) on the .NET screens: e2e/picture-quality.spec.ts, the Settings part
  * and the 3-D view part in separate tests.
  */
 import type { Page } from '@playwright/test';
@@ -7,6 +7,7 @@ import { expect, test } from '../../e2e/fixtures';
 import { guessQuality } from '../../src/render/qualityGuess';
 import { acceptNotice } from '../../e2e/helpers';
 import { APP } from './doors';
+import { buildKatoomba } from './netKit';
 
 /** Make the page report these cores and this memory (GB), as a phone would. */
 async function phone(page: Page, cores: number, memoryGb: number): Promise<void> {
@@ -20,7 +21,7 @@ async function phone(page: Page, cores: number, memoryGb: number): Promise<void>
 }
 
 async function openSettings(page: Page): Promise<void> {
-  await page.goto(`/?${APP}&theme=light`);
+  await page.goto(`/?${APP}&theme=light&device=computer`);
   await acceptNotice(page);
   await page.getByTestId('open-settings').click();
   await expect(page.getByTestId('settings')).toBeVisible();
@@ -78,6 +79,7 @@ type Picture = 'Auto' | 'Low' | 'Medium' | 'High';
 async function choose(page: Page, o: { performance?: Performance; picture?: Picture }): Promise<void> {
   await page.getByTestId('open-settings').click();
   await expect(page.getByTestId('settings')).toBeVisible();
+  await page.getByTestId('graphics-quality').getByRole('radio', { name: 'Plain' }).check(); // the budgets below are those of the map without looks
   if (o.performance) await page.getByTestId('performance').getByRole('radio', { name: o.performance }).check();
   if (o.picture) await page.getByTestId('picture-quality').getByRole('radio', { name: o.picture }).check();
 }
@@ -85,19 +87,6 @@ async function choose(page: Page, o: { performance?: Performance; picture?: Pict
 async function closeSettings(page: Page): Promise<void> {
   await page.getByTestId('close-settings').click();
   await expect(page.getByTestId('settings')).toHaveCount(0);
-}
-
-/** Build the Katoomba demo offline and wait for the run screen. */
-async function buildKatoomba(page: Page): Promise<void> {
-  await page.getByTestId('site-katoomba').click();
-  await page.getByTestId('weather-source').getByRole('radio', { name: 'Preset' }).check();
-  await page.getByTestId('preset-hot-nw-sw-change').click();
-  const online = page.getByTestId('online').getByRole('switch');
-  if (await online.isChecked()) await page.getByTestId('online').click();
-  await page.getByTestId('build').click();
-  await expect(page.getByTestId('sim')).toBeVisible({ timeout: 180_000 });
-  // The hook is published once the map is made, a moment after the screen shows.
-  await page.waitForFunction(() => !!(window as unknown as { __firesim?: { view?: unknown } }).__firesim?.view, undefined, { timeout: 60_000 });
 }
 
 interface Probe {
@@ -187,7 +176,7 @@ function expectTier(p: Probe, tier: 'low' | 'medium' | 'high'): void {
 test('High set in Settings gives a High view on a phone the guess calls Low', async ({ page }) => {
   test.setTimeout(360_000);
   await phone(page, 4, 3);
-  await page.goto('/?debug=1');
+  await page.goto('/?debug=1&device=computer');
   await acceptNotice(page);
   await choose(page, { picture: 'High' });
   await closeSettings(page);
@@ -202,7 +191,7 @@ test('High set in Settings gives a High view on a phone the guess calls Low', as
 test('Low set in Settings gives a Low view on a phone the guess calls High, and tree sway starts off', async ({ page }) => {
   test.setTimeout(360_000);
   await phone(page, 8, 8);
-  await page.goto('/?debug=1');
+  await page.goto('/?debug=1&device=computer');
   await acceptNotice(page);
   await choose(page, { picture: 'Low' });
   await expect(page.getByTestId('picture-quality-note')).toBeHidden();
@@ -218,7 +207,7 @@ test('Low set in Settings gives a Low view on a phone the guess calls High, and 
 test('Auto under the Detail profile asks for High (on a Low phone, so it is not the guess)', async ({ page }) => {
   test.setTimeout(480_000);
   await phone(page, 4, 3);
-  await page.goto('/?debug=1');
+  await page.goto('/?debug=1&device=computer');
   await acceptNotice(page);
   await choose(page, { performance: 'Detail' });
   await expect(page.getByTestId('picture-quality').getByRole('radio', { name: 'Auto' })).toBeChecked();
@@ -234,9 +223,9 @@ test('Auto under the Detail profile asks for High (on a Low phone, so it is not 
 test("Auto under Balanced is the guess of the page's own navigator values", async ({ page }) => {
   test.setTimeout(360_000);
   await phone(page, 6, 4);
-  await page.goto('/?debug=1');
+  await page.goto('/?debug=1&device=computer');
   await acceptNotice(page);
-  await page.getByTestId('open-settings').click();
+  await choose(page, {});
   await expect(page.getByTestId('performance').getByRole('radio', { name: 'Balanced' })).toBeChecked();
   await expect(page.getByTestId('picture-quality').getByRole('radio', { name: 'Auto' })).toBeChecked();
   await expect(page.getByTestId('picture-quality-note')).toBeHidden();

@@ -541,7 +541,7 @@
 
     private async Task Reset()
     {
-        var d = LayersPrefs.Defaults(Context.Settings.Get().Performance, _facts.RenderQuality, _hasImagery);
+        var d = LayersPrefs.Defaults(Context.Settings.Get().Performance, _facts.RenderQuality, _hasImagery, Context.StartLayers());
         await Context.ApplyLayers(LayerChange.Of(d with { CrossSection = Layers.CrossSection with { Enabled = false } }));
         _plain = false;
         if (CanPlain) await Context.Map.SetPlainGround(false);

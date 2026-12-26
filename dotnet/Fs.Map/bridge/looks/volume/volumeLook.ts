@@ -8,6 +8,7 @@ import type { LookFields } from '../fields';
 import type { LookId } from '../looks';
 import { SMOKE_READ } from '../fieldsGlsl';
 import { DETAIL } from '../stepDown';
+import { prepareShaders } from '../prepare';
 import { FULL_SCREEN_VERT } from '../viewGlsl';
 import { MARCH_FRAG, OVER_GLSL } from './marchGlsl';
 
@@ -60,7 +61,7 @@ export class VolumeLook implements Look {
       const scene = new THREE.Scene();
       scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material));
       // The browser prepares the program beside the drawing; asking for the result before it is done would stop the picture.
-      void renderer.compileAsync(scene, camera).then(() => (this.compiling = 'done'));
+      void prepareShaders(renderer, scene, camera).then(() => (this.compiling = 'done'));
     }
     if (!this.fields.noiseReady() || this.compiling !== 'done') return false;
     this.readyMs ??= performance.now() - this.askedAt;

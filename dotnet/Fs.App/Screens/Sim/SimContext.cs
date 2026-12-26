@@ -26,6 +26,9 @@ public sealed class SimContext
     /// <summary>Hands the focus to an element of the screen (a CSS selector).</summary>
     public required Func<string, Task> Focus { get; init; }
 
+    /// <summary>The layers a run starts with on a phone (Settings, Performance); null on a computer.</summary>
+    public Func<StartLayers?> StartLayers { get; init; } = () => null;
+
     /// <summary>Epoch ms of a simulation time.</summary>
     public double AbsTime(double t) => Scenario.StartTime + t * 1000;
 

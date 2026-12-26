@@ -7,7 +7,7 @@ namespace Fs.App.Tests;
 [TestClass]
 public sealed partial class MapLooksTests
 {
-    [GeneratedRegex(@"\{ id: '(\w+)', name: '([^']+)', built: (true|false) \}")]
+    [GeneratedRegex(@"\{ id: '(\w+)', name: '([^']+)', built: (true|false)(?:, style: '(\w+)')? \}")]
     private static partial Regex Entry { get; }
 
     private static string RepositoryRoot()
@@ -30,10 +30,10 @@ public sealed partial class MapLooksTests
         var script = File.ReadAllText(Path.Combine(RepositoryRoot(), "dotnet", "Fs.Map", "bridge", "looks", "looks.ts"));
 
         // Act
-        var there = Entry.Matches(script).Select(m => new MapLook(m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value == "true")).ToArray();
+        var there = Entry.Matches(script).Select(m => (m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value == "true", m.Groups[4].Success ? m.Groups[4].Value : null)).ToArray();
 
         // Assert
-        CollectionAssert.AreEqual(MapLooks.All.ToArray(), there);
+        CollectionAssert.AreEqual(MapLooks.All.Select(l => (l.Id, l.Name, l.Built, l.Style)).ToArray(), there);
     }
 
     /// <summary>
