@@ -29,11 +29,12 @@ public sealed class AppRun
     public required double Availability { get; init; }
     public required double Seconds { get; init; }
 
+    /// <param name="wind">10 m wind without the fire (m/s)</param>
     /// <param name="exactCircle">false: the circle is given as a user draws it, and the application adds its margin of 0.75 cells</param>
-    public static AppRun Start(TierRequest tier, double cell, SlowStart start, bool coupled, bool exactCircle = true, double minutes = 8)
+    public static AppRun Start(TierRequest tier, double cell, SlowStart start, bool coupled, bool exactCircle = true, double minutes = 8, double wind = 4)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        const double radius = 60, moisture = 8, wind = 4, extent = 6000;
+        const double radius = 60, moisture = 8, extent = 6000;
         var origin = new LatLon { Lat = -33.7, Lon = 150.3 };
         GridSpec grid = Fs.Solver.Core.Grid.MakeGridSpec(origin, extent, cell); int n = grid.Nx * grid.Ny;
         float[] Nan() { var a = new float[n]; Array.Fill(a, float.NaN); return a; }
@@ -88,7 +89,7 @@ public sealed class AppRun
         return new()
         {
             Map = new([.. end.Fire.ArrivalTime.Select(t => (double)t)], grid.Nx, grid.Ny, cell, grid.X0, grid.Y0, radius), Minutes = rows, Moisture = end.Moisture[middle], Availability = end.Availability[middle],
-            HeadRate = FireModel.SpeedOf(burnt, wind, 0, 0, 0, false).Along(1, 0), Seconds = clock.Elapsed.TotalSeconds,
+            HeadRate = FireModel.SpeedOf(burnt, 4, 0, 0, 0, false).Along(1, 0), Seconds = clock.Elapsed.TotalSeconds,
         };
     }
 }

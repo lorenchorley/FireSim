@@ -14,7 +14,7 @@ using TierRequest = Fs.Solver.Core.TierRequest;
 //   narrow cells|levels FOLDER   does the change of the arrival get smaller when the inner air cells go down to 12.5 m
 //   explain FOLDER CASE [options of run]   from the level files of a finished run: how much of the change between levels the wind without the fire explains
 //   split [none|application|all] [fire step lowest levels air air+levels all]   which part of level 3 makes the change from level 2
-//   compare FOLDER [levels]  the application's engine against the levels of `run grass-flat --minutes 4.5 --folder FOLDER` (DESIGN.md section 10)
+//   compare FOLDER [levels] [own|same]  own: the application with 4 m/s; same: with the mean wind that the reference has. The application's engine against the levels of `run grass-flat --minutes 4.5 --folder FOLDER` (DESIGN.md section 10)
 //   front                what sets the error of the front, on the circle
 //   rest [turbulence]    what sets the false wind of A2
 //   steps                order of the steps with and without the filters of DESIGN.md 2.4
@@ -140,9 +140,15 @@ if (args.Length > 1 && args[0] == "compare")
     for (int n = 1; n < refs.Count; n++) Console.WriteLine($"level {n} against {n + 1}" + Diff(refs[n - 1].Map, refs[n].Map));
     var best = refs[^1].Map; var fuel = Cases.Grass(8);
     Console.WriteLine($"head rate at 4 m/s in the reference {FireModel.SpeedOf(fuel, 4, 0, 0, 0, false).Along(1, 0):F5} m/s");
+    // the wind of the reference without its fire falls slowly, by the drag of the ground; the application holds its wind
+    bool same = args.Length > 3 && args[3] == "same";
+    var past = refs[^1].R.History.Where(x => x.Time <= 240 + 1e-6).OrderBy(x => x.Time).ToArray(); double sum = 0, last = 0;
+    foreach (var x in past) { sum += x.Without * (x.Time - last); last = x.Time; }
+    double wind = same ? sum / last : 4;
+    Console.WriteLine($"10 m wind without fire in the reference: {past[0].Without:F3} m/s at {past[0].Time:F0} s, {past[^1].Without:F3} at {past[^1].Time:F0} s, mean {sum / last:F3}; given to the application: {wind:F3}");
     void App(TierRequest tier, double cell, SlowStart start, bool coupled, bool exact)
     {
-        var a = AppRun.Start(tier, cell, start, coupled, exact); var h = a.Minutes[3];
+        var a = AppRun.Start(tier, cell, start, coupled, exact, 8, wind); var h = a.Minutes[3];
         Console.WriteLine(Row($"{tier}, {cell} m, start {start}{(coupled ? "" : ", no fire wind")}{(exact ? "" : ", circle as drawn")}", a.Map, new[] { h.Without, h.Most, h.Upwind, h.Side, h.Downwind }.Select(x => $"{x:F3}"))
             + $"  (own area {string.Join(" ", a.Minutes.Take(4).Select(m => $"{m.OwnHectares:F3}"))}; head rate {a.HeadRate:F5}, moisture {a.Moisture:F2}, availability {a.Availability:F2}; {a.Seconds:F0} s)");
         if (coupled) { Console.WriteLine(Diff(a.Map, best)); return; }
