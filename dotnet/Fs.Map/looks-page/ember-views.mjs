@@ -13,7 +13,19 @@ function views() {
       if (!s) return false;
       // From beside the way of the ember, so that the way is seen.
       const back = s.sourceX === undefined ? 0 : Math.atan2(s.sourceX - s.x, s.sourceY - s.y);
-      at = [s.x, s.y, hf.heightAt(s.x, s.y) + 0.06 * far, back + ((180 - side) * Math.PI) / 180];
+      const z = hf.heightAt(s.x, s.y);
+      // The first side from which no ridge hides the fire; if there is none, the one with the clearest sight.
+      let clearest = -Infinity;
+      for (const turn of [side, -side, 90, -90, 120, -120, 30, -30, 150, -150, 180, 0]) {
+        const a = back + ((180 - turn) * Math.PI) / 180;
+        let clear = Infinity;
+        for (let i = 1; i < 20; i++) {
+          const u = i / 20;
+          clear = Math.min(clear, z + 4 + high * u - hf.heightAt(s.x + far * u * Math.sin(a), s.y + far * u * Math.cos(a)));
+        }
+        if (clear > clearest) (clearest = clear), (at = [s.x, s.y, z + 0.06 * far, a]);
+        if (clear > 0) break;
+      }
     } else {
       // The ember that has the most others near it.
       const { count, data } = snap.embers;

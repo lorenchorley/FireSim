@@ -218,16 +218,18 @@ void main() {
   float d = length(vec3(v.xy, max(abs(v.z) - 12.0, 0.0)));
   if (d > vReach) discard;
   vec3 base = toLinear(textureLod(uPicture, uv, 0.0).rgb), add;
+  // What the light falls on: at night the picture of the ground is nearly black, and flames are not lit by their own light.
+  vec3 ground = min(base + 0.02 + 0.05 * uNight, vec3(0.30)) * (1.0 - smoothstep(0.35, 0.8, base.r));
   // Slow: one breath in about four seconds, and never dark.
   float breath = 0.88 + 0.12 * sin(uClock * 1.6 + vSeed * 40.0), edge = 1.0 - smoothstep(0.55, 1.0, d / vReach);
   if (vLight > 0.5) {
     float x = max(d - vPlace.w, 0.0) / (14.0 + 0.45 * vPlace.w);
-    add = (base + 0.015) * vec3(1.0, 0.36, 0.08) * (0.7 + 2.6 * uNight) * breath * edge / (1.0 + x * x);
+    add = ground * vec3(1.0, 0.36, 0.08) * (0.7 + 2.6 * uNight) * breath * edge / (1.0 + x * x);
   } else {
     vec2 q = v.xy + vSeed * 50.0;
     float w = d / vPlace.w + 0.6 * (grain(q * 1.1) - 0.5), bed = 1.0 - smoothstep(0.55, 1.0, w), bits = smoothstep(0.35, 0.75, grain(q * 3.7));
     bits = mix(bits, 0.7, smoothstep(3.0, 9.0, vPlace.w));
-    add = mix(vec3(1.9, 0.28, 0.02), vec3(3.4, 1.25, 0.18), bits) * bed * (0.35 + 0.65 * bits) * breath + (base + 0.03) * vec3(1.6, 0.55, 0.11) * (1.0 + 1.5 * uNight) * edge / (1.0 + d * d / (vPlace.w * vPlace.w * 6.0));
+    add = mix(vec3(1.9, 0.28, 0.02), vec3(3.4, 1.25, 0.18), bits) * bed * (0.35 + 0.65 * bits) * breath + ground * vec3(1.6, 0.55, 0.11) * (1.0 + 1.5 * uNight) * edge / (1.0 + d * d / (vPlace.w * vPlace.w * 6.0));
   }
   result = vec4((toScreen(base + add * vShine) - toScreen(base)), 0.0);
 }
