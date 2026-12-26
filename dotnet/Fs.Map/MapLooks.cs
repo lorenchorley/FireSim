@@ -22,10 +22,11 @@ public static class MapLooks
         new("g12", "Glowing embers", false),
         new("g13", "Ember storm", false),
         new("g15", "Trees that burn", false),
-        new("g16", "Burnt ground", false),
+        new("g16", "Burnt ground", true),
         new("g17", "Real ground and rock", false),
         new("g19", "Real sky and storm cloud", false),
         new("g20", "Film camera", false),
+        new("j12", "What the fire left", true),
     ];
 
     /// <summary>The known, built looks of a saved list, each once, in the order of <see cref="All"/>. Anything else is left out.</summary>
