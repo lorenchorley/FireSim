@@ -10,6 +10,7 @@ using Fs.Reference.Fire;
 //   run CASE [options]   a fire and its air on three levels of detail, with the error (DESIGN.md section 4 to 6)
 //   arrival [none|application|all] [minutes]   what sets the error of the arrival times: one thing refined at a time
 //   explain FOLDER CASE [options of run]   from the level files of a finished run: how much of the change between levels the wind without the fire explains
+//   split [none|application|all] [fire step lowest levels air air+levels all]   which part of level 3 makes the change from level 2
 //   front                what sets the error of the front, on the circle
 //   rest [turbulence]    what sets the false wind of A2
 //   steps                order of the steps with and without the filters of DESIGN.md 2.4
@@ -92,6 +93,27 @@ if (args.Length > 0 && args[0] == "run")
         return 0;
     }
     catch (OperationCanceledException) { Console.Error.WriteLine("stopped" + (folder == null ? "" : "; the same command goes on from here")); return 3; }
+}
+if (args.Length > 0 && args[0] == "split")
+{
+    // split [none|application|all] [names]: from level 2 of grass-flat, 1 minute, one thing at a time is taken from level 3
+    var rule = args.Length > 1 ? args[1] switch { "none" => WindRule.WithoutFire, "all" => WindRule.All, _ => WindRule.AsApplication } : WindRule.AsApplication;
+    var site = Cases.GrassFire(false, 1) with { SpinUp = 20, Rule = rule };
+    var two = Cases.FirstLevel.Finer(); var three = two.Finer();
+    var parts = new (string Name, Level Level)[]
+    {
+        ("fire", two with { FireCell = three.FireCell }), ("step", two with { Step = three.Step }), ("lowest", two with { Lowest = three.Lowest }), ("levels", two with { Levels = three.Levels, Lowest = three.Lowest }),
+        ("air", two with { OuterCell = three.OuterCell }), ("air+levels", three with { FireCell = two.FireCell, Step = two.Step }), ("all", three),
+    };
+    var start = new CoupledRun(site, two, Cases.FirstLevel).Finish();
+    foreach (var (name, level) in parts.Where(p => args.Length < 3 || args.Skip(2).Contains(p.Name)))
+    {
+        var r = new CoupledRun(site, level, Cases.FirstLevel).Finish();
+        double[] Mean(Func<double, double, bool> test) => [.. Enumerable.Range(0, r.Arrival.Length).Where(k => start.Arrival[k] > 0 && r.Arrival[k] > 0 && test((k % r.Nx + 0.5) * r.Cell - 350, (k / r.Nx + 0.5) * r.Cell - 600)).Select(k => r.Arrival[k] - start.Arrival[k])];
+        var head = Mean((x, y) => x > Math.Abs(y)); var flank = Mean((x, y) => Math.Abs(y) >= Math.Abs(x));
+        Console.WriteLine($"{rule}, level 2 with {name} of level 3: head {head.Average():F3} s (size {head.Average(Math.Abs):F3}), flank {flank.Average():F3} s (size {flank.Average(Math.Abs):F3}); area {start.History[^1].Hectares:F4} to {r.History[^1].Hectares:F4} ha; {r.Seconds:F0} s");
+    }
+    return 0;
 }
 if (args.Length > 2 && args[0] == "explain")
 {
