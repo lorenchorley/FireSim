@@ -253,7 +253,7 @@ The low sun of the picture is the one of G19 at that hour. Green islands are cel
 
 | From the simulation | Decoration |
 |---|---|
-| Whether it rains now and how hard (`stats.weather.precipitation`): without it there is no steam | How long the ground can still steam (it cools in about 25 minutes), the shape and number of the plumes |
+| Whether it rains now and how hard (`stats.weather.precipitation`): without it there is no steam | How long the ground can still steam (it cools in about 40 minutes), the shape and number of the plumes |
 | How wet the ground is: the mean moisture of the dead fuel that has not burnt, which only rain lifts over 32 %. It dries as the model says | That burnt ground is as wet as this fuel: the model leaves burnt cells at their old value. How much darker wet ground is and how much it mirrors; lumps and puddle-like patches |
 
 **What the simulation does not have, and J13 therefore does not show:** the rain wets the fuel, so the fire spreads more slowly and can stop (10 mm in an hour did stop it in the run for the pictures), but a cell that burns goes on until its time is over. Embers and flames are drawn as without rain. There is no water that runs down the slope, and no falling rain is drawn.

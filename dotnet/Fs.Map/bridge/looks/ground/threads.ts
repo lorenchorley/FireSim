@@ -47,11 +47,10 @@ void main() {
   float left = uSmokeOn * smoothstep(60.0, 240.0, age) * exp(-age / 5400.0) * fuel;
   // The morning after: a few threads are left for most of a day.
   left = max(left, uAfterOn * 0.13 * smoothstep(5400.0, 10800.0, age) * exp(-age / 60000.0) * fuel);
-  // Rain on ground that is still hot: many short white plumes, more in stronger rain, fewer as the ground cools.
-  float steam = min(1.0, uRain / 6.0) * smoothstep(20.0, 90.0, age) * exp(-age / 1500.0) * fuel;
-  vSteam = steam > left ? 1.0 : 0.0;
-  left = max(left, steam);
-  float near = 1.0 - smoothstep(140.0, 420.0, dist);
+  // Rain on ground that is still hot: many short white plumes, more in stronger rain, fewer as the ground cools. Most places steam then and do not smoke.
+  float steam = min(1.0, uRain / 6.0) * smoothstep(20.0, 90.0, age) * exp(-age / 2400.0) * fuel;
+  vSteam = step(fract(rank * 53.7), 1.4 * steam);
+  left = mix(left, steam, vSteam);
   float big = step(rank, mix(0.035, 0.12, vSteam) * left);
   float shown = max(big, near * step(rank, mix(0.55, 0.9, vSteam) * left));
   // Haze: a few wide veils close to the ground, only in weak wind, hours after the fire.
