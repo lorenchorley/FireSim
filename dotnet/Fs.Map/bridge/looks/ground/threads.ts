@@ -46,7 +46,7 @@ void main() {
   float fuel = smoothstep(0.5, 1.6, aWhat.z), speed = length(uWind);
   float left = uSmokeOn * smoothstep(60.0, 240.0, age) * exp(-age / 5400.0) * fuel;
   // The morning after: a few threads are left for most of a day.
-  left = max(left, uAfterOn * 0.13 * smoothstep(5400.0, 10800.0, age) * exp(-age / 60000.0) * fuel);
+  left = max(left, uAfterOn * 0.4 * smoothstep(5400.0, 10800.0, age) * exp(-age / 60000.0) * fuel);
   // Rain on ground that is still hot: many short white plumes, more in stronger rain, fewer as the ground cools. Most places steam then and do not smoke.
   float steam = min(1.0, uRain / 6.0) * smoothstep(20.0, 90.0, age) * exp(-age / 2400.0) * fuel;
   vSteam = step(fract(rank * 53.7), 1.4 * steam);
@@ -72,7 +72,7 @@ void main() {
   wide *= 1.0 + 1.8 * vSteam;
   if (vHaze > 0.0) wide = mix(35.0, 75.0, seed);
   vPart = shown * mix(0.55, 0.62 * (1.0 - smoothstep(1800.0, 4500.0, dist)), big) * min(1.0, wide / least) * (big > 0.5 ? 1.0 : near) * (1.0 + 0.5 * vSteam);
-  if (vHaze > 0.0) vPart = 0.30 * vHaze * smoothstep(60.0, 180.0, dist) * (1.0 - smoothstep(1500.0, 3500.0, dist));
+  if (vHaze > 0.0) vPart = 0.55 * vHaze * smoothstep(60.0, 180.0, dist) * (1.0 - smoothstep(1500.0, 3500.0, dist));
   at += side * position.x * max(wide, least) * 2.0;
   vAt = vec2(position.x, position.y); vSeed = s; vDist = dist;
   gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);

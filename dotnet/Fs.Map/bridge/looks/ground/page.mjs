@@ -52,6 +52,14 @@ const extra = () => {
         const z = high(x, y) + up;
         place([x, y, z], [x + 20 * Math.sin(a) * Math.cos(d), y + 20 * Math.cos(a) * Math.cos(d), z - 20 * Math.sin(d)]);
       },
+      // Where the fire was strongest and left no crowns, at least "age" minutes ago (az, up, down: degrees, metres, degrees).
+      old(q) {
+        const f = view.snap.fire, { nx, ny } = f.grid, near = [-nx - 1, -nx, -nx + 1, -1, 0, 1, nx - 1, nx, nx + 1];
+        const inside = (k) => k % nx > 15 && k % nx < nx - 15 && k > 15 * nx && k < (ny - 15) * nx;
+        const heat = (c) => Math.min(...near.map((d) => (f.arrivalTime[c.k + d] <= view.snap.time ? f.intensity[c.k + d] : 0)));
+        const c = cells().filter((e) => e.age > 60 * num(q, 'age', 120) && inside(e.k)).map((e) => ({ ...e, h: heat(e) })).sort((a, b) => b.h - a.h)[0];
+        this.free({ eye: [c.x, c.y, num(q, 'up', 4), num(q, 'az', 110), num(q, 'down', 6)].join(',') });
+      },
       // A person on ground that the fire passed some time ago (age, minutes), looking at the front.
       burnt(q) {
         const all = cells(), want = 60 * num(q, 'age', 12);
