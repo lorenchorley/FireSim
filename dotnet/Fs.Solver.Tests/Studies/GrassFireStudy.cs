@@ -123,9 +123,11 @@ public sealed class GrassFireStudy
         var pairs = new List<(double, double)>();
 
         // Act
-        foreach (var f in fires)
+        var advance = new double[fires.Count];
+        Parallel.For(0, fires.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount - 1, 1, 4) }, i => advance[i] = Advance(fires[i], cell, Rules[rule]));
+        foreach (var (f, a) in fires.Zip(advance))
         {
-            double a = Advance(f, cell, Rules[rule]), end = Num(f, "t_end_s"), measured = Num(f, "d_end_m") / end;
+            double end = Num(f, "t_end_s"), measured = Num(f, "d_end_m") / end;
             lines.Add($"{f["fire"]},{StudyOut.N(a, "0.0")},{StudyOut.N(a / end, "0.0000")},{StudyOut.N(measured, "0.0000")}");
             pairs.Add((a / end, measured));
         }
