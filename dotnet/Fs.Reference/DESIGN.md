@@ -87,6 +87,7 @@ One inner box with cells half as big and the same levels, around the whole site.
 - **One lattice, only a narrow band is calculated.** Cells of 2.5 m are used within 12 cells of the front (8 left an error from the edge of the band) (Peng et al. 1999); elsewhere only the arrival time is stored. This gives small cells at the front with no change of cell size next to it. A 6 km site at 2.5 m is 5.8 million cells, 46 MB for each stored field.
 - When the front has moved 2 cells, `φ` is made a true distance again by finding the closest point of the front on a bicubic surface with Newton's method (Chopp 2001; Saye 2014).
 - Arrival time in a cell: root of the cubic Hermite polynomial in time through `φ` and `φ_t`.
+- From level 2 on, arrival is also recorded at the corners between cells, so that all levels are compared at the same places. Making the distance again keeps the side of every cell but can move a corner through 0; such a corner gets the time of that moment.
 - Where the speed jumps (fuel edges) or two fronts meet, every such method falls to about first order. Checks F5 and F6 measure it.
 - An ignition is at least 3 cells in radius. On a coarser lattice the same radius is used, set by the coarsest level.
 
@@ -250,3 +251,83 @@ The first small run did not converge. Four causes were found and corrected:
 - Command `split` (level 2 with one thing of level 3, small circle), change at the flank: horizontal air cells -0.95 s, lowest layer of 15 m instead of 30 m -0.35 s, step 0.02 s, fire cells 0.01 s. With the rule `all` the lowest layer gives the same -0.35 s, so the jump in the application's rule is not its cause.
 - A fire four times as wide does not converge better, so the size of the fire against the air cells is not the cause.
 - What is left is the wind that the fire makes at the front itself. The front runs along the edge of the heated strip, which is narrower than an inner air cell on every level (100, 50, 25 m). This is the likely cause, not a proven one. A proof needs inner cells of 12.5 m.
+
+**The last test of that cause, written before its run.** Command `narrow`, small site, 1 minute of fire. `cells`: only the horizontal air cells change (inner 50, 25, 12.5 m, 32 levels). `levels`: level 3 against a level 4 with everything halved. If the cells beside the heated strip are the cause, the change from 25 to 12.5 m must be smaller than from 50 to 25 m. No more causes are looked for after this, whatever it gives.
+
+**Its result** (`cells`; `levels` was not run):
+
+| Inner air cells | Area at 60 s | Mean change of the arrival | At the head | At the flanks |
+|---|---|---|---|---|
+| 50 m | 1.7080 ha | | | |
+| 25 m | 1.7163 ha | 0.550 s | 0.412 s | 0.960 s |
+| 12.5 m | 1.7192 ha | 0.269 s | 0.199 s | 0.479 s |
+
+- The change halves with the cells, at the head and at the flanks. So the test did not disprove the cause; it fits a first order error of the air cells beside the heated strip. It does not prove that nothing else adds to it.
+- Levels 1 and 2 have inner cells of 100 and 50 m. The change between them (0.37 s after one minute) was smaller than the next one (0.91 s), so **the uncertainty from levels 1 and 2 alone can be too small for arrival times**. It is settled for a case only when its level 3 has run.
+- The first comparison with the application is in [COMPARISON.md](COMPARISON.md).
+
+## 10. Rule for use against the application
+
+Written before the first comparison. It is not changed after one.
+
+**Uncertainty of the reference.** For each quantity: the largest change between two neighbouring levels of the same run, at the same time.
+- Burnt area, distance of the head, width: the change, in per cent of the finest level.
+- Arrival times: over all compared places, the mean and the 90 % value (nine of ten places change less) of the size of the change, in seconds and as a share of the arrival time at the place.
+- Wind changed by the fire: the change, in m/s.
+
+**Verdict.** A difference between the application and the finest level of the reference
+- of more than **three times** that uncertainty says something about the application;
+- otherwise it is **not decided**. "Not decided" does not mean that the application is right.
+
+With levels 1 and 2 only, the uncertainty is the one change between them, and the verdict is marked as preliminary.
+
+**How a quantity is measured, the same way in both programs.** The arrival times are read by straight lines between cell centres; a cell that burnt from the start gets a time before 0 from its depth inside the first circle, so that the map has no kink there (`ArrivalMap`). Area, head and width come from that map at 1, 2, 3 and 4 minutes, so both runs go on for longer than that. A size is read only when the cells on both sides of the front have an arrival time; a run goes on until that is so (for the reference its front alone, in its last wind), and later times are not used for anything else. (Added on 26 December, after the first comparison had read slow flanks and backs too small. The rule for the verdict did not change; [COMPARISON.md](COMPARISON.md) lists the figures that did.) The head is measured from the centre of the first burning area along the wind, the width is the greatest extent across it. Places for the arrival: 24 directions around the centre, every 10 m from 70 m on, where both programs have an arrival later than the start and before 4 minutes. The wind changed by the fire is read at 10 m, as the part towards the fire 400 m from its first middle: against the wind, to the side, down the wind; and the largest change anywhere.
+
+**What is shared and what is independent**
+- Shared, so an error in it cannot be seen here: the published spread formulas and fuel tables (both call the same code in Fs.Solver), the heat of the fuel and its time constant, the depth over which the heat is spread (50 m), the share of the heat that warms the air, the step from 50 m to 10 m wind, and the rule which part of the fire's own wind the head feels (0.8 of the head speed).
+- Independent: how the front moves over the map, the time steps, the air model with its pressure, buoyancy, turbulence and ground drag, how heat and wind go between the two, and the reading of the results.
+- Not in the reference: any slow start. Its fire has its full speed from the first second. So it can judge the application's numerics with the slow start off. It has no evidence on whether a slow start is right, or which one: that needs measured fires.
+
+**Checks that failed, and what each means for a comparison**
+- **A2** (sharp inversion that the sounding does not contain): false wind up to 0.13 m/s over hills. On flat ground it is zero. Over hills no wind difference below 0.4 m/s is judged when there is such an inversion.
+- **A6** (warm bubble): the strongest downward wind is 6.5 % too weak at 5 m cells. The strongest winds in a plume are not judged below 20 %.
+- **A7** (cold bubble): published values with two starting states; no consequence for flat grass fires.
+- **A11** (order of the steps 1.77 instead of 1.8): no consequence, the step is a small part of the uncertainty.
+- **C6, C6b** (no order in the coupling step with the application's wind rule): 0.02 s in the arrival times, inside the uncertainty above.
+- **Arrival times of all levels together have no order** (section 9). That is why the rule above uses the change itself and not a calculated error.
+
+
+## 11. Second case for the application: heath in a weak wind
+
+Written before its first run. The question: **is the wind that the fire makes in the application right enough, for each of its tiers?** The case `grass-flat` hardly tests it, because its front moves almost the same without that wind.
+
+**The case `heath-calm`.** Heath of the application's table (20 t/ha, 1.3 m tall, 8 % moisture), 10 m wind of 2 m/s from the west, flat ground, a first burning circle of 60 m radius, 6 minutes (run to 6.5 so that minute 6 is measured like the others). Site of 800 m, air 3.2 km wide around it at the finer cells and 5.6 km at the coarser ones, 3 km high. The air is evenly mixed up to 1500 m and gets 3.3 K warmer for each km above: this is what the application takes by day when it has no sounding. First level: 20 levels in the air with the lowest 60 m thick, else as for grass. Levels 1 and 2 first.
+
+**Expected strength of the coupling.** The convective number of Byram compares the power of the heat with the power of the wind: 2 g I / (density · cp · T · (wind - rate)³), with I the heat of a metre of head. From the command `strength`, with the 10 m wind:
+
+| Case | Head rate | Heat of the fuel | Heat of a metre of head | Convective number |
+|---|---|---|---|---|
+| `grass-flat`, 4 m/s | 0.68 m/s | 9.5 MJ/m² | 6.5 MW | 10 |
+| `heath-calm`, 2 m/s | 0.19 m/s | 37.2 MJ/m² | 7.1 MW | 67 |
+
+So the plume should be nearly seven times stronger against the wind than in grass, and air should flow in from all sides.
+
+**Why flat ground.** The reference can stand still over a slope (A1, C1), and this air has no inversion inside the lowest 1500 m. But from about 18 degrees on, the application adds rules that the reference does not have (gullies, attached flames, lee slopes), and the wind without fire over a hill is not the same in both programs. A difference could then not be given to the wind of the fire. A slope needs its own case, after this one.
+
+**What is different in the inputs and stays so.** The wind without fire follows the logarithm of the height up to 500 m in the reference and a power of 0.14 in the application. Both have the same 10 m wind: the application gets the mean over 6 minutes of the wind that the reference has without its fire. The slow start is off. The circle is given so that it starts with 60 m.
+
+**What is measured**
+- The wind that the fire makes at 10 m, the part towards the middle of the first circle, as a mean from minute 3 to minute 6, because a plume in a weak wind pulses. At 200, 300, 400 and 600 m: against the wind, to the side, down the wind, and the mean of 24 directions (the inflow on all sides).
+- Burnt area, head and width at 2, 4 and 6 minutes, and the arrival times up to 6 minutes, as in section 10.
+- The effect of that wind on the spread: the area and the head with it against those without it. Without it is, in the reference, its front alone in its own wind without fire; in the application, the coupling set to 0.
+
+**Marks.** They are choices, not values from a source. A number is judged only when the difference is more than three times the change between the levels (section 10). It is then "right enough" when
+- W1: the inflow on all sides at 300 m and at 400 m is within one third of the reference;
+- W2: against the wind, to the side and down the wind, at 300 m and at 400 m, the sign is that of the reference, where the reference itself is further from zero than its limit;
+- W3: the change of the burnt area and of the head by the wind of the fire, at 6 minutes, is within 10 % of the area and of the head in the reference.
+
+W3 is the one that matters for a user: where the fire is. W1 and W2 say whether it is right for the right reason, and they matter for smoke, embers and a second fire nearby.
+
+**Limits known before the run.** Both programs spread the heat over the same depth of 50 m and use the same rule for what the head feels, so an error in these is not seen. A6 (section 9) says that the reference's strongest downward winds can be 6.5 % too weak. Whether the heath formula holds in a wind this weak is not asked here; both programs use the same one.
+
+**Result** (levels 1 and 2): [COMPARISON.md](COMPARISON.md), "Heath in a weak wind".

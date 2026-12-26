@@ -138,7 +138,11 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     tapSnapshots: (tap: (snapshot: Any) => void) => void taps.push(tap),
     decode: (frame: Uint8Array) => decodeValue(frame) as Any,
 
-    setLayers: (partial: Partial<LayerState>) => view.setLayers(partial),
+    setLayers(partial: Partial<LayerState>): void {
+      // .NET says an end of a section line that is gone as null; in the layers of the view an end that is gone is undefined.
+      const cs = partial.crossSection;
+      view.setLayers(cs ? { ...partial, crossSection: { ...cs, ...(cs.a === null && { a: undefined }), ...(cs.b === null && { b: undefined }) } } : partial);
+    },
     /** frame: { ignitions, spots }. */
     setIgnitions(frame: Uint8Array): void {
       const m = decodeValue(frame) as Any;

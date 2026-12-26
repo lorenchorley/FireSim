@@ -10,6 +10,7 @@ public interface INativeValues
 {
     IEnumerable<KeyValuePair<string, string>> All();
     void Put(string key, string value);
+    void Remove(string key);
 }
 
 public sealed class PhonePreferenceStore(INativeValues values, Func<string, string, Task> copyToPage) : MemoryPreferenceStore
@@ -35,6 +36,19 @@ public sealed class PhonePreferenceStore(INativeValues values, Func<string, stri
         catch (Exception e)
         {
             Console.Error.WriteLine($"The preferences could not be saved: {e.Message}"); // kept in memory
+        }
+    }
+
+    public override void Remove(string key)
+    {
+        base.Remove(key);
+        try
+        {
+            values.Remove(key);
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine($"The preferences could not be saved: {e.Message}"); // removed from memory
         }
     }
 
