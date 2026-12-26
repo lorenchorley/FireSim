@@ -87,6 +87,40 @@ Run on 2026-12-26 on commit e65abf55. All passed. Every figure of the properties
 
 One rule is stricter than in the TypeScript: a Head fire figure that stays after the fire has stopped is a fault here, where the TypeScript only counts it.
 
+### Group 2: the other scenarios in whole runs, and the three edits
+
+Run on 2026-12-26 on commit 136a7af8 (V21 on aba65af7), and the tests of the TypeScript on the same day for the comparison (53 passed, and its one known miss). Every figure below is the same in both, to the digits that the TypeScript prints.
+
+| Check | Mark | Result in C# and in the TypeScript |
+|---|---|---|
+| V1 up and down a slope, 10 and 20 degrees | 5 % of the formula | up 1.98 and 3.94 times the flat speed (2 and 4), down 0.667 and 0.568 (0.667 and 0.571) |
+| V4 slowing at a crest | 60 % slower within 2 cells | 15.0 km/h before, 0.04 after |
+| V6 drainage wind at 03:00 | 60 % of the slopes, valley under 2 m/s | Fast 82 % and 0.63 m/s; Standard 98 % and 0.75 m/s |
+| V7 upslope wind by day | 0.8 to 3 m/s in the sun, less in the shade | Fast 0.88 to 1.17 m/s; Standard 1.14 to 1.52 m/s |
+| V7 litter, shady side at 14:00 and 15:00 | 1.2 to 3.5 points wetter | 2.2 and 3.0 points |
+| V8 gullies by day, warm belt at night | 2 points wetter; 3 points drier and 1 degree warmer | 2.5 points; 25 points and 3.6 degrees |
+| V9 spotting distance (P95) at FFDI 25, 50 and 100 | the bands of the TypeScript test | Fast 0.69, 5.57 and 6.15 km; Standard 0.85, 5.20 and 6.17 km |
+| V10 sideways runs on a lee slope | 1.5 to 3 km/h, a pulse of 10 to 15 min | 2.86 km/h (0.20 without), 11 min |
+| V11 gully against open slope | 1.8 times | 2.23 and 2.13 times |
+| V12 wind change | the flank runs as a head within 30 min; card at least 60 min before, length to 20 % | 3.74 km/h before, 4.38 after; card 170 min before, 3.4 km said, 2.93 km measured |
+| V13 recent burn, 10 and 20 km/h | slower and weaker inside | speed 0.28 and 0.72, power 0.22 and 0.57 of that outside |
+| V14 junction | closes at 399 m/h or more | 614 and 456 m/h (Fast), 946 m/h (Standard) |
+| V18 back to half an hour after six hours | the same snapshots, bit for bit | the same |
+| Spotting over a ridge | embers go farther over a drop | P95 3.39 km against 3.21 km on flat ground |
+| Fuel break of 60 m | no cell burnt beyond | 0 cells (2,644 without the break) |
+| Burn scar; one more point of litter | stops the head; faster | stops; 847 against 740 m/h |
+| V21 wind scale on flat ground, commit aba65af7 | Fast: every cell to 1 %; Standard: mean to 1 %, every cell to 5 % | Fast: worst cell 0.37 %; Standard: worst mean 0.86 %, worst cell 4.34 % |
+
+V21 first failed in C# (the mean 3.1 % off) because the test read the weather file with a reader that leaves out the winds at 80 to 180 m, the radiation and the boundary layer. With the reader of the TypeScript check it gives the same figures. The engine was not changed.
+
+### Group 3: fixed scenarios, smaller step, finer cells
+
+| Check | Mark | Result in C# |
+|---|---|---|
+| Six fixed scenarios | every figure within 1 % of the stored one | all six pass (commit aba65af7). In five of them every figure is the stored one, to the last digit. In Katoomba with the 3-D air, the areas and the head speeds are the stored ones, the arrival times differ by less than 0.001 s, and the ember landings by at most 0.7 %. The fingerprint of the whole picture is the same at 17 of the 19 marks |
+| Step of 5 s and 2 s, four made-up grounds and two real places | burnt area to 10 % | the same areas as the TypeScript. Seed 601 with a step of 2 s misses the mark in both: 130.32 against 118.08 ha, 10.4 % (known finding F2) |
+| Cells of 30 and 20 m against 10 m, the same places | burnt area to 35 %, 20 m not farther than 30 m | the same areas as the TypeScript. The largest difference is at Katoomba: 156.06 ha at 30 m, 213.32 at 20 m, 196.64 at 10 m |
+
 ### Not carried over as a test of its own, and why
 
 | Check | Why |
