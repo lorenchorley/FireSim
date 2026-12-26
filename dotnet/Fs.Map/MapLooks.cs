@@ -49,9 +49,9 @@ public static class MapLooks
         new("h2", "Fire whirl", false, LookGroup.Fire, LookControl.Switch, LookFrom.Everything, "A turning column of flame and ash."),
         new("h3", "Flames that fit the plants", true, LookGroup.Fire, LookControl.Small, LookFrom.Light, "Low in grass, thick in shrubs, thin along bark."),
         new("h4", "Flames behind dark smoke", true, LookGroup.Fire, LookControl.Small, LookFrom.Light, "Deep red shows through gaps in the smoke."),
-        new("j1", "Head, flanks and rear", false, LookGroup.Fire, LookControl.Small, LookFrom.Light, "High flames at the head, low ones along the sides and at the rear."),
-        new("j2", "Fire in a gully", false, LookGroup.Fire, LookControl.Small, LookFrom.Light, "The fire is drawn up a narrow gully."),
-        new("j4", "Two fronts meet", false, LookGroup.Fire, LookControl.Small, LookFrom.Light, "Two lines of fire lean towards each other and rise."),
+        new("j1", "Head, flanks and rear", true, LookGroup.Fire, LookControl.Small, LookFrom.Light, "High flames at the head, low ones along the sides and at the rear."),
+        new("j2", "Fire in a gully", true, LookGroup.Fire, LookControl.Small, LookFrom.Light, "The fire is drawn up a narrow gully."),
+        new("j4", "Two fronts meet", true, LookGroup.Fire, LookControl.Small, LookFrom.Light, "Two lines of fire lean towards each other and rise."),
         // Smoke
         new("g9", "Smoke with volume", true, LookGroup.Smoke, LookControl.Style, LookFrom.Balanced, "Smoke in full depth, with sunlight inside it.", Smoke),
         new("h10", "Real smoke, light version", false, LookGroup.Smoke, LookControl.Style, LookFrom.Light, "Close to smoke with volume, for less work.", Smoke),
@@ -59,7 +59,7 @@ public static class MapLooks
         new("g10", "Inside the smoke", false, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "Haze and an orange sun when you stand in the smoke."),
         new("h6", "Smoke that shows the fuel", true, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "White, grey or black, from what burns."),
         new("h7", "Smoke in the valley", true, LookGroup.Smoke, LookControl.Switch, LookFrom.Everything, "In the evening the smoke sinks into the low ground."),
-        new("j5", "The long plume", false, LookGroup.Smoke, LookControl.Switch, LookFrom.Everything, "Strong wind bends the smoke flat over the ridges."),
+        new("j5", "The long plume", true, LookGroup.Smoke, LookControl.Switch, LookFrom.Everything, "Strong wind bends the smoke flat over the ridges."),
         new("j7", "Smoke under a lid", true, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "In still air the smoke spreads flat at one height."),
         // Embers
         new("g12", "Glowing embers", true, LookGroup.Embers, LookControl.Small, LookFrom.Light, "Each ember glows, leaves a trail and gets darker."),

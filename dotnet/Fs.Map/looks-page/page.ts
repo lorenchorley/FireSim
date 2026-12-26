@@ -184,7 +184,7 @@ async function main(): Promise<void> {
   const f = (v: number | null | undefined): string => (v === null || v === undefined ? '-' : v.toFixed(1));
   let measuring = false;
   // Today, flames, smoke, both without and with the smoke over the front (H4), everything of the page.
-  const MEASURED: any[] = [[], ['g4', 'h1'], ['g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'h4', 'g9', 'h6', 'h7', 'j7'], cleanLooks(LOOKS.map((l) => l.id))];
+  const MEASURED: any[] = [[], ['g4', 'h1'], ['g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'h4', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'j1', 'j2', 'j4', 'h4', 'g9', 'h6', 'h7', 'j5', 'j7'], cleanLooks(LOOKS.map((l) => l.id))];
   setInterval(() => {
     if (measuring) return;
     const s = map.lookStats();
