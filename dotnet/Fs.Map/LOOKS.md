@@ -65,13 +65,18 @@ Which quality gives what, the start value and the limits of light, medium and he
 - The older list `firesim.looks` is still read, as *My own*, until something is chosen in *Graphics*. It is not written any more.
 - Which section shows depends on the kind of device, not on the size of the window. `?device=computer` or `?device=phone` chooses it for a test.
 
+### Pictures per second and sharpness on a phone
+
+- *Fewer pictures when you do not touch the map*: 15 per second when nobody has touched the map **and** the time of the fire has not moved on for ten seconds. A person watches a playing fire without touching it, so a playing fire keeps the chosen number. *Save battery* asks for 15 all the time.
+- *Sharpness* is Low, Middle or All dots: 50, 75 or 100 % of the side of the sharpest picture that the phone and the detail of the land allow. Settings shows the size in dots under each. The sketches of the phone page used 180 and 270 dots across; the 3-D map needs more, because it shows thin lines, arrows and icons.
+
 ### The light looks of a phone
 
 `PhoneLooks.All` in `Fs.App/PhonePicture.cs` is empty today. To add one: a row there (id, part, the level it belongs to, built), and a row with `LookControl.Phone` in `MapLooks.cs` and `looks.ts`. The level is then offered in *Settings* and the map gets the id. Today *Full* is offered for the land only, and *Light and sky* does not show.
 
 ## Speed
 
-- The smaller picture has half the side of the map (at most 640,000 pixels). When the map stays below 30 pictures per second for one second, and the graphics card is the reason, the detail goes one level down: a smaller picture and fewer, longer steps. There are four levels (`stepDown.ts`). When the last one is still too slow, `LookStats().TooSlow` says so.
+- The smaller picture has half the side of the map (at most 640,000 pixels). When the map stays below 30 pictures per second for one second, and the graphics card is the reason, the detail goes one level down: a smaller picture and fewer, longer steps. There are four levels (`stepDown.ts`). When the last one is still too slow, `LookStats().TooSlow` says so, and a notice on the map offers the plain picture with one tap (*Use plain*). This also happens in the first seconds after the map has opened.
 - The first four seconds after opening, and one second after each change, are not judged. After 15 seconds with room the finer level is tried again. Each time that it proves too slow, the wait doubles.
 - From far away (500 to 1500 m from the flames) the smaller picture and the number of smoke steps shrink further.
 - Today's map draws a running fire at 30 pictures per second at most, so the limit in the code is 28.
