@@ -34,7 +34,7 @@ test('the typed address and code open the link, the host computes, and only the 
   await expect(page.getByTestId('engine-banner')).toHaveText('Running on the desktop');
   const stats = await runStatistics(page);
   expect(stats).toContain('Engine runs on');
-  expect(stats).toMatch(new RegExp(`Desktop ${NAME}, \\d+ cores, Node \\.NET [\\d.]+, link [\\d.]+ ms`));
+  expect(stats).toMatch(new RegExp(`Desktop ${NAME}, \\d+ cores, \\.NET [\\d.]+, link [\\d.]+ ms`));
 
   expect(await page.evaluate(() => localStorage.getItem('firesim.desktopAddress'))).toBe(JSON.stringify(address));
   expect(await whereIsTheCode(page, CODE)).toEqual([]);

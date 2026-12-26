@@ -42,7 +42,7 @@ test('a served page with a code: Desktop is preselected, the host computes the r
   const stats = await runStatistics(page);
   console.log(`statistics: ${stats.split('\n').filter((l) => l.includes('Desktop')).join(' | ')}`);
   expect(stats).toContain('Engine runs on');
-  expect(stats).toMatch(new RegExp(`Desktop ${NAME}, \\d+ cores, Node \\.NET [\\d.]+, link [\\d.]+ ms`));
+  expect(stats).toMatch(new RegExp(`Desktop ${NAME}, \\d+ cores, \\.NET [\\d.]+, link [\\d.]+ ms`));
   expect(connects(host)).toBe(1);
 
   await leaveToSetup(page);
