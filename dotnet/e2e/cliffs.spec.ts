@@ -44,9 +44,9 @@ async function findWalls(page: Page): Promise<void> {
 
 test.describe('desktop light', () => {
   // One picture point per page point: the container draws without a graphics card.
-  test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  test.use({ viewport: { width: 1100, height: 700 }, deviceScaleFactor: 1 });
 
-  test('the walls are drawn, read after a yes, switched off and coloured by how sure', async ({ page }) => {
+  test('the walls are drawn without Claude, then read after a yes', async ({ page }) => {
     const errors = watch(page);
     const store = `flow${Date.now()}`;
     await open(page, `site=grose&store=${store}&theme=light`);
@@ -64,7 +64,13 @@ test.describe('desktop light', () => {
     await shot(page, 'question-desktop-light');
     await page.getByTestId('cliff-send-yes').click();
     await expect(page.getByTestId('cliff-surface')).toContainText('recorded answer', { timeout: 300_000 });
+    expect(errors).toEqual([]);
+  });
 
+  test('the walls can be seen near and far, switched off and coloured by how sure', async ({ page }) => {
+    const errors = watch(page);
+    await open(page, `site=grose&store=views${Date.now()}&theme=light`);
+    await findWalls(page);
     await page.getByTestId('dev-open').click();
     await page.getByTestId('dev-near').click();
     await page.waitForTimeout(4000);
@@ -78,6 +84,7 @@ test.describe('desktop light', () => {
     await flip(page, 'cliff-shown');
     await expect.poll(async () => (await state(page))?.shown).toBe(false);
     await expect(page.getByTestId('cliff-mark')).toBeHidden();
+    await expect(page.getByTestId('cliff-shown').locator('input')).not.toBeChecked();
     await page.waitForTimeout(3000);
     await shot(page, 'off-desktop-light');
     await flip(page, 'cliff-shown');
