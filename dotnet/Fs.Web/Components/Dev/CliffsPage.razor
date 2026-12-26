@@ -103,7 +103,7 @@
         session.TapMap(x, y);
         session.Pick(Picking.LookAt);
         session.TapMap(x + 900 * Math.Sin(Bearing * Math.PI / 180), y + 900 * Math.Cos(Bearing * Math.PI / 180));
-        session.Source = "Drawn from the terrain by the test page";
+        session.Source = _study ? "The study's photo, supplied by the owner" : "Drawn from the terrain by the test page";
         session.TakenOn = "2026-01-15";
     }
 

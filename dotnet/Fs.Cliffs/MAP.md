@@ -11,7 +11,7 @@ map keeps its own wall, and only the reading of the photo is drawn on it.
 
 - No reading, or a reading that names nothing to draw: the map is not changed at all, and the screen says so.
 - A point takes marks only if the face is steep, turns towards the camera and lies near the 10 m ground that the camera sees in that pixel
-  (40 m + 3 % of the distance: the drawn wall is sharpened, so it is not exactly the 10 m ground).
+  (70 m + 4 % of the distance: the drawn wall is sharpened, so it is not exactly the 10 m ground).
 - Where the camera does not see a wall, the wall stays as it was. So the gain is only on the walls that are in the photo.
 - A mark on the map names the photo's source and date; a switch turns the marks off; a view colours what the camera sees.
 - Not loaded at picture quality Low, nor on the 2-D map.

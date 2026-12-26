@@ -24,13 +24,15 @@ const BODY = /* glsl */ `// ── Marks of the photo on the walls (Fs.Map bridg
       float fsGround = textureLod(uFsDepth, fsuv, 0.0).r;
       vec2 fsOut = -grad / max(length(grad), 0.01);
       vec2 fsToEye = normalize(uFsEye.xy - p);
-      float fsSeen = fsGround > 0.0 && abs(fsz - fsGround) < 40.0 + 0.03 * fsz ? smoothstep(-0.05, 0.25, dot(fsOut, fsToEye)) : 0.0;
+      float fsSeen = fsGround > 0.0 && abs(fsz - fsGround) < 70.0 + 0.04 * fsz ? smoothstep(-0.6, -0.2, dot(fsOut, fsToEye)) : 0.0;
       float fsw = fsSteep * fsSeen;
       vec4 fsm = textureLod(uFsMarks, fsuv, 0.0) * fsw;
-      base = mix(base, vec3(0.040, 0.066, 0.026) * (0.6 + 0.8 * fsNoise(p / 3.0 + vZ)), 0.85 * fsm.b);
+      // Bush on a wall is clumps with rock between them: the rock layers stay to be seen.
+      float fsClump = smoothstep(0.42, 0.62, 0.6 * fsNoise(vec2(p.x + p.y, vZ * 1.6) / 9.0) + 0.4 * fsNoise(vec2(p.x - p.y, vZ) / 2.5));
+      base = mix(base, vec3(0.040, 0.066, 0.026) * (0.6 + 0.8 * fsNoise(p / 3.0 + vZ)), 0.8 * fsClump * fsm.b);
       base = mix(base, vec3(0.42, 0.50, 0.56), 0.9 * fsm.a);
-      base *= 1.0 - 0.72 * fsm.r;
-      base = mix(base, base * 1.55 + vec3(0.045, 0.034, 0.020), fsm.g);
+      base *= 1.0 - 0.8 * fsm.r;
+      base = mix(base, base * 1.8 + vec3(0.075, 0.052, 0.026), fsm.g);
       if (uFsBySight > 0.5) base = mix(base, vec3(0.80, 0.34, 0.0), 0.75 * fsw);
     }
   }

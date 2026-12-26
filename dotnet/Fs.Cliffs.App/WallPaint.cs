@@ -125,7 +125,7 @@ public sealed record WallPaint(Camera Camera, byte[] Marks, byte[] Depth, int De
     public const int MaxWidth = 1600;
 
     // Metres on the wall. The places come from the photo; these sizes are an assumption, as the depths of the surface are.
-    private const double LipM = 1.6, ShelfShadowM = 1.0, RoofShadowM = 5, CrackM = 1.1, EndFadeM = 8, LeastPx = 1.3;
+    private const double LipM = 3, ShelfShadowM = 3, RoofShadowM = 10, CrackM = 2.5, EndFadeM = 8, LeastPx = 2;
 
     public static WallPaint Make(SiteTerrain terrain, WallLines lines, CancellationToken stop = default)
     {
