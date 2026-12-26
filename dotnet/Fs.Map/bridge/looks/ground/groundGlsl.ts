@@ -59,7 +59,7 @@ vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, f
   // Ash lies thin and in flakes: char shows through, more at the rim of a patch than in its middle.
   float flakes = 0.5;
   if (fine > 0.0) flakes = mix(0.5, 0.55 * gbNoise(p * 8.5 + 3.0) + 0.45 * gbNoise(p * 31.0), fine);
-  white *= mix(1.0, smoothstep(0.62 - 0.55 * white, 0.92 - 0.55 * white, flakes), 0.85 * fine);
+  white *= mix(1.0, smoothstep(0.52 - 0.55 * white, 1.02 - 0.55 * white, flakes), 0.85 * fine);
   vec3 ashy = mix(vec3(0.19, 0.175, 0.16), vec3(0.31, 0.305, 0.30), n3) * (0.72 + 0.5 * n4);
   c = mix(c, ashy, white * settled * soil * 0.85);
 
@@ -115,8 +115,8 @@ vec3 gbGround(vec2 p, float dt, vec4 burn, float pxm, float band, vec2 sunWay, f
     c = mix(c, vec3(0.013, 0.011, 0.010) * (0.6 + 0.8 * n4), fine * smoothstep(0.05, 0.45, hot));
   }
   float heat = hot * grain + 1.1 * fine * logHeat * max(ember, young);
-  // Behind the front flames still lick over the bed: hotter than what glows on later.
-  glow = gbEmber(sqrt(max(heat, 0.0)) * (0.72 + 0.28 * young)) * breath * (0.7 + 0.6 * n4) * (1.0 + 0.6 * young);
+  // An ember stays hot while it lasts: with time there are fewer, not duller ones. Behind the front flames still lick over the bed.
+  glow = gbEmber(pow(max(heat, 0.0), mix(0.5, 0.33, fine)) * (0.72 + 0.28 * young)) * breath * (0.7 + 0.6 * n4) * (1.0 + 0.6 * young);
   return c;
 }
 
