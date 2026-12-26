@@ -7,12 +7,10 @@ import type { SimSnapshot } from '../../../../../src/core/types';
 import type { SceneInside } from '../../air/sceneInside';
 import type { Look, LookFrame, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
+import { Batch, fillScreen, ORDER, PATH_PARTS, screenUniforms } from './batch';
 import { EMBER_FRAG, EMBER_VERT, FLIGHT_VERT, MARK_FRAG, MARK_VERT } from './emberGlsl';
 import { EmberPaths, STRIDE } from './emberPaths';
 import { FLIGHT_STRIDE, flights, MARK_STRIDE, marks } from './smallFires';
-
-/** Over the smoke, under arrows and names (OVER_ORDER in lookHost.ts). */
-const ORDER = 9;
 
 export class EmberLook implements Look {
   readonly ids: readonly LookId[] = ['g12', 'h11', 'j9'];
@@ -29,9 +27,9 @@ export class EmberLook implements Look {
 
   constructor(view: Record<string, THREE.IUniform>) {
     const v = (value: unknown): THREE.IUniform => ({ value });
-    this.u = { uScreen: v(new THREE.Vector2(1, 1)), uPxPerRad: v(1000), uDot: v(1), uSmokeHides: v(false), uSwitch: v(0), uPart: v(1), uLandings: v(false), uLights: v(false) };
+    this.u = { ...screenUniforms(), uSwitch: v(0), uPart: v(1), uLandings: v(false), uLights: v(false) };
     const all = { ...view, ...this.u };
-    this.embers = new Batch('g12 embers', EMBER_VERT, EMBER_FRAG, all, STRIDE, [['aNow', 4], ['aNowWay', 3], ['aNowTurn', 3], ['aOld', 4], ['aOldWay', 3], ['aOldTurn', 3], ['aLife', 2]], true, ORDER + 0.1);
+    this.embers = new Batch('g12 embers', EMBER_VERT, EMBER_FRAG, all, STRIDE, PATH_PARTS, true, ORDER + 0.1);
     this.flying = new Batch('h11 flights', FLIGHT_VERT, EMBER_FRAG, all, FLIGHT_STRIDE, [['aFrom', 4], ['aTo', 4], ['aWhen', 4]], true, ORDER + 0.2);
     this.marks = new Batch('j9 marks', MARK_VERT, MARK_FRAG, all, MARK_STRIDE, [['aFrom', 4], ['aTo', 4], ['aWhen', 4]], false, ORDER);
   } // prettier-ignore
@@ -74,17 +72,14 @@ export class EmberLook implements Look {
   }
 
   march(frame: LookFrame): void {
-    const { inside, camera } = frame;
+    const { inside } = frame;
     const { layers } = inside;
     const s = this.seen;
     if (inside.snap && (s?.snap !== inside.snap || s.hf !== inside.hf || s.from !== inside.timeFrom)) {
       this.seen = { snap: inside.snap, hf: inside.hf, from: inside.timeFrom };
       this.data(inside, inside.snap, frame.clock);
     }
-    (this.u.uScreen!.value as THREE.Vector2).set(frame.width, frame.height);
-    this.u.uPxPerRad!.value = 0.5 * frame.height * camera.projectionMatrix.elements[5]!;
-    this.u.uDot!.value = (inside.u.uDpr?.value as number | undefined) ?? 1;
-    this.u.uSmokeHides!.value = this.on.has('g9') && layers.smoke !== false && frame.fields.smoke !== null;
+    fillScreen(this.u, frame, this.on.has('g9'));
     this.u.uSwitch!.value = this.paths.switchAt;
     const span = inside.timeTo - inside.timeFrom;
     this.u.uPart!.value = span > 0 ? Math.min(1, Math.max(0, (inside.displayTime - inside.timeFrom) / span)) : 1;
@@ -112,65 +107,5 @@ export class EmberLook implements Look {
 
   dispose(): void {
     for (const b of this.batches()) b.dispose();
-  }
-}
-
-/** One drawing of many small rectangles, with some numbers for each of them. */
-class Batch {
-  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.RawShaderMaterial>;
-  count = 0;
-  private buffer: THREE.InstancedInterleavedBuffer | null = null;
-
-  constructor(name: string, vert: string, frag: string, uniforms: Record<string, THREE.IUniform>, private readonly stride: number, private readonly parts: readonly [string, number][], depthTest: boolean, order: number) {
-    const geometry = new THREE.InstancedBufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-    geometry.setIndex([0, 1, 2, 0, 2, 3]);
-    geometry.instanceCount = 0;
-    const material = new THREE.RawShaderMaterial({
-      glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, uniforms, transparent: true, depthTest, depthWrite: false, side: THREE.DoubleSide,
-      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    }); // prettier-ignore
-    this.mesh = new THREE.Mesh(geometry, material);
-    this.mesh.name = name;
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = order;
-    this.mesh.visible = false;
-    // The host marks what lies over the smoke at the start of a frame; this one can come into the scene later in it.
-    this.mesh.layers.mask = 2;
-    // Shown for one drawn frame at a time: a frame of today (another look is being prepared) must not have both.
-    this.mesh.onAfterRender = () => void (this.mesh.visible = false);
-  }
-
-  load(data: Float32Array<ArrayBuffer>, count: number): void {
-    this.count = count;
-    const g = this.mesh.geometry;
-    g.instanceCount = count;
-    if (count === 0) return;
-    if (this.buffer?.array !== data) {
-      // The old buffer is given back with the geometry; the new one gets the same names.
-      g.dispose();
-      const buffer = new THREE.InstancedInterleavedBuffer(data, this.stride, 1);
-      buffer.setUsage(THREE.DynamicDrawUsage);
-      let at = 0;
-      for (const [name, size] of this.parts) {
-        g.setAttribute(name, new THREE.InterleavedBufferAttribute(buffer, size, at));
-        at += size;
-      }
-      this.buffer = buffer;
-    } else {
-      this.buffer.clearUpdateRanges();
-      this.buffer.addUpdateRange(0, count * this.stride);
-      this.buffer.needsUpdate = true;
-    }
-  }
-
-  show(on: boolean): void {
-    this.mesh.visible = on && this.count > 0;
-  }
-
-  dispose(): void {
-    this.mesh.removeFromParent();
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
   }
 }
