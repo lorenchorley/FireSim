@@ -11,7 +11,7 @@ import type { LookId } from '../looks';
 import { burnField } from './burnField';
 import { burntGroundText } from './groundGlsl';
 import { fuelOf, groundOf, type GroundInside } from './groundInside';
-import { Threads } from './threads';
+import { threadPlaces, Threads } from './threads';
 
 export class GroundLook implements Look {
   readonly ids: readonly LookId[] = ['g16', 'j12'];

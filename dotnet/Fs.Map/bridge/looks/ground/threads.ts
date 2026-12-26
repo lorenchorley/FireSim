@@ -58,7 +58,7 @@ void main() {
   float wide = mix(0.10, 0.9, big) + mix(0.10, 0.075, big) * h, least = 0.9 * uPixelMetres * dist;
   vPart = shown * mix(0.55, 0.8, big) * min(1.0, wide / least) * (big > 0.5 ? 1.0 : near);
   at += side * position.x * max(wide, least) * 2.0;
-  vAt = vec2(position.x, position.y); vSeed = s + h * 0.0; vDist = dist;
+  vAt = vec2(position.x, position.y); vSeed = s; vDist = dist;
   gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
 }
 `;

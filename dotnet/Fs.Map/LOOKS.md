@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]** and **G9 [smoke with volume]** can be drawn. The ten others have a switch that is marked as not built.
+State: **G4 [flames with volume]** and **G9 [smoke with volume]** can be drawn, and **G16 [burnt ground]** and **J12 [what the fire left]** (lane "ground and light"). The others have a switch that is marked as not built.
 
 ## The seam
 
@@ -72,6 +72,36 @@ A new snapshot costs 40 to 70 ms on the processor, once. The time that Windows n
 | | Smoke nearer than 700 m to the eye is drawn thinner, down to a small part of it at the eye. Drawn as it is, a person inside it would not see the fire |
 
 How thick the smoke looks comes from the model's own smoke, with a physical estimate written in `volume/smokeField.ts` (`LOSS_PER_UNIT`). The fast detail has no smoke in its air. There the same estimated column as today is drawn, and `LookStats().Volume` says `estimated`.
+
+**G16, burnt ground**
+
+| From the simulation | Decoration |
+|---|---|
+| Where the ground is burnt, and since when: only where the fire has arrived | The pattern of char, pale ash, cracks and embers; fallen logs and branches, painted on the ground |
+| Which cells still burn (`burnState`): they glow most | Glow after that: it dies down over about 25 minutes (the rule of today's ground) |
+| How much pale ash: the fuel that is gone, from intensity and spread rate (Byram) | The size and place of the patches |
+| Thin smoke only over burnt cells that lost fuel, leaning with the simulated wind | Which places have a thread of smoke, its height and its curls; it dies down over about 90 minutes |
+
+Four states can be told apart: *not burnt* (the photo), *burning* (bright beds behind the front), *glowing* (black with red spots), *burnt* (black and grey).
+
+**J12, what the fire left**
+
+| From the simulation | Decoration |
+|---|---|
+| Black, without crowns, where the simulated flame was as tall as the trees | Which single crown is brown, green or gone, inside a cell |
+| Brown crowns where the heat reached them: scorch height from the simulated intensity | The lower edge of a crown at half the height of the tree |
+| Green crowns where the heat stayed below them, and everywhere the fire never came | The tones of brown |
+| Height and cover of the trees, from the fuel map | |
+
+Scorch height is 0.148 x intensity^(2/3) (m, kW/m). The 2/3 power and the measured range (2 to 17 m for 16 to 300 kcal/s-m) are in the summary of Van Wagner, *Height of crown scorch in forest fires*, 1973; the factor fits both ends of that range (a test checks it). It is for still air of about 25 degrees: the snapshot does not keep the weather at the moment of arrival. The spread model's phase is not used for this. It says "crown fire" for almost all burnt forest, also at 140 kW/m.
+
+With J12 on, today's trees get the same state (bare, brown, half brown) in place of the phase, so near and far agree. The lane "land" should read it from `ground/burnField.ts` too.
+
+With a coloured layer or the plain ground on, the burnt ground is today's: the colours of the layers must read as in their keys (rule 3).
+
+**How it is drawn.** `src/render` has one shader for the ground, with the coloured layers in it. `ground/groundGlsl.ts` puts the burnt ground into the text of that shader, before the layers, and the mesh gets this material while a look is on. A test and the first use check that the places in the text are still there. A look that also changes the ground (G17) must put its text into the same material: only one can be on the mesh.
+
+**Cost.** Both are cheap, for *Small extras*: no picture of their own, a few reads of noise in the pixels that show burnt ground, and thin ribbons.
 
 ## How to add a look
 
