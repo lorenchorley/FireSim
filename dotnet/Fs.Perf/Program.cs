@@ -6,18 +6,24 @@ using Fs.Explain;
 using Fs.Solver.Sim;
 using Fs.Solver.Sim.Remote;
 
+if (args.Length > 0 && args[0] == "--matrix") return Matrix.Run(args);
 if (args.Length < 3)
 {
-    Console.Error.WriteLine("usage: Fs.Perf <recording folder> <sim seconds> <threads>");
+    Console.Error.WriteLine("usage: Fs.Perf <recording folder> <sim seconds> <threads>, or Fs.Perf --matrix <folder> [seconds]");
     return 2;
 }
 byte[] bytes = File.ReadAllBytes(Path.Combine(args[0], "init.bin"));
 double to = double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture);
 int threads = int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture);
 
+// Resident (VmRSS) or peak (VmHWM) memory of this process.
 static double StatusMb(string key)
 {
-    if (!File.Exists("/proc/self/status")) return double.NaN;
+    if (!File.Exists("/proc/self/status"))
+    {
+        using var self = Process.GetCurrentProcess();
+        return (key == "VmHWM" ? self.PeakWorkingSet64 : self.WorkingSet64) / 1048576.0;
+    }
     string line = File.ReadLines("/proc/self/status").First(l => l.StartsWith(key + ':', StringComparison.Ordinal));
     return double.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1], System.Globalization.CultureInfo.InvariantCulture) / 1024;
 }
