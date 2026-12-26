@@ -14,8 +14,11 @@ public sealed partial class PackageTests
     private const string Shell = "dotnet/Fs.Shell/Platforms/Android/AndroidManifest.xml";
     private static readonly XNamespace Android = "http://schemas.android.com/apk/res/android";
 
+    private static readonly XNamespace Tools = "http://schemas.android.com/tools";
+
     private static List<string> Asked(string manifest) =>
-        [.. XDocument.Parse(Repo.Read(manifest)).Root!.Elements("uses-permission").Select(e => e.Attribute(Android + "name")!.Value).Order()];
+        [.. XDocument.Parse(Repo.Read(manifest)).Root!.Elements("uses-permission")
+            .Where(e => e.Attribute(Tools + "node")?.Value != "remove").Select(e => e.Attribute(Android + "name")!.Value).Order()];
 
     private static string Apk() => Environment.GetEnvironmentVariable("FS_APK") is { Length: > 0 } apk && File.Exists(apk)
         ? apk
@@ -90,6 +93,24 @@ public sealed partial class PackageTests
         // Assert
         Assert.AreEqual("au.firesim.app", said.Groups[1].Value);
         Assert.IsGreaterThan(before, int.Parse(said.Groups[2].Value));
+    }
+
+    /// <summary>
+    /// What:  the package targets the Android version that the Capacitor application targets.
+    /// Why:   from Android 17 as a target, the desktop link would be blocked without a new permission.
+    /// ELI18: The program follows the same Android rules as the old program.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Package")]
+    public void Apk_TargetSdk_IsThatOfTheCapacitorApplication()
+    {
+        // Arrange
+        var target = Regex.Match(Repo.Read("android/variables.gradle"), @"targetSdkVersion\s*=\s*(\d+)").Groups[1].Value;
+        var apk = Apk();
+        // Act
+        var said = Regex.Match(Aapt2("dump", "badging", apk), @"targetSdkVersion:'(\d+)'").Groups[1].Value;
+        // Assert
+        Assert.AreEqual(target, said);
     }
 
     /// <summary>
