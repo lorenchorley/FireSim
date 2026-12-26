@@ -83,7 +83,7 @@ public static class MapLooks
         new("j13", "Rain on the burnt ground", false, LookGroup.Land, LookControl.Switch, LookFrom.Everything, "Steam rises, and the soil turns dark and shiny."),
         new("j15", "Green creeks", false, LookGroup.Land, LookControl.Small, LookFrom.Light, "Damp gullies with ferns and dark trees."),
         // Light and sky
-        new("g5", "Light from the fire", false, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "The fire lights the ground, the trees and the smoke."),
+        new("g5", "Light from the fire", true, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "The fire lights the ground, the trees and the smoke."),
         new("g19", "Real sky, sun and haze", true, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "Sky and light from the date, the time and the weather of the run."),
         new("h8", "Sunbeams through smoke", true, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "Beams of light and shadows of the land in the smoke. For smoke with volume."),
         new("h9", "Day turned to night", true, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "It gets dark under thick smoke."),

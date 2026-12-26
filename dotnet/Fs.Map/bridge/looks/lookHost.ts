@@ -38,7 +38,8 @@ const SMOKE_NEAR = 0.06;
 interface Compose {
   readonly key: string;
   readonly looks: readonly Look[];
-  readonly material: THREE.RawShaderMaterial;
+  /** Null: every look is `plain`, the scene goes straight to the screen. */
+  readonly material: THREE.RawShaderMaterial | null;
   readonly finish: THREE.RawShaderMaterial | null;
   ready: boolean;
 }
@@ -191,9 +192,9 @@ export class LookHost {
     if (camera.parent === null) camera.updateMatrixWorld();
 
     // A look is drawn when it is prepared; until then the frame is today's.
-    const wanted = this.looks.filter((l) => l.ids.some((id) => this.on.has(id)));
+    const wanted = this.looks.filter((l) => !l.broken && l.ids.some((id) => this.on.has(id)));
     const ready = wanted.filter((l) => l.prepare(r, camera));
-    if (ready.length < wanted.length) this.again(16);
+    if (ready.length < wanted.length && wanted.some((l) => !l.broken && !ready.includes(l))) this.again(16);
     const compose = ready.length > 0 ? this.composeFor(ready, camera) : null;
     this.drawn = compose?.looks ?? [];
     if (!compose) {
@@ -236,16 +237,17 @@ export class LookHost {
     const hidden = this.hide(parts);
     try {
       camera.layers.mask = BEHIND;
-      r.setRenderTarget(picture);
+      r.setRenderTarget(compose.material ? picture : null);
       this.timer.time('scene', () => this.today.call(r, inside.scene, camera));
       const frame: LookFrame = {
         inside, camera, clock: this.clock, dt: Math.min(0.1, ms / 1000), width: this.size.x, height: this.size.y, scene: { picture: picture.texture, depth: picture.depthTexture! },
-        view: this.view, fields: this.fields, detail: this.control.detail, pass: (material, target) => this.pass(material, target),
+        view: this.view, fields: this.fields, detail: this.control.detail, drawn: new Set(drawn.flatMap((l) => l.ids.filter((id) => this.on.has(id)))), pass: (material, target) => this.pass(material, target),
       }; // prettier-ignore
       this.timer.time('march', () => {
         for (const l of drawn) l.march?.(frame);
       });
       this.timer.time('compose', () => {
+        if (!compose.material) return;
         if (!compose.finish) return this.pass(compose.material, null);
         const joined = this.joinedOf(this.size.x, this.size.y);
         this.pass(compose.material, joined);
@@ -256,6 +258,7 @@ export class LookHost {
       // Over it all: the parts that lie over the smoke. The air views step their particles at the start of a scene: only once.
       inside.scene.onBeforeRender = () => undefined;
       camera.layers.mask = FRONT;
+      r.setRenderTarget(null);
       r.autoClear = false;
       this.today.call(r, inside.scene, camera);
     } finally {
@@ -287,6 +290,10 @@ export class LookHost {
   private composeFor(ready: readonly Look[], camera: THREE.Camera): Compose | null {
     const key = ready.map((l) => l.ids.join('+')).join(' ');
     if (this.compose?.key === key) return this.compose;
+    if (ready.every((l) => l.plain)) {
+      if (this.compose) this.drop(this.compose);
+      return (this.compose = { key, looks: ready, material: null, finish: null, ready: true });
+    }
     if (this.composeNext?.key !== key) {
       if (this.composeNext) this.drop(this.composeNext);
       const pieces = ready.flatMap((l) => l.compose ?? []);
@@ -294,7 +301,7 @@ export class LookHost {
       const next: Compose = { key, looks: ready, material: composeMaterial(pieces, this.view, develops ? 'join' : 'all'), finish: develops ? composeMaterial(pieces, this.view, 'finish') : null, ready: false };
       this.composeNext = next;
       const scene = new THREE.Scene();
-      scene.add(new THREE.Mesh(this.quad.geometry, next.material));
+      scene.add(new THREE.Mesh(this.quad.geometry, next.material!));
       if (next.finish) scene.add(new THREE.Mesh(this.quad.geometry, next.finish));
       void prepareShaders(this.inside.renderer, scene, camera).then(() => (next.ready = true));
     }
@@ -309,7 +316,7 @@ export class LookHost {
   }
 
   private drop(c: Compose): void {
-    c.material.dispose();
+    c.material?.dispose();
     c.finish?.dispose();
   }
 
@@ -444,7 +451,7 @@ export class LookHost {
         more.onStep?.(n, todo.length);
         const set = this.setLooks(asked);
         const until = performance.now() + 120_000;
-        while (!set.every((id) => this.drawn.some((l) => l.ids.includes(id)))) {
+        while (!set.every((id) => this.drawn.some((l) => l.ids.includes(id)) || this.looks.some((l) => l.broken && l.ids.includes(id)))) {
           if (this.disposed || more.stop?.()) return [];
           if (performance.now() > until) throw new Error(`The look ${set.join(', ')} was not ready after two minutes.`);
           draw();
