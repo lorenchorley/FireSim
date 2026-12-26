@@ -75,7 +75,7 @@ public class CoupledTests
     {
         // Arrange
         double[] arrival = [0, 12.5, double.NaN, 1.0 / 3];
-        LevelResult Level(int n) => new(new Level(n, 200, 16, 60, 20, 4), 2, 2, 20, arrival, [new(60, 1, 2, 3)], [0], [0], 0, false, 1, 1, 1);
+        LevelResult Level(int n) => new(new Level(n, 200, 16, 60, 20, 4), 2, 2, 20, arrival, [new(60, 1, 2, 3, 0, 0, 0, 0, 0)], [0], [0], 0, false, 1, 1, 1);
         var written = Series.Combine(Cases.GrassFire(false), [Level(1), Level(2), Level(3)]);
         string file = Path.GetTempFileName();
 

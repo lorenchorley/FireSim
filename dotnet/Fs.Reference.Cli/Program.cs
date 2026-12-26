@@ -4,6 +4,7 @@ using Fs.Reference.Checks;
 using Fs.Reference.Cli;
 using Fs.Reference.Coupled;
 using Fs.Reference.Fire;
+using TierRequest = Fs.Solver.Core.TierRequest;
 
 // Command line of the reference simulation.
 //   check [name ...]     the checks of DESIGN.md section 7 (all when no name is given; A6-10m and A6-3m are A6 with other cells); exit code 1 when one fails
@@ -133,7 +134,7 @@ if (args.Length > 1 && args[0] == "compare")
     Console.WriteLine("area (ha), head (m from the middle), width (m) at 1 | 2 | 3 | 4 minutes | at 4 minutes: wind without fire at 10 m; made by the fire: most, upwind, side, downwind (m/s, towards the fire)");
     foreach (var (r, map) in refs)
     {
-        var h = r.History.First(x => Math.Abs(x.Time - 240) < 1e-6);
+        var h = r.History.MinBy(x => Math.Abs(x.Time - 240))!;
         Console.WriteLine(Row($"reference level {r.Level.Number}", map, new[] { h.Without, h.Most, h.Upwind, h.Side, h.Downwind }.Select(x => $"{x:F3}")) + $"  (own area {h.Hectares:F3})");
     }
     for (int n = 1; n < refs.Count; n++) Console.WriteLine($"level {n} against {n + 1}" + Diff(refs[n - 1].Map, refs[n].Map));
