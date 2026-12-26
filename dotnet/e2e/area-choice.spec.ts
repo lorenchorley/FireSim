@@ -24,6 +24,7 @@ async function setup(page: Page, weather: 'Preset' | 'Historic fire', site: stri
 async function builtArea(page: Page): Promise<string | undefined> {
   await page.getByTestId('build').click();
   await page.getByTestId('sim').waitFor({ timeout: 90_000 });
+  await page.waitForFunction(() => !!(window as unknown as { __firesim?: { scenario?: unknown } }).__firesim?.scenario); // the map starts after the screen is shown
   return page.evaluate(() => {
     const s = (window as unknown as { __firesim: { scenario: { terrain: { source: string } } } }).__firesim.scenario;
     return /bundled demo '(\w+)'/.exec(s.terrain.source)?.[1];

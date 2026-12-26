@@ -26,6 +26,3 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Solver tests | Without `FS_FIRE_REC`, `FS_SIM_REC` and `FIX` the run comparisons are inconclusive, not failed: a gate must set them |
 | Solver tests | The replay of the explanations needs `FS_EXPLAIN_REC` (how to record: `dotnet/ts-export/explain`) |
 | Desktop link | Each shell registers its `DesktopShell`. Port `desktop-real` and `host-browser` (e2e) once the host runs the real engine. The owner's phone check of the link comes before any change of its behaviour |
-| Air tools, layers, wind panels | On `/dev/panels` only. To show them in `SimScreen`: one `MapPanelContext`, an `IPanelSession` over `SimSession`, the `Run` store fed from `SimSession.State`, the slots `map-legend`, `wind-detail`, `layers-panel`, `wind-panel`, `air-panel`, the map tap while a line is placed, Back and Escape |
-| Air tools, layers, wind panels | Browser specs not carried over: `air-slice`, `airslice-panel`, `air-view`, `air-curtain-gpu`, `wind-detail*`, `wind-felt`, `wind-glyphs`, `wind-map`, `wind-motion`, and most of `layers`, `air-tool`, `wind-direction`: they need the real screen with calculated air |
-| Map | `SceneView.JsMap` (U5) and `SceneView.Handle` (U3) are the same: keep one |

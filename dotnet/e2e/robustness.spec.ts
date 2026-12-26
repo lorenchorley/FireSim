@@ -63,9 +63,11 @@ test('storage: deleting a saved area asks first (Cancel, Escape and Back keep it
   await page.getByTestId('confirm-cancel').click();
   await expect(dialog).toHaveCount(0);
   await del.click();
+  await expect(dialog).toBeVisible(); // the host opens it: a key or Back pressed before that is not for the dialog
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await del.click();
+  await expect(dialog).toBeVisible();
   await page.goBack();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId('setup')).toBeVisible();

@@ -1,10 +1,15 @@
 # The last goal: 20 graphical improvements to pick from
 
-Added on 2026-12-24 (decision D55). It is the last stage of the [port to .NET](CONTRACT.md). It starts when the .NET desktop application runs a whole fire on the 3-D map.
+Added on 2026-12-24 (decision D55). It is the last stage of the [port to .NET](CONTRACT.md). The selection can be made at any time. Building starts when the .NET desktop application runs a whole fire on the 3-D map.
 
 **What the owner asked for:** "develop a selection of 20 different graphical improvements that i can pick from with varying degrees of realism, from cartoony, to ultra realistic. It should include all aspects of the simulation, especially the fire, the smoke and the flying embers."
 
-**What is delivered.** Twenty improvements that really work in the application, not drawings of them. Each one can be switched on and off by itself. A gallery shows them side by side, so that the owner can choose.
+**Corrected by the owner on 2026-12-26:** the twenty are "just a selection of possible styles to pick from". The first plan built all twenty into the application before the choice. That was wrong.
+
+**What is delivered.** Two steps:
+
+1. **The selection.** One page that opens by itself, without a network. It shows the twenty as small moving pictures of the same bushfire scene, from cartoon to as real as possible, with today's look beside them. The owner marks *Keep*, *Maybe* or *No*. They are sketches: the fire in them is drawn, not simulated, and the page says so.
+2. **The application gets only what the owner picks.** The rules and the build below apply to these.
 
 ## The list
 
@@ -47,12 +52,13 @@ Choosing one by one takes time, so five styles combine them. The owner can start
 | Realistic | G3, G5, G6, G8, G10, G12, G15, G16, G19 |
 | Ultra realistic | G4, G5, G6, G9, G10, G13, G15, G16, G17, G19, G20 |
 
-## The gallery
+## The selection page
 
-- A screen in the desktop application. The same recorded fire, at the same moment, from the same three places: wide view, near the front, on the ground in the embers.
-- Two improvements side by side, or before and after, playing at the same time.
-- Beside each one: its realism, what it costs in pictures per second on this computer, and whether a phone can run it.
-- *Keep*, *Maybe* and *No* for each one. The choices are saved and can be exported.
+- Folder `studies/graphic-styles`. One HTML file, made from one small file for each sketch.
+- Every sketch shows the same hillside, trees, wind and fire front. It uses the view that suits it: wide, near the front, or on the ground in the embers.
+- A press shows today's look in the same view, to compare. The five styles are shown too.
+- Beside each one: what it looks like, its realism, and a first idea of what it costs on a computer and on a phone (light, medium, heavy). That is an estimate until it is built.
+- The choices can be copied as text.
 
 ## Rules
 
@@ -60,14 +66,14 @@ Choosing one by one takes time, so five styles combine them. The owner can start
 2. **It never shows a fire that the simulation does not have.** Flame height, lean, smoke, embers and burnt ground come from the simulated values. What is only decoration is written down for each improvement, and the application says so.
 3. **The coloured layers and their keys keep their meaning** in every style. The colours of intensity are for training, and no style repaints them.
 4. **No fast flashing**, because it can cause seizures. A calm version is used when the computer asks for less motion.
-5. **Speed is measured, not guessed.** Target on the owner's desktop: 30 pictures per second or more at normal window size with one style on. An improvement that misses it stays in the gallery with its real figure.
+5. **Speed is measured, not guessed.** Target on the owner's desktop: 30 pictures per second or more at normal window size with one style on. An improvement that misses it is reported to the owner with its real figure.
 6. New drawing code goes in `dotnet/Fs.Map`. Pictures, sounds and models from elsewhere need a licence that allows them in a public repository, recorded beside the file.
 
-## How it is built
+## How the chosen ones are built
 
-1. One lane first: the switch for each improvement, the gallery, the recorded fire, the measuring of speed.
-2. Then five lanes at the same time: fire (G1 to G6), smoke (G7 to G10), embers (G11 to G13), trees, ground and air (G14 to G18), sky and camera (G19, G20).
-3. Then one check of all combinations in the five styles, with pictures looked at one by one.
-4. The owner chooses. What is kept becomes the choice in *Settings*. What is refused is removed.
+1. The switch for each chosen improvement, and the measuring of speed.
+2. The chosen improvements, side by side where they do not touch the same drawing code.
+3. One check of the combinations that the owner uses, with pictures looked at one by one.
+4. What is kept becomes the choice in *Settings*.
 
-**Done when** all 20 can be seen working in the gallery on the desktop, the measured speeds are shown, and rule 1 is proven by its test.
+**Done when** the owner has picked, and every pick works in the application, with its measured speed, and with rule 1 proven by its test.
