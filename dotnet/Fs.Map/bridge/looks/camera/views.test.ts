@@ -106,6 +106,18 @@ describe('HeatLook', () => {
     expect([FLAME_SHAPE.includes('float flame('), missing]).toEqual([true, []]);
   });
 
+  /** What:  the heat camera asks for the lean of the flames at each place while the gully and the meeting fronts are on.
+   *  Why:   its flames would lean another way than those round the lens.
+   *  ELI18: In some places the flames lean more. The heat camera must know these places too. */
+  it('HeatLook asks for the lean of each place when flames in gullies and between fronts are on', () => {
+    // Arrange
+    const v = frameOf();
+    // Act
+    const needs = heatOn(v, 'j19', 'j2', 'j4').needs();
+    // Assert
+    expect([...needs].sort()).toEqual(['flames', 'leanSlope', 'leanWind']);
+  });
+
   /** What:  the snapshot is the same before and after the heat camera has drawn.
    *  Why:   a view could change the simulated fire (rule 1).
    *  ELI18: The heat camera only looks at the fire. It must not change it. */
