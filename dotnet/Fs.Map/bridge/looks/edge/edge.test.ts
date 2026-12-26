@@ -25,10 +25,11 @@ function frameOf(more: { layers?: object; fire?: FireField } = {}) {
   const { data, burntCells } = arrivalTexture(fire, NOW);
   const snap = { time: NOW, fire } as unknown as SimSnapshot;
   let drawn = 0;
-  const renderer = { setRenderTarget: () => undefined, render: () => void drawn++, getPixelRatio: () => 1 };
+  const still = (): void => undefined;
+  const renderer = { setRenderTarget: still, render: () => void drawn++, getPixelRatio: () => 1, getClearColor: still, getClearAlpha: () => 1, setClearColor: still };
   const uniforms = { uArrival: { value: { image: { data } } }, uHasFire: { value: burntCells > 0 ? 1 : 0 }, uOverlayScale: { value: new THREE.Vector4() } };
   const inside = {
-    renderer, snap, timeFrom: NOW - 60, timeTo: NOW, displayTime: NOW, terrainLayer: { uniforms },
+    renderer, snap, hf: { heightAt: () => 0 }, u: { uVex: { value: 1 } }, timeFrom: NOW - 60, timeTo: NOW, displayTime: NOW, terrainLayer: { uniforms },
     layers: { overlay: 'none', vegetation: true, canopyStyle: 'natural', zones: false, crossSection: { enabled: false }, ...more.layers },
   } as unknown as SceneInside; // prettier-ignore
   const frame = { inside, camera: new THREE.PerspectiveCamera(), clock: 1, dt: 0.05, width: 320, height: 180 } as unknown as LookFrame;
@@ -151,6 +152,34 @@ describe('EdgeLook', () => {
     look.march(v.frame);
     // Assert
     expect([look.compose.uniforms.uK1On!.value, v.drawn()]).toEqual([true, 1]);
+  });
+
+  /** What:  the part of the picture that is read for the line holds all of the line.
+   *  Why:   the line would be cut off at a straight edge, and a part of the fire would be missing.
+   *  ELI18: The computer looks for the line only in a part of the picture. The whole line must be in that part. */
+  it('EdgeLook reads a part of the picture that holds the whole line when it is seen from above', () => {
+    // Arrange: the eye 2000 m over the middle of the fire, looking down.
+    const v = frameOf();
+    const { camera } = v.frame;
+    camera.aspect = 320 / 180;
+    camera.far = 5000;
+    camera.position.set(340, 2000, 60);
+    camera.up.set(0, 0, -1);
+    camera.lookAt(340, 0, 60);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    const look = new EdgeLook({});
+    // Act
+    look.march(v.frame);
+    // Assert
+    const box = look.compose.uniforms.uK1Box!.value as THREE.Vector4;
+    const outside = pieces(look.line).filter((p) => {
+      const at = new THREE.Vector3(p[0]!, 0, -p[1]!).project(camera);
+      const x = (at.x / 2 + 0.5) * 320;
+      const y = (at.y / 2 + 0.5) * 180;
+      return x < box.x + 9 || x > box.z - 9 || y < box.y + 9 || y > box.w - 9;
+    });
+    expect([outside.length, box.z - box.x < 320]).toEqual([0, true]);
   });
 
   /** What:  while a coloured layer is shown, the look knows it and leaves out its glow.

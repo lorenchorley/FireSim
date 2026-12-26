@@ -9,12 +9,14 @@ import type { SceneInside } from '../../air/sceneInside';
 import type { ComposePiece, Look, LookFrame, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
 import { prepareShaders } from '../prepare';
-import { FULL_SCREEN_VERT } from '../viewGlsl';
-import { EDGE_GLSL, LINE_FRAG, LINE_VERT } from './edgeGlsl';
+import { EDGE_GLSL, LINE_FRAG, LINE_VERT, REACH } from './edgeGlsl';
 import { EdgeLine, PIECE } from './edgeLine';
 
 /** A piece is laid on the ground in at most this many parts, and in fewer when the edge is long: then it is seen from far away. */
 const PARTS = 4;
+/** The heights of so many ends are looked up at most to know which part of the picture holds the line, and the room (m) left round them. */
+const LOOKED_UP = 500;
+const ROOM = 30;
 const partsFor = (pieces: number): number => (pieces < 1500 ? PARTS : pieces < 4000 ? 2 : 1);
 
 /** The arrival times that today's ground has now (private in src/render, frozen), or null when nothing has burnt. */
@@ -36,9 +38,12 @@ export class EdgeLook implements Look {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.Camera();
   private readonly material: THREE.RawShaderMaterial;
-  private readonly empty: THREE.RawShaderMaterial;
   private readonly mesh: THREE.Mesh;
   private pieces: THREE.InstancedInterleavedBuffer | null = null;
+  /** The line lies inside: local metres. */
+  private readonly room = new THREE.Box3();
+  private readonly clear = new THREE.Color();
+  private readonly corner = new THREE.Vector4();
 
   constructor(view: Record<string, THREE.IUniform>) {
     const own = { uK1Clip: { value: new THREE.Matrix4() }, uK1Size: { value: new THREE.Vector2(1, 1) }, uK1Point: { value: 1 }, uK1Parts: { value: PARTS } };
@@ -46,19 +51,11 @@ export class EdgeLook implements Look {
       glslVersion: THREE.GLSL3, vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, uniforms: { ...view, ...own }, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
       transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
     }); // prettier-ignore
-    // The picture of the line starts empty in each frame, whatever colour the map clears its own picture with.
-    this.empty = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULL_SCREEN_VERT, fragmentShader: 'precision highp float; out vec4 result; void main() { result = vec4(0.0); }', depthTest: false, depthWrite: false });
-    const first = new THREE.BufferGeometry();
-    first.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-    const back = new THREE.Mesh(first, this.empty);
-    back.renderOrder = -1;
     this.mesh = new THREE.Mesh(this.geometryFor(), this.material);
-    for (const m of [back, this.mesh]) {
-      m.frustumCulled = false;
-      this.scene.add(m);
-    }
+    this.mesh.frustumCulled = false;
+    this.scene.add(this.mesh);
     this.scene.matrixWorldAutoUpdate = false;
-    this.compose = { glsl: EDGE_GLSL, uniforms: { uK1On: { value: false }, uK1Layers: { value: false }, uK1Line: { value: this.target.texture } }, surface: 'k1Ground', finish: 'k1Finish' };
+    this.compose = { glsl: EDGE_GLSL, uniforms: { uK1On: { value: false }, uK1Layers: { value: false }, uK1Line: { value: this.target.texture }, uK1Box: { value: new THREE.Vector4() } }, surface: 'k1Ground', finish: 'k1Finish' };
   }
 
   setOn(): void {
@@ -89,9 +86,50 @@ export class EdgeLook implements Look {
     (m.uK1Size!.value as THREE.Vector2).set(frame.width, frame.height);
     m.uK1Point!.value = inside.renderer.getPixelRatio();
     m.uK1Parts!.value = partsFor(this.line.count);
+    this.box(u.uK1Box!.value as THREE.Vector4, m.uK1Clip!.value as THREE.Matrix4, inside.u.uVex!.value as number, frame.width, frame.height, m.uK1Point!.value as number);
     this.target.setSize(frame.width, frame.height);
-    inside.renderer.setRenderTarget(this.target);
-    inside.renderer.render(this.scene, this.camera);
+    const r = inside.renderer;
+    r.getClearColor(this.clear);
+    const alpha = r.getClearAlpha();
+    r.setClearColor(0, 0);
+    r.setRenderTarget(this.target);
+    r.render(this.scene, this.camera);
+    r.setClearColor(this.clear, alpha);
+  }
+
+  /** The part of the picture (pixels: left, bottom, right, top) in which the line can lie; all of it when the line reaches behind the eye. */
+  private box(out: THREE.Vector4, clip: THREE.Matrix4, vex: number, w: number, h: number, point: number): void {
+    const { min, max } = this.room;
+    const c = this.corner;
+    out.set(w, h, 0, 0);
+    for (let i = 0; i < 8; i++) {
+      c.set(i & 1 ? max.x : min.x, (i & 2 ? max.z : min.z) * vex, -(i & 4 ? max.y : min.y), 1).applyMatrix4(clip);
+      if (c.w < 0.5) return void out.set(0, 0, w, h);
+      const x = (c.x / c.w / 2 + 0.5) * w;
+      const y = (c.y / c.w / 2 + 0.5) * h;
+      out.set(Math.min(out.x, x), Math.min(out.y, y), Math.max(out.z, x), Math.max(out.w, y));
+    }
+    const more = REACH * point + 1;
+    out.set(out.x - more, out.y - more, out.z + more, out.w + more);
+  }
+
+  /** Where the line lies, with the height of the ground under it. */
+  private measureRoom(inside: SceneInside): void {
+    const { data, count } = this.line;
+    const { min, max } = this.room.makeEmpty();
+    for (let o = 0; o < count * PIECE; o += PIECE) {
+      min.x = Math.min(min.x, data[o]!, data[o + 2]!);
+      max.x = Math.max(max.x, data[o]!, data[o + 2]!);
+      min.y = Math.min(min.y, data[o + 1]!, data[o + 3]!);
+      max.y = Math.max(max.y, data[o + 1]!, data[o + 3]!);
+    }
+    const { hf } = inside;
+    const step = Math.ceil(count / LOOKED_UP);
+    for (let i = 0; hf && i < count; i += step) {
+      const z = hf.heightAt(data[i * PIECE]!, data[i * PIECE + 1]!);
+      min.z = Math.min(min.z, z - ROOM * step);
+      max.z = Math.max(max.z, z + ROOM * step);
+    }
   }
 
   /** The line at the shown time: worked out again only when the time or the snapshot is another one. */
@@ -102,6 +140,7 @@ export class EdgeLook implements Look {
     else if (s.time === displayTime) return;
     this.seen = { snap, from: timeFrom, time: displayTime };
     this.line.at(displayTime);
+    this.measureRoom(inside);
     const { data, count } = this.line;
     if (this.pieces?.array !== data) {
       this.mesh.geometry.dispose();
@@ -129,7 +168,6 @@ export class EdgeLook implements Look {
   dispose(): void {
     this.target.dispose();
     this.material.dispose();
-    this.empty.dispose();
-    for (const m of this.scene.children) (m as THREE.Mesh).geometry.dispose();
+    this.mesh.geometry.dispose();
   }
 }

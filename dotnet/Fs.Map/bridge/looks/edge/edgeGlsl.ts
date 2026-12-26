@@ -92,19 +92,21 @@ export const EDGE_GLSL = /* glsl */ `
 uniform bool uK1On;
 uniform bool uK1Layers;          // a coloured layer with a key is shown: only the line, no glow, so that no colour of the key changes beside it
 uniform sampler2D uK1Line;
+uniform vec4 uK1Box;             // the part of the picture (pixels) that can hold the line: the rest of it costs nothing
 const vec3 K1_LIVE = vec3(1.0, 0.50, 0.09), K1_GLOW = vec3(0.90, 0.10, 0.01), K1_OUT = vec3(0.045, 0.012, 0.008);
 /** Strength of the line where something covers it. */
 const float K1_COVERED = 0.62;
+bool k1Here() { return uK1On && all(greaterThan(gl_FragCoord.xy, uK1Box.xy)) && all(lessThan(gl_FragCoord.xy, uK1Box.zw)); }
 vec4 k1Line() { return texelFetch(uK1Line, ivec2(gl_FragCoord.xy), 0); }
 /** On the ground, before smoke and flames: at full strength, and they cover it. */
 vec3 k1Ground(vec3 c, vec3 place, float dist) {
-  if (!uK1On || uK1Layers) return c;
+  if (uK1Layers || !k1Here()) return c;
   vec4 l = k1Line();
   return mix(c, (K1_LIVE * l.r + K1_OUT * l.b) / max(l.r + l.b, 0.001), l.a);
 }
 /** Once more on the finished picture, at a lower strength: this is what shows through smoke and trees and in every exposure. */
 vec3 k1Finish(vec3 c, vec2 uv) {
-  if (!uK1On) return c;
+  if (!k1Here()) return c;
   vec4 l = k1Line();
   if (!uK1Layers) c = mix(c, K1_GLOW, 0.5 * l.g);
   c = mix(c, K1_LIVE, K1_COVERED * l.r);
