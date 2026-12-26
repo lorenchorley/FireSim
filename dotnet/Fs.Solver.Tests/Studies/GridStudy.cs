@@ -16,6 +16,15 @@ public sealed class GridStudy
 {
     private const int Angles = 720;
 
+    /// <summary>The front solver: as in the TypeScript, slopes of second order, slopes from the side where the fire comes from, and both.</summary>
+    internal static readonly Dictionary<string, Action<SpreadParams>> Schemes = new()
+    {
+        ["today"] = _ => { },
+        ["second"] = p => p.LevelSet.SecondOrder = true,
+        ["origin"] = p => p.LevelSet.Characteristic = true,
+        ["both"] = p => p.LevelSet.SecondOrder = p.LevelSet.Characteristic = true,
+    };
+
     private static readonly string[] SlowStarts = ["none", "today", "rule"];
 
     /// <summary>What a run gives, in percent of the exact front, and how far the rates differ between the cells of one step.</summary>
@@ -143,15 +152,23 @@ public sealed class GridStudy
     /// </summary>
     [TestMethod]
     [TestCategory("Study")]
-    [DataRow(30.0, false)]
-    [DataRow(15.0, false)]
-    [DataRow(10.0, false)]
-    [DataRow(7.5, false)]
-    [DataRow(30.0, true)]
-    [DataRow(15.0, true)]
-    [DataRow(10.0, true)]
-    [DataRow(7.5, true)]
-    public void Front_PointFireAtAnAngle_WritesTheErrorAgainstTheExactFront(double cell, bool second)
+    [DataRow(30.0, "today")]
+    [DataRow(15.0, "today")]
+    [DataRow(10.0, "today")]
+    [DataRow(7.5, "today")]
+    [DataRow(30.0, "second")]
+    [DataRow(15.0, "second")]
+    [DataRow(10.0, "second")]
+    [DataRow(7.5, "second")]
+    [DataRow(30.0, "origin")]
+    [DataRow(15.0, "origin")]
+    [DataRow(10.0, "origin")]
+    [DataRow(7.5, "origin")]
+    [DataRow(30.0, "both")]
+    [DataRow(15.0, "both")]
+    [DataRow(10.0, "both")]
+    [DataRow(7.5, "both")]
+    public void Front_PointFireAtAnAngle_WritesTheErrorAgainstTheExactFront(double cell, string scheme)
     {
         // Arrange
         StudyOut.Folder();
@@ -161,10 +178,10 @@ public sealed class GridStudy
 
         // Act
         Parallel.For(0, jobs.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, q =>
-            found[q] = Burn(cell, jobs[q].Angle, With(jobs[q].Rule, p => p.LevelSet.SecondOrder = second), [5400, 10800], (0, 0)));
+            found[q] = Burn(cell, jobs[q].Angle, With(jobs[q].Rule, Schemes[scheme]), [5400, 10800], (0, 0)));
 
         // Assert
-        StudyOut.Write($"grid-{StudyOut.N(cell)}-{(second ? 2 : 1)}.csv", [$"order,cell_m,rule,angle,{Header}", .. jobs.SelectMany((j, q) => found[q].Select(r => $"{(second ? 2 : 1)},{StudyOut.N(cell)},{j.Rule},{j.Angle},{Text(r)}"))]);
+        StudyOut.Write($"grid-{StudyOut.N(cell)}-{scheme}.csv", [$"scheme,cell_m,rule,angle,{Header}", .. jobs.SelectMany((j, q) => found[q].Select(r => $"{scheme},{StudyOut.N(cell)},{j.Rule},{j.Angle},{Text(r)}"))]);
         Assert.IsTrue(found.All(f => f.Count == 2));
     }
 
@@ -179,22 +196,22 @@ public sealed class GridStudy
     {
         // Arrange
         StudyOut.Folder();
-        List<string> lines = ["order,rule,shift_x,shift_y,axis_cells_pct,diagonal_cells_pct,ratio_cells,ratio_area,ratio_head"];
-        var jobs = (from second in new[] { false, true } from rule in SlowStarts from i in Enumerable.Range(0, 5) from j in Enumerable.Range(0, 5) select (second, rule, X: i / 5.0, Y: j / 5.0)).ToArray();
+        List<string> lines = ["scheme,rule,shift_x,shift_y,axis_cells_pct,diagonal_cells_pct,ratio_cells,ratio_area,ratio_head,axis_head_pct,diagonal_head_pct"];
+        var jobs = (from scheme in Schemes.Keys from rule in SlowStarts from i in Enumerable.Range(0, 5) from j in Enumerable.Range(0, 5) select (scheme, rule, X: i / 5.0, Y: j / 5.0)).ToArray();
         var found = new string[jobs.Length];
 
         // Act
         Parallel.For(0, jobs.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, q =>
         {
-            var (second, rule, x, y) = jobs[q];
-            Row a = Burn(30, 0, With(rule, p => p.LevelSet.SecondOrder = second), [5400], (x, y))[0], d = Burn(30, 45, With(rule, p => p.LevelSet.SecondOrder = second), [5400], (x, y))[0];
-            found[q] = string.Join(',', second ? 2 : 1, rule, StudyOut.N(x), StudyOut.N(y), StudyOut.N(a.CellsPct, "0.00"), StudyOut.N(d.CellsPct, "0.00"), StudyOut.N((100 + d.CellsPct) / (100 + a.CellsPct), "0.0000"),
-                StudyOut.N((100 + d.AreaPct) / (100 + a.AreaPct), "0.0000"), StudyOut.N((100 + d.HeadPct) / (100 + a.HeadPct), "0.0000"));
+            var (scheme, rule, x, y) = jobs[q];
+            Row a = Burn(30, 0, With(rule, Schemes[scheme]), [5400], (x, y))[0], d = Burn(30, 45, With(rule, Schemes[scheme]), [5400], (x, y))[0];
+            found[q] = string.Join(',', scheme, rule, StudyOut.N(x), StudyOut.N(y), StudyOut.N(a.CellsPct, "0.00"), StudyOut.N(d.CellsPct, "0.00"), StudyOut.N((100 + d.CellsPct) / (100 + a.CellsPct), "0.0000"),
+                StudyOut.N((100 + d.AreaPct) / (100 + a.AreaPct), "0.0000"), StudyOut.N((100 + d.HeadPct) / (100 + a.HeadPct), "0.0000"), StudyOut.N(a.HeadPct, "0.00"), StudyOut.N(d.HeadPct, "0.00"));
         });
 
         // Assert
         StudyOut.Write("grid-shift.csv", [.. lines, .. found]);
-        Assert.HasCount(150, found);
+        Assert.HasCount(300, found);
     }
 
     /// <summary>
@@ -212,8 +229,10 @@ public sealed class GridStudy
         [
             ("as is", _ => { }, 12), ("second order", p => p.SecondOrder = true, 12), ("no smoothing", p => p.Nu = 0, 12), ("second order, no smoothing", p => { p.SecondOrder = true; p.Nu = 0; }, 12),
             ("half the time step", p => p.CflSafety = 0.45, 6), ("distances renewed at every step", p => p.ReinitEvery = 1, 12), ("every 3 steps", p => p.ReinitEvery = 3, 12), ("every 30 steps", p => p.ReinitEvery = 30, 12),
-            ("never", p => p.ReinitEvery = 1_000_000, 12), ("second order, every 3 steps", p => { p.SecondOrder = true; p.ReinitEvery = 3; }, 12), ("second order, every 30 steps", p => { p.SecondOrder = true; p.ReinitEvery = 30; }, 12),
-            ("no extension of burnt cells", p => p.BurntExtension = false, 12), ("4 sweeps", p => p.SweepIterations = 4, 12),
+            ("no extension of burnt cells", p => p.BurntExtension = false, 12), ("origin", p => p.Characteristic = true, 12), ("origin, no smoothing", p => { p.Characteristic = true; p.Nu = 0; }, 12),
+            ("origin, every 3 steps", p => { p.Characteristic = true; p.ReinitEvery = 3; }, 12), ("origin, every 30 steps", p => { p.Characteristic = true; p.ReinitEvery = 30; }, 12),
+            ("origin, half the time step", p => { p.Characteristic = true; p.CflSafety = 0.45; }, 6), ("both", p => p.Characteristic = p.SecondOrder = true, 12),
+            ("both, no smoothing", p => { p.Characteristic = p.SecondOrder = true; p.Nu = 0; }, 12), ("both, every 3 steps", p => { p.Characteristic = p.SecondOrder = true; p.ReinitEvery = 3; }, 12),
         ];
         var jobs = (from s in settings from a in new double[] { 0, 15, 30, 45 } select (s, a)).ToArray();
         var found = new string[jobs.Length];

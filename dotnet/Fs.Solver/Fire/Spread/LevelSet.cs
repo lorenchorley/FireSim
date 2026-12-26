@@ -48,7 +48,7 @@ public sealed class LevelSetCore
         LevelSetSpreadParams p = @params ?? SpreadParams.Default.LevelSet;
         _core = new Kern(grid.Nx, grid.Ny, grid.CellSize, new LevelSetParams(
             p.Nu, p.CflSafety, p.CflGuard, p.RosMaxMs, p.BandCells, p.FarCells, p.LazyPrepareCells, p.ReinitEvery, p.BurntExtension,
-            p.BurntExtensionMaxExtraCells, p.SweepIterations, p.NormalEps, p.SecondOrder));
+            p.BurntExtensionMaxExtraCells, p.SweepIterations, p.NormalEps, p.SecondOrder, p.Characteristic));
     }
 
     /// <summary>The kernel itself (the tests replay evaluate on it).</summary>
