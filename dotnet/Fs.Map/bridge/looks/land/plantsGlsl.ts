@@ -191,7 +191,7 @@ vec3 leafColour(vec3 green, vec4 burn, float order, float up01, float grain, out
   fire = 0.0;
   if (burn.x <= 0.0) return green;
   float grey = dot(green, vec3(0.3, 0.59, 0.11));
-  vec3 brown = vec3(0.19, 0.082, 0.028) * (0.55 + 3.2 * grey);
+  vec3 brown = vec3(0.145, 0.074, 0.032) * (0.5 + 3.2 * grey);
   if (burn.y > 0.5) {
     // It dries, burns and falls: the fire goes through the crown.
     float e = eaten(burn, order);

@@ -35,7 +35,7 @@ void main() {
     at = vec3(cos(a) * out2 * W, up * H, sin(a) * out2 * W);
     age -= 5.0 + 34.0 * (up - 0.42) / 0.38;                 // from below upwards
     last = 48.0;
-    high = max(min(max(fire.y, 1.05 * H) - at.y, 0.62 * H), 1.5) * (0.65 + 0.5 * r2); wide = 0.45 * high * (0.8 + 0.5 * r1) + 0.06 * W;
+    high = max(min(max(fire.y, 1.05 * H) - at.y, 0.62 * H), 1.5) * (0.65 + 0.5 * r2); wide = 0.30 * high * (0.8 + 0.6 * r1) + 0.05 * W;
   }
   float strong = smoothstep(0.0, 6.0, age) * (1.0 - smoothstep(0.62 * last, last, age));
   vec3 foot = vec3(place.x, place.z * uVex, -place.y) + at, toCam = cameraPosition - foot;
@@ -75,11 +75,13 @@ void main() {
   float fold = textureLod(uNoise, q, 0.0).r;
   float x = vAt.x + (broad.a - 0.5) * 1.3 * u;
   // A foot that is round, a body that narrows, tongues that tear off.
-  float body = smoothstep(0.0, 0.10, u) * pow(max(1.0 - u, 0.0), 0.62) * 0.95;
+  // In a crown it has no foot: it comes out of the leaves, thin and in tongues.
+  float inCrown = step(2.5, vMore.x), foot = mix(0.10, 0.42, inCrown);
+  float body = smoothstep(-0.02, foot, u) * pow(max(1.0 - u, 0.0), mix(0.62, 0.85, inCrown)) * 0.95;
   float side = 1.0 - abs(x) / max(body, 0.02);
-  float g = side * 0.95 + (0.5 - abs(2.0 * fold - 1.0)) * (0.75 + 0.7 * u) - 0.55 * u * u - 0.10;
+  float g = side * 0.95 + (0.5 - abs(2.0 * fold - 1.0)) * (0.75 + 0.7 * u + 0.55 * inCrown) - 0.55 * u * u - 0.10 - 0.16 * inCrown;
   g *= 1.0 - smoothstep(0.80, 1.0, abs(vAt.x));
-  float a = smoothstep(0.0, 0.42, g) * vFlame.w * (1.0 - smoothstep(0.86, 1.0, u));
+  float a = smoothstep(0.0, 0.42, g) * vFlame.w * (1.0 - smoothstep(0.86, 1.0, u)) * smoothstep(0.0, mix(0.02, 0.32, inCrown), u);
   if (a < 0.01) discard;
   float heat = clamp(0.44 + 0.52 * clamp(g, 0.0, 1.0) + 0.26 * (1.0 - u) * (1.0 - u) - 0.20 * u, 0.0, 1.1);
   vec3 c = glow(heat) * 1.25;
