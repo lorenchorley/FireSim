@@ -14,7 +14,7 @@ using TierRequest = Fs.Solver.Core.TierRequest;
 //   narrow cells|levels FOLDER   does the change of the arrival get smaller when the inner air cells go down to 12.5 m
 //   explain FOLDER CASE [options of run]   from the level files of a finished run: how much of the change between levels the wind without the fire explains
 //   split [none|application|all] [fire step lowest levels air air+levels all]   which part of level 3 makes the change from level 2
-//   compare FOLDER [levels] [own|same]  own: the application with 4 m/s; same: with the mean wind that the reference has. The application's engine against the levels of `run grass-flat --minutes 4.5 --folder FOLDER` (DESIGN.md section 10)
+//   compare FOLDER [levels] [own|same] [alone|10|30|drawn]  own: the application with 4 m/s; same: with the mean wind that the reference has. The application's engine against the levels of `run grass-flat --minutes 4.5 --folder FOLDER` (DESIGN.md section 10)
 //   strength             heat of the head and convective number of the two cases that are compared with the application
 //   calm FOLDER [levels] the application's engine against the levels of `run heath-calm --folder FOLDER` (DESIGN.md section 11)
 //   margin               size of a drawn fire in the application with and without the margin around an area that is lit
@@ -87,7 +87,9 @@ if (args.Length > 0 && args[0] == "run")
             // the time in the file, so that a run in pieces shows how far it is
             void Say(string what) { if (file != null) Console.WriteLine($"level {level.Number} {what} at {run.Time:F1} s of {site.Duration:F0} s after the ignition"); }
             Say("goes on");
-            try { r = run.Finish(null, file == null ? null : () => run.Save(file), stop.Token); } finally { if (file != null) run.Save(file); Say("is saved"); }
+            // after any other error the step may be half done: the last file on the disk is then the one to go on from
+            try { r = run.Finish(null, file == null ? null : () => run.Save(file), stop.Token); } catch (OperationCanceledException) { if (file != null) run.Save(file); Say("is saved"); throw; }
+            if (file != null) run.Save(file);
             foreach (var h in r.History) Console.WriteLine($"{h.Time,6:F0} s  {h.Hectares,8:F3} ha  {h.HeatMegawatt,8:F1} MW  strongest wind up {h.StrongestUpdraught:F2} m/s");
             Console.WriteLine($"level {level.Number}: {r.Seconds:F0} s of calculation, {r.OuterSteps} air steps, {r.FrontSteps} front steps");
             return 0;
@@ -133,7 +135,7 @@ if (args.Length > 1 && args[0] == "compare")
     for (int n = 0; n < count; n++, level = level.Finer())
     {
         var run = new CoupledRun(site, level, Cases.FirstLevel); run.Load(Path.Combine(args[1], $"level{level.Number}.restart"));
-        var r = run.Finish(); refs.Add((r, new(r.Arrival, r.Nx, r.Ny, r.Cell, r.Cell / 2 - site.Centre.X, r.Cell / 2 - site.Centre.Y, radius)));
+        var r = run.Finish(); refs.Add((r, run.MapAt(240, radius)));
     }
     static string Row(string name, ArrivalMap map, IEnumerable<string> winds) => $"{name,-44} " + string.Join(" | ", new[] { 60, 120, 180, 240 }.Select(t => { var s = map.Shape(t); return $"{s.Hectares:F3} {s.Head:F1} {s.Width:F1}"; })) + " | " + string.Join(" ", winds);
     static string Diff(ArrivalMap a, ArrivalMap b) { var d = ArrivalMap.Difference(a, b, 240); return $"   arrival, {d.Count} places: mean {d.Mean:F2} s ({100 * d.MeanShare:F1} %), 90 % {d.Ninety:F2} s ({100 * d.NinetyShare:F1} %), with sign {d.Signed:F2} s"; }
@@ -156,17 +158,20 @@ if (args.Length > 1 && args[0] == "compare")
     {
         var a = AppRun.Start(tier, cell, start, coupled, new AppSetup { Wind = wind, ExactCircle = exact }); var h = a.Minutes[3];
         Console.WriteLine(Row($"{tier}, {cell} m, start {start}{(coupled ? "" : ", no fire wind")}{(exact ? "" : ", circle as drawn")}", a.Map, new[] { h.Without, h.Most, h.Upwind, h.Side, h.Downwind }.Select(x => $"{x:F3}"))
-            + $"  (own area {string.Join(" ", a.Minutes.Take(4).Select(m => $"{m.OwnHectares:F3}"))}; head rate {a.HeadRate:F5}, moisture {a.Moisture:F2}, availability {a.Availability:F2}; {a.Seconds:F0} s)");
+            + $"  (own area {string.Join(" ", a.Minutes.Take(4).Select(m => $"{m.OwnHectares:F3}"))}; head rate {a.HeadRate:F5}, moisture {a.Moisture:F2}, availability {a.Availability:F2}; size {(a.Whole ? "whole" : "CUT")}, run to {a.Until:F0} s; {a.Seconds:F0} s)");
         if (coupled) { Console.WriteLine(Diff(a.Map, best)); return; }
         // the front alone, in the wind that the application has here
         var front = new FrontSolver(480, 480, 2.5, 0, 0) ; front.Ignite((x, y) => Math.Sqrt((x - 350) * (x - 350) + (y - 600) * (y - 600)) - radius);
-        front.AdvanceTo(480, new SpeedFunction((_, _, _) => FireModel.SpeedOf(fuel, h.Without, 0, 0, 0, false), true));
+        front.AdvanceTo(900, new SpeedFunction((_, _, _) => FireModel.SpeedOf(fuel, h.Without, 0, 0, 0, false), true));
         var alone = new ArrivalMap([.. Enumerable.Range(0, 480 * 480).Select(k => front.Arrival(k % 480, k / 480))], 480, 480, 2.5, 1.25 - 350, 1.25 - 600, radius);
         Console.WriteLine(Row("   the reference's front in this steady wind", alone, []) + "\n" + Diff(a.Map, alone));
     }
     TierRequest[] tiers = [TierRequest.Fast, TierRequest.Standard, TierRequest.High];
+    string part = args.Length > 4 ? args[4] : "all";
+    if (part is "alone" or "all")
     foreach (double cell in new[] { 30.0, 10 }) foreach (var tier in tiers) App(tier, cell, SlowStart.Off, false, true);
-    foreach (double cell in new[] { 30.0, 10 }) foreach (var tier in tiers) foreach (var start in new[] { SlowStart.Off, SlowStart.ByWidthAndFuel, SlowStart.Old }) App(tier, cell, start, true, true);
+    foreach (double cell in new[] { 30.0, 10 }.Where(x => part == "all" || part == $"{x}")) foreach (var tier in tiers) foreach (var start in new[] { SlowStart.Off, SlowStart.ByWidthAndFuel, SlowStart.Old }) App(tier, cell, start, true, true);
+    if (part is "drawn" or "all")
     foreach (var tier in tiers) foreach (var start in new[] { SlowStart.Off, SlowStart.ByWidthAndFuel, SlowStart.Old }) App(tier, 30, start, true, false);
     return 0;
 }
@@ -182,7 +187,7 @@ if (args.Length > 0 && args[0] == "margin")
             foreach (double margin in new[] { 0.75, 0 })
             {
                 var a = AppRun.Start(TierRequest.Standard, cell, SlowStart.Off, true, new AppSetup { Wind = wind, ExactCircle = false, MarginCells = margin }); var s = a.Map.Shape(240);
-                line += $"  margin {margin} cells: {s.Hectares:F3} ha, head {s.Head:F1} m, width {s.Width:F1} m, own area at the start and at 4 minutes {a.AtStart:F3} and {a.Minutes[3].OwnHectares:F3} ha;";
+                line += $"  margin {margin} cells: {s.Hectares:F3} ha{(a.Whole ? "" : " CUT")}, head {s.Head:F1} m, width {s.Width:F1} m, own area at the start and at 4 minutes {a.AtStart:F3} and {a.Minutes[3].OwnHectares:F3} ha;";
             }
             Console.WriteLine(line);
         }

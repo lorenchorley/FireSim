@@ -154,4 +154,25 @@ public class CoupledTests
         // Assert
         Assert.AreEqual(rate * distance, all, 1e-9);
     }
+
+    /// <summary>
+    /// What:  whether the size can be read when the cells just outside the front have not burnt when the run ends.
+    /// Why:   the size was then read too small without any sign of it, and the first comparison with the application was wrong by some per cent.
+    /// ELI18: The run stops too early. The cells beside the fire have no time. The program must say that it cannot read the size.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Coupled run")]
+    public void Whole_RunEndsAtTheTimeOfTheSize_IsFalse()
+    {
+        // Arrange
+        const int n = 60; const double cell = 10, radius = 60, speed = 0.1, time = 120;
+        var arrival = Enumerable.Range(0, n * n).Select(k => Math.Max(0, (Math.Sqrt(Math.Pow((k % n + 0.5) * cell - 300, 2) + Math.Pow((k / n + 0.5) * cell - 300, 2)) - radius) / speed))
+            .Select(t => t <= time ? t : double.NaN).ToArray();
+
+        // Act
+        bool whole = new ArrivalMap(arrival, n, n, cell, cell / 2 - 300, cell / 2 - 300, radius).Whole(time);
+
+        // Assert
+        Assert.IsFalse(whole);
+    }
 }

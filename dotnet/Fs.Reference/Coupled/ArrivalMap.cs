@@ -30,7 +30,23 @@ public sealed class ArrivalMap(IReadOnlyList<double> arrival, int nx, int ny, do
         return (1 - q) * ((1 - p) * t[0] + p * t[1]) + q * ((1 - p) * t[2] + p * t[3]);
     }
 
-    /// <summary>Distance of the front from the centre at a time (s), in a direction (radians from the wind).</summary>
+    /// <summary>
+    /// The size at a time can be read: all cells beside the front of that time have a time of arrival. If not, the run must go on for longer. Without this a slow flank or back was cut off
+    /// at the last cell that had burnt, and the fire looked too small, most of all with large cells.
+    /// </summary>
+    public bool Whole(double time)
+    {
+        for (int n = 0; n < Rays; n++)
+        {
+            double a = 2 * Math.PI * n / Rays, r = Reach(a, time) + 1;
+            if (!double.IsFinite(At(r * Math.Cos(a), r * Math.Sin(a)))) return false;
+        }
+        return true;
+    }
+
+    const int Rays = 720;
+
+    /// <summary>Distance of the front from the centre at a time (s), in a direction (radians from the wind). It is right only when the map is <see cref="Whole"/> at that time.</summary>
     public double Reach(double angle, double time)
     {
         const double step = 1; double c = Math.Cos(angle), s = Math.Sin(angle), r = radius, before = 0;
@@ -45,7 +61,7 @@ public sealed class ArrivalMap(IReadOnlyList<double> arrival, int nx, int ny, do
     /// <summary>Burnt area (ha), distance of the head from the centre and greatest width across the wind (m) at a time.</summary>
     public (double Hectares, double Head, double Width) Shape(double time)
     {
-        const int rays = 720; double area = 0, head = 0, left = 0, right = 0;
+        const int rays = Rays; double area = 0, head = 0, left = 0, right = 0;
         for (int n = 0; n < rays; n++)
         {
             double a = 2 * Math.PI * n / rays, r = Reach(a, time);

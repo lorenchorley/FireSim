@@ -30,6 +30,9 @@ public sealed record AppSetup
     /// <summary>Margin that the application adds around what is lit, in fire cells.</summary>
     public double MarginCells { get; init; } = 0.75;
 
+    /// <summary>Time of the last size that is read (s). The run goes on until the cells beside the front of that time have burnt.</summary>
+    public double LastSize { get; init; } = 240;
+
     /// <summary>The wind that the fire makes is averaged between these times (s).</summary>
     public double WindFrom { get; init; } = 180;
     public double WindTo { get; init; } = 240;
@@ -42,6 +45,10 @@ public sealed record AppSetup
 public sealed class AppRun
 {
     public required ArrivalMap Map { get; init; }
+
+    /// <summary>All cells beside the front of the last size have burnt; how long the run went on for that (s).</summary>
+    public required bool Whole { get; init; }
+    public required double Until { get; init; }
     public required IReadOnlyList<AppMinute> Minutes { get; init; }
 
     /// <summary>Head rate (m/s) at a 10 m wind of 4 m/s with the fuel that the application burns: it must be that of the reference.</summary>
@@ -121,10 +128,14 @@ public sealed class AppRun
         var end = sim.StateView(); int middle = Fs.Solver.Core.Grid.CellAt(grid, 0, 0);
         var burnt = new Fuel(FuelMapExt.FuelParamsAt(sim.Fuel, middle), end.Moisture[middle], end.Availability[middle], end.DroughtFactor);
         for (int k = 0; k < n; k++) { mu[k] /= samples; mv[k] /= samples; }
+        ArrivalMap Map() => new([.. sim.StateView().Fire.ArrivalTime.Select(t => (double)t)], grid.Nx, grid.Ny, cell, grid.X0, grid.Y0, radius);
+        double until = 60 * how.Minutes; var map = Map();
+        while (!map.Whole(how.LastSize) && until < 3600) { until += 300; sim.Advance(until); map = Map(); }
         return new()
         {
+            Whole = map.Whole(how.LastSize), Until = until,
             Made = new(mu, mv, grid.Nx, grid.Ny, cell, grid.X0, grid.Y0), AtStart = end.Fire.ArrivalTime.Count(t => t <= 0) * cell * cell / 10_000, HeatOfHead = FireModel.HeatOf(burnt, 0.2),
-            Map = new([.. end.Fire.ArrivalTime.Select(t => (double)t)], grid.Nx, grid.Ny, cell, grid.X0, grid.Y0, radius), Minutes = rows, Moisture = end.Moisture[middle], Availability = end.Availability[middle],
+            Map = map, Minutes = rows, Moisture = end.Moisture[middle], Availability = end.Availability[middle],
             HeadRate = FireModel.SpeedOf(burnt, 4, 0, 0, 0, false).Along(1, 0), Seconds = clock.Elapsed.TotalSeconds,
         };
     }

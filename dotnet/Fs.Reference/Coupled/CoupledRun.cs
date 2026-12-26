@@ -199,6 +199,22 @@ public sealed class CoupledRun
 
     double Without() { var s = new Speeds(this); double a = s.Between(ub, c.Centre.X, c.Centre.Y), b = s.Between(vb, c.Centre.X, c.Centre.Y); return Math.Sqrt(a * a + b * b); }
 
+    /// <summary>
+    /// The run at its end, and its front alone for some more time in the last wind, until the cells beside the front of a time have burnt too. It is for reading the size at that time only:
+    /// arrival times after the end of the run are not a result. The run must not be saved afterwards.
+    /// </summary>
+    public ArrivalMap MapAt(double time, double radius)
+    {
+        while (true)
+        {
+            var r = Result();
+            var map = new ArrivalMap(r.Arrival, r.Nx, r.Ny, r.Cell, r.Cell / 2 - c.Centre.X, r.Cell / 2 - c.Centre.Y, radius);
+            if (map.Whole(time)) return map;
+            if (front.Time > Time + 3600 || front.ReachedEdge) throw new InvalidOperationException($"the cells beside the front of {time} s are not reached");
+            front.AdvanceTo(front.Time + 60, new Speeds(this));
+        }
+    }
+
     LevelResult Result()
     {
         int m = resultCell, nx = front.Nx / m, ny = front.Ny / m; var a = new double[nx * ny];

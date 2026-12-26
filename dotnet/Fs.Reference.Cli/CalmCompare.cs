@@ -31,7 +31,7 @@ public static class CalmCompare
         {
             var run = new CoupledRun(site, level, site.First); run.Load(Path.Combine(folder, $"level{level.Number}.restart"));
             var r = run.Finish(); var g = run.Air.Inner.G; var (mu, mv) = run.MeanMade();
-            refs.Add((r, new(r.Arrival, r.Nx, r.Ny, r.Cell, r.Cell / 2 - site.Centre.X, r.Cell / 2 - site.Centre.Y, radius),
+            refs.Add((r, run.MapAt(360, radius),
                 new(mu, mv, g.Nx, g.Ny, level.InnerCell, level.InnerCell / 2 - site.InnerMargin - site.Centre.X, level.InnerCell / 2 - site.InnerMargin - site.Centre.Y)));
         }
         Console.WriteLine("area (ha), head (m from the middle), width (m) at 2 | 4 | 6 minutes");
@@ -39,7 +39,7 @@ public static class CalmCompare
         for (int n = 0; n < refs.Count; n++)
         {
             var (r, map, wind) = refs[n];
-            Console.WriteLine($"reference level {r.Level.Number}: {Shape(map)}  strongest wind up at each minute {string.Join(" ", r.History.Select(h => $"{h.StrongestUpdraught:F1}"))} m/s");
+            Console.WriteLine($"reference level {r.Level.Number}: {Shape(map)}  its own area {string.Join(" ", new[] { 120, 240, 360 }.Select(t => $"{r.History.MinBy(h => Math.Abs(h.Time - t))!.Hectares:F3}"))} ha; strongest wind up at each minute {string.Join(" ", r.History.Select(h => $"{h.StrongestUpdraught:F1}"))} m/s");
             Console.WriteLine($"   wind {Winds(wind)}");
             if (n > 0) Console.WriteLine($"   against level {n}: {Difference(refs[n - 1].Map, map)}");
         }
@@ -52,7 +52,7 @@ public static class CalmCompare
             return last[^1].Without;
         }
         var front = new FrontSolver((int)(site.Width / 2.5), (int)(site.Height / 2.5), 2.5, 0, 0); front.Ignite(site.Ignition);
-        front.AdvanceTo(site.Duration, new SpeedFunction((_, _, t) => FireModel.SpeedOf(fuel, Without(t), 0, 0, 0, false), false));
+        front.AdvanceTo(1200, new SpeedFunction((_, _, t) => FireModel.SpeedOf(fuel, Without(t), 0, 0, 0, false), false));
         var alone = new ArrivalMap([.. Enumerable.Range(0, front.Nx * front.Ny).Select(k => front.Arrival(k % front.Nx, k / front.Nx))], front.Nx, front.Ny, 2.5, 1.25 - site.Centre.X, 1.25 - site.Centre.Y, radius);
         Console.WriteLine($"reference without the wind of the fire: {Shape(alone)}");
         double mean = Enumerable.Range(0, 361).Average(t => Without(t));
@@ -61,9 +61,9 @@ public static class CalmCompare
         foreach (double cell in new[] { 10.0, 30 })
             foreach (var tier in new[] { TierRequest.Fast, TierRequest.Standard, TierRequest.High })
             {
-                var how = new AppSetup { Fuel = FuelType.Heath, Moisture = 8, Wind = mean, Minutes = 11, WindFrom = site.WindFrom, WindTo = site.WindTo };
+                var how = new AppSetup { Fuel = FuelType.Heath, Moisture = 8, Wind = mean, Minutes = 11, WindFrom = site.WindFrom, WindTo = site.WindTo, LastSize = 360 };
                 var with = AppRun.Start(tier, cell, SlowStart.Off, true, how); var no = AppRun.Start(tier, cell, SlowStart.Off, false, how);
-                Console.WriteLine($"{tier}, {cell} m: {Shape(with.Map)}  against the reference {Difference(with.Map, best)}  ({with.Seconds:F0} s; head {with.HeadRate:F5} m/s at 4 m/s, reference {FireModel.SpeedOf(fuel, 4, 0, 0, 0, false).Along(1, 0):F5}; heat {with.HeatOfHead / 1e6:F2} and {FireModel.HeatOf(fuel, 0.2) / 1e6:F2} MJ/m2)");
+                Console.WriteLine($"{tier}, {cell} m: {Shape(with.Map)}  against the reference {Difference(with.Map, best)}  ({with.Seconds:F0} s; size {(with.Whole && no.Whole ? "whole" : "CUT")}, run to {with.Until:F0} s; own area at minute 6 {with.Minutes[5].OwnHectares:F3} ha; head {with.HeadRate:F5} m/s at 4 m/s, reference {FireModel.SpeedOf(fuel, 4, 0, 0, 0, false).Along(1, 0):F5}; heat {with.HeatOfHead / 1e6:F2} and {FireModel.HeatOf(fuel, 0.2) / 1e6:F2} MJ/m2)");
                 Console.WriteLine($"   wind {Winds(with.Made)}");
                 Console.WriteLine($"   without the wind of the fire: {Shape(no.Map)}");
             }
