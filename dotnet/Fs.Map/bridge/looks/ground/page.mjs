@@ -39,9 +39,11 @@ const extra = () => {
       },
       // Over ground that does not burn yet, looking back at the strongest part of the front (off, up: metres away and above it).
       ahead(q) {
-        const f = view.snap.fire, hot = cells().filter((c) => c.age < 90).sort((a, b) => b.i - a.i)[0] ?? cells()[0];
-        const a = ((f.spreadDir[hot.k] + num(q, 'turn', 35)) * Math.PI) / 180, off = num(q, 'off', 160);
-        const eye = [hot.x + off * Math.sin(a), hot.y + off * Math.cos(a)];
+        const f = view.snap.fire, off = num(q, 'off', 160), g = view.hf.grid;
+        const from = (c) => { const a = ((f.spreadDir[c.k] + num(q, 'turn', 35)) * Math.PI) / 180; return [c.x + off * Math.sin(a), c.y + off * Math.cos(a)]; };
+        // The view needs land on all sides, and the way to the front must be free.
+        const good = ([x, y], c) => x > g.x0 + 500 && y > g.y0 + 500 && x < g.x0 + g.nx * g.cellSize - 500 && y < g.y0 + g.ny * g.cellSize - 500 && Math.abs(high(x, y) - high(c.x, c.y)) < 0.4 * off;
+        const hot = cells().filter((c) => c.age < 90 && good(from(c), c)).sort((a, b) => b.i - a.i)[0] ?? cells()[0], eye = from(hot);
         place([...eye, Math.max(high(...eye), high(hot.x, hot.y)) + num(q, 'up', 30)], [hot.x, hot.y, high(hot.x, hot.y) + 5]);
       },
       // A person on ground that the fire passed some time ago (age, minutes), looking at the front.

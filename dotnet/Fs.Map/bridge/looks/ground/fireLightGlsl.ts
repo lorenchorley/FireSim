@@ -54,7 +54,9 @@ void main() {
   }
   // The rim of the picture is dark, so that its edge is not seen; very near the flames the light stops growing.
   vec2 rim = min(vUv, 1.0 - vUv) * uLightPlace.zw;
-  float kept = all / (1.0 + all / 6.0) * smoothstep(0.0, 400.0, min(rim.x, rim.y));
+  // An eye that is used to the dark sees weak light well: far from the flames the light is raised (decoration).
+  float seenLight = 1.7 * pow(all, 0.72);
+  float kept = seenLight / (1.0 + seenLight / 6.0) * smoothstep(0.0, 400.0, min(rim.x, rim.y));
   result = vec4(sqrt(kept), way / max(all, 1.0e-5));
 }
 `;
@@ -86,7 +88,7 @@ uniform float uFireLit;    // G5
 vec3 flGround(vec3 today, vec3 n, vec4 t, vec2 p, float clock) {
   float strong = dot(today, vec3(1.0, 0.0, 0.0)), many = 1.0 - min(length(t.gba), 1.0);
   // Rough ground, with grass and stones on it, takes some light that only grazes the slope.
-  float face = max(dot(n, vec3(t.g, t.a, -t.b)) + 0.16 + 0.45 * many, 0.0) / 1.16;
+  float face = max(dot(n, vec3(t.g, t.a, -t.b)) + 0.28 + 0.45 * many, 0.0) / 1.28;
   // Slow and weak: less than one change in a second.
   float alive = 1.0 + 0.28 * (gbNoise(p / 85.0 + vec2(clock * 0.55, -clock * 0.35)) - 0.5);
   return ${LIGHT_COLOUR} * strong * face * 2.1 * alive;

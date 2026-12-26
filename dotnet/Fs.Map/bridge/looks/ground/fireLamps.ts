@@ -24,7 +24,7 @@ export interface Lamp {
 /** A high flame stands at one place for this long at least (s), as in flameField.ts. */
 const HIGH_FOR_S = 45;
 /** Behind the front low flames go on here and there: this part of the light. */
-const REST = 0.08;
+const REST = 0.02;
 
 const fade = (a: number, b: number, v: number): number => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
