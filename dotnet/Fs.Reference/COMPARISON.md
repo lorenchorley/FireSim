@@ -93,8 +93,65 @@ The marks W1 to W3 were written before the first run ([DESIGN.md](DESIGN.md), se
 | Width (m) | 143.8 / 143.6 | 0.6 | **146.0** | **142.0** | **142.3** | **141.6** |
 | Arrival, mean difference | 5.6 s (3.6 %) | 16.8 s | 10.9 s | 13.7 s | 16.3 s | **24.7 s** |
 
-**Is it the comparison and not the application?** Looked at and not the reason: the heat that goes into the air (mean of the values at minutes 3 to 6: 1160 MW in the reference, 1180 MW in `standard`), the height at which the wind is read (50 m in both), and the step from 50 to 10 m (0.80 in the application, 0.74 in the reference: 8 %). The reference changes by 2 % against the wind and to the side at 300 m when its air cells at the fire go from 100 to 50 m. **Not known:** which part of the air model of the application causes it. Its strongest updraught is weaker (6 to 8 m/s against 9 to 18 m/s in minutes 3 to 6), so its plume is broader and slower while more air flows in near the ground. That points to the mixing near the plume or the drag of the ground, but it was not tested.
+**Is it the comparison and not the application?** Looked at and not the reason: the heat that goes into the air (mean of the values at minutes 3 to 6: 1160 MW in the reference, 1180 MW in `standard`), the height at which the wind is read (50 m in both), and the step from 50 to 10 m (0.80 in the application, 0.74 in the reference: 8 %). The reference changes by 2 % against the wind and to the side at 300 m when its air cells at the fire go from 100 to 50 m. The strongest updraught of the application is weaker (6 to 8 m/s against 9 to 18 m/s in minutes 3 to 6), so its plume is broader and slower while more air flows in near the ground. The cause is in the next section.
 
 **The heat comes in pulses with large cells.** With 30 m fire cells the heat into the air jumps between 91 and 1865 MW from minute to minute in `standard` (39 and 1851 MW in `fast`), because whole rows of cells light at once in a slow fire; with 10 m cells between 658 and 1692 MW, in the reference between 1033 and 1257 MW (minutes 2 to 7). The mean over some minutes is near that of the reference. The smoke and the plume will show these pulses.
 
 Made by `run grass-flat --minutes 4.5 --level 1` and `2` and `run heath-calm --level 1` and `2`, all with `--folder FOLDER`, then `compare FOLDER 2 same`, `compare FOLDER 2 own`, `margin` and `calm FOLDER 2`.
+
+## Why the application draws in too much air
+
+One change at a time in a copy of the source ([DESIGN.md](DESIGN.md), section 12: marks written before the runs). Wind towards the fire (m/s) in the two places of the marks. The reference has 0.192 and 0.182. Excess of `standard`: 0.185 and 0.260.
+
+| Change in `standard` | 400 m, all sides | 300 m, to the side | Share of the excess taken away | Mark S1 |
+|---|---|---|---|---|
+| As it is (air cells 133 m, step 12 s) | 0.377 | 0.442 | | |
+| **Air cells 67 m** | 0.219 | 0.217 | 85 %, 87 % | **cause** |
+| **Air cells 50 m** | 0.210 | 0.193 | 90 %, 96 % | **cause** |
+| Air cells 100 m | 0.285 | 0.332 | 50 %, 42 % | contributes |
+| Step at most 3 s | 0.249 | 0.332 | 69 %, 42 % | contributes |
+| Step 3 s, limits of the mixing as with 12 s | 0.470 | 0.521 | more air | not the cause |
+| Limit of the mixing 0.2 instead of 0.1 | 0.231 | 0.304 | 79 %, 53 % | cause, not settled |
+| Limit across 0.25 | 0.199 | 0.266 | 96 %, 68 % | cause, not settled |
+| No limit across | 0.165 | 0.206 | 115 %, 91 % | cause, not settled |
+| No limit up | 0.368 | 0.435 | 5 %, 3 % | not the cause |
+| Limit 0.05 | 0.497 | 0.534 | more air | |
+| Mixing constant 0.18 / 0.10 / 0.35 | 0.334 / 0.427 / 0.442 | 0.357 / 0.419 / 0.569 | 23 %, 33 % / more / more | contributes / not / not |
+| No mixing | 0.716 | 0.908 | more air | |
+| Heat mixed as fast as momentum | 0.341 | 0.389 | 19 %, 20 % | contributes, just |
+| Mixing length of the reference | 0.568 | 0.558 | more air | |
+| Heat depth 30 / 100 / 200 m | 0.415 / 0.322 / 0.267 | 0.470 / 0.397 / 0.344 | more / 30 %, 17 % / 59 %, 38 % | not / contributes / contributes |
+| Lowest level 15 / 60 m | 0.351 / 0.281 | 0.395 / 0.389 | 14 %, 18 % / 52 %, 20 % | not / contributes |
+| Site 4.8 km (the fire lies between cells, not in one) | 0.346 | 0.482 | 17 % / more | not the cause |
+| Limit of the heating 1000 K | 0.402 | 0.472 | more air | not the cause |
+| No drag, drag twice, pressure 1e-6 or one round, no strip, no pull to the wind without fire, top 5 km, site 9.2 km | 0.375 to 0.380 | 0.441 to 0.444 | under 2 % | not the cause |
+
+The wind without a fire was 1.948 m/s in every row. The burnt area at 6 minutes stayed between 1.97 and 2.32 ha; below 2.23 only without mixing, with the constant 0.10 and with the length of the reference at 133 m.
+
+**The cause: the air cells of 133 m are too large for a fire 120 to 140 m wide.** The whole plume stands on about one cell. Then the numbers decide how much the plume mixes, and so how much air it draws in.
+- The proof does not need the settings of the application: with *the same mixing length as the reference and no limits*, the inflow at 400 m is 0.530 at 133 m, 0.272 at 100 m, 0.174 at 67 m and 0.170 at 50 m, against 0.192 in the reference. To the side at 300 m: 0.517, 0.310, 0.187, 0.166 against 0.182.
+- With small cells the plume is also stronger, as in the reference (strongest wind up 7.7 m/s at 67 m, 9.1 at 50 m, against 6.7).
+- **The long step adds to it.** The mixing may not pass 0.1 cell²/step. The rule is from WRF, whose guide asks for steps of at most 6 s per km of cell, 0.8 s here. The application makes steps of 12 s, so the limit is 15 times tighter and cuts the mixing of heat in 35 % of the cells of the plume.
+- **Lifting that limit alone is no repair.** It gives the right inflow at 133 m by luck: with a step of 3 s the result moves by 46 % (0.166 to 0.243; mark S5 missed), and the plume gets slower, 3.1 m/s instead of 6.7, so the smoke would stay too low.
+- 67 m is not settled to 10 % either, the mark of the fourth round. As it is, 50 m moves it by -4 % and -11 %, a step of 3 s by -16 % and -3 %; with the mixing length of the reference by -2 % and -11 %, and by +12 % and +21 %. All eight values stay within one third of the reference (W1).
+- In the reference at level 1 the mixing constant (0.10, 0.25), the wall length, the drag and the heat depth leave the inflow at 400 m between 0.114 and 0.168 (0.154 as it is). None of them explains a factor of two there either.
+
+**`fast`** has no plume. Its inflow is the constant `PyroK` times the heat: half the constant gives half the wind (0.156), twice gives twice (0.623). A larger site changes nothing, a shorter smoothing 5 %. Hilton et al. (MODSIM 2017), who published the method, vary their constant from 10 to 200 and write that the values are "not currently related to physical parameters". The later paper (2018) could not be read. So there is no published value that would correct it, and a value taken from this comparison would be a fit.
+
+**Proposal.** Air cells down to 67 m in `high` (`NTier` 60 to 90, `MinCellSize` 100 to 67), not in `standard`.
+
+| On this site, 6 km | 400 m, all sides | 300 m, all sides / to the side | Strongest wind up | Area, head at 6 min | Time of 3 runs, 4 threads |
+|---|---|---|---|---|---|
+| Reference, level 2 | 0.192 | 0.186 / 0.182 | 9 to 18 | 2.331 ha, 126.9 m | |
+| `high` today (100 m) | 0.282 | 0.282 / 0.328 | 6.6 | 2.288 ha, 126.1 m | 35 s |
+| `high` with 67 m | 0.218 | 0.237 / 0.215 | 7.6 | 2.282 ha, 125.9 m | 58 s |
+| `standard` today (133 m) | 0.377 | 0.380 / 0.442 | 6.7 | 2.297 ha, 126.2 m | 28 s |
+| `standard` with 67 m | 0.219 | 0.233 / 0.217 | 7.7 | 2.290 ha, 126.0 m | 46 s |
+
+- It meets W1, W2, W3 and S3. `high` takes 1.7 times as long and its air 2.25 times the memory.
+- The form, smaller cells until the result no longer moves, is the usual proof of a grid (Roache 1994). **For the number 67 m there is no published source.** It comes from the application's own runs at 133, 100, 67 and 50 m; the reference confirms it. By mark S4 this makes it an option to decide on, not a correction to apply.
+- It works only on small sites. The cell is the side of the site over `NTier`: at 12 km it would be 133 m again. A fine air box that follows the fire would hold everywhere, as the nested boxes of WRF and of the reference do, but that is a new part of the program.
+- It moves everything that `high` gives in the air: plume height, smoke, embers, the stored numbers of its tests. Only this one fire was tried.
+- **Doing nothing is also sound for the spread:** the place of the fire does not depend on it here (area within 1 %, head within 0.3 m). It matters for smoke, embers and a second fire close by.
+
+Made by `Fs.Reference.Cli/Study/air.sh make` and `run NAME TIER SIDE CONSTANT=value ...`, and by `inflow-reference NAME ...`.

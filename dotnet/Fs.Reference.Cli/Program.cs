@@ -196,6 +196,12 @@ if (args.Length > 2 && args[0] == "inflow")
     Fs.Reference.Cli.Study.AirStudy.Application(args[1], Enum.Parse<TierRequest>(args[2], true), args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 6000);
     return 0;
 }
+if (args.Length > 3 && args[0] == "pulses")
+{
+    // pulses NAME fast|standard|high CELL: heat, smoke and wind of heath-calm minute by minute (DESIGN.md section 13)
+    Fs.Reference.Cli.Study.AirStudy.Pulses(args[1], Enum.Parse<TierRequest>(args[2], true), double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture));
+    return 0;
+}
 if (args.Length > 1 && args[0] == "inflow-reference")
 {
     foreach (string name in args.Skip(1))

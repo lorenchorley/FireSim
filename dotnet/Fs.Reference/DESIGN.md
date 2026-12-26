@@ -383,3 +383,13 @@ Written before its runs. Section 11 found that the wind towards the fire in `sta
 **Fourth round, chosen after the third was read.** S5 is not met: without the limits the inflow at 400 m is 0.166 m/s, but 0.243 with a step of 3 s. The agreement at 133 m is luck. But the air cells stand out: at 67 m `standard` gives 0.219 as it is and 0.174 with the length of the reference, against 0.192. The question is now whether 67 m is settled. Marks as in S5: cells of 50 m and a step of 3 s must each leave the inflow at 67 m within 10 % at both places, for the application as it is and with the length of the reference. The rest of the changes in the reference (constant 0.10, no wall length, heat depth 100 m) are run too.
 
 **Fifth round: the candidate for a proposal.** Cells of 67 m in `high`, which today has 100 m, by the same marks (W1, and S3 against `high` as it is). In the same job `standard` as it is and with 67 m, so that the times can be compared.
+
+The results of all five rounds are in [COMPARISON.md](COMPARISON.md).
+
+## 13. Study: what the pulses of heat do to the smoke and the wind
+
+Written before its runs. In a slow fire with large cells, a whole row of cells lights at once, and the heat into the air jumps (section 11: 91 to 1865 MW with cells of 30 m). Case heath-calm, `standard`, 12 minutes, cells of 30 and 10 m: today, and with the heat of each cell starting evenly over the time that the front needs to cross the cell (cell size over the speed at which the cell was reached). The amount of heat stays the same and comes on average half a crossing later. Only in the copy of the source.
+
+Minute by minute: heat, strongest wind up, amount of smoke in the air, its mean height, the height below which 95 % of it is, the wind of the fire to the side at 400 m. The run with 10 m cells and the even heat is taken as the truth, because its pulses are the smallest. Marks (choices), over minutes 3 to 12:
+- H1: the pulses matter for the smoke if the height of 95 % or the mean height with 30 m cells is on average more than 10 % away from the truth; for the wind, the same with the wind to the side.
+- H2: spreading the heat helps if it brings that mean distance down by at least half, and it must not move the burnt area at 12 minutes by more than 1 %.

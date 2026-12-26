@@ -51,6 +51,28 @@ public static class AirStudy
         return count > 0 ? sum : double.NaN;
     }
 
+    /// <summary>
+    /// Minute by minute: heat into the air (MW), strongest wind up (m/s), smoke in the air (as the application counts it, summed over the volume), its mean height and the height below which 95 % of it is (m),
+    /// and the wind of the fire to the side at 400 m (m/s).
+    /// </summary>
+    public static void Pulses(string name, TierRequest tier, double cell, int minutes = 12)
+    {
+        var r = AppRun.Start(tier, cell, SlowStart.Off, true, new AppSetup { Fuel = FuelType.Heath, Moisture = 8, Wind = Wind, Minutes = minutes, WindFrom = 180, WindTo = 60 * minutes, LastSize = 60 * minutes });
+        Console.WriteLine($"{name} {tier}, fire cells {cell:F0} m, area at {minutes} min {r.Map.Shape(60 * minutes).Hectares:F3} ha, wind of the fire (300 | 400 m: upwind side downwind all) {Row(r.Made)}");
+        foreach (var m in r.Minutes)
+        {
+            var (_, a) = r.Air.MinBy(x => Math.Abs(x.Time - m.Time)); int plane = a.Grid.Nx * a.Grid.Ny; double total = 0, sum = 0, floor = 0; var layer = new double[a.Nz]; var top = new double[a.Nz];
+            for (int k = 0; k < a.Nz; k++)
+            {
+                top[k] = 2 * a.Levels[k] - floor;
+                for (int c = 0; c < plane; c++) layer[k] += a.Smoke[k * plane + c];
+                layer[k] *= (top[k] - floor) * a.Grid.CellSize * a.Grid.CellSize; total += layer[k]; sum += layer[k] * a.Levels[k]; floor = top[k];
+            }
+            double below = 0, high = 0; for (int k = 0; k < a.Nz && total > 0; k++) { if (below + layer[k] >= 0.95 * total) { high = top[k] - (top[k] - (k > 0 ? top[k - 1] : 0)) * (1 - (0.95 * total - below) / layer[k]); break; } below += layer[k]; }
+            Console.WriteLine($"   minute {m.Time / 60,2:F0}: heat {m.HeatMegawatt,5:F0}  up {m.StrongestUpdraught,4:F1}  smoke {total:E3}  mean height {(total > 0 ? sum / total : 0),4:F0}  95 % below {high,4:F0}  side {m.Side:F3}");
+        }
+    }
+
     /// <summary>The reference at its level 1 with one thing changed.</summary>
     public static void Reference(string name, Func<Case, Case> change)
     {
