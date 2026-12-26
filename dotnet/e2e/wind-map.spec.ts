@@ -335,6 +335,7 @@ test('Colour the map by speed: the Layers panel stays under 1,000 nodes and the 
   const panel = page.getByTestId('layers-panel');
   await expect(panel).toBeVisible();
   const nodes = (): Promise<number> => panel.evaluate((el) => el.querySelectorAll('*').length);
+  await expect(panel.getByTestId('layer-windGlyphs')).toBeVisible(); // the rows come from the map after the panel: count when they are there
   const offNodes = await nodes();
   await panel.getByTestId('layer-windGlyphs').click();
   const chips = panel.getByTestId('wind-height');

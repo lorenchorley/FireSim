@@ -198,13 +198,15 @@ test('idle stop: hands off, the view holds still and stops drawing; a touch, a l
   await pauseRun(page);
 
   await test.step('the detailed streaks\' program is compiled before the first zoom to the closest level: the mesh has not been drawn, and its material already has a program', async () => {
-    const before = await page.evaluate(() => {
+    const look = () => page.evaluate(() => {
       const v = (window as unknown as Handle).__firesim.view;
       const m = v.scene.getObjectByName('wind-detail')!;
       return { visible: m.visible, compiled: v.renderer.properties.get(m.material)?.currentProgram !== undefined };
     });
-    expect(before.visible, 'nothing has asked for the detailed streaks yet').toBe(false);
-    expect(before.compiled, 'compileAsync has run on the glyph group').toBe(true);
+    expect((await look()).visible, 'nothing has asked for the detailed streaks yet').toBe(false);
+    // The compile runs at the end of the first frame that has the air; here the run can be paused before that frame is drawn.
+    await expect.poll(async () => (await look()).compiled, { message: 'compileAsync has run on the glyph group', timeout: 60_000 }).toBe(true);
+    expect((await look()).visible, 'still not drawn').toBe(false);
   });
 
   await setLayers(page, { windGlyphs: false, wind: 'surface', windHeight: 'fire' }); // the default Wind streaks, the closest zoom draws them as the detailed streaks

@@ -10,6 +10,7 @@ public sealed class PreferenceTests
         public bool Broken { get; init; }
         public IEnumerable<KeyValuePair<string, string>> All() => Broken ? throw new IOException("no storage") : Kept;
         public void Put(string key, string value) => Kept[key] = value;
+        public void Remove(string key) => Kept.Remove(key);
     }
 
     private static (PhonePreferenceStore Store, Dictionary<string, string> Page) Make(Native native)
@@ -81,6 +82,25 @@ public sealed class PreferenceTests
         store.Set("firesim.settings", "{}");
         // Assert
         Assert.AreEqual("{}", native.Kept["firesim.settings"]);
+    }
+
+    /// <summary>
+    /// What:  a removed value leaves the native storage.
+    /// Why:   after Reset layers the old choices would come back at the next start of the phone.
+    /// ELI18: A setting that you delete stays deleted.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Preferences")]
+    public void Remove_StoredValue_IsRemovedFromTheNativeStorage()
+    {
+        // Arrange
+        var native = new Native();
+        var (store, _) = Make(native);
+        store.Set("firesim.layers", "{}");
+        // Act
+        store.Remove("firesim.layers");
+        // Assert
+        Assert.IsFalse(native.Kept.ContainsKey("firesim.layers"));
     }
 
     /// <summary>

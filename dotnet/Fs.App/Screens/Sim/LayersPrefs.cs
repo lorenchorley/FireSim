@@ -133,7 +133,7 @@ public sealed class LayersPrefs(Prefs prefs)
     }
 
     /// <summary>Forget every remembered choice (Reset layers).</summary>
-    public void Forget() => prefs.SetPref<object?>(Key, null);
+    public void Forget() => prefs.RemovePref(Key);
 
     /// <summary>The device's starting layers: the performance mode's smoke and canopy, the photo where there is one, and the trees' sway only where it is affordable.</summary>
     public static LayerState Defaults(PerformanceMode performance, string? renderQuality, bool hasImagery)
