@@ -145,7 +145,7 @@ Rule 2 stays: H2 [fire whirl], H13 [ash fall], H15 [leaves that dry before the f
 
 ### Settings, *Graphics* (computer)
 
-- **Quality:** *Everything*, *Balanced*, *Light*, *Plain (today's look)*, and *My own* as soon as one switch is changed. *Everything* is the start on a computer whose measured speed allows it; otherwise *Balanced*.
+- **Quality:** *Everything*, *Balanced*, *Light*, *Plain (today's look)*, and *My own* as soon as one switch is changed. *Everything* is the start on a computer where the open map drew all looks fast enough when it was measured (never from the name of the card); otherwise *Balanced*. *Everything* does not promise the finest detail: with all looks on, the owner's computer needs 45 to 51 ms for a picture near and above a large fire, so the map lowers the detail. *Settings* then says so in one line.
 - **One switch for each costly look**, in the groups fire, smoke, embers, land, sky, camera. The cheap ones have one common switch, *Small extras*.
 - Each switch shows its cost on this computer as *light*, *medium* or *heavy*, measured with *Measure on this computer* (not guessed; before that: "not measured yet").
 - **Style of the flames** (volume, light version, layered, painted) and **style of the smoke** (volume, light version, soft puffs): one choice each.

@@ -148,6 +148,16 @@ public static class GraphicsModel
         LookGroup.Fire => "Fire", LookGroup.Smoke => "Smoke", LookGroup.Embers => "Embers", LookGroup.Land => "Land and plants", LookGroup.Sky => "Light and sky", _ => "Camera",
     };
 
+    /// <summary>One line for Settings when the open map lowered something by itself (PictureControl.LoweredByItself); null when it did not.</summary>
+    public static string? LoweredText(IReadOnlyCollection<string>? lowered)
+    {
+        if (lowered is null or { Count: 0 }) return null;
+        string[] what = [.. lowered.Contains("detail") ? ["the detail"] : Array.Empty<string>(), .. lowered.Contains("sharpness") ? ["the sharpness"] : Array.Empty<string>()];
+        if (what.Length == 0) return "The open map is slow, also with the least detail.";
+        var said = $"The open map got slow and lowered {string.Join(" and ", what)} by itself.";
+        return lowered.Contains("tooSlow") ? $"{said} It is still slow with the least detail." : said;
+    }
+
     /// <summary>The names in one line; after the first four only how many more there are.</summary>
     public static string Names(IReadOnlyList<MapLook> looks) =>
         string.Join(", ", looks.Take(4).Select((l, i) => i == 0 ? l.Name : l.Name.ToLowerInvariant())) + (looks.Count > 4 ? $" and {looks.Count - 4} more" : "");

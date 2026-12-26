@@ -154,6 +154,28 @@ public sealed class PictureControlTests
     }
 
     /// <summary>
+    /// What:  what the map lowered is known until the person changes how it draws.
+    /// Why:   Settings would not say it, or would still say it after the change that solved it.
+    /// ELI18: The map made its picture simpler. The person then chooses another quality. The old message goes away.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    [DataRow(false, "detail")]
+    [DataRow(true, "")]
+    public void LoweredByItself_AfterADrop_HoldsUntilTheNextChoice(bool chooses, string expected)
+    {
+        // Arrange
+        var rig = new Rig(computer: true);
+        rig.Map.Lower("detail");
+
+        // Act
+        if (chooses) rig.Control.UsePlain();
+
+        // Assert
+        Assert.AreEqual(expected, string.Join(' ', rig.Control.LoweredByItself));
+    }
+
+    /// <summary>
     /// What:  the button of that notice switches all looks off.
     /// Why:   the button would do nothing and the map would stay slow.
     /// ELI18: The person presses the button. The map draws the plain picture.

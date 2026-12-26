@@ -12,6 +12,7 @@
     var s = Settings.Get();
     var now = PhoneModel.Resolve(s, _test, Phone?.Tier);
     var p = now.Picture;
+    var lowered = GraphicsModel.LoweredText(OpenMap.Current?.LoweredByItself);
 }
 <link rel="stylesheet" href="_content/Fs.App/css/settings.css" />
 <CardSection Title="Performance" Icon="gauge" Id="settings-performance" TestId="phone-picture">
@@ -20,6 +21,7 @@
         <legend class="sr-only">Performance</legend>
         <Segmented TValue="PhoneQuality" Label="Quality" Options="Qualities(s.Phone, now.Quality)" Columns="2" Value="now.Quality" ValueChanged="@(q => Settings.Set(x => PhoneModel.Choose(x, q)))" TestId="phone-quality" />
         <p class="hint" data-testid="phone-why">@Why(now)</p>
+        <p class="hint" data-testid="phone-lowered" hidden="@(lowered is null)">@lowered</p>
         <Segmented TValue="int" Label="Pictures per second" Options="Rates" Value="p.Fps" ValueChanged="@(v => Change(now, x => x with { Fps = v }))" TestId="phone-fps" />
         <p class="hint">Fewer pictures save battery. While your finger moves the map there are more, so that it follows you.</p>
         <Segmented TValue="int" Label="Sharpness" Options="Sharpnesses(now.Tier ?? Phone?.Tier)" Value="p.Sharpness" ValueChanged="@(v => Change(now, x => x with { Sharpness = v }))" TestId="phone-sharpness" />

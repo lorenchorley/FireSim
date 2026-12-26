@@ -97,6 +97,7 @@ public sealed class PictureControl : IDisposable
     private readonly bool _computer;
     private readonly string? _guess;
     private readonly HashSet<string> _said = [];
+    private readonly HashSet<string> _lowered = [];
     private readonly HashSet<string> _views = [];
     private readonly Action _off;
     private PictureStart _sent;
@@ -125,6 +126,15 @@ public sealed class PictureControl : IDisposable
     /// <summary>The layers the settings draw on a phone; null on a computer.</summary>
     public StartLayers? Layers => _sent.Layers;
 
+    /// <summary>What the map has lowered by itself since it was last told how to draw: "detail", "sharpness", "tooSlow".</summary>
+    public IReadOnlyCollection<string> LoweredByItself
+    {
+        get
+        {
+            lock (_said) return [.. _lowered];
+        }
+    }
+
     /// <summary>The map as Settings measures it.</summary>
     public IPictureMap Map => _map;
 
@@ -147,6 +157,11 @@ public sealed class PictureControl : IDisposable
         if (_views.Count > 0) next = next with { Looks = MapLooks.Clean(next.Looks.Concat(_views)) };
         var before = _sent;
         _sent = next;
+        if (next.Picture != before.Picture || !next.Looks.SequenceEqual(before.Looks))
+        {
+            lock (_said) _lowered.Clear();
+        }
+
         try
         {
             if (next.Picture != before.Picture) await _map.SetPicture(next.Picture);
@@ -163,6 +178,7 @@ public sealed class PictureControl : IDisposable
     private void OnLowered(string what)
     {
         var tooSlow = what == "tooSlow";
+        lock (_said) _lowered.Add(what);
         // "Too slow" comes only once and after every level was tried, so it is said also in the quiet time.
         if (!_computer || (!tooSlow && _clock.UtcNow - _opened < QUIET)) return;
         var text = tooSlow ? STILL_SLOW : SLOWER;

@@ -12,6 +12,7 @@
     var choice = s.Graphics;
     var now = GraphicsModel.Resolve(choice, _measured, Prefs.GetPref<string[]?>(MapLooks.PreferenceKey, null));
     var busy = _progress is not null;
+    var lowered = GraphicsModel.LoweredText(OpenMap.Current?.LoweredByItself);
 }
 <link rel="stylesheet" href="_content/Fs.App/css/settings.css" />
 <CardSection Title="Graphics" Icon="image" Id="settings-graphics" TestId="graphics">
@@ -20,6 +21,7 @@
         <legend class="sr-only">Graphics</legend>
         <Segmented TValue="GraphicsQuality" Label="Quality" Options="Qualities(choice, now)" Columns="2" Value="now.Quality" ValueChanged="@(q => Set(c => c with { Quality = q }))" TestId="graphics-quality" />
         <p class="hint" data-testid="graphics-why">@Why(now)</p>
+        <p class="hint" data-testid="graphics-lowered" hidden="@(lowered is null)">@lowered</p>
 
         @foreach (var group in Enum.GetValues<LookGroup>())
         {
@@ -151,7 +153,7 @@
 
     private static IReadOnlyList<Option<GraphicsQuality>> Qualities(GraphicsChoice choice, GraphicsNow now) => [.. GraphicsModel.Offered(choice, now.Quality).Select(q => q switch
     {
-        GraphicsQuality.Everything => new Option<GraphicsQuality>(q, "Everything", "All looks, finest detail"),
+        GraphicsQuality.Everything => new Option<GraphicsQuality>(q, "Everything", "All looks, for a fast computer"),
         GraphicsQuality.Balanced => new(q, "Balanced", "The main looks"),
         GraphicsQuality.Light => new(q, "Light", "Cheap looks only"),
         GraphicsQuality.Plain => new(q, "Plain", "The simple map"),
@@ -160,10 +162,11 @@
 
     private string Why(GraphicsNow now) => now switch
     {
+        { Chosen: true, Quality: GraphicsQuality.Everything } => "Everything is a lot of work. In a large fire the map draws with less detail to keep up.",
         { Chosen: true, Quality: GraphicsQuality.Own } => "My own: you changed a switch.",
         { Chosen: true } => "Change one switch below, and this becomes “My own”.",
         _ when _measured is null => "Balanced is the start on a computer that is not measured yet.",
-        { Quality: GraphicsQuality.Everything } => "Chosen for you: this computer is fast enough for all looks.",
+        { Quality: GraphicsQuality.Everything } => "Chosen for you, from what was measured on this computer. In a large fire the map draws with less detail to keep up.",
         _ => "Chosen for you, from what was measured on this computer.",
     };
 

@@ -217,6 +217,30 @@ public sealed class GraphicsModelTests
     }
 
     /// <summary>
+    /// What:  the line that says what the open map lowered by itself.
+    /// Why:   a person would choose a quality and not know why the picture has less detail.
+    /// ELI18: The map was slow and made its picture simpler. Settings says what it changed.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    [DataRow("", null)]
+    [DataRow("detail", "The open map got slow and lowered the detail by itself.")]
+    [DataRow("sharpness detail", "The open map got slow and lowered the detail and the sharpness by itself.")]
+    [DataRow("detail tooSlow", "The open map got slow and lowered the detail by itself. It is still slow with the least detail.")]
+    [DataRow("tooSlow", "The open map is slow, also with the least detail.")]
+    public void LoweredText_WhatTheMapLowered_SaysItInOneLine(string lowered, string? expected)
+    {
+        // Arrange
+        var parts = lowered.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        // Act
+        var text = GraphicsModel.LoweredText(parts);
+
+        // Assert
+        Assert.AreEqual(expected, text);
+    }
+
+    /// <summary>
     /// What:  the names of the small extras, with a number for those after the fourth.
     /// Why:   one switch would not say what it switches, or its text would fill the page.
     /// ELI18: The switch belongs to many small looks. The text names four of them and counts the others.
