@@ -1,0 +1,44 @@
+@* The labels on the map of a run on the desktop ("Running on the desktop") and of a run with a finer Desktop detail. The chip's
+   part is DesktopContinueButton and DesktopSimBar. From src/ui/screens/desktopBar.ts and desktopDetailRun.ts (mountLabel). *@
+@implements IDisposable
+@inject IJSRuntime Js
+
+@if (Bar is not null)
+{
+    <p class="@Css("mock-banner", "engine-banner", Bar.BannerIsNote ? "engine-banner-note" : null)" data-testid="engine-banner">@Bar.BannerText(Map2D)</p>
+}
+@if (Scenario is not null && DesktopDetailRun.LabelOf(Scenario) is { } label)
+{
+    <p class="mock-banner detail-banner" data-testid="detail-banner">@label</p>
+}
+
+@code {
+    [Parameter] public DesktopSimBar? Bar { get; set; }
+    [Parameter] public ScenarioData? Scenario { get; set; }
+    /// <summary>The map behind is the 2-D one, which the label goes on saying.</summary>
+    [Parameter] public bool Map2D { get; set; }
+
+    private DesktopSimBar? _heard;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_heard, Bar)) return;
+        if (_heard is not null) _heard.Changed -= Redraw;
+        _heard = Bar;
+        if (_heard is not null) _heard.Changed += Redraw;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || Bar is null || Scenario is null || DesktopDetailChoice.LevelOf(Scenario.Options) is null) return;
+        // Can this device take such a run over by itself? Asked of the device it runs on.
+        Bar.Refuse(DesktopDetailRun.ContinueRefusal(Scenario, await DesktopNavigator.Read(Js)));
+    }
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (_heard is not null) _heard.Changed -= Redraw;
+    }
+}

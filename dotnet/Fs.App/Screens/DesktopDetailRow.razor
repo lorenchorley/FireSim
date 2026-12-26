@@ -1,0 +1,64 @@
+@* The "Desktop detail" row of Setup: Standard, Finer (20 m cells) and Finest (10 m cells), under the Engine row and only while
+   the engine chosen is the desktop. It also gives Setup's validation the sentence that refuses a level this device cannot keep
+   the pictures of. From src/ui/screens/desktopDetailRow.ts. *@
+@implements IDisposable
+@inject DesktopDetailChoice Detail
+@inject IJSRuntime Js
+
+<div class="engine-row detail-row" data-testid="desktop-detail-row" hidden="@(!OnDesktop)">
+    <ChipChoice TValue="DetailChoice" Label="@DesktopDetail.DETAIL_ROW_LABEL" Options="Choices" Value="Level" ValueChanged="Choose" TestId="desktop-detail" DescribedBy="@_hintId" />
+    <div class="engine-note" id="@_hintId" data-testid="desktop-detail-note">
+        <p class="hint" data-testid="desktop-detail-hint">@DesktopDetail.DetailHint(Level)</p>
+        @if (Level != DetailChoice.Standard)
+        {
+            <div class="callout callout-warn" data-testid="desktop-detail-label"><Icon Name="warning" /><div>@DesktopDetail.DETAIL_LABEL</div></div>
+        }
+        <p class="hint">@DesktopDetail.DETAIL_WHERE</p>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DesktopHost Host { get; set; } = default!;
+
+    private static readonly IReadOnlyList<Option<DetailChoice>> Choices =
+        [.. DesktopDetail.DETAIL_CHOICES.Select(c => new Option<DetailChoice>(c, DesktopDetail.DetailChipLabel(c)))];
+
+    private readonly string _hintId = UniqueId("detail-hint");
+    private readonly List<Action> _stops = [];
+    private PageClass _device = DesktopDetail.PageClassOf(null);
+    private Func<double, string?>? _gate;
+
+    private bool OnDesktop => Host.State.Get().Engine == EngineChoice.Desktop;
+    private DetailChoice Level => Detail.State.Get().Level;
+
+    protected override void OnInitialized()
+    {
+        // Build is refused next to the other things that are wrong with the form (nothing is built, nothing is lowered).
+        _gate = extentKm => Detail.ChosenDetail() is { } level
+            ? DesktopDetail.SnapshotRefusal(level, extentKm * 1000, _device, DesktopDetailRun.DefaultSnapshotBudget(_device.MemoryGb))?.Sentence
+            : null;
+        Detail.Gate = _gate;
+        // The engine choice changing redraws Setup's own cells too (a level applies only while the desktop is the engine): Touched tells it.
+        _stops.Add(Host.State.Subscribe((_, _) =>
+        {
+            Redraw();
+            Detail.State.Set(s => s with { Touched = s.Touched + 1 });
+        }, s => s.Engine));
+        _stops.Add(Detail.State.Subscribe((_, _) => Redraw(), s => s.Level));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) _device = DesktopDetail.PageClassOf(await DesktopNavigator.Read(Js));
+    }
+
+    private void Choose(DetailChoice level) => Detail.State.Set(s => s with { Level = level });
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        foreach (var stop in _stops) stop();
+        if (Detail.Gate == _gate) Detail.Gate = null;
+    }
+}

@@ -10,15 +10,21 @@ import { setAssetBase } from '../../../src/data/assets';
 import { decodeValue } from '../../../src/sim/remote/codec';
 import { loadScenarioImagery } from '../../../src/ui/imagery';
 import { MockSceneView } from '../../../src/ui/mockScene';
-import { drawWeatherChart, chartHeight, type ChartInput } from '../../../src/ui/screens/sim/weatherChart';
+import { drawWeatherChart, chartHeight, litterEstimate, type ChartInput } from '../../../src/ui/screens/sim/weatherChart';
+import { iconGlyphUrl, Icon } from '../../../src/render/iconAtlas';
+import { driverColour } from '../../../src/ui/legends';
 import { heatPreview, heatPreviewData } from '../../../src/ui/screens/datasetViz';
+import { attachAir, type AirViewHandle } from './air/airView';
+import { drawSection, type SectionFrame, type SectionLook } from './air/sectionDraw';
 import { showTargets } from '../../../src/ui/screens/datasetsModel';
 import { availabilityContext } from '../../../src/render/layerCatalog';
 import * as sliceDraw from '../../../src/ui/screens/sim/sliceDraw';
 import * as slicePanelModel from '../../../src/ui/screens/sim/slicePanelModel';
+import { panelsApi } from './panels';
 
-export { sliceDraw, slicePanelModel };
+export { sliceDraw, slicePanelModel, driverColour };
 export { modelLayers, siteNames } from './modelLayers';
+export * from './panels';
 
 /** A .NET object the bridge calls back (DotNetObjectReference). */
 interface DotNet {
@@ -61,11 +67,15 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
 
   let scenario: Any = null;
   let snapshot: Any = null;
+  let ignitions: Any = [];
+  let insights: Any = [];
+  const taps: ((snapshot: Any) => void)[] = [];
   let disposed = false;
+  let air: AirViewHandle | null = null;
   const expose = (): void => {
     if (!opts.debug) return;
     const w = window as unknown as { __firesim?: Record<string, unknown> };
-    w.__firesim = { ...w.__firesim, view, scenario, snapshot };
+    w.__firesim = { ...w.__firesim, view, scenario, snapshot, ignitions, insights };
   };
 
   const resizer = new ResizeObserver(() => view.resize());
@@ -86,18 +96,20 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   const offSlice = dotnet ? view.onSlice?.((u) => void dotnet.invokeMethodAsync('OnSlice', plain(u))) : undefined;
 
   return {
+    ...panelsApi(view, () => kind === '3d', () => scenario, () => snapshot),
     kind: () => kind,
 
-    /** frame: { scenario, demoSiteId? }. Returns the photo's attribution, or null without a photo. */
+    /** frame: { scenario, demoSiteId?, photo? }. photo: look for an aerial photo of the ground, whatever the site (the ground is the real one). Returns the photo's attribution, or null without a photo. */
     async setScenario(frame: Uint8Array): Promise<string | null> {
       const m = decodeValue(frame) as Any;
       scenario = m.scenario;
       snapshot = null;
-      const imagery = m.demoSiteId ? await loadScenarioImagery(scenario.terrain.grid, m.demoSiteId).catch(() => null) : null;
+      const imagery = m.photo || m.demoSiteId ? await loadScenarioImagery(scenario.terrain.grid, m.demoSiteId).catch(() => null) : null;
       if (disposed) return null;
       view.setStartTime?.(scenario.startTime);
       view.setScenario(scenario.terrain, scenario.fuel, { imagery, context: scenario.context ?? null, hiRes: scenario.terrainHiRes });
-      view.setIgnitions(scenario.ignitions ?? [], []);
+      ignitions = scenario.ignitions ?? [];
+      view.setIgnitions(ignitions, []);
       expose();
       return imagery?.attribution ?? null;
     },
@@ -111,16 +123,26 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       snapshot = decodeValue(frame) as Any;
       view.update(snapshot);
       expose();
+      for (const tap of taps) tap(snapshot);
     },
+    /** For the browser specs' hook: each snapshot as it arrives, and a frame's records. */
+    tapSnapshots: (tap: (snapshot: Any) => void) => void taps.push(tap),
+    decode: (frame: Uint8Array) => decodeValue(frame) as Any,
 
     setLayers: (partial: Partial<LayerState>) => view.setLayers(partial),
     /** frame: { ignitions, spots }. */
     setIgnitions(frame: Uint8Array): void {
       const m = decodeValue(frame) as Any;
+      ignitions = m.ignitions;
       view.setIgnitions(m.ignitions, m.spots);
+      expose();
     },
     /** frame: { insights }. */
-    setInsights: (frame: Uint8Array) => view.setInsights((decodeValue(frame) as Any).insights),
+    setInsights(frame: Uint8Array): void {
+      insights = (decodeValue(frame) as Any).insights;
+      view.setInsights(insights);
+      expose();
+    },
     setContext: (frame: Uint8Array) => view.setContext(decodeValue(frame) as Any),
     /** frame: { insight }, the insight left out to clear. */
     focusInsight: (frame: Uint8Array, fly: boolean) => view.focusInsight((decodeValue(frame) as Any).insight ?? null, fly),
@@ -139,12 +161,12 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     setInteractionEnabled: (on: boolean) => view.setInteractionEnabled(on),
     canopyLegend: () => plain(view.canopyLegend?.()),
     setPlainGround: (on: boolean) => view.setPlainGround?.(on),
-    plainGround: () => view.plainGround?.() ?? null,
-    hasImagery: () => view.hasImagery?.() ?? false,
+    plainGround: () => view.plainGround ?? null,
+    hasImagery: () => view.hasImagery ?? false,
     setNightLook: (look: 'realistic' | 'brighter' | 'daylight') => view.setNightLook?.(look),
-    nightLook: () => view.nightLook?.() ?? null,
+    nightLook: () => view.nightLook ?? null,
     renderQuality: () => view.renderQuality ?? null,
-    qualityInfo: () => plain(view.qualityInfo?.()),
+    qualityInfo: () => plain(view.qualityInfo),
     frameStats: () => plain(view.frameStats?.()),
     terrainStats: () => plain(view.terrainStats?.()),
     windGlyphStats: () => plain(view.windGlyphStats?.()),
@@ -174,9 +196,17 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       return true;
     },
 
+    /** The air views, the difference of two runs and the playback of a stored run (air/airView.ts), made on first use. */
+    airView(events: DotNet | null): AirViewHandle {
+      air ??= attachAir(view, kind === '3d', events);
+      if (opts.debug) (window as unknown as { __firesimAir?: AirViewHandle }).__firesimAir = air;
+      return air;
+    },
+
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      air?.dispose();
       offSlice?.();
       resizer.disconnect();
       container.removeEventListener('pointerdown', onDown);
@@ -194,4 +224,30 @@ export function weatherChart(canvas: HTMLCanvasElement, frame: Uint8Array) {
 
 export function weatherChartHeight(element?: Element): number {
   return chartHeight(element);
+}
+
+/** The section averaged along the fire front, drawn on a canvas. frame: a SectionFrame (air/sectionDraw.ts). */
+export function frontSection(canvas: HTMLCanvasElement, frame: Uint8Array): void {
+  const css = getComputedStyle(canvas);
+  const v = (name: string, or: string): string => css.getPropertyValue(name).trim() || or;
+  const look: SectionLook = {
+    text: css.color,
+    ground: v('--section-ground', '#6d5f50'),
+    groundEdge: v('--section-ground-edge', '#3a3128'),
+    arrow: '#1b1f24',
+    halo: 'rgba(255,255,255,0.75)',
+    font: `12px ${css.fontFamily}`,
+  };
+  drawSection(canvas, decodeValue(frame) as unknown as SectionFrame, look);
+}
+
+/** The modelled litter moisture of each weather hour (the Weather tab of the simulation screen). */
+export function litterEstimates(hours: Parameters<typeof litterEstimate>[0][], tz: string): number[] {
+  return hours.map((w) => litterEstimate(w, tz));
+}
+
+/** The picture of a map icon as the map draws it ("user", "ignition", "spot", "info", "watch" or "danger"). */
+export function iconGlyph(name: string): string {
+  const icons: Record<string, Icon> = { user: Icon.User, ignition: Icon.Ignition, spot: Icon.Spot, info: Icon.Info, watch: Icon.Watch, danger: Icon.Danger };
+  return iconGlyphUrl(icons[name] ?? Icon.Info);
 }

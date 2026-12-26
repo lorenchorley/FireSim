@@ -1,0 +1,29 @@
+@* The Help tab of the dock: how to use the screen, and the glossary (words from HelpContent). *@
+
+<div class="callout callout-warn"><Icon Name="warning" /><span>Training aid only, not an operational prediction. Follow your IC (incident controller), your Crew Leader and NSW RFS procedures. LACES first (Lookouts, Awareness, Communications, Escape routes, Safety zones).</span></div>
+<h3 class="section-header"><span>How to use</span></h3>
+<ol class="howto">
+    @foreach (var (label, text) in HelpContent.HELP_STEPS)
+    {
+        <li><strong>@label: </strong>@text</li>
+    }
+</ol>
+<h3 class="section-header"><span>Glossary</span></h3>
+<div class="glossary">
+    @foreach (var g in HelpContent.GLOSSARY)
+    {
+        <details class="gloss">
+            <summary><span class="gloss-text"><span class="gloss-term">@g.Term</span>@if (g.Short is not null) {<span class="gloss-short">@g.Short</span>}</span></summary>
+            <p>@g.Body</p>
+            @if (g.Items is not null)
+            {
+                <ul class="gloss-list">@foreach (var (name, text) in g.Items) {<li><strong>@name: </strong>@text</li>}</ul>
+            }
+        </details>
+    }
+</div>
+
+@code {
+    // The words never change: draw once.
+    protected override bool ShouldRender() => false;
+}

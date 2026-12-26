@@ -1,0 +1,27 @@
+// What the desktop engine adds to the Setup screen, behind the seam of that screen (ISetupDesktop). With no desktop host there
+// is no row, no level and nothing to wait for. From the calls of src/ui/screens/setup.ts to desktopSlot.ts and desktopDetailChoice.ts.
+using Fs.App.Screens;
+using Microsoft.AspNetCore.Components;
+
+namespace Fs.App;
+
+public sealed class DesktopSetup(DesktopSlot slot, DesktopDetailChoice detail) : ISetupDesktop
+{
+    public DesktopDetailLevel? ChosenDetail => detail.ChosenDetail();
+
+    public string? ChosenDetailRefusal(double extentKm) => detail.ChosenDetailRefusal(extentKm);
+
+    public ScenarioRequest ApplyDetail(ScenarioRequest request, DesktopDetailLevel level) => DesktopDetailChoice.ApplyDetail(request, level);
+
+    public Task<bool> BeforeBuild(string? demoSiteId) => slot.Get().Host?.BeforeBuild(demoSiteId) ?? Task.FromResult(true);
+
+    public RenderFragment EngineRow(Func<Task> build, Func<string?> demoSiteId) => builder =>
+    {
+        builder.OpenComponent<EngineRow>(0);
+        builder.AddComponentParameter(1, nameof(Screens.EngineRow.Build), build);
+        builder.AddComponentParameter(2, nameof(Screens.EngineRow.SiteOf), demoSiteId);
+        builder.CloseComponent();
+    };
+
+    public Action Subscribe(Action changed) => detail.State.Subscribe((_, _) => changed(), s => s.Level, s => s.Touched);
+}

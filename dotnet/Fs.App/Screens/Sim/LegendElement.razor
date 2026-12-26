@@ -1,0 +1,37 @@
+@* The legend of a heat map: a ramp bar with ticks, or class swatches with meanings (legendElement, layersPanel.ts). *@
+
+<div class="legend" data-testid="@TestId">
+    <p class="legend-title"><strong>@Legend.Title</strong>@if (Legend.Unit.Length > 0) {<span class="legend-unit"> (@Legend.Unit)</span>}</p>
+    @if (Legend is RampLegend ramp)
+    {
+        <div class="legend-ramp" style="background:@(ramp.Gradient ?? Legends.RampGradient(ramp.Stops))"></div>
+        <div class="legend-ticks">@foreach (var s in ramp.Stops) {<span>@s.Label</span>}</div>
+        @if (ramp.Extra is { Count: > 0 } extra)
+        {
+            <ul class="legend-classes legend-extra">
+                @foreach (var c in extra)
+                {
+                    <li><span class="swatch" style="background:@c.Colour"></span><span class="legend-label">@c.Label</span></li>
+                }
+            </ul>
+        }
+    }
+    else if (Legend is ClassesLegend classes)
+    {
+        <ul class="legend-classes">
+            @foreach (var c in classes.Classes)
+            {
+                <li><span class="swatch" style="background:@c.Colour"></span><span class="legend-label">@c.Label</span>@if (!string.IsNullOrEmpty(c.Note)) {<span class="legend-note">@c.Note</span>}</li>
+            }
+        </ul>
+    }
+    @if (Legend.About.Length > 0)
+    {
+        <p class="legend-about">@Legend.About</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Legend Legend { get; set; } = default!;
+    [Parameter] public string TestId { get; set; } = "legend";
+}

@@ -94,6 +94,8 @@ public sealed class FireSpreadCheckpoint
     public required OverCapCell[] OverCap { get; set; }
     public required uint Rng { get; set; }
     public required FireSpreadScalars Scalars { get; set; }
+    /// <summary>Growth numbers of the pass that is not over yet (<see cref="BuildParams.ByWidthAndFuel"/>); null without that rule.</summary>
+    public GrowthPass? Growth { get; set; }
 }
 
 public sealed partial class FireSpreadModel
@@ -126,6 +128,8 @@ public sealed partial class FireSpreadModel
         public double G = 1;
         public double Build = 0.1;
         public double Origin;
+        public double Grow;
+        public double HeadMapShare = 1;
         public bool Eruptive;
         public double VlsR;
         public double Fws;
@@ -361,10 +365,10 @@ public sealed partial class FireSpreadModel
         double minSteep = Math.Min(_p.Vls.SlopeLoDeg, _p.Sep.SlopeLoDeg);
         int ns = 0;
         float[] s30 = features.Slope30;
-        for (int k = 0; k < n; k++) if (s30[k] >= minSteep) ns++;
+        for (int k = 0; k < n; k++) if (FsConv.D(s30[k]) >= minSteep) ns++;
         _steep = new int[ns];
         ns = 0;
-        for (int k = 0; k < n; k++) if (s30[k] >= minSteep) _steep[ns++] = k;
+        for (int k = 0; k < n; k++) if (FsConv.D(s30[k]) >= minSteep) _steep[ns++] = k;
         _steepCount = ns;
         _cD = new float[ns];
         _cZ = new float[ns];
@@ -430,6 +434,9 @@ public sealed partial class FireSpreadModel
         _tPrep = reg.Touched("tPrep", new double[n], 0.0);
         _origin = reg.Touched("origin", Filled(n, double.PositiveInfinity), double.PositiveInfinity);
         _originEst = reg.Touched("originEst", Filled(n, double.PositiveInfinity), double.PositiveInfinity);
+        _byWidth = _p.Build.ByWidthAndFuel;
+        _grow = _byWidth ? reg.Touched("grow", Filled(n, NoGrowth), NoGrowth) : [];
+        _growT = _byWidth ? reg.Touched("growT", new double[n], 0.0) : [];
         // Arrival records.
         _fBase = reg.Touched("fBase", new float[n], 0f);
         _fWind = reg.Touched("fWind", Filled(n, 1f), 1f);
@@ -468,7 +475,7 @@ public sealed partial class FireSpreadModel
         _burnFrontBuf = new int[n];
         _junList = new int[n];
         _dtf = new DistanceTransform(_nx, _ny);
-        _vlsZoneMask = k => _vls[k] >= _p.Vls.ZoneMin;
+        _vlsZoneMask = k => FsConv.D(_vls[k]) >= _p.Vls.ZoneMin;
         _fireSource = k => _isFront[k] == 1 || _field.BurnState[k] == (byte)BurnState.Burning;
 
         _auxObj = new FireAux
@@ -510,7 +517,7 @@ public sealed partial class FireSpreadModel
         double h = _h;
         for (int k = 0; k < n; k++)
         {
-            bool flat = double.IsNaN(terrain.AspectDeg[k]);
+            bool flat = double.IsNaN(FsConv.D(terrain.AspectDeg[k]));
             double gx = flat ? 0 : terrain.Dzdx[k];
             double gy = flat ? 0 : terrain.Dzdy[k];
             double tn = Math.Sqrt(gx * gx + gy * gy);
@@ -543,7 +550,7 @@ public sealed partial class FireSpreadModel
                             int jj = j + dj;
                             if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
                             int m = jj * nx + ii;
-                            double s = ((double)z[k] - z[m]) / (h * FsMath.Hypot(di, dj));
+                            double s = (FsConv.D(z[k]) - FsConv.D(z[m])) / (h * FsMath.Hypot(di, dj));
                             if (s > bestS)
                             {
                                 bestS = s;
@@ -590,7 +597,7 @@ public sealed partial class FireSpreadModel
                     int jj = j + dj;
                     if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
                     if (FsMath.Hypot(di, dj) * h > P.TreeRadiusM + 1e-6) continue;
-                    if (cov[jj * nx + ii] >= P.TreeCover)
+                    if (FsConv.D(cov[jj * nx + ii]) >= P.TreeCover)
                     {
                         trees = 1;
                         break;
@@ -653,12 +660,12 @@ public sealed partial class FireSpreadModel
         else if (ign.Kind == IgnitionKind.Line)
         {
             sd = (x, y) => Geometry.DistToPolyline(x, y, pts) - r;
-            org = SpreadMath.LineIgnitionOrigin(ign.Time, Geometry.PolylineLength(pts), _p.Build);
+            if (!_byWidth) org = SpreadMath.LineIgnitionOrigin(ign.Time, Geometry.PolylineLength(pts), _p.Build);
         }
         else
         {
             sd = (x, y) => Geometry.SignedDistToPolygon(x, y, pts) - r;
-            org = SpreadMath.LineIgnitionOrigin(ign.Time, Geometry.PolylineLength(pts, true), _p.Build);
+            if (!_byWidth) org = SpreadMath.LineIgnitionOrigin(ign.Time, Geometry.PolylineLength(pts, true), _p.Build);
         }
         double x0 = double.PositiveInfinity;
         double x1 = double.NegativeInfinity;
@@ -671,7 +678,8 @@ public sealed partial class FireSpreadModel
             y0 = Math.Min(y0, y);
             y1 = Math.Max(y1, y);
         }
-        IgniteGeometry(sd, x0 - r, x1 + r, y0 - r, y1 + r, ign.Time, org, ign.Origin == IgnitionOrigin.Spot ? (int)SpreadDriver.Spotting : -1);
+        IgniteGeometry(sd, x0 - r, x1 + r, y0 - r, y1 + r, ign.Time, org, ign.Origin == IgnitionOrigin.Spot ? (int)SpreadDriver.Spotting : -1,
+            _byWidth && ign.Kind != IgnitionKind.Point ? GreatestWidth(pts) : 0);
     }
 
     /// <summary>
@@ -799,7 +807,7 @@ public sealed partial class FireSpreadModel
     public int[] FrontCells() => Exact(ref _burnFrontOut, _burnFrontBuf, _burnFrontCount);
 
     /// <summary>Fine fuel consumed in the flaming front at cell k (t/ha), 0 if unburnt.</summary>
-    public double FuelConsumed(int k) => _wC[k];
+    public double FuelConsumed(int k) => FsConv.D(_wC[k]);
 
     /// <summary>Whether the arrival record of cell k is inside every model's validated range (unburnt cells: true).</summary>
     public bool ValidatedAt(int k) => _cValid[k] == 1;
@@ -827,10 +835,10 @@ public sealed partial class FireSpreadModel
             int k = band[a];
             double p = phi[k];
             if (!(p > 0 && p <= prepH)) continue;
-            double rH = _pRH[k];
+            double rH = FsConv.D(_pRH[k]);
             if (!(rH > 0)) continue;
-            double ex = ls.SEx[k];
-            double ey = ls.SEy[k];
+            double ex = FsConv.D(ls.SEx[k]);
+            double ey = FsConv.D(ls.SEy[k]);
             int i = k % nx;
             int j = (k - i) / nx;
             double nX = ex;
@@ -846,7 +854,7 @@ public sealed partial class FireSpreadModel
                     nY = cy / cn;
                 }
             }
-            if (SpreadMath.OffsetEllipseSpeed(rH, _pRB[k], _pRF[k], nX * ex + nY * ey) >= minDirection * rH)
+            if (SpreadMath.OffsetEllipseSpeed(rH, FsConv.D(_pRB[k]), FsConv.D(_pRF[k]), nX * ex + nY * ey) >= minDirection * rH)
             {
                 mask[k] = 1;
                 dirX[k] = (float)nX;
@@ -896,8 +904,8 @@ public sealed partial class FireSpreadModel
         double sv = 0;
         for (int k = 0; k < _n; k += 7)
         {
-            su += env.WindBgU[k];
-            sv += env.WindBgV[k];
+            su += FsConv.D(env.WindBgU[k]);
+            sv += FsConv.D(env.WindBgV[k]);
         }
         return SpreadMath.AzimuthOf(-su, -sv);
     }

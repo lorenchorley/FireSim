@@ -1,0 +1,46 @@
+@* Test page of the comparison of two runs: /dev/compare?a=NAME&b=NAME&theme=light|dark *@
+@page "/dev/compare"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject IFrameEncoder Frames
+@inject RunShelf Shelf
+<link rel="stylesheet" href="dev.css" />
+<div class="dev-air" data-testid="dev-compare">
+    <div class="dev-map"><div class="scene-host" @ref="_host"></div></div>
+    <div class="dev-side">
+        <p class="hint">Test page. Runs: @string.Join(", ", Shelf.Names)</p>
+        @if (_open) {<CompareRunsPanel View="_view" RunA="_a" RunB="_b" />}
+        <Button Label="@(_open ? "Close the comparison" : "Compare")" OnClick="() => _open = !_open" TestId="compare-toggle" />
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "a")] private string? A { get; set; }
+    [SupplyParameterFromQuery(Name = "b")] private string? B { get; set; }
+
+    /// <summary>low, medium or high; the browser tests draw without a graphics card and use low.</summary>
+    [SupplyParameterFromQuery(Name = "quality")] private string? Quality { get; set; }
+
+    private ElementReference _host;
+    private Fs.Map.SceneView? _view;
+    private IStoredRun? _a, _b;
+    private bool _open = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        var (scenario, a) = await Shelf.Open(A ?? RunShelf.Demo);
+        var (_, b) = await Shelf.Open(B ?? RunShelf.DemoMoved);
+        var view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions { Quality = Quality, Debug = true });
+        await view.SetScenario(Frames.Encode(new { scenario }));
+        await view.Update(Frames.Encode(await a.Snapshot(a.Times.Count - 1)));
+        (_view, _a, _b) = (view, a, b);
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_view is not null) await _view.DisposeAsync();
+    }
+}

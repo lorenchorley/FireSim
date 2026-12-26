@@ -51,11 +51,3 @@ public interface IEngineCorePort
 }
 
 public delegate IEngineCore EngineCoreFactory(IEngineCorePort port);
-
-/// <summary>Stands where the simulation will: nothing of it is ported yet.</summary>
-public sealed class NotPortedEngineCore : IEngineCore
-{
-    public bool IsReady => false;
-    public void Handle(string type, ReadOnlyMemory<byte> frame) => throw new NotImplementedException("The simulation is not in this build yet.");
-    public void Dispose() { }
-}

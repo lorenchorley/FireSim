@@ -20,7 +20,7 @@ export default defineConfig({
     launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },
   webServer: {
-    command: `dotnet run --project ../Fs.Web -c Release --no-build -- --port=${port}`,
+    command: `dotnet run --project ../Fs.Web -c Release --no-build -- --port=${port}${process.env.FS_RUNS ? ` --runs=${process.env.FS_RUNS}` : ''}`,
     url: `http://127.0.0.1:${port}/`,
     reuseExistingServer: false,
     timeout: 60_000,

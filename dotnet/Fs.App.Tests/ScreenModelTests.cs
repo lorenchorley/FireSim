@@ -16,6 +16,7 @@ public sealed class ScreenModelTests
     [DataRow("http://x/", "3d")]
     [DataRow("http://x/?mock=1&theme=light", "2d")]
     [DataRow("http://x/?mock=1&scene=3d", "3d")]
+    [DataRow("http://x/?scene=2d", "2d")]
     public void Parse_Url_ChoosesTheMap(string url, string map)
     {
         // Arrange and nothing else: the input is the row.

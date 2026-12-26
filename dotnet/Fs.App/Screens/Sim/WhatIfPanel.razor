@@ -1,0 +1,52 @@
+@* What if…: switch parts of the physics off and run again from now (viewPanels.ts). *@
+@implements IDisposable
+
+<PanelShell Title="What if…" Icon="whatif" TestId="whatif-panel" OnClose="OnClose">
+    <Body>
+        <p>Switch parts of the physics off to see how much each one matters. Predict first: will the fire be bigger or smaller?</p>
+        <div class="toggle-list">
+            <Toggle Label="Fire–atmosphere feedback" Description="The fire’s heat drives its own winds (indraft, plume). Off = wind unaffected by the fire." TestId="whatif-coupling"
+                    Value="@(_draft.Coupling > 0)" ValueChanged="v => _draft = _draft with { Coupling = v ? 1 : 0 }" />
+            <Toggle Label="Embers and spotting" Description="Firebrands lofted by the plume start spot fires ahead." TestId="whatif-embers" Value="_draft.Embers" ValueChanged="v => _draft = _draft with { Embers = v }" />
+            <Toggle Label="Mountain phenomena" Description="Lee-slope sideways runs (VLS) and eruptive fire in steep gullies." TestId="whatif-mountain" Value="_draft.MountainPhenomena" ValueChanged="v => _draft = _draft with { MountainPhenomena = v }" />
+        </div>
+        <p class="hint">Re-runs the simulation from @Ctx.Clock(Ctx.Session.State.Get().ViewTime) with these settings. The Insights and Stats tabs then compare the new run with the one before.</p>
+    </Body>
+    <Foot>
+        <Button Label="Re-run from now" Icon="replay" Variant="primary" Size="lg" TestId="whatif-rerun" OnClick="Rerun" />
+    </Foot>
+</PanelShell>
+
+@code {
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private WhatIfOptions _draft = default!;
+    private Action _off = () => { };
+
+    protected override void OnInitialized()
+    {
+        _draft = Ctx.Session.State.Get().Options;
+        var clock = "";
+        _off = Ctx.Session.State.Subscribe((s, _) =>
+        {
+            var now = Ctx.Clock(s.ViewTime);
+            if (now == clock) return;
+            clock = now;
+            StateHasChanged();
+        }, s => s.ViewTime);
+    }
+
+    private async Task Rerun()
+    {
+        var current = Ctx.Session.State.Get().Options;
+        var parts = new List<string>();
+        if (_draft.Coupling > 0 != current.Coupling > 0) parts.Add($"feedback {(_draft.Coupling > 0 ? "on" : "off")}");
+        if (_draft.Embers != current.Embers) parts.Add($"embers {(_draft.Embers ? "on" : "off")}");
+        if (_draft.MountainPhenomena != current.MountainPhenomena) parts.Add($"mountain effects {(_draft.MountainPhenomena ? "on" : "off")}");
+        Ctx.Session.RerunWith(_draft, parts.Count > 0 ? string.Join(", ", parts) : "same settings");
+        await OnClose.InvokeAsync();
+    }
+
+    public void Dispose() => _off();
+}

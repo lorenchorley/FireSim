@@ -1,0 +1,43 @@
+@* A run on the fast tier has no 3-D air: what that means here, and the switch to the 3-D atmosphere (use3dCallout,
+   layersPanel.ts). It forgets "re-computing" once it hides. *@
+
+<div class="callout callout-info need-3d" hidden="@(!Show)" data-testid="@TestId">
+    @if (Show)
+    {
+        <Icon Name="info" />
+        @if (_switching)
+        {
+            <p>@Words.SwitchingNote</p>
+        }
+        else
+        {
+            <div>
+                <p>@Text</p>
+                <Button Label="@Words.Use3dLabel" Icon="cube" Variant="secondary" TestId="@ButtonTestId" OnClick="Switch" />
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MapPanelContext Context { get; set; } = default!;
+    [Parameter, EditorRequired] public SliceWords Words { get; set; } = default!;
+    [Parameter, EditorRequired] public string TestId { get; set; } = "";
+    [Parameter, EditorRequired] public string ButtonTestId { get; set; } = "";
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public bool Show { get; set; }
+
+    private bool _switching;
+
+    protected override void OnParametersSet()
+    {
+        if (!Show) _switching = false;
+    }
+
+    private void Switch()
+    {
+        Context.Session.Use3dAtmosphere();
+        _switching = true;
+        Context.Announce(Words.SwitchingAnnouncement);
+    }
+}

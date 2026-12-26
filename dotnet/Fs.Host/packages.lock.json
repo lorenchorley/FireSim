@@ -1,6 +1,28 @@
 {
   "version": 1,
   "dependencies": {
-    "net11.0": {}
+    "net11.0": {
+      "fs.explain": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Solver": "[1.0.0, )"
+        }
+      },
+      "fs.kernel": {
+        "type": "Project"
+      },
+      "fs.scenario": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Solver": "[1.0.0, )"
+        }
+      },
+      "fs.solver": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Kernel": "[1.0.0, )"
+        }
+      }
+    }
   }
 }

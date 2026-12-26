@@ -142,7 +142,35 @@ export function restoreSetup(saved: Partial<SetupState> | null, now = Date.now()
   if (!WEATHER_PRESETS.some((p) => p.id === s.presetId)) s.presetId = d.presetId;
   if (!REPLAYS.some((r) => r.id === s.replayId)) s.replayId = d.replayId;
   s.durationH = Math.min(12, Math.max(1, Math.round(Number(s.durationH) || d.durationH)));
-  return s;
+  // A form saved by 0.9.0 or before can hold the day of another area: the area is what the person chose, so the day follows it.
+  return { ...s, ...dayOfPlace(s) };
+}
+
+/** Said when the weather is a historic day and the place chosen has none. */
+export const NO_DAY_HERE = 'There is no historic fire day for this place. Pick a day from the list, which moves the area to that fire, or another weather source.';
+
+/**
+ * Whether the historic day chosen belongs to the place chosen. A run of a historic day is always built where that fire was, so the
+ * day of another place opens that other place (0.8.0 and 0.9.0 did: every area opened Katoomba, the first day of the list).
+ */
+export function replayFitsPlace(s: Pick<SetupState, 'where' | 'demoSiteId' | 'replayId'>): boolean {
+  return s.where === 'demo' && REPLAYS.some((r) => r.id === s.replayId && r.siteId === s.demoSiteId);
+}
+
+/**
+ * With historic weather in a demo area: the change to a day of that area, when it has one (else none, and validateSetup refuses).
+ * The form applies it after every change, so the area shown is the area that is built.
+ */
+export function dayOfPlace(s: Pick<SetupState, 'where' | 'demoSiteId' | 'weather' | 'replayId'>): Partial<SetupState> {
+  if (s.weather !== 'replay' || s.where !== 'demo' || replayFitsPlace(s)) return {};
+  const day = REPLAYS.find((r) => r.siteId === s.demoSiteId);
+  return day ? { replayId: day.id } : {};
+}
+
+/** The change to the form when a historic day is chosen: the place becomes the area where that fire was. */
+export function chooseReplay(id: string): Partial<SetupState> {
+  const r = REPLAYS.find((x) => x.id === id);
+  return r ? { replayId: id, where: 'demo', demoSiteId: r.siteId } : {};
 }
 
 /** Approximate ground elevation (m) of the demo sites, for the psychrometer pressure correction. */
@@ -192,6 +220,7 @@ export function validateSetup(s: SetupState, now = Date.now()): string[] {
   // The Desktop detail (0.9.0): a finer level this page cannot keep the pictures of is refused here, before anything is built.
   const detailRefused = chosenDetailRefusal(s.extentKm);
   if (detailRefused) errs.push(detailRefused);
+  if (s.weather === 'replay' && !replayFitsPlace(s)) errs.push(NO_DAY_HERE);
   if (s.weather === 'past' && s.pastTime > now) errs.push('A past date must be before now.');
   if (s.weather === 'forecast' && (s.forecastTime < now - 3600_000 || s.forecastTime > now + 16 * 24 * 3600_000)) errs.push('Forecast start must be within the next 16 days.');
   if (s.weather === 'belt') {

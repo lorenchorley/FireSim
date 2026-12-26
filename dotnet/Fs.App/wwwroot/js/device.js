@@ -3,6 +3,7 @@
 
 /** Calls `dotnet.OnHidden` when the app goes to the background, and keeps Tab inside `el`. */
 export function watch(el, dotnet) {
+  if (!el) return { dispose: () => {} }; // the screen was closed before this script had loaded
   const hidden = () => { if (document.hidden) void dotnet.invokeMethodAsync('OnHidden').catch(() => {}); };
   const tab = (e) => {
     if (e.key !== 'Tab') return;

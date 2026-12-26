@@ -1,5 +1,6 @@
 /** The foundation of the screens: the safety notice, the empty Setup screen and the map fed by frames from C#. */
 import { expect, test, type Page } from '@playwright/test';
+import { jumpWithPopover, pickTool, waitForSeekEnd } from '../../e2e/helpers';
 
 const shots = process.env.FS_SHOTS;
 const shot = async (page: Page, name: string): Promise<void> => {
@@ -71,7 +72,7 @@ for (const map of [
     await page.getByTestId('build').click();
     await expect(page.getByTestId('building')).toBeVisible();
     await expect(page.getByTestId('sim')).toBeVisible();
-    await expect(page.getByTestId('demo-fire')).toBeEnabled();
+    await expect(page.getByTestId('scrubber')).toBeVisible();
 
     // The scenario arrived as typed arrays of the right size: the frame was decoded by src/sim/remote/codec.ts.
     const terrain = await page.evaluate(() => {
@@ -81,7 +82,12 @@ for (const map of [
     expect(terrain).toEqual({ kind: '[object Float32Array]', length: terrain.cells, cells: 40_000 });
     await shot(page, `${map.file}-terrain`);
 
-    await page.getByTestId('demo-fire').click();
+    await pickTool(page, 'fire');
+    await page.getByTestId('use-crosshair').click();
+    await page.getByTestId('confirm-fire').click();
+    await page.getByTestId('fire-panel').getByRole('button', { name: 'Close tool' }).click();
+    await jumpWithPopover(page, 3 * 3600);
+    await waitForSeekEnd(page);
     await expect
       .poll(() => page.evaluate(() => (window as unknown as Debug).__firesim?.snapshot?.time ?? 0), { timeout: 60_000 })
       .toBe(3 * 3600);
@@ -91,7 +97,8 @@ for (const map of [
     });
     expect(fire.burnt).toBeGreaterThan(100);
     expect(fire.ha).toBeGreaterThan(9);
-    await expect(page.getByTestId('stub-stats')).toContainText('burnt');
+    await page.getByTestId('tab-stats').click();
+    await expect(page.getByTestId('sheet')).toContainText('Area burnt');
     await page.waitForTimeout(1500); // the map draws the new frame before the picture
     await shot(page, `${map.file}-fire`);
     expect(errors).toEqual([]);

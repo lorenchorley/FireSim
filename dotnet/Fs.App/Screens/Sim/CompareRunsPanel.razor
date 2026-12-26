@@ -1,0 +1,105 @@
+@* The difference of two runs on the map and in numbers: Analysis/RunComparison.cs calculates. New in .NET. *@
+@implements IAsyncDisposable
+@inject IFrameEncoder Frames
+<link rel="stylesheet" href="_content/Fs.App/css/air.css" />
+<section class="air-panel" data-testid="compare-runs">
+    <h3 class="air-title">Compare two runs</h3>
+    <p class="air-runs"><b>Run A</b> @(NameA ?? RunA?.Name) <br /><b>Run B</b> @(NameB ?? RunB?.Name)</p>
+    @if (_why is not null) {<p class="air-note" role="status" data-testid="compare-why">@_why</p>}
+    @if (_difference is { } d)
+    {
+        <Segmented TValue="string" Label="On the map" Options="Kinds(d)" Value="_kind" ValueChanged="Show" TestId="compare-kind" />
+        @if (_kind != "burnt")
+        {
+            <div class="air-ramp">
+                <div style="background: linear-gradient(to right, @string.Join(", ", _kind == "wind" ? AirColours.Difference.Reverse() : AirColours.Difference))"></div>
+                @if (_kind == "wind") {<span>@AirWords.Speed(_full) weaker in B</span><span>Same</span><span>@AirWords.Speed(_full) stronger in B</span>}
+                else {<span>@AirWords.Span(_full) earlier in B</span><span>Same</span><span>@AirWords.Span(_full) later in B</span>}
+            </div>
+        }
+        @if (_kind != "wind")
+        {
+            <div class="air-key" aria-label="Patterns on the map">
+                @if (_kind == "burnt") {<span><i style="background: @AirColours.Both"></i>Burnt in both</span>}
+                <span><i class="air-only-a"></i>Only in run A</span>
+                <span><i class="air-only-b"></i>Only in run B</span>
+            </div>
+            @if (_kind == "arrival") {<p class="hint">Ground with a pattern burnt in one run only. It has no difference in time.</p>}
+        }
+        <table class="air-table" data-testid="compare-table">
+            <thead><tr><td></td><th scope="col">Run A</th><th scope="col">Run B</th><th scope="col">Change</th></tr></thead>
+            <tbody>
+                @foreach (var row in AirWords.Table(d)) {<tr><th scope="row">@row.What</th><td>@row.A</td><td>@row.B</td><td>@row.Change</td></tr>}
+            </tbody>
+        </table>
+        @foreach (var line in AirWords.Sentences(d)) {<p class="air-line">@line</p>}
+        <details class="air-more">
+            <summary>How the two runs are compared</summary>
+            <p>Both runs are read up to @Format.FormatElapsed(d.Time), the end of the shorter one. Run A ends at @Format.FormatElapsed(d.EndA), run B at @Format.FormatElapsed(d.EndB).</p>
+            @if (d.CellA != d.CellB) {<p>Run A has cells of @Format.FormatMetres(d.CellA), run B of @Format.FormatMetres(d.CellB). The map uses the smaller ones. A part of the difference, about one large cell at the fire edge, comes from the cell size alone.</p>}
+            <p>Both runs are simulations. A difference shows what the changed setting does in the model. It does not say which run is right.</p>
+        </details>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Fs.Map.SceneView? View { get; set; }
+    [Parameter, EditorRequired] public IStoredRun? RunA { get; set; }
+    [Parameter, EditorRequired] public IStoredRun? RunB { get; set; }
+    /// <summary>Words for the runs, for example "As it is" and "With the wind change one hour earlier"; else the names of the runs.</summary>
+    [Parameter] public string? NameA { get; set; }
+    [Parameter] public string? NameB { get; set; }
+
+    private (IStoredRun?, IStoredRun?, Fs.Map.SceneView?) _of;
+    private RunDifference? _difference;
+    private string _kind = "arrival";
+    private double _full = 60;
+    private string? _why;
+
+    private static IReadOnlyList<Option<string>> Kinds(RunDifference d) =>
+        [new("arrival", "Arrival time"), new("burnt", "Burnt ground"), .. d.Wind is null ? Array.Empty<Option<string>>() : [new("wind", "Wind")]];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_of == (RunA, RunB, View)) return;
+        _of = (RunA, RunB, View);
+        (_difference, _why) = (null, null);
+        if (RunA is null || RunB is null || View is null) return;
+        if (RunA.Times.Count == 0 || RunB.Times.Count == 0)
+        {
+            _why = "One of the runs holds no picture yet.";
+            return;
+        }
+
+        _why = "Comparing…";
+        var end = Math.Min(RunA.Times[^1], RunB.Times[^1]);
+        var (a, b) = (await RunA.ForComparison(end), await RunB.ForComparison(end));
+        _why = RunComparison.WhyNot(a, b);
+        if (_why is not null) return;
+        _difference = await Task.Run(() => RunComparison.Compare(a, b));
+        await Show(_difference.Wind is null && _kind == "wind" ? "arrival" : _kind);
+    }
+
+    private async Task Show(string kind)
+    {
+        if (_difference is not { } d || View is null) return;
+        _kind = kind;
+        _full = kind == "wind" ? AirWords.WindScale(d.Wind!) : AirWords.ArrivalScale(d);
+        var frame = kind == "wind"
+            ? Frames.Encode(new { grid = d.Wind!.Grid, kind, values = d.Wind.SpeedMs, full = _full })
+            : Frames.Encode(new { grid = d.Grid, kind, verdict = d.Verdict, values = d.ArrivalS, full = _full });
+        await (await View.Air()).Difference(frame);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (View is not null) await (await View.Air()).Difference(null);
+        }
+        catch (Exception e) when (e is JSDisconnectedException or JSException or ObjectDisposedException)
+        {
+            // The map is gone.
+        }
+    }
+}

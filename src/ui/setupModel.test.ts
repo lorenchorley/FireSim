@@ -17,7 +17,9 @@ import { WEATHER_PRESETS as SCENARIO_PRESETS } from '../scenario/presets';
 import { arrivalOf, BUILD_STEPS, DATASET_TITLES, datasetIcon, datasetStep, datasetTitle } from './labels';
 import { ICON_ALIASES, ICON_NAMES } from './icons';
 import { performanceProfile } from './settings';
-import { buildRequest, builtRow, defaultSetup, detailCell, detailChoices, detailHint, durationChoices, DURATION_CHOICES_H, persistable, planRow, planSummary, resolveCentre, restoreSetup, shortProvider, validateSetup, windHint } from './setupModel';
+import { DEMO_SITES } from '../data/demoSites';
+import { REPLAYS } from './content';
+import { buildRequest, builtRow, chooseReplay, dayOfPlace, defaultSetup, detailCell, detailChoices, detailHint, durationChoices, DURATION_CHOICES_H, NO_DAY_HERE, persistable, planRow, planSummary, resolveCentre, restoreSetup, shortProvider, validateSetup, windHint } from './setupModel';
 
 const NOW = Date.UTC(2026, 8, 30, 2);
 const fixture = (name: string): { datasets: DatasetRecord[] } => JSON.parse(readFileSync(join(__dirname, '..', '..', 'tests', 'fixtures', 'datasets', name), 'utf8'));
@@ -283,5 +285,73 @@ describe('the pasted place (a Google Maps link or coordinates) in the form', () 
     expect(restoreSetup({ where: 'manual', manualText: '' }, NOW).where).toBe('demo');
     expect(restoreSetup({ where: 'manual', manualText: 'hello' }, NOW).where).toBe('demo');
     expect(restoreSetup({ where: 'manual', manualText: '-33.70, 149.86' }, NOW).where).toBe('manual');
+  });
+});
+
+describe('a historic day and the place chosen', () => {
+  const historic = { ...defaultSetup(NOW), weather: 'replay' as const };
+
+  /** What:  with historic weather, every demo area gives a day of that area or a refusal, never the day of another area.
+   *  Why:   0.8.0 and 0.9.0 kept the first day of the list, so every area opened Katoomba.
+   *  ELI18: You choose a place. The program opens that place, or it tells you that it cannot. */
+  it('dayOfPlace gives the area its own day or lets it be refused when any area is chosen', () => {
+    // Arrange
+    const forms = DEMO_SITES.map((site) => ({ ...historic, where: 'demo' as const, demoSiteId: site.id }));
+    // Act
+    const got = forms.map((f) => {
+      const s = { ...f, ...dayOfPlace(f) };
+      return validateSetup(s, NOW).includes(NO_DAY_HERE) ? 'refused' : REPLAYS.find((r) => r.id === s.replayId)!.siteId;
+    });
+    // Assert
+    expect(got).toEqual(DEMO_SITES.map((site) => (REPLAYS.some((r) => r.siteId === site.id) ? site.id : 'refused')));
+  });
+
+  /** What:  a day of the area that the person picked is kept.
+   *  Why:   an area with several days would always go back to its first day.
+   *  ELI18: The program does not change a choice that is already correct. */
+  it('dayOfPlace changes nothing when the day belongs to the area', () => {
+    // Arrange
+    const forms = REPLAYS.map((r) => ({ ...historic, ...chooseReplay(r.id) }));
+    // Act
+    const changes = forms.map((f) => dayOfPlace(f));
+    // Assert
+    expect(changes).toEqual(REPLAYS.map(() => ({})));
+  });
+
+  /** What:  historic weather with the person's own coordinates is refused.
+   *  Why:   the run would open the area of the historic day, and the person would believe that it is their own place.
+   *  ELI18: Old weather exists only for some places. Your own place is not one of them, so the program says no. */
+  it('validateSetup refuses a historic day when the place is typed coordinates', () => {
+    // Arrange
+    const s = { ...historic, where: 'manual' as const, manualText: '-31.95, 141.45' };
+    // Act
+    const errors = validateSetup({ ...s, ...dayOfPlace(s) }, NOW);
+    // Assert
+    expect(errors).toEqual([NO_DAY_HERE]);
+  });
+
+  /** What:  a historic day that is picked moves the place to the area of that fire, from typed coordinates too.
+   *  Why:   the day and the place would disagree, and the form could not be built.
+   *  ELI18: You choose an old fire. The program goes to the place of that fire. */
+  it('chooseReplay moves the place to the area of the fire when the place was typed coordinates', () => {
+    // Arrange
+    const own = { ...historic, where: 'manual' as const, manualText: '-31.95, 141.45' };
+    const day = REPLAYS.find((r) => r.siteId === 'thredbo')!;
+    // Act
+    const s = { ...own, ...chooseReplay(day.id) };
+    // Assert
+    expect(resolveCentre(s)).toMatchObject({ demoSiteId: 'thredbo' });
+  });
+
+  /** What:  a saved form that holds an area with the day of another area comes back with a day of its own area.
+   *  Why:   a person who comes from 0.9.0 would still open Katoomba.
+   *  ELI18: An old saved choice can be wrong. The program repairs it when it starts. */
+  it('restoreSetup repairs the day when a saved form holds the day of another area', () => {
+    // Arrange
+    const saved = { ...persistable(historic), where: 'demo' as const, demoSiteId: 'grose' };
+    // Act
+    const s = restoreSetup(saved, NOW);
+    // Assert
+    expect(REPLAYS.find((r) => r.id === s.replayId)!.siteId).toBe('grose');
   });
 });

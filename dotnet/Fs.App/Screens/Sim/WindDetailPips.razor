@@ -1,0 +1,7 @@
+@* A filled circle for each step reached and a ring for the rest (windDetailPips.ts). Decorative: the words carry the step. *@
+
+<span class="wd-pips" aria-hidden="true">@for (var n = 0; n < 4; n++) {<span class="@Css("wd-pip", n < Level ? "is-on" : null)"></span>}</span>
+
+@code {
+    [Parameter] public int Level { get; set; }
+}

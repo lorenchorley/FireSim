@@ -60,8 +60,8 @@ public static class FuelInfo
         @out.BarkClass = r.BarkClass;
         @out.TauF = r.TauF > 0 ? r.TauF : 30;
         @out.Receptivity = r.Receptivity;
-        double chm = fuel.CanopyHeight[k];
-        @out.HOEff = fuel.CanopyHeightEff != null ? fuel.CanopyHeightEff[k] : Math.Max(chm > 0 ? chm : 0, 0.8 * r.HO);
+        double chm = FsConv.D(fuel.CanopyHeight[k]);
+        @out.HOEff = fuel.CanopyHeightEff != null ? FsConv.D(fuel.CanopyHeightEff[k]) : Math.Max(chm > 0 ? chm : 0, 0.8 * r.HO);
         @out.Family = r.Family;
         @out.Flags = fuel.Flags != null ? fuel.Flags[k] : 0;
         return @out;

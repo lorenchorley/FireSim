@@ -113,5 +113,16 @@ public sealed class ContextLayers
 public static class Places
 {
     /// <summary>EMPTY_CONTEXT.</summary>
-    public static ContextLayers EmptyContext(LatLon projectionOrigin) => throw new NotImplementedException();
+    public static ContextLayers EmptyContext(LatLon projectionOrigin) => new()
+    {
+        Roads = [],
+        FireTrails = [],
+        Zones = [],
+        Homes = [],
+        Places = [],
+        Sources = [],
+        Origin = ContextOrigin.Bundled,
+        Fetched = "",
+        ProjectionOrigin = projectionOrigin,
+    };
 }

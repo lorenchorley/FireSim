@@ -62,8 +62,8 @@ public sealed partial class FireSpreadModel
         {
             return new SpreadFactors
             {
-                Base = _fBase[k], Wind = _fWind[k], Fuel = _fFuel[k], Moisture = _fMoist[k], Slope = _fSlope[k],
-                Terrain = _fTerrain[k], Build = _buildArr[k], FireWindShare = _fShare[k], Direction = _direction[k],
+                Base = FsConv.D(_fBase[k]), Wind = FsConv.D(_fWind[k]), Fuel = FsConv.D(_fFuel[k]), Moisture = FsConv.D(_fMoist[k]), Slope = FsConv.D(_fSlope[k]),
+                Terrain = FsConv.D(_fTerrain[k]), Build = _buildArr[k], FireWindShare = _fShare[k], Direction = _direction[k],
             };
         }
         if (_env is not null) return EvaluateCell(k, _env).Factors;
@@ -93,9 +93,10 @@ public sealed partial class FireSpreadModel
         }
         double ex = s.Hyb.Ex;
         double ey = s.Hyb.Ey;
-        double tt = ex * _ls.STx[k] + ey * _ls.STy[k];
+        double tt = ex * FsConv.D(_ls.STx[k]) + ey * FsConv.D(_ls.STy[k]);
         double vlsTerm = s.VlsR * Math.Abs(tt);
-        double ros = Math.Max(s.Ell.RH / 3600, vlsTerm) * _ls.SJun[k]; // VLS: absolute lateral rate (levelSet.ts)
+        double rH = s.Ell.RH / s.HeadMapShare; // along the ground
+        double ros = Math.Max(rH / 3600, vlsTerm) * FsConv.D(_ls.SJun[k]); // VLS: absolute lateral rate (levelSet.ts)
         if (ros > _p.LevelSet.RosMaxMs) ros = _p.LevelSet.RosMaxMs;
         CellFuelParams p = _fc.Load(k, _pScratch);
         Models.Kernel.IntensityKernel(p, ros * 3600, s.Fa, _io, env.DroughtFactor, s.Rs);
@@ -109,7 +110,7 @@ public sealed partial class FireSpreadModel
         att.Seeded = false;
         att.VlsTerm = vlsTerm;
         att.Ros = ros;
-        att.Junction = _ls.SJun[k];
+        att.Junction = FsConv.D(_ls.SJun[k]);
         att.Gain = s.G;
         att.Direction = 1;
         att.FireWindShare = s.Fws;
@@ -117,19 +118,20 @@ public sealed partial class FireSpreadModel
         att.Slope = f.Slope;
         att.Moisture = f.Moisture;
         att.Fuel = f.Fuel;
-        double rEll = s.Ell.RH / 3600;
+        double rEll = rH / 3600;
         return new CellEvaluation
         {
-            Ros = ros, RH = s.Ell.RH / 3600, RB = s.Ell.RB / 3600, RF = s.Ell.RF / 3600, HeadDir = s.Hyb.E, Lb = s.Ell.LbB,
+            Ros = ros, RH = rH / 3600, RB = s.Ell.RB / s.HeadMapShare / 3600, RF = s.Ell.RF / 3600, HeadDir = s.Hyb.E, Lb = s.Ell.LbB,
             Intensity = _io.Intensity, FlameHeight = _io.FlameHeight, Phase = s.Phase, Factors = factors,
             Driver = Attribution.AttributeDriver(att, _p.Attribution),
-            Validated = IsValidated(s.Valid, s.Hyb.ThetaE, s.Ell.Capped, s.G, _ls.SJun[k], rEll > 0 ? vlsTerm / rEll : 0, s.A * s.E),
+            Validated = IsValidated(s.Valid, s.Hyb.ThetaE, s.Ell.Capped, s.G, FsConv.D(_ls.SJun[k]), rEll > 0 ? vlsTerm / rEll : 0, s.A * s.E),
         };
     }
 
     public FireSpreadCheckpoint Checkpoint()
     {
         LevelSetCore ls = _ls;
+        if (_growNewCount > 0 && _t > _growNewT) CommitGrowth();
         int zc = _zoneCount + 1;
         var debris = new DebrisPath[_debrisList.Count];
         for (int a = 0; a < debris.Length; a++) debris[a] = new DebrisPath { Path = [.. _debrisList[a].Path], T = _debrisList[a].T };
@@ -170,6 +172,7 @@ public sealed partial class FireSpreadModel
                 FirePower = _firePower, HeadIndex = _headIndex, LeftDomain = _leftDomain, MCacheSet = _mCacheSet, MasksOn = _masksOn,
                 Prepared = _prepared,
             },
+            Growth = _byWidth ? OpenGrowth() : null,
         };
     }
 
@@ -227,6 +230,7 @@ public sealed partial class FireSpreadModel
         _mCacheSet = sc.MCacheSet;
         _masksOn = sc.MasksOn;
         _prepared = sc.Prepared;
+        if (_byWidth) RestoreGrowth(s.Growth);
         _env = null;
         _crestSector = -1;
     }

@@ -3,7 +3,7 @@
 using Fs.Solver;
 using static Fs.App.Core.Units;
 using static Fs.App.Format;
-using Direction = Fs.App.Mock.MockWindDirection;
+using Direction = Fs.Solver.Scenario.WindDirection;
 
 namespace Fs.App.Mock;
 
@@ -169,7 +169,7 @@ public sealed class MockSimController : ISimController
             if (edit is WindDirectionEdit w)
             {
                 var copy = (WindDirectionEdit)w.Copy();
-                copy.Time = Direction.Time(w.Time, _scenario?.Duration ?? double.PositiveInfinity);
+                copy.Time = Direction.WindDirectionTime(w.Time, _scenario?.Duration ?? double.PositiveInfinity);
                 e = copy;
             }
 
@@ -190,7 +190,7 @@ public sealed class MockSimController : ISimController
             _edits = _edits.Where(e => e.Edit.Id != id).ToList();
             RebuildFuel();
             _dirty = true;
-            if (gone is not null && Direction.RerunFrom(gone) < _time) RewindTo(Direction.RerunFrom(gone));
+            if (gone is not null && Direction.WindRerunFrom(gone) < _time) RewindTo(Direction.WindRerunFrom(gone));
         }
     }
 
@@ -329,7 +329,7 @@ public sealed class MockSimController : ISimController
 
     private List<WindEdit> WindEdits() => _edits.Select(e => e.Edit).OfType<WindEdit>().ToList();
 
-    private List<WindDirectionEdit> DirectionEdits() => Direction.Edits(_edits.Select(e => e.Edit));
+    private List<WindDirectionEdit> DirectionEdits() => Direction.WindDirectionEdits(_edits.Select(e => e.Edit)).ToList();
 
     /// <summary>The forecast with the active Wind direction changes applied (memoised).</summary>
     private WeatherSeries WindSeries()
@@ -345,7 +345,7 @@ public sealed class MockSimController : ISimController
     private WeatherSeries TurnedSeries(List<WindDirectionEdit> list)
     {
         var sc = _scenario!;
-        var turned = Direction.Apply(sc.Weather, sc.StartTime, list).Copy();
+        var turned = Direction.ApplyWindDirection(sc.Weather, sc.StartTime, list).Copy();
         var have = sc.Weather.Hours.Select(h => h.Time).ToHashSet();
         turned.Hours = turned.Hours.Select(h =>
         {
@@ -675,27 +675,24 @@ public sealed class MockSimController : ISimController
     {
         var sc = _scenario!;
         var output = new List<Insight>();
-        var order = known.Where(e => double.IsFinite(e.Time) && double.IsFinite(e.Dir)).ToList();
-        var swings = Direction.PlanSwings(sc.Weather, sc.StartTime, order);
-        foreach (var c in swings)
+        foreach (var c in Direction.UserWindChanges(sc.Weather, sc.StartTime, known, ms => WeatherSeriesHelpers.WeatherAt(sc.Weather, ms).WindSpeed10))
         {
-            var post = WeatherSeriesHelpers.WeatherAt(sc.Weather, c.T0 + Direction.WindTurnS * 1000).WindSpeed10;
-            var shift = Math.Abs(AngleDiffDeg(c.To, c.From));
-            if (shift < 45 || post * 3.6 < 15) continue;
+            var shift = Math.Abs(AngleDiffDeg(c.ToDir, c.FromDir));
+            if (shift < 45 || c.PostSpeed * 3.6 < 15) continue;
             var e = known.First(k => k.Id == c.Id);
-            var start = (c.T0 - sc.StartTime) / 1000;
+            var start = (c.Time - sc.StartTime) / 1000;
             var raised = Math.Max(e.MadeAt ?? e.Time, start - 1800);
             if (raised < prevT || raised > t || !Cool($"own-{c.Id}", t, 1e9)) continue;
             var inS = start - raised;
-            var clock = FormatClock(c.T0, sc.Weather.Timezone);
-            var kmh = JsRound(MsToKmh(post));
+            var clock = FormatClock(c.Time, sc.Weather.Timezone);
+            var kmh = JsRound(MsToKmh(c.PostSpeed));
             var card = NewInsight(InsightKind.WindChange, InsightSeverity.Watch, raised, x, y,
                 "Your wind change: this flank becomes the head",
-                $"You set the wind to swing from the {CompassWord(c.From)} to the {CompassWord(c.To)}, starting at about {clock}{(inS >= 60 ? $" (in {FormatDuration(inS)})" : "")}. " +
+                $"You set the wind to swing from the {CompassWord(c.FromDir)} to the {CompassWord(c.ToDir)}, starting at about {clock}{(inS >= 60 ? $" (in {FormatDuration(inS)})" : "")}. " +
                 $"It takes {Direction.WindTurnS / 60} minutes to turn, and the wind will then be about {kmh} km/h. When it has turned, the long side of the fire facing the new wind becomes the front and runs at full speed almost at once.",
                 "Know the change time; move off the flank that will become the head, or into the black, before it. Education only. LACES first. Follow your Crew Leader.",
                 [
-                    Factor("New wind", $"from the {CompassWord(c.To)}, about {kmh} km/h", $"{JsRound(shift)}° turn"),
+                    Factor("New wind", $"from the {CompassWord(c.ToDir)}, about {kmh} km/h", $"{JsRound(shift)}° turn"),
                     Factor("Change time", $"about {clock}"),
                 ],
                 "Cheney 2001; Linton coroner 2002");
@@ -727,7 +724,7 @@ public sealed class MockSimController : ISimController
 
         // Wind change approaching: Danger 30 minutes before, when there is fire on the ground.
         var known = DirectionEdits().Where(e => (e.MadeAt ?? e.Time) <= t).ToList();
-        foreach (var c in Direction.ForecastSwingsKept(_windChanges, sc.StartTime, known))
+        foreach (var c in Direction.ForecastSwingsKept(_windChanges, c => c.Time, sc.StartTime, known))
         {
             var ct = (c.Time - sc.StartTime) / 1000;
             if (hasFire && ct - 1800 > prevT && ct - 1800 <= t && Cool(FormattableString.Invariant($"wc-{c.Time}"), t, 1e9))

@@ -1,0 +1,127 @@
+@* The Insights tab of the dock (renderInsights of sheet.ts). *@
+@implements IDisposable
+
+@{
+    var s = Ctx.Session.State.Get();
+    var items = Ctx.Session.VisibleInsights(s);
+    var forecast = new HashSet<Insight>(s.ForecastInsights, ReferenceEqualityComparer.Instance);
+}
+@if (s.Error is not null)
+{
+    <div class="callout callout-danger sim-error" role="alert" data-testid="sim-error">
+        <Icon Name="warning" />
+        <div>
+            <p class="callout-title">The simulation stopped with a problem</p>
+            <p>@s.Error</p>
+            @* Lane U6: a run on the desktop puts the link's own help here (desktopSlot.run.help). *@
+            <p class="hint">The view keeps what was already computed. Open the menu (top left) and start a new scenario, or try Play again.</p>
+        </div>
+    </div>
+}
+@if (s.Compare is { } compare)
+{
+    var before = SimSession.BaselineAt(compare, s.ViewTime);
+    var now = s.Snapshot?.Stats;
+    <div class="callout callout-info compare">
+        <Icon Name="whatif" />
+        <div>
+            <p class="callout-title">What-if from @Ctx.Clock(compare.Since): @compare.Label</p>
+            @if (before is not null && now is not null)
+            {
+                <p>At @Ctx.Clock(s.ViewTime): @Format.FormatArea(now.BurntAreaHa) burnt vs @Format.FormatArea(before.BurntAreaHa) before (@Change(now.BurntAreaHa, before.BurntAreaHa)).</p>
+            }
+            else
+            {
+                <p>Play on to compare with the previous run.</p>
+            }
+        </div>
+    </div>
+}
+@if (items.Count == 0)
+{
+    <div class="empty sheet-empty">
+        <Icon Name="flame" />
+        <p class="empty-title">No insights yet</p>
+        <p>Mark where the fire is (Tools, then Fire), then press Play. Cards explaining what the fire is doing will appear here.</p>
+    </div>
+}
+else
+{
+    var coming = items.Where(i => forecast.Contains(i)).ToList();
+    if (coming.Count > 0)
+    {
+        <div class="insight-group">
+            <h3 class="section-header group-title">Coming up</h3>
+            <div class="insight-list">
+                @foreach (var i in coming)
+                {
+                    <InsightCard Insight="i" Forecast="true" OnShow="OnShow" @key="i" />
+                }
+            </div>
+        </div>
+    }
+    @* Repeats of the same phenomenon (junction zones along a big fire's edge) share one card. *@
+    var happened = InsightGroups.GroupInsights(items.Where(i => !forecast.Contains(i)));
+    if (happened.Count > 0)
+    {
+        <div class="insight-group">
+            <h3 class="section-header group-title">What the fire did, newest first</h3>
+            <div class="insight-list">
+                @foreach (var g in happened)
+                {
+                    <InsightCard Insight="g.Lead" Repeats="g.Count" First="g.First" OnShow="OnShow" @key="(g.Lead.Id, g.Count)" />
+                }
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter] public EventCallback<Insight> OnShow { get; set; }
+    [Parameter] public bool Active { get; set; }
+
+    private readonly List<Action> _off = [];
+    private string _key = "";
+    private bool _pending;
+    private bool _disposed;
+
+    protected override void OnInitialized() => _off.Add(Ctx.Session.State.Subscribe((_, _) => Schedule(),
+        s => s.ViewTime, s => s.Insights, s => s.ForecastInsights, s => s.Compare, s => s.Error));
+
+    /// <summary>Redraw at most four times a second, and only when a card or the comparison changed.</summary>
+    private void Schedule()
+    {
+        if (_pending || !Active) return;
+        _pending = true;
+        _ = Later();
+    }
+
+    private async Task Later()
+    {
+        await Task.Delay(250);
+        await InvokeAsync(() =>
+        {
+            _pending = false;
+            if (_disposed || !Active) return;
+            var s = Ctx.Session.State.Get();
+            var key = $"{string.Join('|', Ctx.Session.VisibleInsights(s).Select(i => i.Id))}|{(s.Compare is null ? "" : Math.Round(s.ViewTime / 300).ToString())}|{s.Error}";
+            if (key == _key) return;
+            _key = key;
+            StateHasChanged();
+        });
+    }
+
+    private static string Change(double a, double b)
+    {
+        if (b <= 0) return "new";
+        var d = (a - b) / b * 100;
+        return $"{(d >= 0 ? "+" : "−")}{Math.Abs(Units.JsRound(d))}%";
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        foreach (var off in _off) off();
+    }
+}

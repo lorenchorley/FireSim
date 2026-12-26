@@ -1,0 +1,89 @@
+@* A collapsed-by-default floating menu over the map: the Tools speed dial and the View card (mapMenu.ts). The open
+   state is UiState.Menu, so at most one is open. Arrow keys and Tab-away are handled by SimScreen.razor.js. *@
+<div class="@Css("map-menu", Dial ? "map-menu-dial" : "map-menu-card", Open ? "is-open" : null)" data-menu="@MenuName">
+    <button type="button" class="@(Dial ? "fab fab-ext menu-fab tools-fab" : "fab fab-sm menu-fab view-fab")" data-testid="@TestId"
+            aria-expanded="@(Open ? "true" : "false")" aria-controls="@_listId" aria-label="@($"{Label}: {CurrentLabel}")" @onclick="Toggle">
+        <span class="fab-icon" aria-hidden="true"><Icon Name="@(Dial && Open ? "close" : CurrentIcon)" /></span>
+        @if (Dial) {<span class="fab-label">@(Text ?? Label)</span>}
+    </button>
+    <div class="@Css("menu-list", Dial ? "dial-list" : "menu-card")" id="@_listId" role="group" aria-label="@Label" hidden="@(!Open)">
+        @foreach (var item in Items)
+        {
+            var i = item;
+            <button type="button" class="@Css(Dial ? "dial-item" : "menu-item", i.Class)" data-testid="@i.TestId" @attributes="Data(i)"
+                    aria-pressed="@(i.Toggle ? (i.Id == Pressed ? "true" : "false") : null)" @onclick="() => Pick(i)" @key="i.Id">
+                @if (Dial)
+                {
+                    <span class="dial-label">@if (i.Toggle) {<Icon Name="check" Class="dial-check" />}<span>@i.Label</span></span>
+                    <span class="dial-fab" aria-hidden="true">@Glyph(i)</span>
+                }
+                else
+                {
+                    <span class="menu-item-icon" aria-hidden="true">@Glyph(i)</span>
+                    <span class="menu-item-label">@i.Label</span>
+                    @if (i.Toggle) {<Icon Name="check" Class="menu-check" />}
+                }
+            </button>
+        }
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    public sealed record Item(string Id, string Label, Func<Task> OnSelect)
+    {
+        public string? Icon { get; init; }
+        /// <summary>A custom icon (the live compass needle); replaces Icon.</summary>
+        public RenderFragment? Custom { get; init; }
+        public string? TestId { get; init; }
+        public string? DataName { get; init; }
+        public string? DataValue { get; init; }
+        public string? Class { get; init; }
+        /// <summary>A choice among several: carries aria-pressed.</summary>
+        public bool Toggle { get; init; }
+    }
+
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter, EditorRequired] public MenuId Id { get; set; }
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string TestId { get; set; } = "";
+    [Parameter] public bool Dial { get; set; }
+    [Parameter] public string? Text { get; set; }
+    [Parameter, EditorRequired] public string CurrentIcon { get; set; } = "";
+    [Parameter, EditorRequired] public string CurrentLabel { get; set; } = "";
+    [Parameter] public string? Pressed { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<Item> Items { get; set; } = [];
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Asked to move the focus: to the first item (true) or back to the button.</summary>
+    [Parameter] public Func<bool, Task>? Focus { get; set; }
+
+    private readonly string _listId = UniqueId("menu");
+
+    private string MenuName => Id == MenuId.Tools ? "tools" : "view";
+    private bool Open => Ctx.Ui.Get().Menu == Id;
+
+    private static Dictionary<string, object>? Data(Item i) => i.DataName is null ? null : new() { [$"data-{i.DataName}"] = i.DataValue! };
+
+    private RenderFragment Glyph(Item i) => i.Custom ?? (b =>
+    {
+        if (i.Icon is null) return;
+        b.OpenComponent<Icon>(0);
+        b.AddComponentParameter(1, nameof(Icon.Name), i.Icon);
+        b.CloseComponent();
+    });
+
+    private async Task Toggle(MouseEventArgs e)
+    {
+        var wasOpen = Open;
+        Ctx.Ui.Set(s => s with { Menu = LayoutModel.ReduceMenu(s.Menu, MenuEventType.Toggle, Id) });
+        // Keyboard users land on the first item; a touch tap leaves focus alone (no focus ring on the map).
+        if (!wasOpen && e.Detail == 0 && Focus is not null) await Focus(true);
+    }
+
+    private async Task Pick(Item i)
+    {
+        Ctx.Ui.Set(s => s with { Menu = LayoutModel.ReduceMenu(s.Menu, MenuEventType.Pick) });
+        await i.OnSelect();
+        if (Focus is not null) await Focus(false);
+    }
+}

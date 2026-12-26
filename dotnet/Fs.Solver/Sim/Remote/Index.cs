@@ -20,5 +20,27 @@ public sealed class ConnectRemoteOptions
 
 public static class Remote
 {
-    public static Task<RemoteConnection> ConnectRemote(ConnectRemoteOptions o) => throw new NotImplementedException();
+    /// <summary><c>http://host:port/</c> to <c>ws://host:port/__firesim/engine</c> (and <c>https:</c> to <c>wss:</c>).</summary>
+    static string EngineUrl(string hostBase)
+    {
+        var u = new Uri($"{(hostBase.EndsWith('/') ? hostBase[..^1] : hostBase)}/__firesim/engine");
+        var b = new UriBuilder(u) { Scheme = u.Scheme == Uri.UriSchemeHttps ? Uri.UriSchemeWss : Uri.UriSchemeWs, Port = u.IsDefaultPort ? -1 : u.Port };
+        return b.Uri.AbsoluteUri;
+    }
+
+    public static async Task<RemoteConnection> ConnectRemote(ConnectRemoteOptions o)
+    {
+        if (o.Probe is { } probe && probe.Protocol != RemoteSimController.Protocol)
+            throw new RemoteVersionError(RemoteSimController.Protocol, FsConv.ToInt32(probe.Protocol));
+        var controller = new RemoteSimController();
+        await controller.Connect(new RemoteConnectOptions { Url = EngineUrl(o.Base), Code = o.Code, SocketFactory = o.SocketFactory }).ConfigureAwait(false);
+        return new RemoteConnection
+        {
+            Controller = controller,
+            Info = controller.Info!,
+            RttMs = controller.RttMs,
+            OnClosed = controller.OnClosed,
+            Close = controller.Dispose,
+        };
+    }
 }

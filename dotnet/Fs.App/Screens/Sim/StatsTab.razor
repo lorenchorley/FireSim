@@ -1,0 +1,128 @@
+@* The Stats tab of the dock (renderStats of sheet.ts), with the "Data used" card. *@
+@using System.Globalization
+@implements IDisposable
+
+@if (_snapshot is not null)
+{
+    var st = _snapshot.Stats;
+    var s = Ctx.Session.State.Get();
+    var unit = Ctx.Settings.Get().Units;
+    var before = s.Compare is null ? null : SimSession.BaselineAt(s.Compare, st.Time);
+    var rating = WeatherCalc.RatingStyleOf(st.FireDangerRating);
+    <div class="stats-live">
+        <div class="stat-grid">
+            @Tile("Area burnt", Format.FormatArea(st.BurntAreaHa), before is not null ? $"before: {Format.FormatArea(before.BurntAreaHa)}" : $"{Format.FormatNumber(st.BurningCells)} cells burning")
+            @Tile("Fire edge (perimeter)", $"{Format.FormatNumber(st.PerimeterKm, 1)} km", "length of the burning and burnt edge")
+            @Tile("Head fire", st.HeadRos > 0 ? Format.FormatRos(st.HeadRos) : "–", double.IsFinite(st.HeadDir) && st.HeadRos > 0 ? $"running {Format.FormatHeading(st.HeadDir)}" : "no active head")
+            @Tile("Max intensity", Format.FormatIntensity(st.MaxIntensity), IntensityMeaning(st.MaxIntensity))
+            @Tile("Flame height", _maxFlame > 0 ? Format.FormatMetres(_maxFlame) : "–", "tallest burning now")
+            @Tile("Spot fires", st.SpotFires.ToString(CultureInfo.InvariantCulture), $"{Format.FormatNumber(st.ActiveEmbers)} embers in the air{(st.EmbersLeftDomain != 0 ? $" · {st.EmbersLeftDomain} left the area" : "")}")
+            @Tile("Convective number", double.IsFinite(st.ConvectiveNumber) ? Format.FormatNumber(st.ConvectiveNumber, 1) : "–", Regime(st.ConvectiveNumber))
+            @Tile("FFDI (fire danger index)", Format.FormatNumber(st.Ffdi), rating.Key == "none" ? "below moderate" : $"{rating.Label} (approx.)")
+            @Tile("Litter moisture", Format.FormatPercent(st.DeadFuelMoistureMean, 1), "mean over the area")
+            @Tile("Weather now", $"{Format.FormatTemp(st.Weather.Temperature)} · {Format.FormatRH(st.Weather.RelativeHumidity)}", $"{Format.FormatDirFrom(st.Weather.WindDir10)} {Format.FormatWind(st.Weather.WindSpeed10, unit)}")
+        </div>
+        <p class="hint">Wind @Format.FormatWind(st.Weather.WindSpeed10, unit) ≈ @Units.JsRound(Units.MsToKmh(st.Weather.WindSpeed10)) km/h at 10 m in the open. Spot distances: @(st.SpotFires != 0 ? Format.FormatDistance(_snapshot.SpotFires.Select(x => x.Distance).Append(0).Max()) + " furthest" : "none yet").</p>
+        <h3 class="section-header"><span>How the model runs</span></h3>
+        <Kv Rows="PerfRows(s)" Dense="true" Label="Performance" />
+    </div>
+}
+else
+{
+    <div class="stats-live"><p class="hint stats-empty">Statistics appear once the simulation has produced its first results.</p></div>
+}
+<ul class="list">
+    <li><button type="button" class="list-row two-line" data-testid="stats-model-card" @onclick="Ctx.Host.OpenModelCard"><span class="list-lead"><Icon Name="cube" /></span><span class="list-body"><span class="list-title">How this simulation works</span><span class="list-sub">What is 2-D and what is 3-D, grid sizes and time steps</span></span><span class="list-trail"><Icon Name="chevron-right" /></span></button></li>
+</ul>
+<DataCard />
+
+@code {
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter] public bool Active { get; set; }
+
+    private readonly List<Action> _off = [];
+    private SimSnapshot? _snapshot;
+    private double _maxFlame;
+    private double _fps;
+    private int _drawCalls;
+    private bool _pending;
+    private bool _disposed;
+    private bool _wasActive;
+
+    protected override void OnInitialized()
+    {
+        _off.Add(Ctx.Session.State.Subscribe((_, _) => Schedule(), s => s.ViewTime, s => s.Snapshot, s => s.Compare, s => s.WorkerSpeed));
+        _off.Add(Ctx.Settings.Subscribe((_, _) => Schedule(), s => s.Units));
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var opened = Active && !_wasActive;
+        _wasActive = Active;
+        if (opened) await Read();
+    }
+
+    private void Schedule()
+    {
+        if (_pending || !Active) return;
+        _pending = true;
+        _ = Later();
+    }
+
+    private async Task Later()
+    {
+        await Task.Delay(250);
+        await InvokeAsync(async () =>
+        {
+            _pending = false;
+            if (_disposed || !Active) return;
+            await Read();
+            StateHasChanged();
+        });
+    }
+
+    private async Task Read()
+    {
+        _snapshot = Ctx.Session.State.Get().Snapshot;
+        _maxFlame = 0;
+        if (_snapshot is null) return;
+        var f = _snapshot.Fire;
+        for (var k = 0; k < f.BurnState.Length; k++)
+        {
+            if (f.BurnState[k] == (byte)BurnState.Burning && f.FlameHeight[k] > _maxFlame) _maxFlame = f.FlameHeight[k];
+        }
+
+        var map = await Ctx.View.Stats();
+        (_fps, _drawCalls) = (map.Fps, map.DrawCalls);
+    }
+
+    private IReadOnlyList<Kv.Row> PerfRows(SessionState s)
+    {
+        var g = Ctx.Scenario.Terrain.Grid;
+        var store = Ctx.Session.Snapshots;
+        var ms = _snapshot!.Stats.MsPerSimMinute;
+        return
+        [
+            new("Wind model", UiState.Has3dAtmosphere(_snapshot) ? "3-D atmosphere: plume, cold air and slope winds" : "Fast: the forecast wind fitted to the terrain (no plume or cold air)"),
+            new("Fire grid", $"{Format.FormatNumber(g.Nx)} × {Format.FormatNumber(g.Ny)} cells of {Format.FormatNumber(g.CellSize)} m"),
+            new("Compute time", double.IsFinite(ms) ? $"{Format.FormatNumber(ms, 1)} ms per simulated minute" : "–"),
+            new("Worker speed", s.WorkerSpeed > 0 ? $"{Format.FormatNumber(s.WorkerSpeed)}× real time" : "idle"),
+            new("3-D view", $"{_fps.ToString(CultureInfo.InvariantCulture)} frames/s · {Format.FormatNumber(_drawCalls)} draw calls"),
+            new("Replay memory", $"{Format.FormatNumber(store.TotalBytes / 1048576, 0)} MB · {store.Size} pictures, every {Format.FormatNumber(store.Spacing / 60)} min"),
+        ];
+    }
+
+    private static string Regime(double nc) =>
+        !double.IsFinite(nc) || nc < 2 ? "wind drives the fire" : nc > 10 ? "the smoke column drives the fire" : "wind and smoke column both matter";
+
+    private static string IntensityMeaning(double i) =>
+        i < 500 ? "hand tools can hold it" : i < 2000 ? "tankers and machinery" : i < 4000 ? "limit of direct attack" : i < 10000 ? "indirect attack only" : "crown fire likely";
+
+    private static RenderFragment Tile(string label, string value, string note) => @<div class="stat sim-stat"><span class="stat-num">@value</span><span class="stat-cap">@label</span><span class="stat-note">@note</span></div>;
+
+    public void Dispose()
+    {
+        _disposed = true;
+        foreach (var off in _off) off();
+    }
+}

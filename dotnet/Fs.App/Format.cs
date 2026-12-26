@@ -9,7 +9,7 @@ public enum SpeedUnit { Kmh, Ms }
 
 public static class Format
 {
-    public const string DEFAULT_TZ = "Australia/Sydney";
+    public const string DEFAULT_TZ = CivilTime.Sydney;
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private static readonly string[] Weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -29,16 +29,8 @@ public static class Format
 
     // ── time ──
 
-    public static TimeZoneInfo Zone(string tz)
-    {
-        if (TimeZoneInfo.TryFindSystemTimeZoneById(tz, out var z)) return z;
-        // Windows without ICU (InvariantGlobalization) does not know the IANA names.
-        if (tz.StartsWith("Australia/", StringComparison.Ordinal) && TimeZoneInfo.TryFindSystemTimeZoneById("AUS Eastern Standard Time", out z)) return z;
-        return TimeZoneInfo.Utc;
-    }
-
-    private static DateTime Local(double ms, string tz) =>
-        TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Floor(ms)), Zone(tz)).DateTime;
+    /// <summary>The civil time at an instant; UTC for a zone that nobody knows.</summary>
+    public static DateTime Local(double ms, string tz) => DateTime.UnixEpoch.AddMilliseconds(Math.Floor(ms) + TzOffsetHours(ms, tz) * 3600_000);
 
     public static string FormatClock(double ms, string tz = DEFAULT_TZ, bool withSeconds = false)
     {
@@ -67,7 +59,7 @@ public static class Format
     }
 
     public static double TzOffsetHours(double ms, string tz = DEFAULT_TZ) =>
-        Zone(tz).GetUtcOffset(DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Floor(ms))).TotalHours;
+        (CivilTime.OffsetMinutes(ms, tz) ?? 0) / 60;
 
     public static string ZonedDate(double ms, string tz = DEFAULT_TZ) => Local(ms, tz).ToString("yyyy'-'MM'-'dd", Inv);
 
@@ -236,7 +228,7 @@ public static class Format
 
     public static string FormatSpeedHint(double speed)
     {
-        if (!double.IsFinite(speed)) return "As fast as the phone can compute";
+        if (!double.IsFinite(speed)) return $"As fast as the {ThisDevice.Noun} can compute";
         if (speed == 1) return "Real time: 1 s of fire per second";
         if (speed < 1) return $"Slow motion: 1 s of fire takes {SpeedNumber(1 / speed)} s";
         if (speed < 60) return $"{SpeedNumber(speed)} s of fire per second";

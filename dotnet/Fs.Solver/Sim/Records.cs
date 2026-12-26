@@ -1,4 +1,4 @@
-// src/sim/records.ts: the recorded user actions of a run.
+// src/sim/records.ts: the recorded user actions of a run, applied in (time, insertion) order.
 namespace Fs.Solver.Sim;
 
 public abstract class RecordBody
@@ -39,55 +39,60 @@ public sealed class SimRecord
 
 public static class Records
 {
-    /// <summary>(time, seq) order.</summary>
     public static int RecordOrder(SimRecord a, SimRecord b)
     {
         double d = a.Time - b.Time;
-        return d > 0 ? 1 : d < 0 ? -1 : a.Seq - b.Seq;
+        if (d < 0) return -1;
+        if (d > 0) return 1;
+        return a.Seq.CompareTo(b.Seq);
     }
 
-    /// <summary>
-    /// Active edits after applying <paramref name="applied"/> (record seqs in application order): an edit replaces an
-    /// active edit with the same id (moving to the end), a removal drops it.
-    /// </summary>
     public static (FuelEdit[] Fuel, WindEdit[] Wind, WindDirectionEdit[] WindDirection) ActiveEdits(IReadOnlyDictionary<int, SimRecord> records, IReadOnlyList<int> applied)
     {
         var list = new List<ScenarioEdit>();
-        foreach (int seq in applied)
+        for (int a = 0; a < applied.Count; a++)
         {
-            if (!records.TryGetValue(seq, out SimRecord? r)) continue;
-            if (r.Body is RecordBody.Edit edit)
+            if (!records.TryGetValue(applied[a], out SimRecord? r)) continue;
+            if (r.Body is RecordBody.Edit e)
             {
-                int i = list.FindIndex(e => e.Id == edit.ScenarioEdit.Id);
+                int i = list.FindIndex(x => x.Id == e.ScenarioEdit.Id);
                 if (i >= 0) list.RemoveAt(i);
-                list.Add(edit.ScenarioEdit);
+                list.Add(e.ScenarioEdit);
             }
-            else if (r.Body is RecordBody.RemoveEdit remove)
+            else if (r.Body is RecordBody.RemoveEdit rm)
             {
-                int i = list.FindIndex(e => e.Id == remove.Id);
+                int i = list.FindIndex(x => x.Id == rm.Id);
                 if (i >= 0) list.RemoveAt(i);
             }
         }
-        return ([.. list.OfType<FuelEdit>()], [.. list.OfType<WindEdit>()], [.. list.OfType<WindDirectionEdit>()]);
+        var fuel = new List<FuelEdit>();
+        var wind = new List<WindEdit>();
+        var windDirection = new List<WindDirectionEdit>();
+        foreach (ScenarioEdit e in list)
+        {
+            if (e is FuelEdit f) fuel.Add(f);
+            else if (e is WindEdit w) wind.Add(w);
+            else windDirection.Add((WindDirectionEdit)e);
+        }
+        return (fuel.ToArray(), wind.ToArray(), windDirection.ToArray());
     }
 
-    /// <summary>The seqs of records that change the fuel map (fuel edits and their removals), in application order.</summary>
     public static int[] FuelSequence(IReadOnlyDictionary<int, SimRecord> records, IReadOnlyList<int> applied)
     {
         var @out = new List<int>();
-        var fuelIds = new Dictionary<string, bool>(StringComparer.Ordinal);
-        foreach (int seq in applied)
+        var isFuel = new Dictionary<string, bool>(StringComparer.Ordinal);
+        for (int a = 0; a < applied.Count; a++)
         {
+            int seq = applied[a];
             if (!records.TryGetValue(seq, out SimRecord? r)) continue;
-            if (r.Body is RecordBody.Edit edit)
+            if (r.Body is RecordBody.Edit e)
             {
-                bool fuel = edit.ScenarioEdit is FuelEdit;
-                fuelIds[edit.ScenarioEdit.Id] = fuel;
-                if (fuel) @out.Add(seq);
+                isFuel[e.ScenarioEdit.Id] = e.ScenarioEdit is FuelEdit;
+                if (e.ScenarioEdit is FuelEdit) @out.Add(seq);
             }
-            else if (r.Body is RecordBody.RemoveEdit remove && fuelIds.GetValueOrDefault(remove.Id)) @out.Add(seq);
+            else if (r.Body is RecordBody.RemoveEdit rm && isFuel.TryGetValue(rm.Id, out bool fuel) && fuel) @out.Add(seq);
         }
-        return [.. @out];
+        return @out.ToArray();
     }
 
     public static bool SameSequence(IReadOnlyList<int> a, IReadOnlyList<int> b)

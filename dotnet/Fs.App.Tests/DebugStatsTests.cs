@@ -833,7 +833,7 @@ public sealed partial class DebugStatsTests
     public void BuildDebugStats_SliceRecording_SaysItsState(string state, string? offFor, int count, string value, string? note)
     {
         // Arrange
-        var status = new SliceRecordingStatus(state, offFor, count, count * 48_696, 6 * 1048576);
+        var status = new SliceRecordingStatus { State = state, OffFor = offFor, Count = count, Bytes = count * 48_696, BudgetBytes = 6 * 1048576 };
         var input = Full() with { SliceRecording = new SliceRecordingFacts(status, count > 0 ? "11:30 to 12:40" : null) };
 
         // Act

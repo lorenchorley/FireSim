@@ -1,6 +1,6 @@
 # Phone check-list
 
-One list for one installed app: **FireSim 0.9.0** (versionCode 13). It replaces the seven lists in section 12 of `air-slice-wind-detail-honest-speed.md`, which stay there for the details. Nothing here has been tried on a phone yet.
+One list for one installed app: **FireSim 0.9.1** (versionCode 14; it is 0.9.0 with the area choice fixed). It replaces the seven lists in section 12 of `air-slice-wind-detail-honest-speed.md`, which stay there for the details. Nothing here has been tried on a phone yet.
 
 **Only check 12 blocks other work** (decision D42): it must be done before 0.11.0 changes the desktop link. If time is short, do 1, 2, 3, 7 and 12.
 

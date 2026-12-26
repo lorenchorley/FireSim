@@ -1,0 +1,239 @@
+@* The timeline strip (scrubber.ts): a slider over the whole scenario, ‹ › by the display step, the fast-forward status
+   and the speed signal. Pointers and widths come from SimScreen.razor.js; the arithmetic is TimelineModel. *@
+@using System.Globalization
+@implements IDisposable
+
+<div class="@Css("scrubber", _drag is not null ? "is-scrubbing" : null, Seeking ? "is-seeking" : null)" data-testid="timeline" data-pace="@_dataPace" style="@_vars">
+    <button type="button" class="icon-btn tl-step tl-step-prev" data-testid="scrub-prev" aria-label="Back @StepWord" title="Back @StepWord (hold to repeat)" disabled="@(At <= 0)"><Icon Name="chevron-left" /></button>
+    <div class="tl-mid">
+        <div class="tl-slider" data-testid="scrubber" data-focus-home="" role="slider" tabindex="0" aria-label="Simulation time" aria-valuemin="0" aria-valuemax="@Math.Round(D)"
+             aria-valuenow="@Math.Round(_ariaNow)" aria-valuetext="@_ariaText" @onkeydown="Key">
+            <div class="tl-area">
+                <div class="tl-rail"><div class="tl-head"></div><div class="tl-played"></div><div class="tl-seek-done"></div><div class="tl-seek-todo"></div></div>
+                @* While waiting: a short amber run under the rail that ends at the thumb. *@
+                <div class="tl-pace-run" hidden="@(Level != PaceLevel.Waiting)" aria-hidden="true"></div>
+                <div class="tl-hours" aria-hidden="true">
+                    @foreach (var t in _ticks) {<span class="@(t.Major ? "tl-hour tl-hour-major" : "tl-hour")" style="left: @Left(Fraction(t.T))"></span>}
+                </div>
+                <div class="tl-labels" aria-hidden="true">
+                    @if (_edges.Start) {<span class="tl-label tl-label-start" style="left: 0%">@Ctx.Clock(0)</span>}
+                    @foreach (var t in _ticks.Where(t => t.Major)) {<span class="tl-label" style="left: @Left(Fraction(t.T))">@Ctx.Clock(t.T)</span>}
+                    @if (_edges.End) {<span class="tl-label tl-label-end" style="left: 100%">@Ctx.Clock(D)</span>}
+                </div>
+                <div class="tl-marks" aria-hidden="true">
+                    @foreach (var (cls, frac) in _marks) {<span class="@cls" style="left: @Left(frac)"></span>}
+                </div>
+                <div class="tl-target" hidden="@(!Seeking)" aria-hidden="true"></div>
+                <div class="tl-thumb" aria-hidden="true"></div>
+                <div class="tl-bubble" hidden="@(_drag is null)" aria-hidden="true">
+                    <span class="tl-bubble-main">@_bubbleMain</span><span class="tl-bubble-sub" hidden="@(_bubbleSub.Length == 0)">@_bubbleSub</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <button type="button" class="icon-btn tl-step tl-step-next" data-testid="scrub-next" aria-label="Forward @StepWord" title="Forward @StepWord (hold to repeat)" disabled="@(At >= D)"><Icon Name="chevron-right" /></button>
+    <button type="button" class="btn btn-text tl-cancel" data-testid="seek-cancel" aria-label="Cancel the fast-forward" hidden="@(!Seeking)" @onclick="() => Ctx.Session.CancelSeek()">Cancel</button>
+    <div class="tl-status" data-testid="seek-status" role="status" hidden="@(!Seeking)">
+        <span class="spinner spinner-sm" aria-hidden="true"></span>
+        <span class="tl-status-text">@_statusText</span>
+        <span class="tl-status-pct" aria-hidden="true">@_statusPct</span>
+    </div>
+    <button type="button" class="icon-btn tl-pace" data-testid="pace-btn" aria-label="@PaceModel.PACE_BUTTON_LABEL" aria-haspopup="dialog"
+            aria-expanded="@(SheetOpen ? "true" : "false")" hidden="@(!Slow && !SheetOpen)" @onclick="@(() => Ctx.Popovers.Toggle("pace"))"><Icon Name="gauge" Size="20" /></button>
+    <span class="sr-only" data-testid="pace-live" role="status" aria-live="polite">@_paceLive</span>
+</div>
+
+@code {
+    /// <summary>Least distance (px) between two clock labels.</summary>
+    private const double MinLabelPx = 62;
+
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+
+    private readonly List<Action> _off = [];
+    private readonly List<(string Class, double Frac)> _marks = [];
+    private IReadOnlyList<TimeTick> _ticks = [];
+    private (bool Start, bool End) _edges;
+    private IReadOnlyList<WindChange> _changes = [];
+    private IReadOnlyList<WindChange> _shownChanges = [];
+    private IReadOnlyList<(string Id, double Time)> _ownChanges = [];
+    private IReadOnlyList<EditAt>? _editsSeen;
+    private DragState? _drag;
+    private double _width = 1;
+    private double _seekFrom;
+    private bool _wasSeeking;
+    private string _vars = "", _marksKey = "", _textKey = "", _ariaText = "", _statusText = "", _statusPct = "", _paceLive = "";
+    private string _bubbleMain = "", _bubbleSub = "", _dataPace = "ok", _shown = "";
+    private double _ariaNow;
+    private PaceLevel? _paceLevel;
+    private double? _paceAnnouncedAt;
+
+    private SessionState State => Ctx.Session.State.Get();
+    private double D => Ctx.Scenario.Duration;
+    private bool Seeking => State.SeekTarget is not null;
+    private PaceLevel? Level => Seeking ? null : State.Pace?.Level;
+    private bool Slow => Level is PaceLevel.Behind or PaceLevel.Waiting;
+    private bool SheetOpen => Ctx.Popovers.OpenId == "pace";
+    private double At => State.SeekTarget ?? (_drag?.T ?? State.ViewTime);
+    private string StepWord => Format.FormatStepLabel(State.TimeStep);
+
+    private double Fraction(double t) => TimelineModel.TimeToFraction(t, D);
+    private static string Left(double frac) => (frac * 100).ToString("F3", CultureInfo.InvariantCulture) + "%";
+
+    protected override void OnInitialized()
+    {
+        var startMs = Ctx.Scenario.StartTime;
+        _changes = WeatherCalc.DetectWindChanges(Ctx.Scenario.Weather.Hours).Where(c => c.Time > startMs && c.Time < startMs + D * 1000).ToList();
+        _shownChanges = _changes;
+        _off.Add(Ctx.Session.State.Subscribe((_, _) => Refresh(), s => s.ViewTime, s => s.HeadTime, s => s.Playing, s => s.Insights,
+            s => s.ForecastInsights, s => s.Edits, s => s.Reviewing, s => s.SeekTarget, s => s.SeekProgress, s => s.TimeStep, s => s.Pace));
+        _off.Add(Ctx.Popovers.State.Subscribe((_, _) => Refresh()));
+        Compose();
+    }
+
+    private void Refresh()
+    {
+        if (Compose()) StateHasChanged();
+    }
+
+    private bool Compose()
+    {
+        var s = State;
+        var startMs = Ctx.Scenario.StartTime;
+        var shown = _drag?.T ?? s.ViewTime;
+        var vars = $"--view: {Left(Fraction(shown))}; --head: {Left(Fraction(s.HeadTime))};";
+
+        // Fast-forward: the reached part and the part still to compute up to the target.
+        var seeking = s.SeekTarget is not null;
+        if (seeking && !_wasSeeking) _seekFrom = s.ViewTime;
+        _wasSeeking = seeking;
+        if (s.SeekTarget is { } target)
+        {
+            var from = Math.Min(_seekFrom, target);
+            var reached = Math.Min(Math.Max(s.ViewTime, from), target);
+            vars += $" --seek-from: {Left(Fraction(from))}; --seek-reached: {Left(Fraction(reached))}; --seek-target: {Left(Fraction(target))};";
+            _statusText = $"Computing to {Ctx.Clock(target, s.TimeStep < 60)}…";
+            _statusPct = $"{TimelineModel.SeekPercent(s.SeekProgress)} %";
+        }
+
+        _vars = vars;
+
+        // The speed signal (hidden while a jump computes). It stays while its sheet is open.
+        var level = Level;
+        _dataPace = level is PaceLevel.Behind or PaceLevel.Waiting ? Layers.Word(level.Value) : "ok";
+        if (level != _paceLevel)
+        {
+            var at = (double)Environment.TickCount64;
+            if (PaceModel.ShouldAnnounce(_paceLevel, level, _paceAnnouncedAt, at))
+            {
+                _paceAnnouncedAt = at;
+                _paceLive = PaceModel.PACE_ANNOUNCEMENT;
+            }
+            else if (level != PaceLevel.Waiting) _paceLive = "";
+            _paceLevel = level;
+        }
+
+        // Text and ARIA change at most every few seconds of simulated time.
+        var textKey = $"{Math.Floor(shown / 10)}|{Math.Floor(s.HeadTime / 10)}|{s.TimeStep}";
+        if (textKey != _textKey)
+        {
+            _textKey = textKey;
+            var secs = s.TimeStep < 60;
+            _ariaNow = shown;
+            _ariaText = $"{Ctx.Clock(shown, secs)}, {Format.FormatElapsedShort(shown)} since the start; computed to {Ctx.Clock(s.HeadTime, secs)}";
+        }
+
+        // Only cards already revealed get a tick: the timeline must not give away what the fire will do next.
+        if (!ReferenceEquals(s.Edits, _editsSeen))
+        {
+            _editsSeen = s.Edits;
+            var own = Fs.Solver.Scenario.WindDirection.WindDirectionEdits(s.Edits.Select(e => e.Edit));
+            _shownChanges = Fs.Solver.Scenario.WindDirection.ForecastSwingsKept(_changes, c => c.Time, startMs, own);
+            _ownChanges = own.Select(e => (e.Id, e.Time)).ToList();
+        }
+
+        var revealed = s.Insights.Where(i => i.Severity != InsightSeverity.Info && i.Time <= s.ViewTime + 1).ToList();
+        var marksKey = $"{string.Join(',', revealed.Select(i => i.Id))}|{_width}|{_shownChanges.Count}|{string.Join(',', _ownChanges.Select(c => $"{c.Id}@{c.Time}"))}";
+        if (marksKey != _marksKey)
+        {
+            _marksKey = marksKey;
+            _marks.Clear();
+            _marks.AddRange(_shownChanges.Select(c => ("tl-mark tl-mark-change", (c.Time - startMs) / 1000 / D)));
+            _marks.AddRange(_ownChanges.Select(c => ("tl-mark tl-mark-change tl-mark-own", c.Time / D)));
+            _marks.AddRange(TimelineModel.CardMarks(revealed, D, _width).Select(m => ($"tl-mark tl-mark-{Layers.Word(m.Severity)}", m.Frac)));
+        }
+
+        var key = string.Join('|', _vars, _marksKey, _textKey, _statusPct, _statusText, _dataPace, _paceLive, s.TimeStep, s.SeekTarget, SheetOpen,
+            At <= 0, At >= D, _drag, _bubbleMain, _bubbleSub);
+        if (key == _shown) return false;
+        _shown = key;
+        return true;
+    }
+
+    /// <summary>The clock ticks depend on the width of the track.</summary>
+    public void Width(double width)
+    {
+        _width = width;
+        var startMs = Ctx.Scenario.StartTime;
+        var offset = TimelineModel.OffsetSeconds(Format.TzOffsetHours(startMs, Ctx.Tz));
+        _ticks = TimelineModel.TimeTicks(startMs, D, offset, width, MinLabelPx).Ticks;
+        var xs = _ticks.Where(t => t.Major).Select(t => Fraction(t.T) * width).ToList();
+        _edges = TimelineModel.EdgeLabels(xs, width, MinLabelPx);
+        _shown = "";
+        Refresh();
+    }
+
+    private void Bubble()
+    {
+        if (_drag is not { } drag) return;
+        var s = State;
+        _bubbleMain = $"{Ctx.Clock(drag.T, s.TimeStep < 60)} · {Format.FormatElapsedShort(drag.T)}";
+        var notes = new List<string>();
+        if (drag.T > s.HeadTime + 1) notes.Add("will compute");
+        if (drag.Factor < 1) notes.Add($"fine ×{drag.Factor.ToString(CultureInfo.InvariantCulture)}");
+        _bubbleSub = string.Join(" · ", notes);
+    }
+
+    /// <summary>Tap = jump, drag = scrub.</summary>
+    public void ScrubStart(double x, double left, double width)
+    {
+        Ctx.Session.BeginScrub();
+        _drag = TimelineModel.DragStart(x, left, width, D, TimelineModel.SnapFor(State.TimeStep));
+        Ctx.Session.Scrub(_drag.T);
+        Bubble();
+        Refresh();
+    }
+
+    public double? ScrubMove(double x, double dy, double width)
+    {
+        if (_drag is null) return null;
+        _drag = TimelineModel.DragMove(_drag, x, dy, width, D, State.TimeStep);
+        Ctx.Session.Scrub(_drag.T);
+        Bubble();
+        Refresh();
+        return Fraction(_drag.T);
+    }
+
+    public void ScrubEnd(bool up, double x, double dy, double width)
+    {
+        if (_drag is null) return;
+        if (up) _drag = TimelineModel.DragMove(_drag, x, dy, width, D, State.TimeStep);
+        var t = _drag.T;
+        _drag = null;
+        _bubbleMain = _bubbleSub = "";
+        Ctx.Session.EndScrub(t);
+        Refresh();
+    }
+
+    /// <summary>One press of ‹ or ›; a held button repeats and speeds up.</summary>
+    public void Step(int dir, int repeat) => Ctx.Session.Seek((State.SeekTarget ?? State.ViewTime) + dir * TimelineModel.RepeatStepS(State.TimeStep, repeat));
+
+    private void Key(KeyboardEventArgs e)
+    {
+        if (TimelineModel.KeyboardTarget(e.Key, e.ShiftKey, State.SeekTarget ?? State.ViewTime, State.TimeStep, D) is { } t) Ctx.Session.Seek(t);
+    }
+
+    public void Dispose()
+    {
+        foreach (var off in _off) off();
+    }
+}

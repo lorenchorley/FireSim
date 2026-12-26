@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Fs.App.Components;
+using ScenarioParams = Fs.Scenario.ScenarioParams;
 using static Fs.App.Core.Units;
 
 namespace Fs.App;
@@ -78,18 +79,8 @@ public static partial class SetupModel
 
     public static readonly IReadOnlyList<int> EXTENTS_KM = [3, 6, 9];
 
-    // scenario/params.ts: a copy until Fs.Scenario is referenced by this project (ScenarioParams.BuiltFireCell).
-    public const double FIRE_CELL_M = 30;
-    public const double HIGH_DETAIL_CELL_M = 20;
-    public const double HIGH_DETAIL_MAX_EXTENT_M = 6000;
-
-    public static (double CellM, bool Coarsened) BuiltFireCell(double extentM, double? requestedCellM = null, TierRequest? tier = null, DesktopDetailLevel? desktopDetail = null)
-    {
-        if (desktopDetail is { } level) return (level == DesktopDetailLevel.Finest ? 10 : 20, false);
-        var wantsHigh = requestedCellM <= HIGH_DETAIL_CELL_M || tier == TierRequest.High;
-        if (!wantsHigh) return (FIRE_CELL_M, false);
-        return extentM <= HIGH_DETAIL_MAX_EXTENT_M ? (HIGH_DETAIL_CELL_M, false) : (FIRE_CELL_M, true);
-    }
+    public static (double CellM, bool Coarsened) BuiltFireCell(double extentM, double? requestedCellM = null, TierRequest? tier = null, DesktopDetailLevel? desktopDetail = null) =>
+        ScenarioParams.BuiltFireCell(extentM, requestedCellM, tier, desktopDetail);
 
     /// <summary>Round up to the next 10 minutes.</summary>
     public static double RoundTo10(double ms) => Math.Ceiling(ms / 600_000) * 600_000;
@@ -181,9 +172,10 @@ public static partial class SetupModel
         var where = s.Where == WhereMode.Gps ? WhereMode.Demo : s.Where; // a fix is needed again
         // "The box" with nothing usable in it would come back with nothing chosen.
         if (where == WhereMode.Manual && manualText.Length == 0) where = WhereMode.Demo;
-        return s with
+        // A form saved by 0.9.0 or before can hold a day of another area: the area is what the person chose, so the day follows it.
+        return DayOfPlace(s with
         {
-            DemoSiteId = DemoSiteList.DEMO_SITES.Any(x => x.Id == s.DemoSiteId) ? s.DemoSiteId : d.DemoSiteId,
+            DemoSiteId = DemoSites.All.Any(x => x.Id == s.DemoSiteId) ? s.DemoSiteId : d.DemoSiteId,
             Gps = null,
             Where = where,
             ManualText = manualText,
@@ -191,7 +183,7 @@ public static partial class SetupModel
             PresetId = Content.WEATHER_PRESETS.Any(p => p.Id == s.PresetId) ? s.PresetId : d.PresetId,
             ReplayId = Content.REPLAYS.Any(r => r.Id == s.ReplayId) ? s.ReplayId : d.ReplayId,
             DurationH = (int)Math.Min(12, Math.Max(1, JsRound(duration))),
-        };
+        });
     }
 
     /// <summary>Approximate ground elevation (m) of the demo sites, for the psychrometer pressure.</summary>
@@ -214,12 +206,39 @@ public static partial class SetupModel
     public static double BeltRh(double dry, double wet, double elevationM = 0) =>
         WeatherCalc.RelativeHumidityFromWetBulb(dry, wet, WeatherCalc.PressureAtElevation(elevationM));
 
+    /// <summary>
+    /// Whether the historic day chosen belongs to the place chosen. A run of a historic day is always built where that fire was, so a day of
+    /// another place would open that other place. The TypeScript let that through (0.8.0, 0.9.0): every area opened Katoomba, the first day of the list.
+    /// </summary>
+    public static bool ReplayFitsPlace(SetupState s) =>
+        s.Where == WhereMode.Demo && Content.REPLAYS.Any(r => r.Id == s.ReplayId && r.SiteId == s.DemoSiteId);
+
+    /// <summary>The form with a demo area chosen; with historic weather the day becomes one of that area, when it has one.</summary>
+    public static SetupState WithSite(SetupState s, string id) => DayOfPlace(s with { Where = WhereMode.Demo, DemoSiteId = id });
+
+    /// <summary>The form with a weather source chosen; historic weather starts on a day of the area chosen, when it has one.</summary>
+    public static SetupState WithWeather(SetupState s, WeatherChoice weather) => DayOfPlace(s with { Weather = weather });
+
+    /// <summary>The form with a historic day chosen: the place becomes the area where that fire was.</summary>
+    public static SetupState WithReplay(SetupState s, ReplayOption replay) => s with { ReplayId = replay.Id, Where = WhereMode.Demo, DemoSiteId = replay.SiteId };
+
+    /// <summary>
+    /// With historic weather in a demo area: the form with a day of that area, when it has one (else unchanged, and ValidateSetup refuses).
+    /// The screen applies it after every change, so the area shown is the area that is built.
+    /// </summary>
+    public static SetupState DayOfPlace(SetupState s)
+    {
+        if (s.Weather != WeatherChoice.Replay || s.Where != WhereMode.Demo || ReplayFitsPlace(s)) return s;
+        var day = Content.REPLAYS.FirstOrDefault(r => r.SiteId == s.DemoSiteId);
+        return day is null ? s : s with { ReplayId = day.Id };
+    }
+
     public static SetupCentre ResolveCentre(SetupState s)
     {
         if (s.Where == WhereMode.Demo)
         {
-            var site = DemoSiteList.DEMO_SITES.FirstOrDefault(x => x.Id == s.DemoSiteId);
-            return site is null ? new SetupCentre(Error: "Pick a demo site.") : new SetupCentre(site.Centre, site.Id, site.Name);
+            var site = DemoSites.All.FirstOrDefault(x => x.Id == s.DemoSiteId);
+            return site is null ? new SetupCentre(Error: "Pick a demo site.") : new SetupCentre(site.Centre.Copy(), site.Id, site.Name);
         }
 
         if (s.Where == WhereMode.Gps)
@@ -240,6 +259,9 @@ public static partial class SetupModel
         return new SetupCentre(found.Position, Name: name.Length > 0 ? name : "Your location");
     }
 
+    /// <summary>Said when the weather is a historic day and the place chosen has none.</summary>
+    public const string NO_DAY_HERE = "There is no historic fire day for this place. Pick a day from the list, which moves the area to that fire, or another weather source.";
+
     /// <summary>Why the form cannot be built (empty: it can). <paramref name="desktop"/> refuses a finer level an area cannot take.</summary>
     public static List<string> ValidateSetup(SetupState s, double now, ISetupDesktop? desktop = null)
     {
@@ -247,6 +269,7 @@ public static partial class SetupModel
         var c = ResolveCentre(s);
         if (c.Error is not null) errs.Add(c.Error);
         if (desktop?.ChosenDetailRefusal(s.ExtentKm) is { } refused) errs.Add(refused);
+        if (s.Weather == WeatherChoice.Replay && !ReplayFitsPlace(s)) errs.Add(NO_DAY_HERE);
         if (s.Weather == WeatherChoice.Past && s.PastTime > now) errs.Add("A past date must be before now.");
         if (s.Weather == WeatherChoice.Forecast && (s.ForecastTime < now - 3600_000 || s.ForecastTime > now + 16d * 24 * 3600_000)) errs.Add("Forecast start must be within the next 16 days.");
         if (s.Weather == WeatherChoice.Belt)
@@ -381,7 +404,7 @@ public static partial class SetupModel
         var n = JsRound(extentM / built.CellM);
         var cells = n * n;
         var count = cells >= 1e5 ? $"{JsRound(cells / 1000).ToString(CultureInfo.InvariantCulture)}k" : cells.ToString("#,##0", CultureInfo.InvariantCulture);
-        var why = built.Coarsened ? $" (20 m needs an area of {(HIGH_DETAIL_MAX_EXTENT_M / 1000).ToString(CultureInfo.InvariantCulture)} km or less)" : detail == Detail.Fast ? ", simple 2-D wind" : "";
+        var why = built.Coarsened ? $" (20 m needs an area of {(ScenarioParams.HighDetailMaxExtentM / 1000).ToString(CultureInfo.InvariantCulture)} km or less)" : detail == Detail.Fast ? ", simple 2-D wind" : "";
         return $"{built.CellM.ToString(CultureInfo.InvariantCulture)} m cells · {count} cells{why}";
     }
 
@@ -405,7 +428,7 @@ public static partial class SetupModel
     public static string WindHint(DetailCellInfo c)
     {
         if (c.TwoD) return "simple 2-D surface wind";
-        return c.WindAuto ? "a 3-D wind, or a simple 2-D surface wind if this phone is far too slow for it (decided when the run starts)" : "3-D wind";
+        return c.WindAuto ? $"a 3-D wind, or a simple 2-D surface wind if this {ThisDevice.Noun} is far too slow for it (decided when the run starts)" : "3-D wind";
     }
 
     /// <summary>Chip labels of the detail picker: each names the cell size that option really builds.</summary>
@@ -423,25 +446,9 @@ public static partial class SetupModel
 
     // ── planned data ("Data for this run") ──
 
-    // src/core/datasets.ts formatBytes and isoDate. Fs.Solver.Core.Datasets is not ported yet: then call it and delete these.
-    public static string FormatBytes(double? bytes)
-    {
-        if (bytes is not { } b || !double.IsFinite(b) || b <= 0) return "0 B";
-        if (b < 1000) return $"{JsRound(b).ToString(CultureInfo.InvariantCulture)} B";
-        string[] units = ["KB", "MB", "GB", "TB"];
-        var v = b / 1000;
-        var u = 0;
-        while (JsRound(v * 10) / 10 >= 1000 && u < units.Length - 1)
-        {
-            v /= 1000;
-            u++;
-        }
+    public static string FormatBytes(double? bytes) => Datasets.FormatBytes(bytes);
 
-        return $"{(JsRound(v * 10) / 10).ToString("F1", CultureInfo.InvariantCulture)} {units[u]}";
-    }
-
-    public static string IsoDate(double? ms) =>
-        ms is { } t && double.IsFinite(t) && t > 0 ? DateTimeOffset.FromUnixTimeMilliseconds((long)t).ToString("yyyy'-'MM'-'dd", CultureInfo.InvariantCulture) : "";
+    public static string IsoDate(double? ms) => Datasets.IsoDate(ms);
 
     [GeneratedRegex(@"\s*\(.*$")]
     private static partial Regex Parenthesis();
@@ -539,7 +546,7 @@ public static partial class SetupModel
         if (!online && substitutes.Count > 0) warnings.Add($"Offline: no data for {ListWords(substitutes)}; the app uses estimates instead. Save the area while you have a signal to use the real data.");
         if (online && needSignal.Count > 0) warnings.Add($"Needs a signal for {ListWords(needSignal)}. Save the area for offline use first if you will have no coverage.");
         var offline = online ? $"Works offline: {(offlineOk ? "yes" : "no")}" : substitutes.Count > 0 ? "Offline, with estimates" : "Works offline: yes";
-        return new PlanTotals(onDevice > 0 && net > 0 ? $"{download} · {FormatBytes(onDevice)} on the phone" : download, offline, offlineOk, warnings);
+        return new PlanTotals(onDevice > 0 && net > 0 ? $"{download} · {FormatBytes(onDevice)} on the {ThisDevice.Noun}" : download, offline, offlineOk, warnings);
     }
 
     private static string ListWords(IReadOnlyList<string> xs)

@@ -29,6 +29,9 @@ public sealed class EventLog
         if (_ring.Count > Capacity) _ring.RemoveAt(0);
     }
 
+    /// <summary>The log's own wall clock (ms since the epoch).</summary>
+    public double Now() => _now();
+
     /// <summary>The events, oldest first.</summary>
     public IReadOnlyList<LogEvent> List() => _ring;
 

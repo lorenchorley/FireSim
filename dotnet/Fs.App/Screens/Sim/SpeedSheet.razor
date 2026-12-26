@@ -1,0 +1,123 @@
+@* Playback speed: presets, a logarithmic slider and a custom field (speedControl.ts). The chip that opens it is in
+   the top bar. *@
+@using System.Globalization
+@implements IDisposable
+
+<TransportSheet Id="speed" Title="Playback speed" TestId="speed-popover" Class="tp tp-2col" Open="Open" OnClose="OnClose">
+    <div class="tp-col">
+        <p class="tp-hint" role="status" data-testid="speed-hint">@(double.IsFinite(Speed) ? $"{Format.FormatSpeedMultiple(Speed)}: {Format.FormatSpeedHint(Speed)}" : Format.FormatSpeedHint(Speed))</p>
+        <div class="tp-grid tp-speeds" role="group" aria-label="Speed presets">
+            @foreach (var preset in SpeedModel.SPEED_PRESETS)
+            {
+                var sp = preset;
+                <button type="button" class="tp-chip speed-item" data-speed="@N(sp)" aria-pressed="@Bool(Speed == sp)" @onclick="() => Choose(sp)">
+                    <Icon Name="check" Class="tp-check" /><span class="tp-chip-main">@Format.FormatSpeedMultiple(sp)</span><span class="tp-chip-sub">@Format.FormatSpeedRate(sp)</span>
+                </button>
+            }
+            <button type="button" class="tp-chip tp-chip-max speed-item" data-speed="Infinity" aria-pressed="@Bool(double.IsPositiveInfinity(Speed))" @onclick="() => Choose(double.PositiveInfinity)">
+                <Icon Name="check" Class="tp-check" /><span class="tp-chip-main">Max</span><span class="tp-chip-sub">As fast as possible</span>
+            </button>
+        </div>
+    </div>
+    <div class="tp-col">
+        <div class="tp-block">
+            <div class="tp-row"><label class="tp-label" for="@_sliderId">Any speed</label><output class="tp-value" for="@_sliderId">@Format.FormatPlaybackSpeed(Speed)</output></div>
+            <input type="range" id="@_sliderId" class="tp-range" min="0" max="@SpeedModel.SLIDER_STEPS" step="1" value="@N(Position)" data-testid="speed-slider"
+                   aria-valuetext="@($"{Format.FormatPlaybackSpeed(Speed)}, {Format.FormatSpeedHint(Speed)}")"
+                   style="--pct: @N(RangePercent(Position, 0, SpeedModel.SLIDER_STEPS))%" @oninput="Slide" @onchange="SlideEnd" />
+            <div class="tp-ends" aria-hidden="true"><span>@Format.FormatPlaybackSpeed(SpeedModel.SPEED_MIN)</span><span>@Format.FormatPlaybackSpeed(SpeedModel.SPEED_MAX)</span></div>
+        </div>
+        <div class="tp-block">
+            <div class="tp-label">Custom</div>
+            <div class="tp-custom">
+                <input type="number" class="input tp-input" inputmode="decimal" step="any" min="0" data-testid="speed-custom" aria-label="Custom speed"
+                       value="@_custom" @oninput="e => _custom = (string?)e.Value ?? string.Empty" @onkeydown="Key" />
+                <div class="tp-segs" role="group" aria-label="Unit">
+                    <button type="button" class="tp-seg" data-unit="x" data-testid="speed-unit-x" aria-pressed="@Bool(_unit == CustomUnit.X)" aria-label="times real time" @onclick="() => SetUnit(CustomUnit.X)"><Icon Name="check" Class="tp-check" />×</button>
+                    <button type="button" class="tp-seg" data-unit="minps" data-testid="speed-unit-minps" aria-pressed="@Bool(_unit == CustomUnit.Minps)" aria-label="minutes of fire per second" @onclick="() => SetUnit(CustomUnit.Minps)"><Icon Name="check" Class="tp-check" />min/s</button>
+                </div>
+                <button type="button" class="btn btn-tonal tp-go" data-testid="speed-custom-set" @onclick="ApplyCustom">Set</button>
+            </div>
+            <p class="field-error tp-msg" role="status" hidden="@(_message is null)">@_message</p>
+        </div>
+    </div>
+</TransportSheet>
+
+@code {
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly string _sliderId = UniqueId("spd");
+    private CustomUnit _unit = CustomUnit.X;
+    private string _custom = "";
+    private string? _message;
+    private double? _sliding;
+    private Action _off = () => { };
+
+    private double Speed => Ctx.Session.State.Get().Speed;
+    private double Position => _sliding ?? SpeedModel.SpeedToSlider(Speed);
+
+    protected override void OnInitialized()
+    {
+        _off = Ctx.Session.State.Subscribe((s, _) =>
+        {
+            _custom = SpeedModel.CustomFieldValue(s.Speed, _unit);
+            StateHasChanged();
+        }, s => s.Speed);
+        // The speed the user last chose is the speed a new run starts at.
+        Ctx.Session.SetSpeed(SettingsModel.SpeedFromStored(Ctx.Settings.Get().DefaultSpeed));
+        _custom = SpeedModel.CustomFieldValue(Speed, _unit);
+    }
+
+    private static string N(double v) => v.ToString(CultureInfo.InvariantCulture);
+    private static string Bool(bool b) => b ? "true" : "false";
+
+    private void Remember(double speed) => Ctx.Settings.Set(s => s with { DefaultSpeed = SettingsModel.SpeedToStored(speed) });
+
+    private void Choose(double speed)
+    {
+        Ctx.Session.SetSpeed(speed);
+        Remember(speed);
+    }
+
+    private void Slide(ChangeEventArgs e)
+    {
+        _sliding = double.Parse((string)e.Value!, CultureInfo.InvariantCulture);
+        Ctx.Session.SetSpeed(SpeedModel.SliderToSpeed(_sliding.Value));
+    }
+
+    private void SlideEnd(ChangeEventArgs e)
+    {
+        _sliding = null;
+        Remember(Speed);
+    }
+
+    private void SetUnit(CustomUnit unit)
+    {
+        _unit = unit;
+        _custom = SpeedModel.CustomFieldValue(Speed, unit);
+    }
+
+    private void Key(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") ApplyCustom();
+    }
+
+    private void ApplyCustom()
+    {
+        var number = double.TryParse(_custom, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : double.NaN;
+        if (SpeedModel.ParseCustomSpeed(number, _unit) is not { } sp)
+        {
+            _message = "Type a number above 0.";
+            return;
+        }
+
+        var typed = number * (_unit == CustomUnit.Minps ? 60 : 1);
+        _message = sp == typed ? null : $"Limited to {Format.FormatPlaybackSpeed(sp)}.";
+        Choose(sp);
+        _custom = SpeedModel.CustomFieldValue(sp, _unit);
+    }
+
+    public void Dispose() => _off();
+}

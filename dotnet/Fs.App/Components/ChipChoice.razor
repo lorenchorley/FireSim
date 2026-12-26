@@ -1,6 +1,6 @@
 @typeparam TValue
 @inject Page Page
-<fieldset class="chip-choice" data-testid="@TestId">
+<fieldset class="chip-choice" data-testid="@TestId" aria-describedby="@DescribedBy">
     <legend class="@(HideLabel ? "sr-only" : "field-label")">@Label</legend>
     <div class="@Css("chips", Scroll ? "chips-scroll" : null)" @ref="_row">
         @foreach (var option in Options)
@@ -24,6 +24,8 @@
     [Parameter] public string? TestId { get; set; }
     [Parameter] public bool HideLabel { get; set; }
     [Parameter] public bool Scroll { get; set; }
+    /// <summary>The id of the words that describe the choice.</summary>
+    [Parameter] public string? DescribedBy { get; set; }
     private readonly string _name = UniqueId("chips");
     private ElementReference _row;
     private string _scrolled = "";

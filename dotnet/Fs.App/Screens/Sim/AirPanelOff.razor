@@ -1,0 +1,16 @@
+@* "Turn off the slice" with the warning that goes with it (sliceTool.ts makeOffRow): absent, not disabled, when there is
+   nothing to turn off; the warning shows only while the recorder holds a picture, and the button points at it. *@
+
+<div class="slice-off" hidden="@(!Off)">
+    <div class="row-actions slice-row">
+        <button type="button" class="btn btn-secondary btn-lg" data-testid="slice-off" aria-describedby="@(Clears ? _id : null)" @onclick="OnClick"><span class="btn-text">@SliceToolModel.OffLabel</span></button>
+    </div>
+    <p class="hint slice-note" id="@_id" hidden="@(!Clears)" data-testid="slice-off-note">@SliceToolModel.OffNote</p>
+</div>
+
+@code {
+    [Parameter] public bool Off { get; set; }
+    [Parameter] public bool Clears { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+    private readonly string _id = UniqueId("slice-off-note");
+}

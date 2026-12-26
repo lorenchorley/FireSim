@@ -1,0 +1,30 @@
+@* The "Arrows and flow lines" switch (windGlyphControls.ts). The toggle's markup, with what Toggle does not take. *@
+@implements IDisposable
+
+<label class="toggle" for="@_id" data-testid="layer-windGlyphs">
+    <span class="toggle-text"><span class="toggle-label">@Model.Label</span></span>
+    <input @ref="_input" type="checkbox" id="@_id" role="switch" checked="@Model.On" disabled="@Model.Disabled" aria-describedby="@Described"
+           @onchange="e => Model.Set(new LayerChange { WindGlyphs = e.Value is true })" />
+    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public WindGlyphModel Model { get; set; } = default!;
+
+    private readonly string _id = UniqueId("tg");
+    private ElementReference _input;
+
+    private string? Described => Model.View.Reason is not null ? Model.ReasonId : Model.Intro.Length > 0 ? Model.IntroId : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Model.Changed += Repaint;
+        await Model.Start();
+    }
+
+    private void Repaint() => _ = InvokeAsync(StateHasChanged);
+
+    public ValueTask Focus() => _input.FocusAsync();
+
+    public void Dispose() => Model.Changed -= Repaint;
+}

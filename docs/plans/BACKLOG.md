@@ -11,17 +11,17 @@
 | [`PHONE-CHECKLIST.md`](PHONE-CHECKLIST.md) | What the owner checks on a phone |
 | [`DECISIONS.md`](DECISIONS.md) | Every decision, one line each |
 | [`../RELEASES.md`](../RELEASES.md) | What was released |
-| [`air-slice-wind-detail-honest-speed.md`](air-slice-wind-detail-honest-speed.md) | The archive: how versions 0.3.0 to 0.9.0 were planned and built. Do not plan from it |
+| [`air-slice-wind-detail-honest-speed.md`](air-slice-wind-detail-honest-speed.md) | The archive: how versions 0.3.0 to 0.9.1 were planned and built. Do not plan from it |
 
 ## Now: the port to .NET (2026-12-24)
 
-**The plan being carried out is [`dotnet/CONTRACT.md`](dotnet/CONTRACT.md).** The web application is frozen (D49). Version 0.9.0 stays the last release until the .NET application replaces it. The sections below on 0.10.0 and 0.11.0 are the list of what the .NET application must also contain. They are no longer releases of the web application (D54).
+**The plan being carried out is [`dotnet/CONTRACT.md`](dotnet/CONTRACT.md).** The web application is frozen (D49). Version 0.9.1 stays the last release until the .NET application replaces it. The sections below on 0.10.0 and 0.11.0 are the list of what the .NET application must also contain. They are no longer releases of the web application (D54).
 
 Its last goal is [`dotnet/GRAPHICS.md`](dotnet/GRAPHICS.md): 20 graphical improvements to pick from (D55).
 
 ## Where things stood on 2026-12-23
 
-- **Released:** 0.9.0 (versionCode 13). Its test record is in section 24.x of the archive.
+- **Released:** 0.9.1 (versionCode 14), which is 0.9.0 with the area choice fixed (D56). Its test record is in section 24.y of the archive, that of 0.9.0 in 24.x.
 - **Nothing has ever been checked on a phone.**
 - **Next:** 0.10.0, then 0.11.0.
 

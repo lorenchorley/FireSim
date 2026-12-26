@@ -1,0 +1,162 @@
+@* "Air and runs": the four views of lane V over the run on screen (moving air, the section along the fire front, the replay
+   and the comparison of two runs). New in .NET; opened from the top bar's menu. *@
+@using Fs.App.Analysis
+@using Fs.App.Components
+@implements IAsyncDisposable
+
+<PanelShell Title="Air and runs" Icon="wind" TestId="views-panel" Class="views-panel" CloseLabel="Close tool" OnClose="OnClose">
+    <Body>
+        <AirParticlesPanel View="Ctx.View" Picture="Shown?.Time" />
+        <FrontSectionPanel View="Ctx.View" Snapshot="Shown" />
+
+        <section class="air-panel" data-testid="replay-part">
+            <h3 class="air-title">Replay the run</h3>
+            @if (!Paused)
+            {
+                <p class="air-note" data-testid="replay-wait">Pause the run to replay it.</p>
+            }
+            else if (_replay is null)
+            {
+                <Button Label="Replay the run" Icon="replay" Variant="tonal" TestId="replay-open" Disabled="@(Ctx.Session.Snapshots.Size < 2)" OnClick="OpenReplay" />
+            }
+            else
+            {
+                <RunPlaybackBar View="Ctx.View" Run="_replay" OnTime="Follow" StartSpeed="600" />
+                <Button Label="Stop the replay" Icon="close" TestId="replay-close" OnClick="CloseReplay" />
+            }
+        </section>
+
+        <section class="air-panel" data-testid="compare-part">
+            <h3 class="air-title">Compare with a kept run</h3>
+            @if (Ctx.Kept is not { } kept)
+            {
+                <p class="hint">Keep the run as it is now. Then change something (a back burn, the wind, the fuel), calculate again and compare.</p>
+                <Button Label="Keep this run to compare" TestId="compare-keep" Disabled="@(Ctx.Session.Snapshots.Size < 2)" OnClick="Keep" />
+            }
+            else
+            {
+                <p class="hint" data-testid="compare-kept">Kept: the run up to @Ctx.Clock(kept.Times[^1]).</p>
+                <div class="row-actions">
+                    <Button Label="Compare with the run on screen" Variant="tonal" TestId="compare-run" Disabled="@(Ctx.Session.Snapshots.Size < 2)" OnClick="Compare" />
+                    <Button Label="Forget the kept run" TestId="compare-forget" OnClick="Forget" />
+                </div>
+            }
+        </section>
+        @if (Ctx.Kept is { } a && _other is not null)
+        {
+            <CompareRunsPanel View="Ctx.View" RunA="a" RunB="_other" NameA="The kept run" NameB="The run on screen" />
+        }
+    </Body>
+</PanelShell>
+
+@code {
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly CancellationTokenSource _gone = new();
+    private Action _off = () => { };
+    private SnapshotRun? _replay;
+    private IStoredRun? _other;
+    private SimSnapshot? _replayed;
+    private int _replayedIndex = -1;
+    private SimSnapshot? _drawn;
+    private bool _wasPaused;
+
+    private SimSnapshot? Shown => _replayed ?? Ctx.Session.State.Get().Snapshot;
+    private bool Paused => Ctx.Session.State.Get() is { Playing: false, SeekTarget: null };
+
+    protected override void OnInitialized()
+    {
+        _wasPaused = Paused;
+        // The run moved (play, a jump, the timeline): the replay gives the map back.
+        _off = Ctx.Session.State.Subscribe((_, _) => _ = InvokeAsync(async () =>
+        {
+            var moved = _replay is not null;
+            if (moved) await CloseReplay();
+            if (moved || Paused != _wasPaused) StateHasChanged();
+            _wasPaused = Paused;
+        }), s => s.Playing, s => s.SeekTarget, s => s.ViewTime);
+        _ = Watch();
+    }
+
+    /// <summary>While the run plays, a new picture comes many times a second: the views follow once a second.</summary>
+    private async Task Watch()
+    {
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(1000, _gone.Token);
+                if (!ReferenceEquals(Shown, _drawn))
+                {
+                    _drawn = Shown;
+                    StateHasChanged();
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Closed.
+        }
+    }
+
+    private void OpenReplay()
+    {
+        _other = null;
+        _replay = new SnapshotRun("This run", Ctx.Session.Snapshots, Ctx.Frames);
+        _replayedIndex = -1;
+    }
+
+    private async Task Follow(double time)
+    {
+        if (_replay is not { } run) return;
+        var index = PlaybackPlan.At(run.Times, time);
+        if (index == _replayedIndex) return;
+        _replayedIndex = index;
+        var picture = await run.Snapshot(index);
+        if (_replay == run) _replayed = picture;
+    }
+
+    private async Task CloseReplay()
+    {
+        if (_replay is null) return;
+        (_replay, _replayed) = (null, null);
+        await Restore();
+    }
+
+    /// <summary>The player stops first, then the map gets the picture of the time the run stands at.</summary>
+    private async Task Restore()
+    {
+        try
+        {
+            await (await Ctx.View.Air()).Pause();
+            if (Ctx.Session.Snapshots.Detached(Ctx.Session.State.Get().ViewTime) is { } now) await Ctx.View.Update(Ctx.Frames.Encode(now));
+        }
+        catch (Exception e) when (e is JSDisconnectedException or JSException or ObjectDisposedException)
+        {
+            // The map is gone.
+        }
+    }
+
+    private async Task Keep()
+    {
+        // A copy of its own, a quarter of the history's budget at most.
+        Ctx.Kept = await KeptRun.Of("The kept run", new SnapshotRun("This run", Ctx.Session.Snapshots, Ctx.Frames), Ctx.Session.Snapshots.MaxBytes / 4);
+        Ctx.Announce("This run is kept to compare.");
+    }
+
+    private async Task Compare()
+    {
+        await CloseReplay();
+        _other = new SnapshotRun("This run", Ctx.Session.Snapshots, Ctx.Frames);
+    }
+
+    private void Forget() => (Ctx.Kept, _other) = (null, null);
+
+    public async ValueTask DisposeAsync()
+    {
+        _off();
+        _gone.Cancel();
+        await CloseReplay();
+    }
+}

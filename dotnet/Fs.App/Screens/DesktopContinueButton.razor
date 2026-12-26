@@ -1,0 +1,9 @@
+@* "Continue on this device", in the simulation screen's error chip before "Details". From src/ui/screens/desktopBar.ts. *@
+@if (Bar is { Restarted: false } bar)
+{
+    <button type="button" class="btn btn-text btn-sm error-chip-btn" data-testid="continue-here" hidden="@(!bar.ButtonShown)" disabled="@bar.ButtonDisabled" @onclick="bar.Continue">@bar.ButtonText</button>
+}
+
+@code {
+    [Parameter] public DesktopSimBar? Bar { get; set; }
+}

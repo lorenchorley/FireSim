@@ -460,7 +460,7 @@ public sealed partial class EmberModel
         _ovLanding = new DecayRaster(_nCells, p.Stats.OverlayTau);
         _ovIgnition = new DecayRaster(_nCells, p.Stats.OverlayTau);
         double zs = 0;
-        for (int k = 0; k < _nCells; k++) zs += terrain.Elevation[k];
+        for (int k = 0; k < _nCells; k++) zs += FsConv.D(terrain.Elevation[k]);
         _zRef = zs / _nCells;
         for (int c = 0; c < NClasses; c++)
         {
@@ -539,7 +539,7 @@ public sealed partial class EmberModel
             data[i * 4 + 1] = Py[i];
             data[i * 4 + 2] = Pz[i];
             bool flaming = Age[i] < FlameEnd[i];
-            data[i * 4 + 3] = (float)(flaming ? 1 : 0.2 + 0.6 * Math.Max(0, 1 - (double)Age[i] / TauB[i]));
+            data[i * 4 + 3] = (float)(flaming ? 1 : 0.2 + 0.6 * Math.Max(0, 1 - FsConv.D(Age[i]) / FsConv.D(TauB[i])));
         }
         return new EmberParticles { Count = n, Data = data };
     }

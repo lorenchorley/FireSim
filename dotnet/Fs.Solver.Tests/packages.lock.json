@@ -137,8 +137,20 @@
           "MSTest.Analyzers": "4.5.3"
         }
       },
+      "fs.explain": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Solver": "[1.0.0, )"
+        }
+      },
       "fs.kernel": {
         "type": "Project"
+      },
+      "fs.scenario": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Solver": "[1.0.0, )"
+        }
       },
       "fs.solver": {
         "type": "Project",

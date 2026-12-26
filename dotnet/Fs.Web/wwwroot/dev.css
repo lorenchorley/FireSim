@@ -1,0 +1,7 @@
+/* The test pages under /dev/: the map with the panels beside it, or below it on a phone. */
+.dev-air { position: fixed; inset: 0; display: grid; grid-template: 'map' 46% 'bar' auto 'side' 1fr / 1fr; background: var(--bg); }
+.dev-map { grid-area: map; position: relative; overflow: hidden; }
+.dev-map .scene-host { position: absolute; inset: 0; }
+.dev-bar { grid-area: bar; border-top: 1px solid var(--divider); }
+.dev-side { grid-area: side; display: flex; flex-direction: column; gap: 20px; overflow: auto; padding: 12px; background: var(--surface); color: var(--text); }
+@media (min-width: 900px) { .dev-air { grid-template: 'map side' 1fr 'bar side' auto / 1fr 400px; } }

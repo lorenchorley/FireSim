@@ -37,8 +37,8 @@ public sealed class DiagnosticWind : AtmosBase
     double WNight(int k)
     {
         const double d = AtmosParams.NudgeNightDepth;
-        double z = Terrain.Elevation[k];
-        double zLow = Math.Min(Grid.ZP90 - d, z - Derived.HeightAboveValley[k] + Night.HInv);
+        double z = FsConv.D(Terrain.Elevation[k]);
+        double zLow = Math.Min(Grid.ZP90 - d, z - FsConv.D(Derived.HeightAboveValley[k]) + Night.HInv);
         return Units.Smoothstep(zLow, zLow + d, z);
     }
 
@@ -56,8 +56,8 @@ public sealed class DiagnosticWind : AtmosBase
         bool alongOnly = headAlongOnly && headGiven;
         for (int k = 0; k < Nf; k++)
         {
-            double bu = outBgU[k];
-            double bv = outBgV[k];
+            double bu = FsConv.D(outBgU[k]);
+            double bv = FsConv.D(outBgV[k]);
             if (sn > 0)
             {
                 double f = 1 - AtmosParams.NightDecouple * sn * (1 - WNight(k));
@@ -70,16 +70,16 @@ public sealed class DiagnosticWind : AtmosBase
             double iv = 0;
             if (pyroOn)
             {
-                iu = up[k];
-                iv = vp[k];
+                iu = FsConv.D(up[k]);
+                iv = FsConv.D(vp[k]);
                 // Head correction: remove the component opposing the head (fallback: the wind direction).
                 double ex, ey;
                 bool isHead;
                 if (headGiven)
                 {
                     isHead = headMask![k] == 1;
-                    ex = headDirX![k];
-                    ey = headDirY![k];
+                    ex = FsConv.D(headDirX![k]);
+                    ey = FsConv.D(headDirY![k]);
                 }
                 else
                 {
@@ -124,7 +124,7 @@ public sealed class DiagnosticWind : AtmosBase
         double dtPrev = SimTime - _pyroSrcT; // the step whose heat this is
         double w = dtPrev > 0 ? 1 - FsMath.Exp(-dtPrev / AtmosParams.PyroSourceTauS) : 0;
         if (w > 0)
-            for (int k = 0; k < src.Length; k++) src[k] = (float)(src[k] + ((double)heatKwM2[k] - src[k]) * w);
+            for (int k = 0; k < src.Length; k++) src[k] = (float)(FsConv.D(src[k]) + (FsConv.D(heatKwM2[k]) - FsConv.D(src[k])) * w);
         _pyroSrcT = SimTime;
         if (SimTime - _lastPyro >= AtmosParams.PyroIntervalS)
         {
@@ -183,7 +183,7 @@ public sealed class DiagnosticWind : AtmosBase
             int k0 = FsConv.ToInt32(Math.Min(Math.Floor(kf), g.Nz - 2));
             double t = kf - k0;
             int o = k0 * plane + c;
-            double LerpF(float[] f) => f[o] + ((double)f[o + plane] - f[o]) * t;
+            double LerpF(float[] f) => FsConv.D(f[o]) + (FsConv.D(f[o + plane]) - FsConv.D(f[o])) * t;
             su += wq * ((1 - a) * LerpF(A.Uc) + a * LerpF(B.Uc));
             sv += wq * ((1 - a) * LerpF(A.Vc) + a * LerpF(B.Vc));
             sw += wq * ((1 - a) * LerpF(A.Wc) + a * LerpF(B.Wc));
@@ -211,10 +211,10 @@ public sealed class DiagnosticWind : AtmosBase
             double ai = Profile.KappaLookup(A.Kappa.Im, z1);
             double br = Profile.KappaLookup(B.Kappa!.Re, z1);
             double bi = Profile.KappaLookup(B.Kappa.Im, z1);
-            double ua = A.Bg!.Uc[c];
-            double va = A.Bg.Vc[c];
-            double ub = B.Bg!.Uc[c];
-            double vb = B.Bg.Vc[c];
+            double ua = FsConv.D(A.Bg!.Uc[c]);
+            double va = FsConv.D(A.Bg.Vc[c]);
+            double ub = FsConv.D(B.Bg!.Uc[c]);
+            double vb = FsConv.D(B.Bg.Vc[c]);
             su[c] = (float)((1 - a) * (ar * ua - ai * va) + a * (br * ub - bi * vb));
             sv[c] = (float)((1 - a) * (ar * va + ai * ua) + a * (br * vb + bi * ub));
             th[c] = (float)(g.Zs[c] - g.ZMin);
@@ -228,9 +228,9 @@ public sealed class DiagnosticWind : AtmosBase
         float[] bu = B.Bg!.Uc, bv = B.Bg.Vc, bw = B.Bg.Wc;
         for (int k = 0; k < n; k++)
         {
-            u[k] = (float)((1 - a) * au[k] + a * bu[k]);
-            v[k] = (float)((1 - a) * av[k] + a * bv[k]);
-            w[k] = (float)((1 - a) * aw[k] + a * bw[k]);
+            u[k] = (float)((1 - a) * FsConv.D(au[k]) + a * FsConv.D(bu[k]));
+            v[k] = (float)((1 - a) * FsConv.D(av[k]) + a * FsConv.D(bv[k]));
+            w[k] = (float)((1 - a) * FsConv.D(aw[k]) + a * FsConv.D(bw[k]));
         }
         var levels = new float[g.Nz];
         for (int k = 0; k < g.Nz; k++) levels[k] = (float)g.ZetaC[k];
@@ -260,7 +260,7 @@ public sealed class DiagnosticWind : AtmosBase
     {
         AtmosGrid g = Grid;
         double th = Profile.ThetaRaw(StampA.Profile, zAsl);
-        double hav = zAsl - g.ZFloor[c];
+        double hav = zAsl - FsConv.D(g.ZFloor[c]);
         double hInv = Math.Max(1, Night.HInv);
         return hav < hInv ? th - Night.DTheta * (1 - Math.Max(0, hav) / hInv) : th;
     }

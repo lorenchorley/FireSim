@@ -18,7 +18,7 @@ export const codec = await import(pathToFileURL(join(OUT, 'codec.mjs')).href);
 
 const dll = (project, name) => join(ROOT, `dotnet/${project}/bin/Release/net11.0/${name}.dll`);
 export const cliCommand = (dist) => (HOST === 'cs' ? ['dotnet', dll('Fs.Host.Cli', 'Fs.Host.Cli'), '--dist', dist] : [process.execPath, join(ROOT, 'dotnet/conformance/node-cli.mjs'), dist]);
-const launcher = () => (HOST === 'cs' ? ['dotnet', dll('conformance/Launcher', 'Conformance.Launcher')] : [process.execPath, join(ROOT, 'dotnet/conformance/node-host.mjs')]);
+const launcher = (host) => (host === 'cs' ? ['dotnet', dll('conformance/Launcher', 'Conformance.Launcher')] : [process.execPath, join(ROOT, 'dotnet/conformance/node-host.mjs')]);
 
 /** A built app: a few files of each kind, a dot file, and a link that leads out of the folder. */
 export function makeDist() {
@@ -59,10 +59,10 @@ export function waitFor(test, what, ms = 8000) {
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** A host of its own for one test; it is stopped and its folder removed when the test ends. */
-export async function start(t, options = {}) {
+export async function start(t, options = {}, which = HOST) {
   const app = makeDist();
   const all = { distDir: app.dist, code: CODE, name: 'conformance', maxSessions: 2, allowedHosts: ['desk-pc', 'desk-pc.local'], port: 0, bind: '127.0.0.1', ...options };
-  const [command, ...args] = launcher();
+  const [command, ...args] = launcher(which);
   const child = spawn(command, [...args, JSON.stringify(all)], { stdio: ['pipe', 'pipe', 'pipe'] });
   const h = { logs: [], errors: '', app, child, port: 0, token: undefined, peers: [] };
   let ready;
@@ -86,7 +86,7 @@ export async function start(t, options = {}) {
   };
   t.after(h.stop);
   await waitFor(() => ready || child.exitCode !== null, 'a host', 20000);
-  if (!ready) throw new Error(`the ${HOST} host did not start: ${h.errors}`);
+  if (!ready) throw new Error(`the ${which} host did not start: ${h.errors}`);
   h.port = ready.port;
   h.token = ready.token;
   return h;

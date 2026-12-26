@@ -1,0 +1,114 @@
+@* Plays a stored run on the map at any speed. The clock is in the map bundle; C# only hands out the pictures. New in .NET. *@
+@implements IAsyncDisposable
+<link rel="stylesheet" href="_content/Fs.App/css/air.css" />
+<section class="run-playback" aria-label="Playback of a stored run" data-testid="run-playback">
+    <p class="run-playback-what">Playback of a finished run. Nothing is calculated now.</p>
+    <div class="run-playback-row">
+        <IconButton Icon="@(_clock.Playing ? "pause" : _clock.Finished ? "replay" : "play")" Label="@(_clock.Playing ? "Pause" : _clock.Finished ? "Play again" : "Play")" Variant="filled" OnClick="PlayPause" TestId="playback-play" Disabled="@(_air is null)" />
+        <div class="run-playback-time">
+            <Slider Label="Time since the start" Min="@First" Max="@Last" Step="1" Value="@(_drag ?? _clock.Time)" ValueChanged="Drag" OnCommit="Jump" Format="@Format.FormatElapsed" TestId="playback-time" />
+        </div>
+        <label class="run-playback-speed">
+            <span class="field-label">Speed</span>
+            <select data-testid="playback-speed" value="@_speed" @onchange="SetSpeed">
+                @foreach (var s in Speeds) {<option value="@s">@Format.FormatSpeedMultiple(s)</option>}
+            </select>
+        </label>
+    </div>
+    <p class="hint" role="status">@(_clock.Waiting && _clock.Playing ? "Waiting for the next picture…" : Between)</p>
+</section>
+
+@code {
+    private static readonly int[] Speeds = [1, 5, 10, 30, 60, 120, 300, 600, 1200];
+
+    [Parameter, EditorRequired] public Fs.Map.SceneView? View { get; set; }
+    [Parameter, EditorRequired] public IStoredRun? Run { get; set; }
+    /// <summary>The simulated time on the map, about four times a second while playing, and after a jump (s).</summary>
+    [Parameter] public EventCallback<double> OnTime { get; set; }
+    [Parameter] public double StartSpeed { get; set; } = 60;
+
+    private IStoredRun? _of;
+    private IReadOnlyList<double> _times = [];
+    private Fs.Map.AirView? _air;
+    private Fs.Map.PlaybackClock _clock = new(0, false, false, false);
+    private double _speed = 60;
+    private double? _drag;
+
+    private double First => _times.Count > 0 ? _times[0] : 0;
+    private double Last => _times.Count > 0 ? _times[^1] : 1;
+    private string Between => _times.Count < 2 ? "" : $"{_times.Count} stored pictures, {Format.FormatDuration((Last - First) / (_times.Count - 1))} apart. The movement between two pictures is drawn, not calculated.";
+
+    protected override void OnInitialized() => _speed = StartSpeed;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (View is null || Run is null || ReferenceEquals(Run, _of)) return;
+        _of = Run;
+        _times = Run.Times;
+        if (_air is null)
+        {
+            _air = await View.Air();
+            _air.Needed += Need;
+            _air.Clock += Tick;
+        }
+
+        await _air.Speed(_speed);
+        if (_times.Count > 0) await _air.Seek(First);
+    }
+
+    private void Need(Fs.Map.PictureRequest r) => _ = InvokeAsync(async () =>
+    {
+        if (_air is null || Run is null || _times.Count == 0) return;
+        var index = r.After is { } after ? PlaybackPlan.Next(_times, after, r.Speed) : PlaybackPlan.At(_times, r.Time);
+        if (index is { } i) await _air.Push(await Run.Frame(i), r.Round);
+        else await _air.End(r.Round);
+    });
+
+    private void Tick(Fs.Map.PlaybackClock clock) => _ = InvokeAsync(async () =>
+    {
+        _clock = clock;
+        StateHasChanged();
+        await OnTime.InvokeAsync(clock.Time);
+    });
+
+    private async Task PlayPause()
+    {
+        if (_air is null) return;
+        if (_clock.Playing) await _air.Pause();
+        else
+        {
+            if (_clock.Finished) await _air.Seek(First);
+            await _air.Play();
+        }
+    }
+
+    private void Drag(double time) => _drag = time;
+
+    private async Task Jump(double time)
+    {
+        _drag = null;
+        _clock = _clock with { Time = time, Finished = false };
+        if (_air is not null) await _air.Seek(time);
+    }
+
+    private async Task SetSpeed(ChangeEventArgs e)
+    {
+        _speed = double.Parse((string)e.Value!, System.Globalization.CultureInfo.InvariantCulture);
+        if (_air is not null) await _air.Speed(_speed);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_air is null) return;
+        _air.Needed -= Need;
+        _air.Clock -= Tick;
+        try
+        {
+            await _air.Pause();
+        }
+        catch (Exception e) when (e is JSDisconnectedException or JSException or ObjectDisposedException)
+        {
+            // The map is gone.
+        }
+    }
+}

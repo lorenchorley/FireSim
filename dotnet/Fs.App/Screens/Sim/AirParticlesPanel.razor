@@ -1,0 +1,136 @@
+@* Air you can see moving: particles carried by the calculated wind (Fs.Map/bridge/air). New in .NET. Show it in the tool panel. *@
+@implements IAsyncDisposable
+<link rel="stylesheet" href="_content/Fs.App/css/air.css" />
+<section class="air-panel" data-testid="air-particles">
+    <Toggle Label="Moving air" Description="Thousands of light specks that drift with the calculated wind." Icon="wind" TestId="air-particles-on" Value="_on" ValueChanged="SwitchOn" />
+    @if (_why is not null)
+    {
+        <p class="air-note" role="status" data-testid="air-particles-why">@_why</p>
+    }
+    @if (_on && _why is null)
+    {
+        <ChipChoice TValue="string" Label="Which air" Options="_bands" Value="_band" ValueChanged="ChooseBand" TestId="air-band" />
+        <p class="hint">@Hint(_band)</p>
+        <Segmented TValue="int" Label="How many" Options="Counts" Value="_count" ValueChanged="ChooseCount" TestId="air-count" />
+        <div class="air-key" aria-label="Colours of the moving air">
+            <span><i style="background: @AirColours.Rising"></i>Rising</span>
+            <span><i class="air-key-level" style="background: @AirColours.Level"></i>Level</span>
+            <span><i style="background: @AirColours.Sinking"></i>Sinking</span>
+        </div>
+        @if (_report is not null) {<p class="hint" data-testid="air-rate">@Rate(_report)</p>}
+        <details class="air-more">
+            <summary>What is calculated, what is drawing</summary>
+            <p>Calculated: the wind that moves each speck, to the sides and up or down, and the smoke that says where the smoke column is.</p>
+            <p>Drawing: the specks themselves. Where they start is chance, and they fade out after a short time. They are not embers, smoke or fire. More specks do not mean more wind; longer tails do.</p>
+            <p>The air is stored about once a minute. Between two stored moments the wind goes evenly from one to the other, so short gusts are not shown.</p>
+        </details>
+    }
+</section>
+
+@code {
+    private static readonly IReadOnlyList<Option<int>> Counts = [new(3000, "Few"), new(8000, "Normal"), new(20000, "Many")];
+
+    [Parameter, EditorRequired] public Fs.Map.SceneView? View { get; set; }
+    /// <summary>Give another value when the map shows another picture, so that the choices follow the air it holds.</summary>
+    [Parameter] public object? Picture { get; set; }
+
+    private object? _seen;
+    private Fs.Map.SceneView? _view;
+    private Fs.Map.AirView? _air;
+    private Fs.Map.ParticleReport? _report;
+    private IReadOnlyList<Option<string>> _bands = [];
+    private string _band = "all";
+    private int _count = 8000;
+    private bool _on;
+    private string? _why;
+    private CancellationTokenSource? _watch;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (View is null || (ReferenceEquals(View, _view) && Equals(Picture, _seen))) return;
+        (_view, _seen) = (View, Picture);
+        _air = await View.Air();
+        if (_on) await Look();
+    }
+
+    private async Task SwitchOn(bool on)
+    {
+        _on = on;
+        _why = null;
+        if (on) await Look();
+        else await Apply();
+        _watch?.Cancel();
+        if (on) _ = Watch((_watch = new CancellationTokenSource()).Token);
+    }
+
+    /// <summary>What air is there: sets the choices, or the reason why nothing can be shown.</summary>
+    private async Task Look()
+    {
+        if (_air is null) return;
+        var facts = await _air.Facts();
+        _why = AirWords.NoParticles(facts.Map3d, facts.Kind, facts.Wind);
+        _bands = [new("all", "All"), new("ground", "At the ground"), .. facts.Smoke ? [new Option<string>("smoke", "Smoke column")] : Array.Empty<Option<string>>(), new("ridges", "Above the ridges")];
+        if (!_bands.Any(b => b.Value == _band)) _band = "all";
+        await Apply();
+    }
+
+    private async Task Apply()
+    {
+        if (_air is not null) await _air.Particles(_on && _why is null, _band, _count);
+    }
+
+    private Task ChooseBand(string band)
+    {
+        _band = band;
+        return Apply();
+    }
+
+    private Task ChooseCount(int count)
+    {
+        _count = count;
+        return Apply();
+    }
+
+    private async Task Watch(CancellationToken stop)
+    {
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(1000, stop);
+                if (_air is null || await _air.ParticleReport() is not { } report) continue;
+                _report = report;
+                StateHasChanged();
+            }
+        }
+        catch (Exception e) when (e is OperationCanceledException or JSDisconnectedException or JSException or ObjectDisposedException)
+        {
+            // Switched off, or the map is gone.
+        }
+    }
+
+    private static string Hint(string band) => band switch
+    {
+        "ground" => "Up to 100 m above the ground: the wind that pushes the fire, and the air the fire draws in.",
+        "smoke" => "Only where the calculated smoke is thick enough: the air that the fire has heated and lifted.",
+        "ridges" => "From the highest ground on this map up to 1,500 m higher: the wind that the hills do not slow down.",
+        _ => "From the ground to the top of the calculated air.",
+    };
+
+    private static string Rate(Fs.Map.ParticleReport r) => r.Slower
+        ? $"The specks move at {Format.FormatNumber(Math.Round(r.Rate))} times real speed. The fire clock runs faster than that: the specks show the wind of this moment, not the whole way the air has gone."
+        : $"The specks move at {Format.FormatNumber(Math.Round(r.Rate))} times real speed.";
+
+    public async ValueTask DisposeAsync()
+    {
+        _watch?.Cancel();
+        try
+        {
+            if (_on && _air is not null) await _air.Particles(false, _band, _count);
+        }
+        catch (Exception e) when (e is JSDisconnectedException or JSException or ObjectDisposedException)
+        {
+            // The map is gone, and the particles with it.
+        }
+    }
+}
