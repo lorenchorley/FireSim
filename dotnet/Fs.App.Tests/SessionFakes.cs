@@ -27,7 +27,10 @@ internal sealed class FakeEngine : ISimController
     private event Action<string>? Error;
     private event Action<double>? Rewound;
 
-    public Task<Insight[]> Init(ScenarioData scenario) => Task.FromResult(Forecast);
+    /// <summary>Set it to decide when and how the engine's start ends.</summary>
+    public TaskCompletionSource<Insight[]>? Starting { get; init; }
+
+    public Task<Insight[]> Init(ScenarioData scenario) => Starting?.Task ?? Task.FromResult(Forecast);
 
     public void Run(double until)
     {
