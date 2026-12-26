@@ -60,8 +60,10 @@ test('data sets: summary, filters, sort, detail, copy, Escape / Back one level a
   await expect(screen).toBeVisible();
   await screen.getByTestId('datasets-sort').click();
   await screen.getByTestId('datasets-sort-menu').locator('[data-sort=name]').click();
-  const titles = await screen.locator('[data-testid^=dataset-row-] .list-title').allInnerTexts();
-  expect(titles).toEqual([...titles].sort((a, b) => a.localeCompare(b, 'en')));
+  await expect(async () => {
+    const titles = await screen.locator('[data-testid^=dataset-row-] .list-title').allInnerTexts();
+    expect(titles).toEqual([...titles].sort((a, b) => a.localeCompare(b, 'en')));
+  }).toPass({ timeout: 10_000 });
 
   // Detail page of the terrain.
   await screen.getByTestId('dataset-row-terrain').click();
