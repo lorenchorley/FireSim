@@ -81,7 +81,29 @@ The runs are on flat ground and every cell can burn, so the last three parameter
 
 ## 3. The recorded scenarios
 
-SCENARIOS
+The same whole run with a parameter off and on. "Middle difference" is that of the arrival times of the cells burnt in both; a minus sign means earlier.
+
+| Scenario | Parameter on | Burnt area | Spot fires | Cells burnt in only one of the two runs | Middle difference |
+|---|---|---|---|---|---|
+| Katoomba 3 km, fast, no embers | none | 27.9 ha | 0 | | |
+| | `ByWidthAndFuel` | 30.9 ha (+11 %) | 0 | 33 of about 330 | -89 s |
+| | `RatesAlongGround` | 27.0 ha (-3 %) | 0 | 12 | +6 s |
+| Katoomba 3 km, fast | none | 34.3 ha | 6 | | |
+| | `ByWidthAndFuel` | 31.1 ha (-9 %) | 1 | 91 | -60 s |
+| | `RatesAlongGround` | 28.7 ha (-16 %) | 1 | 108 | +17 s |
+| Katoomba 3 km, standard | none | 38.8 ha | 1 | | |
+| | `ByWidthAndFuel` | 45.2 ha (+16 %) | 3 | 127 | -90 s |
+| | `RatesAlongGround` | 41.6 ha (+7 %) | 4 | 129 | +7 s |
+| Katoomba 6 km, 4 hours | none | 1,495 ha | 22 | | |
+| | `ByWidthAndFuel` | 1,658 ha (+11 %) | 23 | 3,013 of about 17,500 | -345 s |
+| | `RatesAlongGround` | 1,436 ha (-4 %) | 17 | 5,661 | -430 s |
+| Warrumbungles 6 km, 4 hours | none | 2,871 ha | 3 | | |
+| | `ByWidthAndFuel` | 2,870 ha (0 %) | 1 | 94 | -11 s |
+| | `RatesAlongGround` | 2,841 ha (-1 %) | 2 | 345 | +119 s |
+
+- `NoFireWindWhereNoSpread` and `KeepFarDistances` leave the last picture of all five runs the same, bit for bit.
+- With embers, any change of the fire changes which embers start a spot fire. One run then says little about a parameter: only the first scenario has no such chance in it.
+- Going back to 15 minutes and running again gives the same last picture in all 25 runs, but for the list of insights. That list also differs with every parameter off. The reason was not looked for.
 
 ## 4. The two faults
 
