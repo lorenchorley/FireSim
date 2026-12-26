@@ -127,7 +127,11 @@ The same whole run with a parameter off and on. "Middle difference" is that of t
 
 | Scenario | Parameters | Burnt area | Spot fires | Head speed shown at the end |
 |---|---|---|---|---|
-| Katoomba 3 km, fast | none | 34.3 ha | 6 | 9.42 km/h |
+| Katoomba 3 km, fast, no embers | none | 27.9 ha | 0 | 9.65 km/h |
+| | `Heat.FollowsFront` | 27.9 ha | 0 | 9.65 |
+| | all | 29.9 ha | 0 | 2.66 |
+| | everything | 29.9 ha | 0 | 2.64 |
+| Katoomba 3 km, fast | none | 34.3 ha | 6 | 9.42 |
 | | `Heat.FollowsFront` | 29.7 ha | 5 | 9.66 |
 | | all | 33.0 ha | 4 | 2.75 |
 | | everything | 31.9 ha | 2 | 4.37 |
@@ -144,7 +148,8 @@ The same whole run with a parameter off and on. "Middle difference" is that of t
 | | all | 2,603 ha | 3 | 0.50 |
 | | everything | 2,603 ha | 0 | 0.51 |
 
-- These four runs have embers. The differences of area between two rows of Katoomba are partly chance, and one run of each cannot say how much.
+- Without embers the heat changes no burnt cell, and no arrival time by more than 0.7 s.
+- The other four runs have embers. The differences of area between two rows of Katoomba are partly chance, and one run of each cannot say how much.
 - The head speed shown is that of one cell. It jumps from one picture to the next, so it says little about a parameter. Section 6 explains it for the Warrumbungle fire, where the heat alone already takes it from 2.31 to 0.95 km/h with the same area.
 
 ## 4. The two faults
@@ -308,6 +313,7 @@ The head of the point fire is right or a little behind (6 m behind after 10 minu
 | high, 30 m | today | 1294 | 709 | 342 | 539 | 639 | 36 |
 | | `FollowsFront` | 1017 | 1031 | 1072 | 1175 | 1217 | 1259 |
 
+- The measured grass fires of section 2 give the same figures with and without this option.
 - The mark is met on the levels fast and standard, the two that the test checks. High meets it in the study.
 - With all options on, slow start included, it is 966 to 1161 MW (standard, 30 m). A slow start is not in the reference, so a little less heat is expected.
 - The heat of each cell over the whole fire is the same as without the option, to one part in 100,000 (stored numbers have 7 digits). This holds for every cell that burns.
