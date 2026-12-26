@@ -60,7 +60,7 @@ export class DaylightMaker {
     const up = Math.max(0, Math.sin((elevation * Math.PI) / 180));
     const onGround = (part: Rgb): Rgb => part.map((a, c) => a * (sky[c]! + sun[c]! * up)) as Rgb;
     const ground = onGround([0.040, 0.034, 0.024]);
-    const far = onGround([0.040, 0.053, 0.030]);
+    const far = onGround([0.056, 0.054, 0.028]);
     return { table, gain, sun, sky, ground, far, horizon: table.horizon.map((v) => 1 - Math.exp(-v * gain)) as Rgb };
   }
 }

@@ -46,7 +46,7 @@ export class SkyLook implements Look {
   private eye = { sun: 0, sky: 0 };
   private lastMs = 0;
   private settling = false;
-  private kept: (() => void)[] = [];
+  private readonly kept: (() => void)[] = [];
   /** Time on the processor for the last sky and the last shade (ms). */
   readonly times = { sky: 0, shade: 0 };
 
@@ -108,7 +108,7 @@ export class SkyLook implements Look {
     let sun = rgb(view.uSunLight!.value as THREE.Color);
     let sky = rgb(view.uSkyLight!.value as THREE.Color);
     if (this.skyOn) {
-      const day = this.daylight(inside, toSun, night);
+      const day = this.daylight(inside, toSun);
       sun = day.sun;
       sky = day.sky.map((x, c) => x + NIGHT_LIGHT[c]! * night) as Rgb;
       this.lightScene(inside, sun, sky, day.ground, own, coloured);
@@ -165,8 +165,8 @@ export class SkyLook implements Look {
   }
 
   private putBack(): void {
-    for (const f of this.kept) f();
-    this.kept.length = 0;
+    // Last change first: two layers may share one uniform.
+    while (this.kept.length > 0) this.kept.pop()!();
     this.dome.visible = false;
   }
 
@@ -178,7 +178,7 @@ export class SkyLook implements Look {
     return [(shown.x / flat) * Math.cos(el), (shown.y / flat) * Math.cos(el), Math.sin(el)];
   }
 
-  private daylight(inside: SceneInside, toSun: Rgb, night: number): Daylight {
+  private daylight(inside: SceneInside, toSun: Rgb): Daylight {
     const w = inside.snap?.stats?.weather;
     const el = (Math.asin(Math.min(1, Math.max(-1, toSun[2]))) * 180) / Math.PI;
     // The sky changes fast near the horizon only.
@@ -195,7 +195,6 @@ export class SkyLook implements Look {
       this.times.sky = performance.now() - t0;
     }
     set(this.u.uSkySun!, toSun);
-    void night;
     return this.day;
   }
 

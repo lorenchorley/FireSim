@@ -73,14 +73,15 @@ void main() {
       float edge = mix(0.74, 0.16, uCover);
       float thick = smoothstep(edge - 0.05, edge + 0.26, n);
       float toSun = textureLod(uNoise, p + vec3(uSkySun.xy * 0.018, 0.0), 0.0).b;
-      float bright = clamp(0.62 + 2.2 * (p.z * 0.0 + n - toSun) + 0.25 * (1.0 - thick), 0.25, 1.15);
+      float bright = clamp(0.62 + 2.2 * (n - toSun) + 0.25 * (1.0 - thick), 0.25, 1.15);
       float mu = max(dot(d, uSkySun), 0.0);
       vec3 cloud = uCloudSky * (0.75 + 0.25 * bright) + uCloudSun * bright * (0.55 + 0.9 * pow(mu, 8.0) * (1.0 - 0.6 * thick));
       c = mix(c, 1.0 - exp(-1.35 * cloud), thick * mix(0.80, 0.97, uCover) * smoothstep(0.0, 0.10, d.z));
     }
   } else {
     // Under the horizon the land of the model ends: haze over even ground, without any detail.
-    vec3 through = exp(-uHazeLoss * uEyeHigh / max(-d.z, 0.004));
+    // Four times the haze of the drawn land: clear and even it would look like the sea.
+    vec3 through = exp(-uHazeLoss * 4.0 * uEyeHigh / max(-d.z, 0.004));
     c = mix(skyShown(light), uFarGround, through);
   }
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0 * 0.6;

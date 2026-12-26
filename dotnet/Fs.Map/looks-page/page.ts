@@ -3,6 +3,7 @@
  * In the address, after #: looks=g4,g9  t=900 (nearest recorded time)  view=near|wide|inside  detail=0..3  night=1  measure=1  bar=0
  * size=1280x720 (pixels of the picture)  hours=6.5 (the run starts that much later than recorded: another height of the sun)
  * cover=80 humidity=90 (other weather for the sky only: clouds and humidity in per cent)  view=under (on the ground, downwind of the fire)
+ * overlay=slope (a coloured layer of the map on the ground)
  * eye=EAST,NORTH,UP,AZIMUTH,DOWN (a free view: metres, metres over the ground, degrees)
  */
 import { createMap } from '../bridge/bridge';
@@ -43,7 +44,7 @@ async function main(): Promise<void> {
   const init = decodeValue(await open(packed.init)) as any;
   const scenario = init.scenario ?? init;
   await map.setScenario(encodeValue({ scenario, demoSiteId: packed.photo?.site }));
-  map.setLayers({ insightMarkers: false, isochroneMinutes: 0, wind: 'off', embers: params.get('embers') !== '0', vegetation: params.get('trees') !== '0' } as any);
+  map.setLayers({ insightMarkers: false, isochroneMinutes: 0, wind: 'off', embers: params.get('embers') !== '0', vegetation: params.get('trees') !== '0', ...(params.get('overlay') ? { overlay: params.get('overlay') } : {}) } as any);
   const view = (window as any).__firesim.view as SceneView;
   // The recorded runs start at noon.
   const later = params.get('night') ? 12 : Number(params.get('hours') ?? 0);
