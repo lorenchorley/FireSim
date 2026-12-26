@@ -252,3 +252,34 @@ The first small run did not converge. Four causes were found and corrected:
 - What is left is the wind that the fire makes at the front itself. The front runs along the edge of the heated strip, which is narrower than an inner air cell on every level (100, 50, 25 m). This is the likely cause, not a proven one. A proof needs inner cells of 12.5 m.
 
 **The last test of that cause, written before its run.** Command `narrow`, small site, 1 minute of fire. `cells`: only the horizontal air cells change (inner 50, 25, 12.5 m, 32 levels). `levels`: level 3 against a level 4 with everything halved. If the cells beside the heated strip are the cause, the change from 25 to 12.5 m must be smaller than from 50 to 25 m. No more causes are looked for after this, whatever it gives.
+
+## 10. Rule for use against the application
+
+Written before the first comparison. It is not changed after one.
+
+**Uncertainty of the reference.** For each quantity: the largest change between two neighbouring levels of the same run, at the same time.
+- Burnt area, distance of the head, width: the change, in per cent of the finest level.
+- Arrival times: over all compared places, the mean and the 90 % value (nine of ten places change less) of the size of the change, in seconds and as a share of the arrival time at the place.
+- Wind changed by the fire: the change, in m/s.
+
+**Verdict.** A difference between the application and the finest level of the reference
+- of more than **three times** that uncertainty says something about the application;
+- otherwise it is **not decided**. "Not decided" does not mean that the application is right.
+
+With levels 1 and 2 only, the uncertainty is the one change between them, and the verdict is marked as preliminary.
+
+**How a quantity is measured, the same way in both programs.** The arrival times are read by straight lines between cell centres. Area, head and width come from that map at 1, 2, 3 and 4 minutes, so both runs go on for longer than that. The head is measured from the centre of the first burning area along the wind, the width is the greatest extent across it. Places for the arrival: 24 directions around the centre, every 10 m from 70 m on, where both programs have an arrival later than the start and before 4 minutes. A place beside cells that burnt from the start is left out, because the map has a kink there.
+
+**What is shared and what is independent**
+- Shared, so an error in it cannot be seen here: the published spread formulas and fuel tables (both call the same code in Fs.Solver), the heat of the fuel and its time constant, the depth over which the heat is spread (50 m), the share of the heat that warms the air, the step from 50 m to 10 m wind, and the rule which part of the fire's own wind the head feels (0.8 of the head speed).
+- Independent: how the front moves over the map, the time steps, the air model with its pressure, buoyancy, turbulence and ground drag, how heat and wind go between the two, and the reading of the results.
+- Not in the reference: any slow start. Its fire has its full speed from the first second. So it can judge the application's numerics with the slow start off. It has no evidence on whether a slow start is right, or which one: that needs measured fires.
+
+**Checks that failed, and what each means for a comparison**
+- **A2** (sharp inversion that the sounding does not contain): false wind up to 0.13 m/s over hills. On flat ground it is zero. Over hills no wind difference below 0.4 m/s is judged when there is such an inversion.
+- **A6** (warm bubble): the strongest downward wind is 6.5 % too weak at 5 m cells. The strongest winds in a plume are not judged below 20 %.
+- **A7** (cold bubble): published values with two starting states; no consequence for flat grass fires.
+- **A11** (order of the steps 1.77 instead of 1.8): no consequence, the step is a small part of the uncertainty.
+- **C6, C6b** (no order in the coupling step with the application's wind rule): 0.02 s in the arrival times, inside the uncertainty above.
+- **Arrival times of all levels together have no order** (section 9). That is why the rule above uses the change itself and not a calculated error.
+
