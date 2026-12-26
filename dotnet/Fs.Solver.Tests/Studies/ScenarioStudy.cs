@@ -148,7 +148,7 @@ public sealed class ScenarioStudy
 
         // Act
         for (int turn = 1; turn <= 5; turn++)
-            foreach (string rule in new[] { "today", "closing", "front" })
+            foreach (string rule in new[] { "today", "heat", "front", "everything" })
             {
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 Burn(folder, GrassFireStudy.Rules[rule], null);
@@ -157,7 +157,7 @@ public sealed class ScenarioStudy
 
         // Assert
         StudyOut.Write($"time-{scenario}.csv", lines);
-        Assert.HasCount(16, lines);
+        Assert.HasCount(21, lines);
     }
 
     /// <summary>

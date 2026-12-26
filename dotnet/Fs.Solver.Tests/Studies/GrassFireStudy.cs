@@ -24,6 +24,8 @@ public sealed class GrassFireStudy
         ["front"] = Front,
         ["rule-front"] = p => { p.Build.ByWidthAndFuel = true; Front(p); },
         ["all"] = p => { p.Build.ByWidthAndFuel = p.LevelSet.AreaAsDrawn = p.NoFireWindWhereNoSpread = p.KeepFarDistances = true; Front(p); },
+        ["heat"] = p => p.Heat.FollowsFront = true,
+        ["everything"] = p => { p.Build.ByWidthAndFuel = p.LevelSet.AreaAsDrawn = p.NoFireWindWhereNoSpread = p.KeepFarDistances = p.Heat.FollowsFront = true; Front(p); },
         ["none-front"] = p => { p.Build.MinBuild = 1; Front(p); },
     };
 
