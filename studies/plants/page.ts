@@ -1,5 +1,5 @@
 /** The page: a large view of one plant, the plants together, 20 cards with marks. One WebGL context; a picture is drawn only when something changed. */
-import { formOf, limitOf, SPECIES, speciesMesh, speciesOf, type PlantState } from '../../dotnet/Fs.Map/bridge/looks/land/species/speciesModels';
+import { formOf, limitOf, SPECIES, speciesMesh, speciesOf, wideOf, type PlantState } from '../../dotnet/Fs.Map/bridge/looks/land/species/speciesModels';
 import { embersText, heightText, honest, lookOf, widthText, type Facts, type Reserve } from './looks';
 import { PLACES, placeScene, rowScene, type PlaceName } from './places';
 import { poleStep } from './things';
@@ -110,7 +110,8 @@ function spot(plant: string, sh: number, st: PlantState, what: Part): { at: V; h
   const s = speciesOf(plant);
   const size = sizeOf(plant, sh);
   const m = speciesMesh(plant, { shape: sh, state: st });
-  const p = (i: number): V => [m.pos[i * 3]! * size.wide, m.pos[i * 3 + 1]! * size.metres, m.pos[i * 3 + 2]! * size.wide];
+  const wide = wideOf(s, sh, st);
+  const p = (i: number): V => [m.pos[i * 3]! * wide, m.pos[i * 3 + 1]! * size.metres, m.pos[i * 3 + 2]! * wide];
   const count = m.pos.length / 3;
   let best = -1e9;
   let at: V = [0, size.metres * 0.5, 0];
@@ -403,7 +404,7 @@ Object.assign(window, {
   plants: {
     list: facts.map((f) => [f.id, f.name]),
     triangles: () => facts.map((f) => [f.id, f.name, speciesMesh(f.id).idx.length / 3, limitOf(speciesOf(f.id), 0), speciesMesh(f.id, { detail: 1 }).idx.length / 3, limitOf(speciesOf(f.id), 1)]),
-    shot(plant: string, what: Part, st: PlantState, sh: number, li: Light, w: number, h: number, detail: 0 | 1 = 0): string {
+    shot(plant: string, what: Part, st: PlantState, sh: number, li: Light, w: number, h: number, detail: 0 | 1 = 0, turn = 0): string {
       const sc = oneScene(plant, st, sh);
       const s = sizeOf(plant, sh);
       const top = Math.max(s.metres * 1.12, ((s.wide + 1.7) * h) / w);
@@ -412,7 +413,7 @@ Object.assign(window, {
       sc.person = what === 'whole' ? [s.wide / 2 + 0.35, 0, 0.3] : null;
       sc.plants[0]!.detail = detail;
       const c = el('canvas', { width: w, height: h });
-      c.getContext('2d')!.putImageData(viewer!.picture(sc, { target: x.at, yaw: 0, pitch: 0.05, dist: back(x.high) + (what === 'whole' ? s.wide / 2 : 0), turn: 0 }, li, w, h), 0, 0);
+      c.getContext('2d')!.putImageData(viewer!.picture(sc, { target: x.at, yaw: 0, pitch: 0.05, dist: back(x.high) + (what === 'whole' ? s.wide / 2 : 0), turn }, li, w, h), 0, 0);
       return c.toDataURL('image/jpeg', 0.9);
     },
     setMode, show,

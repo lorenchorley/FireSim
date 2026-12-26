@@ -61,7 +61,9 @@ vec3 barkOf(vec3 n, out vec3 bent, out float gloss) {
   float thin = vMat.z;
   float slow = texture(uBark, vec3(vUv * vec2(1.0, 0.5), uLayer.x)).a;
   float fine = texture(uBark, vec3(vUv, uLayer.x)).g;
-  float edge = uRough.x + (slow - 0.5) * 0.10 + (fine - 0.5) * 0.02;
+  // The rough bark ends in long torn tongues, not in a ring.
+  float torn = texture(uBark, vec3(vUv * vec2(2.0, 0.11), uLayer.x)).g;
+  float edge = uRough.x + (slow - 0.5) * min(0.09, uRough.x * 0.6) + (torn - 0.5) * min(0.07, uRough.x * 0.6) + (fine - 0.5) * 0.025;
   float rough = (1.0 - smoothstep(edge - 0.012, edge + 0.012, vMore.x)) * step(thin + (slow - 0.5) * 0.12 * step(0.01, thin), uRough.y);
   vec4 t = texture(uBark, vec3(vUv, rough > 0.5 ? uLayer.x : uLayer.y));
   float high = t.g;
@@ -94,10 +96,11 @@ vec3 barkOf(vec3 n, out vec3 bent, out float gloss) {
 `;
 
 const LEAF = /* glsl */ `
-vec3 leafOf(vec4 t, vec3 n, vec3 view) {
+vec3 leafOf(vec4 t, float below) {
   bool flower = vTile > ${SpeciesTile.Candle}.0 - 0.5;
   float one = vMore.y, other = fract(vMat.z * 37.0 + one * 7.0);
-  vec3 green = gl_FrontFacing ? uTop : mix(uTop, uUnder, 0.45);
+  // The paler side is the one that looks to the ground.
+  vec3 green = mix(uTop, uUnder, 0.8 * below);
   green *= 0.82 + 0.36 * other;
   green = mix(green, green * vec3(1.16, 1.02, 0.68), 0.4 * one * one);
   vec3 c = mix(green, flower ? uFlower : uNew, t.g);
@@ -126,6 +129,7 @@ uniform vec2 uMarks;                      // how much of the marks on rough and 
 uniform vec3 uRoughA, uRoughB, uSmoothA, uSmoothB, uMark;
 uniform vec3 uTop, uUnder, uNew, uYoung, uFlower, uFlowerB, uDead;
 uniform float uState;                     // 0 green, 1 just burnt, 2 brown, 3 one year later
+uniform float uGloss;                     // how much the leaves shine
 uniform float uBlack;                     // black up to this part of the height
 in vec3 vN; in vec2 vUv; in vec4 vMat; in vec3 vAt; in vec3 vShade; in vec2 vMore;
 flat in float vTile;
@@ -146,16 +150,17 @@ void main() {
     cover = clamp((t.a - 0.5) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0);
     if (cover < 0.06) discard;
     if (vMat.x > 1.5) {
-      bool strip = vTile > ${SpeciesTile.Strip}.0 - 0.5;
+      bool strip = abs(vTile - ${SpeciesTile.Strip}.0) < 0.5;
       albedo = (strip ? mix(uSmoothB, uRoughB, 0.5 * vMore.y + 0.2) : uDead) * (0.3 + 0.95 * t.r);
       if (uState > 1.5) albedo *= vec3(0.6, 0.5, 0.42);
       wrap = 0.35;
     } else {
-      albedo = leafOf(t, n, view);
+      vec3 flat0 = normalize(cross(dFdx(vAt), dFdy(vAt)));
+      albedo = leafOf(t, smoothstep(0.1, 0.6, -flat0.y * sign(dot(flat0, view))));
       bool flower = vTile > ${SpeciesTile.Candle}.0 - 0.5;
       wrap = 0.4;
       through = flower ? 0.1 : uState > 1.5 && uState < 2.5 ? 0.25 : 0.75;
-      gloss = flower ? 0.02 : 0.16;
+      gloss = flower ? 0.02 : uGloss;
     }
   }
   float lit = sunlight(vShade, vMat.x < 0.5 ? 0.0016 : 0.0024);

@@ -5,7 +5,7 @@
 import { BARK_COUNT, barkPicture } from '../../dotnet/Fs.Map/bridge/looks/land/species/barkSheet';
 import { leafSheet } from '../../dotnet/Fs.Map/bridge/looks/land/species/leafSheet';
 import { LIGHT, SHADOW_FRAG, SHADOW_VERT, SPECIES_FRAG, SPECIES_VERT } from '../../dotnet/Fs.Map/bridge/looks/land/species/speciesGlsl';
-import { formOf, speciesMesh, speciesOf, type PlantState } from '../../dotnet/Fs.Map/bridge/looks/land/species/speciesModels';
+import { formOf, speciesMesh, speciesOf, wideOf, type PlantState } from '../../dotnet/Fs.Map/bridge/looks/land/species/speciesModels';
 import { groundMesh, person, pole, type Solid } from './things';
 
 export interface Look {
@@ -13,6 +13,8 @@ export interface Look {
   /** Marks on rough and smooth bark, relief of rough and smooth bark (m). */
   marks: [number, number]; relief: [number, number];
   top: string; under: string; fresh: string; shoot: string; young: string; flower: string; flowerB: string; dead: string;
+  /** How much the leaves shine. */
+  gloss: number;
   /** Black up to this part of the height after a fire. */
   black: number;
 } // prettier-ignore
@@ -61,6 +63,22 @@ const lookM = (e: number[], t: number[]): M4 => {
 const norm = (a: number[]): number[] => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); }; // prettier-ignore
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 
+/** On the waved ground of the small forests the seedlings follow the ground (the same wave as landHigh in things.ts). uLand: radius (0: flat), seed, turn of the ground. */
+const PLACED = 'vec3 placed() { return turned(aPos * uSize) + uPlace.xyz; }';
+const onLand = (text: string): string => {
+  if (!text.includes(PLACED)) throw new Error('the shader of the plants has another placed()');
+  return text.replace(PLACED, `uniform vec3 uLand;
+float waved(vec2 p) {
+  float c = cos(uLand.z), s = sin(uLand.z);
+  vec2 q = vec2(c * p.x + s * p.y, c * p.y - s * p.x) / uLand.x * 2.2;
+  return (0.5 * sin(q.x * 1.3 + uLand.y) * cos(q.y * 1.1 + uLand.y * 2.0) + 0.3 * sin(q.x * 2.7 + q.y * 1.9 + uLand.y * 3.0) + 0.2 * cos(q.y * 3.7 - q.x * 2.2 + uLand.y)) * uLand.x * 0.035;
+}
+vec3 placed() {
+  vec3 w = turned(aPos * uSize) + uPlace.xyz;
+  if (uLand.x > 0.0 && aMat.x > 0.5 && aPos.y * uSize.y < 1.2) w.y += waved(w.xz) - waved(uPlace.xz);
+  return w;
+}`);
+};
 const SOLID_VERT = `#version 300 es
 precision highp float;
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec3 aNor; layout(location = 2) in vec4 aCol;
@@ -147,7 +165,7 @@ export class Viewer {
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     if (!gl) throw new Error('This browser has no WebGL 2.');
     this.gl = gl;
-    const texts = { plant: [SPECIES_VERT, SPECIES_FRAG], plantShadow: [SHADOW_VERT, SHADOW_FRAG], solid: [SOLID_VERT, SOLID_FRAG], solidShadow: [SOLID_SHADOW, NOTHING], sky: [SKY_VERT, SKY_FRAG] } as const;
+    const texts = { plant: [onLand(SPECIES_VERT), SPECIES_FRAG], plantShadow: [onLand(SHADOW_VERT), SHADOW_FRAG], solid: [SOLID_VERT, SOLID_FRAG], solidShadow: [SOLID_SHADOW, NOTHING], sky: [SKY_VERT, SKY_FRAG] } as const;
     // All start before the first one is asked for: the driver prepares them side by side.
     const begun = Object.entries(texts).map(([k, [v, f]]) => {
       const p = gl.createProgram();
@@ -276,9 +294,10 @@ export class Viewer {
     const items = scene.plants.map((p) => {
       const s = speciesOf(p.id);
       const [x, z] = turned(p.x, p.z);
-      return { g: this.meshOf(p), p, s, size: [formOf(s, p.shape).wide * p.scale, formOf(s, p.shape).metres * p.scale, formOf(s, p.shape).wide * p.scale], place: [x, p.y, z, p.turn + eye.turn] };
+      return { g: this.meshOf(p), p, s, size: [wideOf(s, p.shape, p.state) * p.scale, formOf(s, p.shape).metres * p.scale, wideOf(s, p.shape, p.state) * p.scale], place: [x, p.y, z, p.turn + eye.turn] };
     });
     const G = scene.ground;
+    const land = [G.kind === 'land' ? G.radius : 0, G.seed, eye.turn];
     const solids: { g: Gpu; place: number[]; ground?: boolean }[] = [{ g: this.solidOf(`g${G.kind}${G.radius}/${G.seed}`, () => groundMesh(G.radius, G.seed, G.kind)), place: [0, 0, 0, eye.turn], ground: true }];
     if (scene.person) solids.push({ g: this.solidOf('person', person), place: [...scene.person, 0] });
     if (scene.pole) solids.push({ g: this.solidOf(`pole${scene.pole.high}`, () => pole(scene.pole!.high)), place: [...scene.pole.at, 0] });
@@ -302,6 +321,7 @@ export class Viewer {
       gl.polygonOffset(1.5, 3);
       const a = this.use('plantShadow');
       gl.uniformMatrix4fv(a.uSunView!, false, sunView);
+      gl.uniform3fv(a.uLand!, land);
       this.bind(0, gl.TEXTURE_2D, this.sheet, a.uSheet!);
       for (const i of items) this.item(a, i.g, i.place, i.size);
       const b = this.use('solidShadow');
@@ -349,6 +369,7 @@ export class Viewer {
 
     const u = this.use('plant');
     common(u);
+    gl.uniform3fv(u.uLand!, land);
     this.bind(0, gl.TEXTURE_2D, this.sheet, u.uSheet!);
     this.bind(1, gl.TEXTURE_2D_ARRAY, this.bark, u.uBark!);
     gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
@@ -359,6 +380,7 @@ export class Viewer {
       gl.uniform4f(u.uRough!, B.roughTo, B.roughThin, k.relief[0], k.relief[1]);
       gl.uniform2fv(u.uMarks!, k.marks);
       for (const [name, hex] of [['uRoughA', k.roughA], ['uRoughB', k.roughB], ['uSmoothA', k.smoothA], ['uSmoothB', k.smoothB], ['uMark', k.mark], ['uTop', k.top], ['uUnder', k.under], ['uNew', i.p.state === 'later' ? k.shoot : k.fresh], ['uYoung', k.young], ['uFlower', k.flower], ['uFlowerB', k.flowerB], ['uDead', k.dead]] as const) if (u[name]) gl.uniform3fv(u[name]!, rgb(hex)); // prettier-ignore
+      gl.uniform1f(u.uGloss!, k.gloss);
       gl.uniform1f(u.uState!, { green: 0, burnt: 1, brown: 2, later: 3 }[i.p.state]);
       gl.uniform1f(u.uBlack!, i.p.state === 'brown' ? Math.min(0.35, k.black) : k.black);
       this.item(u, i.g, i.place, i.size);

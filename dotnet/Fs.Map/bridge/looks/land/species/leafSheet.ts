@@ -129,24 +129,27 @@ const PAINT: Record<SpeciesTile, (t: Tile, r: () => number) => void> = {
     }
   },
   [SpeciesTile.Cypress]: (t, r) => {
-    const grow = (x: number, y: number, a: number, long: number, level: number): void => {
-      t.blade(x, y, a, long, level > 1 ? 0.014 : 0.02, { shade: 0.45 + 0.4 * r(), form: 0.5, blunt: 0.35, twig: level === 0 ? 0.7 : 0, rib: 0 });
-      if (level === 3) return;
-      const n = level === 0 ? 11 : 6;
-      for (let k = 1; k <= n; k++) {
-        const s = k / n;
-        const side = k % 2 ? 1 : -1;
-        grow(x + Math.cos(a) * long * s, y + Math.sin(a) * long * s, a + side * (0.35 + 0.35 * r()) * (s > 0.95 ? 0.2 : 1), long * (level === 0 ? 0.48 : 0.42) * (1.1 - 0.5 * s), level + 1);
-      }
-    };
-    for (const a of [-0.42, 0, 0.42]) grow(0.5, 0.04, UP + a, 0.62, 0);
+    // Upright plumes: a thin stem with short twigs close to it, and finer ones on those.
+    for (const [lean, long] of [[-0.3, 0.7], [0.27, 0.74], [-0.1, 0.9], [0.1, 0.82], [-0.02, 0.97]] as const) {
+      const stem: Twig = { x: 0.5, y: 0, a: UP + lean, long, bend: -lean * 0.35 };
+      t.twig(stem.x, stem.y, stem.a, stem.long, 0.012, stem.bend);
+      alongTwig(stem, 30, 0.1, (x, y, a, s, side) => {
+        const w: Twig = { x, y, a: a + side * (0.3 + 0.3 * r()) * (s > 0.97 ? 0.2 : 1), long: (0.2 - 0.13 * s) * (0.8 + 0.4 * r()), bend: side * -0.12 };
+        const shade = 0.4 + 0.42 * r();
+        t.blade(w.x, w.y, w.a, w.long, 0.0125, { bend: w.bend, shade, form: 0.5, blunt: 0.35, rib: 0 });
+        alongTwig(w, 6, 0.25, (px, py, b, _, si) => t.blade(px, py, b + si * 0.5, 0.045, 0.0105, { shade: shade * (0.85 + 0.3 * r()), form: 0.5, blunt: 0.35, rib: 0 }));
+      });
+    }
   },
   [SpeciesTile.Sheoak]: (t, r) => {
-    t.twig(0.05, 0.9, 0.05, 0.9, 0.018, 0.05);
-    for (let k = 0; k < 58; k++) {
-      const x = 0.06 + 0.88 * ((k * 0.618) % 1);
-      const long = (0.5 + 0.42 * r()) * (1 - 0.35 * Math.abs(x - 0.5) * 2);
-      t.blade(x, 0.95 - 0.06 * r(), DOWN + (r() - 0.5) * 0.28, long, 0.0125, { bend: (r() - 0.5) * 0.12, shade: 0.42 + 0.45 * r(), form: 0.4, blunt: 0.3, rib: 0 });
+    // Loose wisps with air between them: each one is a few needle twigs from one place on the branch.
+    const branch: Twig = { x: 0.05, y: 0.9, a: 0.04, long: 0.9, bend: 0.05 };
+    t.twig(branch.x, branch.y, branch.a, branch.long, 0.012, branch.bend);
+    for (let w = 0; w < 9; w++) {
+      const [x, y] = onTwig(branch, 0.04 + (0.92 * (w + 0.8 * r())) / 9);
+      const lean = (r() - 0.5) * 0.5;
+      const long = (0.45 + 0.42 * r()) * (1 - 0.25 * Math.abs(x - 0.5) * 2);
+      for (let k = 0; k < 9; k++) t.blade(x, y, DOWN + lean + (r() - 0.5) * 0.42, long * (0.65 + 0.35 * r()), 0.0085, { bend: (r() - 0.5) * 0.16 - lean * 0.12, shade: 0.4 + 0.45 * r(), form: 0.4, blunt: 0.3, rib: 0 });
     }
   },
   [SpeciesTile.Frond]: (t, r) => halfFrond(t, r, 0),
@@ -180,14 +183,23 @@ const PAINT: Record<SpeciesTile, (t: Tile, r: () => number) => void> = {
     });
   },
   [SpeciesTile.Heath]: (t, r) => {
-    const stems: Twig[] = [{ x: 0.42, y: 0, a: UP + 0.12, long: 0.93, bend: -0.05 }, { x: 0.62, y: 0, a: UP - 0.16, long: 0.84, bend: 0.06 }];
-    const all = stems.flatMap((w) => sideTwigs(t, r, w, 7, 0.44, 0.62));
-    for (const w of all) {
-      const n = Math.round(w.long * 95);
-      for (const pass of [0, 1]) alongTwig(w, n, 0.05, (x, y, a, s, side) => {
-        // First the needles at the sides, then those that point to the eye.
-        const lean = pass ? (r() - 0.5) * 1.3 : side * (0.85 + 0.4 * r());
-        t.blade(x, y, a + lean * (s > 0.96 ? 0.5 : 1), (pass ? 0.034 : 0.062) * (0.85 + 0.3 * r()), 0.0115, { shade: (pass ? 0.55 : 0.36) + 0.4 * r(), form: 0.5, blunt: 0.35, rib: 0 });
+    // Round brushes, those behind first. Each one is drawn as a round thing: dark needles at its sides, light ones that point to the eye.
+    const brushes: Twig[] = [
+      { x: 0.5, y: 0.02, a: UP + 0.62, long: 0.66, bend: -0.14 }, { x: 0.5, y: 0.02, a: UP - 0.64, long: 0.64, bend: 0.14 }, { x: 0.46, y: 0.2, a: UP + 0.42, long: 0.72, bend: -0.1 },
+      { x: 0.55, y: 0.18, a: UP - 0.42, long: 0.74, bend: 0.1 }, { x: 0.5, y: 0, a: UP + 0.24, long: 0.9, bend: 0.06 }, { x: 0.52, y: 0, a: UP - 0.2, long: 0.86, bend: -0.05 }, { x: 0.5, y: 0.1, a: UP + 0.02, long: 0.85, bend: 0.05 },
+    ]; // prettier-ignore
+    for (const b of brushes) {
+      t.twig(b.x, b.y, b.a, b.long, 0.018, b.bend);
+      const n = Math.round(b.long * 62);
+      for (const ring of [1, 0.55, 0]) alongTwig(b, n, 0.12, (_x, _y, _a, s0) => {
+        for (const side of [-1, 1]) {
+          // Not at equal distances: that would look like stripes.
+          const s = Math.min(1, s0 + 0.03 * r());
+          const [x, y, a] = onTwig(b, s);
+          const lean = ring ? side * (ring * 0.95 + 0.3 * r()) : (r() - 0.5) * 1.6;
+          const long = (ring === 1 ? 0.062 : ring ? 0.05 : 0.03) * (0.85 + 0.35 * r()) * (s > 0.95 ? 1.15 : 1);
+          t.blade(x, y, a + lean * (s > 0.96 ? 0.45 : 1), Math.min(long, 0.995 - y), 0.0115, { shade: (ring === 1 ? 0.22 : ring ? 0.42 : 0.62) + 0.32 * r(), form: 0.45, blunt: 0.35, rib: 0 });
+        }
       });
     }
   },

@@ -29,7 +29,7 @@ export function groundMesh(radius: number, seed: number, kind: 'slab' | 'land'):
       const a = ((k % N) / N) * Math.PI * 2;
       const r = radius * t * (1 + (edge(a) - 1) * t);
       const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
-      return [x, kind === 'land' ? landHigh(x, z, radius, seed) : Math.min(1, t * 1.6) * wave(x, z, seed) * 0.05 * Math.min(1, radius / 4) - 0.02 * t * radius * t * t, z];
+      return [x, kind === 'land' ? landHigh(x, z, radius, seed) : Math.min(1, t * 1.6) * wave(x, z, seed) * 0.03 * Math.min(1, radius / 4) - 0.004 * radius * t * t * t, z];
     })); // prettier-ignore
   }
   const put = (list: V[][], what: number): void => {

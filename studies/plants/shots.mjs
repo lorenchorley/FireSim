@@ -23,7 +23,7 @@ const open = async (o, hash = '') => {
   await p.waitForFunction(() => document.documentElement.dataset.ready || document.getElementById('note').textContent, null, { timeout: 60000 });
   return p;
 };
-const VIEWS = { whole: ['whole', 'green', 0], two: ['whole', 'green', 1], three: ['whole', 'green', 2], bark: ['bark', 'green', 0], leaves: ['leaves', 'green', 0], burnt: ['whole', 'burnt', 0], brown: ['whole', 'brown', 0], later: ['whole', 'later', 0], simple: ['whole', 'green', 0, 1], evening: ['whole', 'green', 0, 0, 'evening'] };
+const VIEWS = { whole: ['whole', 'green', 0], two: ['whole', 'green', 1], three: ['whole', 'green', 2], bark: ['bark', 'green', 0], leaves: ['leaves', 'green', 0], burnt: ['whole', 'burnt', 0], brown: ['whole', 'brown', 0], later: ['whole', 'later', 0], simple: ['whole', 'green', 0, 1], turned: ['whole', 'green', 0, 0, 'day', 0.01], evening: ['whole', 'green', 0, 0, 'evening'] };
 
 if (what === 'plants') {
   const p = await open({ viewport: { width: 500, height: 400 } }, '#nocards');
@@ -31,8 +31,8 @@ if (what === 'plants') {
   for (const t of await p.evaluate(() => window.plants.triangles())) console.log(t.join('  '));
   const ids = a ? a.split(',') : await p.evaluate(() => window.plants.list.map((x) => x[0]));
   for (const id of ids) for (const v of (b || 'whole,bark').split(',')) {
-    const [part, state, shape, detail = 0, light = 'day'] = VIEWS[v];
-    const d = await p.evaluate(([i, k, s, n, l, q]) => window.plants.shot(i, k, s, n, l, 480, 640, q), [id, part, state, shape, light, detail]);
+    const [part, state, shape, detail = 0, light = 'day', turn = 0] = VIEWS[v];
+    const d = await p.evaluate(([i, k, s, n, l, q, t]) => window.plants.shot(i, k, s, n, l, 480, 640, q, t), [id, part, state, shape, light, detail, turn]);
     writeFileSync(join(out, `${id}-${v}.jpg`), Buffer.from(d.split(',')[1], 'base64'));
   }
 } else {

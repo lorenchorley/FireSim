@@ -97,13 +97,20 @@ function strands(u: number, v: number, across: number, along: number, push: numb
   return 1 - Math.abs(2 * noise(w * across, v * along, across, along, seed) - 1);
 }
 
+/** Long cracks: thin dark lines that run up the trunk, join and part. 0 in the crack, 1 on the plate between them. */
+function cracks(u: number, v: number, across: number, along: number, push: number, seed: number, wide: number): number {
+  const w = u + push * (n2(u, v, 4, 6, seed + 9) - 0.5);
+  return step(0.02, wide, Math.abs(2 * noise(w * across, v * along, across, along, seed) - 1));
+}
+
 const PAINT: Record<Bark, (u: number, v: number) => Texel> = {
   [Bark.Stringy]: (u, v) => {
-    const a = strands(u, v, 11, 3, 0.16, 1);
-    const b = strands(u, v, 34, 6, 0.12, 2);
-    const f = noise(u * 150 + 6 * noise(u * 8, v * 9, 8, 9, 3), v * 14, 150, 14, 4);
-    const h = 0.45 * step(0.1, 0.75, a) + 0.33 * b + 0.22 * f;
-    return [step(0.62, 0.2, h) * 0.75 + 0.2 * f, h, 0];
+    const a = cracks(u, v, 19, 3, 0.12, 1, 0.34);
+    const b = strands(u, v, 42, 5, 0.1, 2);
+    const f = noise(u * 150 + 6 * noise(u * 8, v * 9, 8, 9, 3), v * 11, 150, 11, 4);
+    const h = (0.12 + 0.88 * a) * (0.42 + 0.36 * b + 0.22 * f);
+    // Red-brown only down in the cracks; the outside is grey.
+    return [step(0.34, 0.08, h) * 0.9 + 0.08 * f, h, 0];
   },
   [Bark.Fine]: (u, v) => {
     const a = strands(u, v, 19, 7, 0.1, 11);
@@ -113,16 +120,24 @@ const PAINT: Record<Bark, (u: number, v: number) => Texel> = {
     return [0.55 * n2(u, v, 5, 9, 14) + 0.35 * (1 - h), 0.25 + 0.75 * h, 0];
   },
   [Bark.Iron]: (u, v) => {
-    const a = strands(u, v, 9, 3, 0.2, 21);
-    const f = n2(u, v, 34, 30, 22);
-    const h = step(0.16, 0.62, a) * (0.8 + 0.2 * f) + 0.1 * noise(u * 90, v * 40, 90, 40, 23);
-    return [step(0.55, 0.05, h) * 0.6 + 0.35 * f, h, step(0.86, 0.93, n2(u, v, 7, 5, 24)) * (1 - h)];
+    const a = cracks(u, v, 14, 2, 0.1, 21, 0.42);
+    const b = cracks(u, v, 26, 4, 0.1, 25, 0.3);
+    const f = n2(u, v, 34, 24, 22);
+    const h = a * (0.46 + 0.32 * b + 0.22 * f) + 0.04 * noise(u * 90, v * 30, 90, 30, 23);
+    return [0.75 * step(0.35, 0.95, h) * f + 0.25 * f, h, step(0.86, 0.93, n2(u, v, 7, 5, 24)) * (1 - h)];
   },
   [Bark.Scale]: (u, v) => {
-    const x = u + 0.012 * (n2(u, v, 20, 30, 31) - 0.5);
-    cells(x, v + 0.01 * (n2(u, v, 24, 24, 32) - 0.5), 17, 26, 0.55, 33, cell);
-    const h = step(0.03, 0.26, cell[0]) * (0.62 + 0.38 * cell[1]) + 0.14 * noise(u * 90, v * 90, 90, 90, 34);
-    return [0.75 * cell[1] * step(0.02, 0.2, cell[0]) + 0.2 * n2(u, v, 4, 5, 36), h, step(0.72, 0.8, n2(u, v, 5, 3, 35))];
+    // Plates that are not equal: the lines between them are pushed far, some plates are split again, some have come off.
+    const x = u + 0.07 * (n2(u, v, 7, 11, 31) - 0.5) + 0.03 * (n2(u, v, 24, 30, 37) - 0.5);
+    const y = v + 0.05 * (n2(u, v, 9, 9, 32) - 0.5) + 0.02 * (n2(u, v, 30, 30, 38) - 0.5);
+    cells(x, y, 17, 21, 0.98, 33, cell);
+    const [gap, id] = cell;
+    cells(x, y, 41, 46, 0.98, 39, cell);
+    const small = step(0, 0.16, cell[0]) * (0.75 + 0.25 * cell[1]);
+    const h = (0.25 + 0.75 * step(0.01, 0.11 + 0.1 * id, gap)) * (0.4 + 0.3 * id + 0.3 * small) * (0.8 + 0.25 * noise(u * 90, v * 40, 90, 40, 34));
+    // Resin runs down from a few places.
+    const run = step(0.7, 0.75, 0.84 * noise(u * 11 + 0.6 * noise(u * 30, v * 24, 30, 24, 40), v * 2, 11, 2, 35) + 0.16 * noise(u * 34, v * 5, 34, 5, 36));
+    return [0.4 * id + 0.25 * small + 0.3 * n2(u, v, 5, 6, 41), h, run];
   },
   [Bark.Smooth]: (u, v) => {
     const p = n2(u, v, 3, 4, 41);
@@ -132,19 +147,21 @@ const PAINT: Record<Bark, (u: number, v: number) => Texel> = {
   },
   [Bark.Dimple]: (u, v) => {
     const p = n2(u, v, 4, 5, 51);
-    const flake = step(0.55, 0.58, p);
+    const flake = step(0.47, 0.5, p);
     cells(u, v, 12, 24, 0.95, 52, cell);
     const pit = cell[1] > 0.6 ? step(0.45, 0.8, cell[0]) : 0;
     return [0.8 * flake + 0.2 * n2(u, v, 9, 9, 53), 0.86 + 0.1 * flake - 0.32 * pit + 0.05 * noise(u * 50, v * 60, 50, 60, 54), step(0.62, 0.74, n2(u, v, 9, 3, 55))];
   },
   [Bark.Scribble]: (u, v) => {
-    const p = n2(u, v, 3, 3, 61);
-    return [0.8 * step(0.46, 0.56, p) + 0.2 * n2(u, v, 9, 4, 62), 0.85 + 0.08 * noise(u * 40, v * 24, 40, 24, 63), 0];
+    const p = 0.7 * n2(u, v, 3, 3, 61) + 0.3 * n2(u, v, 8, 6, 64);
+    // Old bark goes in patches with a clear edge.
+    return [0.85 * step(0.5, 0.525, p) + 0.15 * n2(u, v, 9, 4, 62), 0.85 + 0.08 * noise(u * 40, v * 24, 40, 24, 63), 0];
   },
   [Bark.Furrow]: (u, v) => {
-    const a = strands(u, v, 17, 4, 0.1, 71);
-    const h = step(0.12, 0.7, a) * 0.8 + 0.2 * noise(u * 110, v * 20, 110, 20, 72);
-    return [0.7 * (1 - h) + 0.3 * n2(u, v, 6, 6, 73), h, 0];
+    const a = cracks(u, v, 27, 4, 0.08, 71, 0.45);
+    const f = noise(u * 110, v * 16, 110, 16, 72);
+    const h = a * (0.72 + 0.28 * f) + 0.06 * f;
+    return [0.5 * step(0.3, 0.9, h) + 0.5 * n2(u, v, 12, 10, 73), h, 0];
   },
   [Bark.Cork]: (u, v) => {
     const a = strands(u, v, 15, 5, 0.08, 81);
@@ -175,16 +192,17 @@ const PAINT: Record<Bark, (u: number, v: number) => Texel> = {
     return [0.85 * step(0.44, 0.6, a) + 0.15 * n2(u, v, 20, 6, 134), 0.8 + 0.14 * noise(w * 30, v * 5, 30, 5, 135), step(0.56, 0.68, b)];
   },
   [Bark.Ringed]: (u, v) => {
-    // Fine raised rings, not at the same distance; they do not all go round.
-    const y = v * 24 + 0.5 * (n2(u, v, 3, 5, 121) - 0.5) + 0.35 * Math.sin(TAU * v * 3);
+    // Raised rings, not at the same distance; they do not all go round.
+    const y = v * 18 + 0.6 * (n2(u, v, 3, 5, 121) - 0.5) + 0.35 * Math.sin(TAU * v * 3);
     const d = Math.abs(y - Math.round(y));
-    const ring = step(0.17, 0.03, d) * step(0.28, 0.42, n2(u, v, 3, 24, 125));
-    const patch = step(0.54, 0.6, 0.75 * n2(u, v, 6, 9, 122) + 0.25 * noise(u * 40, v * 50, 40, 50, 126));
-    return [0.75 * ring + 0.45 * n2(u, v, 5, 9, 123), 0.78 - 0.42 * ring + 0.1 * noise(u * 60, v * 60, 60, 60, 124), patch * (1 - 0.6 * ring)];
+    const ring = step(0.17, 0.03, d) * step(0.3, 0.55, n2(u, v, 4, 18, 125));
+    // Lichen in large blotches with soft sides.
+    const patch = step(0.46, 0.72, 0.85 * n2(u, v, 3, 4, 122) + 0.15 * noise(u * 24, v * 30, 24, 30, 126));
+    return [0.55 * ring + 0.45 * n2(u, v, 4, 7, 123), 0.8 - 0.3 * ring + 0.08 * noise(u * 60, v * 60, 60, 60, 124), patch * (1 - 0.6 * ring)];
   },
 };
 
-/** The lines of the scribbly gum: a grub goes one way, turns round and comes back beside its own line. */
+/** The lines of the scribbly gum: a grub goes to and fro, each time a little farther on, and its line gets longer and thicker as it grows. */
 function scribbles(data: Uint8Array, w: number, h: number): void {
   const r = numbers(77);
   const dot = (x: number, y: number, size: number): void => {
@@ -196,25 +214,30 @@ function scribbles(data: Uint8Array, w: number, h: number): void {
       data[o] = Math.max(data[o]!, 255 * Math.min(1, Math.max(0, (1 - d) * 2.5)));
     } // prettier-ignore
   };
-  for (let k = 0; k < 17; k++) {
-    let x = r();
-    let y = r();
-    let a = r() * 6.28;
-    const zig = 0.05 + 0.05 * r();
-    const legs = 7 + Math.floor(r() * 8);
-    for (let leg = 0; leg < legs; leg++) {
-      // Longer in the middle, and the line gets thicker as the grub grows.
-      const long = zig * (0.5 + Math.sin((Math.PI * (leg + 0.5)) / legs));
-      const dir = a + (leg % 2 ? Math.PI - 0.42 : 0);
-      const wave = r() * 6;
-      const steps = 34;
+  // Two groups and a few alone: large parts of the trunk have none.
+  const homes = [[0.25, 0.16], [0.4, 0.27], [0.12, 0.34], [0.7, 0.56], [0.9, 0.66], [0.55, 0.72], [0.1, 0.88], [0.82, 0.06]] as const;
+  for (const [hx, hy] of homes) {
+    // x and y in metres here: the picture is 1 m wide and 2 m high.
+    let x = hx + 0.06 * (r() - 0.5);
+    let y = (hy + 0.05 * (r() - 0.5)) * 2;
+    let way = r() * 6.28;
+    const turns = 13 + Math.floor(r() * 13);
+    for (let k = 0; k < turns; k++) {
+      const grown = (k + 1) / turns;
+      const wide = 0.025 + 0.095 * grown;
+      way += (r() - 0.5) * 0.3;
+      const on = 0.013 + 0.012 * grown;
+      const side = k % 2 ? 1 : -1;
+      const [cx, cy] = [Math.cos(way), Math.sin(way)];
+      const steps = 30;
       for (let s = 0; s < steps; s++) {
-        const b = dir + 0.7 * Math.sin(wave + s * 0.28);
-        x += (Math.cos(b) * long) / steps;
-        y += (Math.sin(b) * long) / steps / 2;
-        dot(x, y, 0.0036 + 0.0034 * (leg / legs));
+        // One stroke across, with a small shake, while the line moves on.
+        const go = (side * wide) / steps;
+        const shake = 0.0022 * Math.sin(s * 1.1 + k * 2);
+        x += -cy * go + cx * (on / steps + shake * 0.4);
+        y += cx * go + cy * (on / steps + shake * 0.4);
+        dot(x, y / 2, 0.0036 + 0.0034 * grown);
       }
-      a += (r() - 0.5) * 0.35;
     }
   }
 }

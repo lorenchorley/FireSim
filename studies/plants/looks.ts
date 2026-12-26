@@ -22,24 +22,26 @@ const blend = (a: string, b: string, t: number): string => hexOf(parts(a).map((v
 
 /** What the drawing needs and the facts do not hold as a number: how strong marks and relief are, how far up the wood is black. */
 const EXTRA: Record<string, Partial<Look>> = {
-  T1: { black: 0.2, shoot: '#7b978e', mark: '#d8c48e', marks: [0, 0.5] },
-  T2: { black: 0.72, shoot: '#6a8062' },
-  T3: { black: 0.72, shoot: '#647e56', relief: [0.05, 0.004] },
-  T4: { black: 0.4, shoot: '#657859', mark: '#5b3a22', marks: [0.95, 0.95] },
-  T5: { black: 0.6, shoot: '#66883f', young: '#a03c3a', mark: '#a4502c', marks: [0.4, 0.4], relief: [0.012, 0.012] },
-  T6: { black: 1, roughB: '#8d6450', mark: '#5e1f16', marks: [0.55, 0.55] },
-  T7: { black: 1, relief: [0.05, 0.004] },
+  T1: { black: 0.2, shoot: '#7b978e', mark: '#d8c48e', marks: [0, 0.5], relief: [0.03, 0.004] },
+  T2: { black: 0.72, shoot: '#6a8062', relief: [0.03, 0.004] },
+  T3: { black: 0.72, shoot: '#5f7a50', relief: [0.09, 0.004], roughB: '#5a524c' },
+  T4: { black: 0.4, shoot: '#566a49', smoothA: '#efe6cc', smoothB: '#aba99f', mark: '#54341f', marks: [0.95, 0.95] },
+  T5: { black: 0.6, shoot: '#5f8240', young: '#b0392f', smoothA: '#cf9c88', smoothB: '#aba098', roughB: '#93857c', mark: '#a4684a', marks: [0.4, 0.4], relief: [0.012, 0.012] },
+  T6: { black: 1, roughA: '#5f524a', roughB: '#927d6e', mark: '#45100c', marks: [0.9, 0.9], relief: [0.045, 0.045] },
+  T7: { black: 1, relief: [0.06, 0.004], roughA: '#857c73', roughB: '#8a553e' },
   T8: { black: 0.3 },
-  T9: { black: 0.25, mark: '#dda77c', marks: [0, 0.6] },
+  T9: { black: 0.25, smoothA: '#ebe3c8', smoothB: '#bcc0be', mark: '#e3cb84', marks: [0, 0.45] },
   T10: { black: 0.16, smoothB: '#92957c', mark: '#cf9a7c', marks: [0.6, 0.6] },
-  T11: { black: 0.7, shoot: '#5d8540', young: '#6d8f4a', smoothA: '#7f837c', smoothB: '#646860', fresh: '#b0565c', mark: '#d5dacf', marks: [0.7, 0.7] },
-  T13: { black: 1, shoot: '#72826a', relief: [0.07, 0.07], mark: '#5e1f16', marks: [0.5, 0.5] },
-  T15: { black: 1, relief: [0.05, 0.05] },
+  T11: { black: 0.7, shoot: '#5d8540', young: '#6d8f4a', smoothA: '#868a83', smoothB: '#565a53', fresh: '#b0565c', mark: '#aab0a4', marks: [0.7, 0.7], relief: [0.012, 0.012] },
+  T12: { black: 1, roughB: '#5a4d43', shoot: '#2f4a2f', relief: [0.05, 0.05] },
+  T13: { black: 1, shoot: '#5c6d53', relief: [0.1, 0.1], roughB: '#57504c', mark: '#5e1f16', marks: [0.5, 0.5] },
+  T14: { black: 1, roughB: '#5a504a', relief: [0.05, 0.05], dead: '#6b5a4b' },
+  T15: { black: 1, relief: [0.05, 0.05], dead: '#8f8a82', gloss: 0.24 },
   T16: { black: 1, roughB: '#46362b', relief: [0.04, 0.04], dead: '#6b4a33' },
-  T17: { black: 1, relief: [0.03, 0.03], dead: '#b39a63' },
-  T18: { black: 1, marks: [0, 0] },
-  T20: { black: 1, shoot: '#6f8c42', under: '#6f8260' },
-  T19: { black: 1, mark: '#d8a48c', marks: [0.5, 0.5] },
+  T17: { black: 1, relief: [0.03, 0.03], dead: '#b39a63', flower: '#d9c79b', flowerB: '#7d5d3a' },
+  T18: { black: 1, marks: [0, 0], gloss: 0.24 },
+  T19: { black: 1, shoot: '#567a3a', fresh: '#628a3f', mark: '#d8a48c', marks: [0.5, 0.5], gloss: 0.42 },
+  T20: { black: 1, shoot: '#58763c', fresh: '#6f8f3c', under: '#6f8260' },
 };
 
 export function lookOf(f: Facts): Look {
@@ -54,7 +56,7 @@ export function lookOf(f: Facts): Look {
   return {
     roughA: rough, roughB: b?.rough && b.new && !b.type.includes('smooth') && /string|furrow|iron|fissur|wart|fern|packed/.test(b.type) ? b.new : times(rough, 1.3),
     smoothA: b?.new ?? '#cfc6b4', smoothB: b?.old ?? '#a79f92', mark: '#8d8a78', marks: [0, 0.1], relief: [0.03, 0.004],
-    top, under: l?.under ?? top, fresh, shoot, young: blend(shoot, '#a8573f', 0.25), flower, flowerB: times(flower, 0.55), dead: '#a58a5c', black: 1, ...EXTRA[f.id],
+    top, under: l?.under ?? top, fresh, shoot, young: blend(shoot, '#a8573f', 0.25), flower, flowerB: times(flower, 0.55), dead: '#a58a5c', gloss: 0.16, black: 1, ...EXTRA[f.id],
   }; // prettier-ignore
 }
 

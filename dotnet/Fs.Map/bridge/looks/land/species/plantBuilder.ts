@@ -126,14 +126,15 @@ export class PlantBuilder {
   }
 
   /** A long leaf or frond that bends: a strip along a line, with a fold in the middle when `fold` is not 0. `mirror`: the tile holds one side only. */
-  strip(line: V3[], wide: (t: number) => number, tile: SpeciesTile, o: { clump: number; order: number; part?: number; fold?: number; across?: V3; mirror?: boolean }): void {
+  strip(line: V3[], wide: (t: number) => number, tile: SpeciesTile, o: { clump: number; order: number; part?: number; fold?: number; across?: V3 | ((t: number) => V3); mirror?: boolean }): void {
     const fold = o.fold ?? 0;
     const start = this.m.idx.length;
     let before: number[] | null = null;
     line.forEach((c, i) => {
       const t = i / (line.length - 1);
       const along = unit(sub(line[Math.min(line.length - 1, i + 1)]!, line[Math.max(0, i - 1)]!));
-      const across = unit(o.across ?? (Math.abs(along[1]) > 0.995 ? [1, 0, 0] : cross(along, [0, 1, 0])));
+      const given = typeof o.across === 'function' ? o.across(t) : o.across;
+      const across = unit(given ?? (Math.abs(along[1]) > 0.995 ? [1, 0, 0] : cross(along, [0, 1, 0])));
       const over = unit(cross(across, along));
       const w = wide(t);
       const xs = fold ? [-1, 0, 1] : [-1, 1];
@@ -149,7 +150,7 @@ export class PlantBuilder {
   }
 
   /** A round flower, candle or spike along a line, with a tile wrapped round it. It burns as a leaf does. */
-  spike(line: V3[], radii: number[], sides: number, tile: SpeciesTile, clump: number, order: number): void {
+  spike(line: V3[], radii: number[], sides: number, tile: SpeciesTile, clump: number, order: number, part: number = PlantPart.Leaf): void {
     let before: number[] | null = null;
     line.forEach((c, i) => {
       const along = unit(sub(line[Math.min(line.length - 1, i + 1)]!, line[Math.max(0, i - 1)]!));
@@ -162,7 +163,7 @@ export class PlantBuilder {
         const a = (k / sides) * TURN;
         const n = add(mul(s, Math.cos(a)), mul(t, Math.sin(a)));
         const [u, v] = tileUv(tile, k / sides, i / (line.length - 1));
-        ring.push(this.point(add(c, mul(n, radii[i]!)), unit(add(n, mul(along, slope / step))), u, v, PlantPart.Leaf, 1, order, clump));
+        ring.push(this.point(add(c, mul(n, radii[i]!)), unit(add(n, mul(along, slope / step))), u, v, part, 1, order, clump));
       }
       if (before) for (let k = 0; k < sides; k++) this.m.idx.push(before[k]!, ring[k]!, before[k + 1]!, before[k + 1]!, ring[k]!, ring[k + 1]!);
       before = ring;
