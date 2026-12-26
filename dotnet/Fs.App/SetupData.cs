@@ -1,6 +1,5 @@
 // What the Setup screen reads from the scenario builder and the device storage (src/scenario/estimate.ts,
-// src/scenario/areaPack.ts and src/data/storage.ts). The library that does it is not referenced by Fs.App: a shell
-// registers an implementation. Without one, Setup says the data plan is not available and shows no storage rows.
+// src/scenario/areaPack.ts and src/data/storage.ts). LocalData.cs does it.
 namespace Fs.App;
 
 public interface ISetupData

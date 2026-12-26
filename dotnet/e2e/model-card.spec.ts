@@ -82,8 +82,7 @@ test('model card: before a run it plans from the Setup form; its groups, Copy, E
   expect(errors).toEqual([]);
 });
 
-// FireSimApp.Open awaits between "is it open?" and "add it", so two quick taps add two cards. TypeScript opens one.
-test.fixme('model card: two taps at once open one card', async ({ page }) => {
+test('model card: two taps at once open one card', async ({ page }) => {
   await open(page, 'theme=light');
   await page.keyboard.press('Escape');
   await page.evaluate(() => {

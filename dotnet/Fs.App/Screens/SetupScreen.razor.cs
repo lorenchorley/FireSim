@@ -131,7 +131,7 @@ public partial class SetupScreen : IAsyncDisposable
 
     private void Update(Func<SetupState, SetupState> change)
     {
-        _s = change(_s);
+        _s = SetupModel.DayOfPlace(change(_s)); // after every change, as the TypeScript form does
         Draft.Current = _s;
         _showErrors = false;
         Prefs.SetPref(PrefKeys.Setup, SetupModel.Persistable(_s));
@@ -181,7 +181,7 @@ public partial class SetupScreen : IAsyncDisposable
         SchedulePlan();
     }
 
-    private static string ShortName(SetupDemoSite site) => site.Name.Split('–')[0].Trim();
+    private static string ShortName(DemoSite site) => site.Name.Split('–')[0].Trim();
 
     // ── the paste box ──
 
@@ -735,7 +735,7 @@ public partial class SetupScreen : IAsyncDisposable
     {
         get
         {
-            var site = DemoSiteList.DEMO_SITES.FirstOrDefault(x => x.Id == _s.DemoSiteId);
+            var site = DemoSites.All.FirstOrDefault(x => x.Id == _s.DemoSiteId);
             var name = _s.ManualName.Trim();
             var where = _s.Where switch
             {
