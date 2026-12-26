@@ -133,7 +133,7 @@
             <div class="list card-list">
                 <Toggle Label="Use the network" Description="Live weather and map data. Off: bundled data, saved areas and stored copies only." Value="_s.Online" ValueChanged="SetOnline" Icon="online" TestId="online" />
             </div>
-            @_desktop?.EngineRow(Build, DemoSiteForDesktop)
+            @_desktop?.EngineRow(Build, DemoSiteForDesktop, () => SetupModel.PlanOf(_s, Tier, _desktop.ChosenDetail))
         </CardSection>
 
         <CardSection Title="Data for this run" Icon="database" Id="setup-data" Class="plan-card" TestId="data-preview">

@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]** and **J6 [copper light]**, **G15 [trees that burn]** and **H3 [flames that fit the plants]** can be drawn, and with G4 and G9 also **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
+State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G13 [ember storm]**, **J8 [embers along the ground]**, **J10 [embers over the edge]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]**, **J6 [copper light]**, **G15 [trees that burn]** and **H3 [flames that fit the plants]** can be drawn, and with G4 and G9 also **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -141,10 +141,11 @@ Not drawn on purpose: trees ahead of the front that catch fire like torches, as 
 
 | From the simulation | Decoration |
 |---|---|
-| One drawn ember for each simulated ember in the air: its place and its temperature | Its size on the screen: at least about 2 points wide, so that it stays visible from far away |
+| One drawn ember for each simulated ember in the air: its place and its temperature | Its size on the screen: 1 to 2.5 points wide from far away, so that it stays visible |
 | The way it moves: the simulated wind where it is, less today's fall through the air | Each one flies 2 to 4 seconds through its simulated place, then starts again, as in today's picture. The snapshot does not say which ember is which |
-| Colour: its temperature, yellow white while it flames, orange to dark red while it glows | A little cooling during the drawn flight, small turns, the tail, and its shape: a flake near the eye, a point from afar. Few are large and bright, many small, because the snapshot does not say of which kind each ember is |
-| Thick simulated smoke hides it, when G9 is on | The speed: 12 times the simulated one far away, down to 1.5 times near the eye. Today's is 16 times everywhere |
+| Colour: its temperature, yellow white while it flames, orange to dark red while it glows | A little cooling during the drawn flight, and its shape: a flake near the eye, a point from afar. Most are fine, one in twenty is a large flake, because the snapshot does not say of which kind each ember is |
+| | How it flies: some straight, some in wide turns, up to about 15 degrees beside the wind; quick ones have a long tail, some tumble and have nearly none |
+| Thick simulated smoke hides it, and dark smoke makes it redder, when G9 is on | The speed: 12 times the simulated one far away, down to 1.5 times near the eye. Today's is 16 times everywhere |
 
 **H11, embers that fly far**
 
@@ -163,9 +164,31 @@ A snapshot names the embers that lit a fire only afterwards. Which ember in the 
 | Middle, size and burning state of each small fire: the burnt cells that hang together with the place where it began | Its warm light on the ground and the trees around it, stronger at night, with a slow breath |
 | The moment when it joins an older fire, or has more than 80 cells: then its own light ends | Two small fires do not lean towards each other. The flames belong to G4 |
 
-**Cost of the embers.** G12, H11 and J9 are cheap by their making: three drawings of small rectangles, no picture of their own, and work on the processor only when a snapshot arrives. They belong together under *Small extras*. Not measured on a graphics card yet; the limit for all embers together is 3 ms at 1280 x 720 on the owner's computer. Their time is not in `SceneMs`, `MarchMs` or `ComposeMs` (they are drawn after the camera): only the time of the whole frame, `MeasureLooks()`, has it.
+**G13, ember storm**
 
-**Real or decoration, for a trainee.** Every ember that G12 and H11 draw is a simulated one and can start a fire, or has done so. The fine embers of G13, J8 and J10, when they are built, are smaller and never land.
+| From the simulation | Decoration |
+|---|---|
+| Where: the flames of the front, more of them where the fire is hot and new | Each fine ember itself. The simulation does not know them |
+| How many: rises with the number of simulated embers in the air within about 150 m. No simulated ember, no storm | At most 5000, most of them near the eye, none farther than 750 m |
+| The way: the simulated wind, and a rise that grows with the simulated flame height | How fast hot gas rises (1.7 times the root of the flame height, in m/s), the turns, the shapes: leaves, twigs, strips of bark |
+
+**J8, embers along the ground**
+
+| From the simulation | Decoration |
+|---|---|
+| Where: the layer of ember landings | Each rolling ember, its hops, and the streams beside each other |
+| Only in strong wind: the simulated wind at 10 m, from 25 km/h (few) to 50 km/h (all) | They run at 0.6 of that wind. At most 3000, most of them within 60 m of the eye, none farther than 550 m. They do not gather behind logs: the simulation has no logs |
+
+**J10, embers over the edge**
+
+| From the simulation | Decoration |
+|---|---|
+| Where: the ground drops at least 14 m over 18 m, downwind of a flame and at most 70 m from it | Each fine ember. At most 1200, none farther than 2200 m |
+| The wind that carries them out. They go up again only where the simulated air rises at the wall | About a third of them go up, 2.5 times as fast as the simulated air rises; the others sink a little faster than the air carries them |
+
+**Cost of the embers.** All are drawings of small rectangles without a picture of their own, and work on the processor only when a snapshot arrives (the fine ones also when the eye has moved 25 m). G12, H11 and J9 each took 0.7 to 2.5 ms over today's map on the owner's computer, the copy of the picture included (659 x 754 points at 1.25), so they are *Small extras*. G13, J8 and J10 have a switch each; their limit is 2 ms together, not measured yet on a graphics card. Coarser detail draws fewer of them. The time of all embers is not in `SceneMs`, `MarchMs` or `ComposeMs` (they are drawn after the camera): only the time of the whole frame, `MeasureLooks()`, has it.
+
+**Real or decoration, for a trainee.** Every ember that G12 and H11 draw is a simulated one and can start a fire, or has done so: it has a glow around it. The fine embers of G13, J8 and J10 are half as large near the eye on average (the largest of them overlap with the smallest simulated ones), have no glow around them at any distance, and fade before they land (J8: they roll and fade). None of them starts a fire.
 
 **G16, burnt ground**
 
@@ -264,7 +287,7 @@ node bridge/looks/ground/shoot.mjs OUT.html FOLDER NAME=HASH ...   its pictures,
 
 The page has a switch for each look, three views, the recorded times, the number of pixels, the detail, night, and *Measure*. It writes the figures on the page. `OUT.html#size=1280x720&measure=1` measures at once, with that many pixels.
 
-`node looks-page/ember-views.mjs OUT.html` adds two views to a finished page: *Where an ember lit a fire* and *In the embers*.
+`node looks-page/ember-views.mjs OUT.html` adds five views to a finished page: *Where an ember lit a fire*, *In the embers*, *Close to the flames*, *Embers on the ground* and *Over a cliff edge*.
 
 ## Who can do what side by side
 

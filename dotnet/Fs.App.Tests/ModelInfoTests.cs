@@ -40,7 +40,7 @@ public sealed class ModelInfoTests
 
     private static WeatherHour Hour(double time) => new() { Time = time, Temperature = 30, RelativeHumidity = 15, WindSpeed10 = 8, WindDir10 = 300 };
 
-    private static EngineInfo Engine(QualityTier tier = QualityTier.Fast, double? subStep = 2.4, int cells = 100, double cellM = 30, double? memory = 12_300_000) => new()
+    internal static EngineInfo Engine(QualityTier tier = QualityTier.Fast, double? subStep = 2.4, int cells = 100, double cellM = 30, double? memory = 12_300_000) => new()
     {
         Tier = tier,
         TierRequested = tier == QualityTier.Fast ? TierRequest.Fast : TierRequest.Standard,

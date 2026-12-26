@@ -38,6 +38,14 @@ network then opens the address on the screen, which holds the pairing code. It i
 FireSim may use the network. `--phone-bind=IP` and `--phone-port=N` change where it listens.
 Downloads (weather, terrain away from the demo areas) happen only as Setup says.
 
+## The finer grids
+
+Setup, under Run, has the row Desktop detail: Standard, Finer (20 m cells) and Finest (10 m cells). No other program is needed: the engine of this
+program calculates them (`WindowsMemory.cs` registers `IOwnFinerGrids`; the phone and the web have none and keep their limits). Before a start the
+program compares the free memory with what the run needs, says when there is not enough, and offers the next coarser grid. It also says the
+expected calculation time: from the last run of the same kind on this computer (`ownSpeeds` in `preferences.json`), or before the first
+one from the runs in `dotnet/reports/6-host-parity.md`. The High 3-D air is left out where it is too slow for the grid (`Fs.App/OwnDetail.cs`).
+
 ## Options
 
 `FireSim.exe --help` shows them. `--query=debug=1` opens the developer tools of the web view (F12).
@@ -51,5 +59,6 @@ because Windows Forms makes a culture object when the user changes the keyboard 
 ## Checks on Windows
 
 `Fs.Desktop.Check` is a console program, published with `-r win-x64 --self-contained`:
+`speed PUBLIC KM LEVEL TIER THREADS HOURS` times each hour of fire at Katoomba for a level and a tier (PUBLIC is the folder `public` of the program),
 `zones` writes civil times and days of Sydney for 1916 to 2100 (the text must be the same on Linux and Windows), and
 `run FOLDER [THREADS] [TIMES]` calculates a recorded run again, compares its hashes and prints the time it took.
