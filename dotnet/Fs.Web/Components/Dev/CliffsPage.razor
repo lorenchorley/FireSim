@@ -106,14 +106,29 @@
         session.TakenOn = "2026-01-15";
     }
 
-    /// <summary>Over what the photo looks at. The heading first: setting it ends a flight.</summary>
+    /// <summary>In front of the largest wall of the surface. The heading first: setting it ends a flight.</summary>
     private async Task Fly(double distance)
     {
-        var terrain = _panel!.Session!.Terrain;
-        var (x, y) = new LocalFrame(terrain.Grid.Origin).ToLocal(Eye);
-        double a = Bearing * Math.PI / 180;
-        await _view!.SetHeading(Bearing);
-        await _view.FlyTo(x + 900 * Math.Sin(a), y + 900 * Math.Cos(a), distance);
+        if (_panel?.Session is not { Current.Mesh: { } mesh }) return;
+        // Steep triangles (less than 60 degrees from upright), by squares of 250 m: area, centre and the way they face.
+        var bins = new Dictionary<(int, int), (double Area, double X, double Y, double Nx, double Ny)>();
+        for (var t = 0; t < mesh.Triangles.Length; t += 3)
+        {
+            Vec3 At(uint v) => new(mesh.Positions[v * 3], mesh.Positions[v * 3 + 1], mesh.Positions[v * 3 + 2]);
+            Vec3 p0 = At(mesh.Triangles[t]), u = At(mesh.Triangles[t + 1]) - p0, v = At(mesh.Triangles[t + 2]) - p0;
+            var (nx, ny, nz) = (u.Y * v.Z - u.Z * v.Y, u.Z * v.X - u.X * v.Z, u.X * v.Y - u.Y * v.X);
+            double area = Math.Sqrt(nx * nx + ny * ny + nz * nz);
+            if (area == 0 || Math.Abs(nz) > area / 2) continue;
+            if (nz < 0) (nx, ny) = (-nx, -ny);
+            var key = ((int)Math.Floor(p0.X / 250), (int)Math.Floor(p0.Y / 250));
+            bins.TryGetValue(key, out var bin);
+            bins[key] = (bin.Area + area, bin.X + area * p0.X, bin.Y + area * p0.Y, bin.Nx + nx, bin.Ny + ny);
+        }
+
+        if (bins.Count == 0) return;
+        var wall = bins.Values.MaxBy(x => x.Area);
+        await _view!.SetHeading((Math.Atan2(-wall.Nx, -wall.Ny) * 180 / Math.PI + 360) % 360);
+        await _view.FlyTo(wall.X / wall.Area, wall.Y / wall.Area, distance);
     }
 
     private static string RepositoryRoot()
