@@ -69,19 +69,31 @@ With 25 km/h of wind or more the new rule starts faster than the old one everywh
 |---|---|---|---|---|---|
 | Lines, 10 m | none (today) | 67.2 % | -68.4 % | 3.3 % | missed |
 | Lines, 10 m | `ByWidthAndFuel` | 24.1 % | +7.9 % | 75.8 % | **met** |
+| Lines, 10 m | both corrections of the front | 69.3 % | -70.4 % | 3.3 % | missed |
+| Lines, 10 m | `ByWidthAndFuel` and both corrections | 23.0 % | +4.3 % | 78.3 % | **met** |
 | Lines, 10 m | no slow start at all | 34.2 % | +23.4 % | 60.8 % | missed |
 | Lines, 30 m | none (today) | 66.9 % | -68.0 % | 3.3 % | missed |
 | Lines, 30 m | `ByWidthAndFuel` | 23.6 % | +7.0 % | 77.5 % | **met** |
+| Lines, 30 m | both corrections of the front | 69.3 % | -70.4 % | 2.5 % | missed |
+| Lines, 30 m | `ByWidthAndFuel` and both corrections | 22.1 % | +0.8 % | 80.0 % | **met** |
 | Lines, 30 m | `NoFireWindWhereNoSpread` | 66.9 % | -68.0 % | 3.3 % | missed |
 | Lines, 30 m | `KeepFarDistances` | 66.9 % | -68.0 % | 3.3 % | missed |
 | Lines, 30 m | `RatesAlongGround` | 66.9 % | -68.0 % | 3.3 % | missed |
 | Points, 10 m | none (today) | 44.4 % | -49.1 % | 45.8 % | missed |
 | Points, 10 m | `ByWidthAndFuel` | 40.7 % | -20.8 % | 37.5 % | missed |
+| Points, 10 m | both corrections of the front | 46.1 % | -50.8 % | 33.3 % | missed |
+| Points, 10 m | `ByWidthAndFuel` and both corrections | 40.5 % | -22.3 % | 37.5 % | missed |
 | Points, 10 m | no slow start at all | 243.0 % | +206.6 % | 0 % | missed |
 | Points, 30 m | none (today) | 45.7 % | -50.3 % | 25.0 % | missed |
+| Points, 30 m | both corrections of the front | 45.2 % | -50.0 % | 29.2 % | missed |
 | Points, 30 m | `ByWidthAndFuel` | 35.7 % | -24.1 % | 50.0 % | missed |
+| Points, 30 m | `ByWidthAndFuel` and both corrections | 34.4 % | -24.6 % | 50.0 % | missed |
 
-The runs are on flat ground and every cell can burn, so the last three parameters cannot change them. This table does not judge them.
+The runs are on flat ground and every cell can burn, so `NoFireWindWhereNoSpread`, `KeepFarDistances` and `RatesAlongGround` cannot change them. This table does not judge them. `OnlyClosing` alone gives the same figures as today (lines at 30 m, points at 10 m).
+
+**What is left in the point fires.** The error is in the 9 fires that were watched for less than 2 minutes: the model gives 0.22 to 0.50 of their speed. The 15 others give 28.9 %, +5.1 % and 60 % within 35 %.
+
+**Do the measurements allow better?** Not clearly. Three fires with the same inputs ran at 0.64, 0.48 and 0.55 m/s. One constant speed for all 24 gives 35.1 %, and a line fitted on the wind 32.1 % (each fire left out in turn), so even a fit misses the mark of 30 %. Nothing was tuned on these 24 fires.
 
 ## 3. The recorded scenarios
 
