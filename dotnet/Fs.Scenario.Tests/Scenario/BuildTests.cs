@@ -227,7 +227,7 @@ public sealed class BuildTests
 
     /// <summary>The cells that stop the fire in the spread model. An opened cell keeps its slope, so the slope does not tell.</summary>
     private static int WallCells(ScenarioData s) =>
-        Fs.Solver.Terrain.TerrainFeaturesExt.ComputeTerrainFeatures(s.Terrain, Fs.Solver.Terrain.Analysis.TerrainDerived(s.Terrain)).Cliff.Count(c => c != 0);
+        Fs.Solver.Fire.TerrainFeaturesExt.ComputeTerrainFeatures(s.Terrain, Fs.Solver.Terrain.Analysis.TerrainDerived(s.Terrain)).Cliff.Count(c => c != 0);
 
     /// What:  the walls of the Katoomba demo built with cliffs under trees opened, against the same demo without it.
     /// Why:   the option would be read by nobody, or it would open every cliff.

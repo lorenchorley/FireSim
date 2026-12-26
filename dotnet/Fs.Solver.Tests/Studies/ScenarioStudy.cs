@@ -85,6 +85,48 @@ public sealed class ScenarioStudy
     }
 
     /// <summary>
+    /// What:  burnt area of the fire of the Warrumbungle Range before it reaches the edge of the map, with fire cells of 30, 20 and 15 m, without and with the
+    ///        corrections of the front. No embers; the same first circle of 60 m for all cells.
+    /// Why:   on real ground no exact fire is known. The better scheme is the one that gives the same fire with small and with large cells.
+    /// ELI18: We burn the same hills with large and with small squares. A good calculation gives nearly the same fire.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Study")]
+    public void Advance_RealHillsWithSmallerCells_WritesTheArea()
+    {
+        // Arrange
+        StudyOut.Folder();
+        StudyOut.Only("cells warrumbungles");
+        Ignition first = ((ToWorker.Init)Codec.DecodeMessage(File.ReadAllBytes(Path.Combine(WholeRun.Folder("warrumbungles6-fast-4h"), "init.bin")))).Scenario.Ignitions[0];
+        List<string> lines = ["cell_m,rule,minutes,area_ha,burnt_cells_on_the_edge"];
+
+        // Act
+        foreach (double cell in new double[] { 30, 20, 15 })
+        {
+            ScenarioData s = DemoScenarios.WithIgnitions(
+                DemoScenarios.Demo("warrumbungles", extent: 6000, tier: TierRequest.Fast, duration: 4 * 3600, options: new SimOptionsPatch { FireCellSize = cell }),
+                [Scenarios.PointIgnition("a", first.Points[0].X, first.Points[0].Y, 0, 60)], o => o.Embers = false);
+            GridSpec g = s.Terrain.Grid;
+            foreach (string rule in new[] { "today", "front" })
+            {
+                var sim = new Simulation(s, new SimulationOptions { MinSnapshotWallMs = 0, ExplainFactory = InsightEngine.Create, Spread = GrassFireStudy.Rules[rule] });
+                sim.SpinUp();
+                for (int t = 900; t <= 5400; t += 900)
+                {
+                    sim.Advance(t);
+                    float[] at = sim.Snapshot().Fire.ArrivalTime;
+                    int edge = Enumerable.Range(0, at.Length).Count(k => float.IsFinite(at[k]) && (k % g.Nx == 0 || k % g.Nx == g.Nx - 1 || k < g.Nx || k >= at.Length - g.Nx));
+                    lines.Add(string.Join(',', StudyOut.N(g.CellSize), rule, t / 60, StudyOut.N(at.Count(float.IsFinite) * g.CellSize * g.CellSize / 1e4, "0.0"), edge));
+                }
+            }
+        }
+
+        // Assert
+        StudyOut.Write("cells-warrumbungles.csv", lines);
+        Assert.HasCount(37, lines);
+    }
+
+    /// <summary>
     /// What:  the wall time of a recorded scenario without and with the corrections of the front, five times each, one after the other in turn.
     /// Why:   the corrections turn off the vector form of the front solver, and nobody would know what that costs.
     /// ELI18: We measure how much longer the calculation takes with the corrections.
