@@ -121,6 +121,68 @@ Asked for on the same day: "Give me another 20 graphical design choices to make 
 | J19 | Air, sky and camera | Heat lens | 4 | A round window in the real picture shows the heat camera: hot spots appear where you look |
 | J20 | Air, sky and camera | Real picture with training lines | 4 | The real look with thin clear lines on the ground: the front now, where it was, and where it may be next |
 
+## The owner's choice from the third twenty, and what is built where
+
+Made on 2026-12-26 (decision D59): "for the desktop version, include everything but have a graphics section in the settings to activate and deactivate the most costly options. Do a performance check for a phone context and give me a set of propositions for graphical features that are possible in the context of a smartphone, as well with a set of performance settings".
+
+Marks on the page: keep J1 to J5, J7 to J13, J15, J16, J17, J19, J20; maybe J6; no mark J18; no J14; the eight open ones without a mark.
+
+**Desktop: everything.** That is the 12 of the first page, the 14 of the second, J1 to J13 and J15 to J20, and the eight open ones (G2, G3, G8, G18, H2, H4, H5, H10) as choices in the settings. J14 stays out, because its mark is *No*. Also out: G1, G7, G11, G14, H12, H14.
+
+Rule 2 stays: H2 [fire whirl], H13 [ash fall], H15 [leaves that dry before the fire] and the line "where it may be next" of J20 are drawn only when the simulation computes them. That is a lane of its own; its additions to the simulation are off until checked.
+
+### Lanes of the desktop looks
+
+| Lane | Folder | Looks |
+|---|---|---|
+| Fire and smoke (G) | `looks/volume/` | G4, G9, H1, H4, H6, H7, J1, J2, J4, J5, J7; other styles: G2, G3, H5, G8, H10 |
+| Ground and light | `looks/ground/` | G5, G16, H17, J12, J13 |
+| Embers | `looks/embers/` | G12, G13, H11, J8, J9, J10; H13 when it is simulated |
+| Sky and air | `looks/sky/` | G10, G19, H8, H9, H19, J3, J6, J16, J17 |
+| Camera and views | `looks/camera/` | G6, G20, H20, J18, J19, J20 |
+| Land and plants | `looks/land/` | G15, G17, G18, H3, H16, H18, J11, J15; H15 when it is simulated |
+| Settings | `Fs.App` | The two sections below |
+
+### Settings, *Graphics* (computer)
+
+- **Quality:** *Everything*, *Balanced*, *Light*, *Plain (today's look)*, and *My own* as soon as one switch is changed. *Everything* is the start on a computer whose measured speed allows it; otherwise *Balanced*.
+- **One switch for each costly look**, in the groups fire, smoke, embers, land, sky, camera. The cheap ones have one common switch, *Small extras*.
+- Each switch shows its cost on this computer as *light*, *medium* or *heavy*, measured with *Measure on this computer* (not guessed; before that: "not measured yet").
+- **Style of the flames** (volume, light version, layered, painted) and **style of the smoke** (volume, light version, soft puffs): one choice each.
+- **When the map gets slow:** lower the detail by itself (on), and say so.
+- **Calm picture:** no shaking, no flicker; follows the system.
+
+### Settings, *Performance* (phone)
+
+- **Quality:** *Automatic* (measured on this phone), *Save battery*, *Balanced*, *Best picture*, *My own*.
+- **Pictures per second:** 15, 30, 60. **Sharpness:** 50, 75, 100 %.
+- **Fire**, **smoke**, **embers**, **land and trees**, **light and sky**: *off*, *simple*, *full*.
+- **When the phone gets warm:** lower the picture first, never the simulation (on). **When you do not touch the map:** fewer pictures (on).
+- **Test this phone:** 20 seconds, then a proposal. The result can be copied.
+
+Neither section changes the fire (rule 1). The engine's own detail (fast, standard, high) stays where it is, and both sections say so.
+
+### The speed of the sketches
+
+Measured on 2026-12-26 on the owner's computer (Intel Arc 140T) with the timer of the graphics card; median of 5 to 7 pictures, ms. A sketch draws its whole scene in one shader, so this is an upper limit: the map has its scene already.
+
+| Sketches | 640 x 360 | 1280 x 720 |
+|---|---|---|
+| Kept look, near the fire (*Before* of page 2) | 23 | 86 to 90 |
+| Page 2, most costly: H14 35, H9 27, H8 25, H7 24 | 24 to 35 | 81 to 139 |
+| Page 2, the others | 9 to 23 | 34 to 102 |
+| Page 3 near the fire: J1, J4, J9, J11 | 17 to 25 | 66 to 96 |
+| Page 3 near the fire: J8, J10, J13 | 12 to 13 | 47 to 51 |
+| Page 3, the whole land: J2, J3, J5 to J7, J12, J15 to J20 | 2 to 5 | 7 to 18 |
+
+### What a phone can carry
+
+Published results of the same test (3DMark Wild Life Extreme): Intel Arc 140T about 5,800 (3,900 to 7,600); strong phones of 2024 (Snapdragon 8 Gen 3) about 5,100, and about 2,700 once they are warm; mid-range phones (Galaxy A55) about 1,000. So a warm strong phone has about half of the owner's computer, a mid-range phone about a sixth. **An estimate, not a measurement on a phone.**
+
+The simulation runs on the same phone, the map itself has to be drawn, and the phone must stay cool. So the looks get 12 ms of the 33 ms of a picture. On the owner's computer that is **about 2 ms for a mid-range phone and 5.5 ms for a strong one**, at the number of pixels of the phone (looks are drawn at half the side and enlarged).
+
+Therefore no look that marches through a volume near the fire on a mid-range phone. The phone gets its own light versions: flames and smoke from small prepared pictures, light computed on few points, embers as points.
+
 ## Ready-made styles
 
 Choosing one by one takes time, so five styles combine them. The owner can start from a style and change single lines.
