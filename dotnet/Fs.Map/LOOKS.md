@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]** and **G9 [smoke with volume]** can be drawn. The ten others have a switch that is marked as not built.
+State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]** and **J9 [small fires join]** can be drawn. The others have a switch that is marked as not built.
 
 ## The seam
 
@@ -72,6 +72,34 @@ A new snapshot costs 40 to 70 ms on the processor, once. The time that Windows n
 | | Smoke nearer than 700 m to the eye is drawn thinner, down to a small part of it at the eye. Drawn as it is, a person inside it would not see the fire |
 
 How thick the smoke looks comes from the model's own smoke, with a physical estimate written in `volume/smokeField.ts` (`LOSS_PER_UNIT`). The fast detail has no smoke in its air. There the same estimated column as today is drawn, and `LookStats().Volume` says `estimated`.
+
+**G12, glowing embers**
+
+| From the simulation | Decoration |
+|---|---|
+| One drawn ember for each simulated ember in the air: its place and its temperature | Its size on the screen: at least about 2.5 points wide, so that it stays visible from far away |
+| The way it moves: the simulated wind at its place, less today's fall through the air | Each one flies 2 to 4 seconds through its simulated place, then starts again, as in today's picture. The snapshot does not say which ember is which |
+| Colour: its temperature, yellow white while it flames, orange to dark red while it glows | A little cooling during the drawn flight, small turns, and the tail |
+| Thick simulated smoke hides it, when G9 is on | The speed: 12 times the simulated one far away, down to 1.5 times near the eye. Today's is 16 times everywhere |
+
+**H11, embers that fly far**
+
+| From the simulation | Decoration |
+|---|---|
+| Only embers that lit a fire: where each came from, where it landed, how high and how long it flew | The flight is shown again and again during the first 10 minutes of the new fire |
+| The landing place, and when the fire began there | The way between the two ends: straight on the map, a smooth curve in height, over any ridge |
+| | The place glows as 2.5 m, larger from far away |
+
+A snapshot names the embers that lit a fire only afterwards. Which ember in the air will light the next one is not known, and the picture does not pretend to know: every ember of G12 can.
+
+**J9, small fires join**
+
+| From the simulation | Decoration |
+|---|---|
+| Middle, size and burning state of each small fire: the burnt cells that hang together with the place where it began | Its warm light on the ground and the trees around it, stronger at night, with a slow breath |
+| The moment when it joins an older fire, or has more than 80 cells: then its own light ends | Two small fires do not lean towards each other. The flames belong to G4 |
+
+**Real or decoration, for a trainee.** Every ember that G12 and H11 draw is a simulated one and can start a fire, or has done so. The fine embers of G13, J8 and J10, when they are built, are smaller and never land.
 
 ## How to add a look
 

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import type { SceneInside } from '../air/sceneInside';
 import { composeMaterial } from './composePass';
+import { EmberLook } from './embers/emberLook';
 import { GpuTimer } from './gpuTimer';
 import type { Look, LookFrame, TodayPart } from './lookTypes';
 import { cleanLooks, type LookId } from './looks';
@@ -90,7 +91,7 @@ export class LookHost {
       uLightExposure: smoke.uniforms.uExposure!, uFogColour: u.uFogColour!, uFogDensity: u.uFogDensity!,
     }; // prettier-ignore
     this.volume = new VolumeLook(this.view);
-    this.looks = [this.volume];
+    this.looks = [this.volume, new EmberLook(this.view, this.volume.compose.uniforms)];
     const triangle = new THREE.BufferGeometry();
     triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.quad = new THREE.Mesh(triangle);
