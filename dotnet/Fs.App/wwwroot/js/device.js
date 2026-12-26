@@ -173,3 +173,16 @@ export async function later(ms = 1000) {
     moduleWorkers: workers,
   };
 }
+
+/** For the picture settings: the name of the graphics chip (null when the browser hides it), and whether the system asks for less motion. */
+export function picture() {
+  let chip = null;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    const name = gl?.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+    chip = typeof name === 'string' && name ? name : null;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext(); // a browser allows only a few at once
+  } catch { /* no name */ }
+  return { chip, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+}

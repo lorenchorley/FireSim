@@ -4,7 +4,7 @@
  * flameSites) says which cells burn and how long: so a flame can only stand in a cell that the simulated fire has reached.
  * Pure: no drawing, no write to the fire field.
  */
-import { BurnState, type FireField } from '../../../../../src/core/types';
+import { BurnState, type FireField, type FuelMap } from '../../../../../src/core/types';
 
 const MIN_LIFE = 180;
 const MAX_LIFE = 1800;
@@ -24,7 +24,7 @@ export interface FlameField {
   height: number;
   /** For each texel: arrival (s after `zero`), how long the high flame stands (s), life (s), 1 in a burning cell. */
   time: Float32Array<ArrayBuffer>;
-  /** For each texel: flame height (m), heat 0 to 1, spread rate (m/s), 0. */
+  /** For each texel: flame height (m), heat 0 to 1, spread rate (m/s), 1 where the fire runs through the crowns. */
   body: Float32Array<ArrayBuffer>;
   /** A coarser picture of the same place: metres that are surely free of flames around a point (0 or less near a burning cell). */
   free: Float32Array<ArrayBuffer>;
@@ -57,11 +57,27 @@ export function hasFlame(fire: FireField, k: number, from: number, to: number): 
   return fire.burnState[k] === BurnState.Burning || a >= from - FADE_OUT * flameLife(fire, k, to);
 }
 
+/** Trees: at least this high (m) and covering at least this part of the ground. */
+const TREE_M = 3;
+const TREE_COVER = 0.2;
+
+/**
+ * True where the simulated fire is in the crowns: there are trees, and the flame is as high as they are, or the model is in its
+ * crown phase (3) and the flame reaches half way up. The phase alone is not enough: it is also 3 for flames of one metre under
+ * high trees, on the slow sides of a fire whose head is in the crowns.
+ */
+export function inCrowns(fire: FireField, k: number, fuel: FuelMap | null): boolean {
+  if (fuel === null) return false;
+  const trees = fuel.canopyHeight[k]!;
+  if (trees < TREE_M || fuel.canopyCover[k]! < TREE_COVER) return false;
+  return fire.flameHeight[k]! >= (fire.phase[k] === 3 ? 0.5 : 1) * trees;
+}
+
 const EMPTY: FlameField = {
   cells: 0, place: [0, 0, 1, 1], width: 1, height: 1, time: new Float32Array(4), body: new Float32Array(4), free: new Float32Array([1e6]), freeW: 1, freeH: 1, zero: 0, tallest: 0, heat: 0,
 };
 
-export function flameField(fire: FireField, from: number, to: number, maxSide = 512): FlameField {
+export function flameField(fire: FireField, from: number, to: number, fuel: FuelMap | null = null, maxSide = 512): FlameField {
   const g = fire.grid;
   const h = g.cellSize;
   const burning: number[] = [];
@@ -113,6 +129,7 @@ export function flameField(fire: FireField, from: number, to: number, maxSide = 
         let tall = 0;
         let hot = 0;
         let ros = 0;
+        let crown = 0;
         // Each burnt cell near by says when the front that it saw reaches this place; the nearest one counts most.
         for (let dj = -1; dj <= 1; dj++) {
           for (let di = -1; di <= 1; di++) {
@@ -129,6 +146,7 @@ export function flameField(fire: FireField, from: number, to: number, maxSide = 
             tall += f * fire.flameHeight[m]!;
             hot += f * heatOf(fire.intensity[m]!);
             ros += f * r;
+            if (inCrowns(fire, m, fuel)) crown += f;
             w += f;
           }
         }
@@ -142,6 +160,7 @@ export function flameField(fire: FireField, from: number, to: number, maxSide = 
         body[o] = tall / w;
         body[o + 1] = hot / w;
         body[o + 2] = r;
+        body[o + 3] = crown / w;
       }
     }
   }
@@ -168,10 +187,8 @@ function spreadEdge(time: Float32Array, body: Float32Array, w: number, h: number
         if (a < 0 || b < 0 || a >= w || b >= h) continue;
         const q = (b * w + a) * 4;
         if (time[q + 3] !== 1) continue;
-        for (let c = 0; c < 3; c++) {
-          time[o + c] = time[q + c]!;
-          body[o + c] = body[q + c]!;
-        }
+        for (let c = 0; c < 3; c++) time[o + c] = time[q + c]!;
+        for (let c = 0; c < 4; c++) body[o + c] = body[q + c]!;
         break;
       }
     }
@@ -186,7 +203,8 @@ export function freeSpace(on: Uint8Array, w: number, h: number, cell: number): F
   for (let k = 0; k < d.length; k++) if (on[k]) d[k] = 0;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) d[j * w + i] = Math.min(d[j * w + i]!, at(i - 1, j) + 1, at(i, j - 1) + 1, at(i - 1, j - 1) + D, at(i + 1, j - 1) + D);
   for (let j = h - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--) d[j * w + i] = Math.min(d[j * w + i]!, at(i + 1, j) + 1, at(i, j + 1) + 1, at(i + 1, j + 1) + D, at(i - 1, j + 1) + D);
-  // The sum of steps is up to 8 % longer than the straight way; and both ends lie anywhere in their cells.
+  // The sum of steps is up to 8 % longer than the straight way; both ends lie anywhere in their cells, half a diagonal each. The
+  // card blends four neighbours: a place between them is at most half a diagonal from them on average, so the blend is safe too.
   for (let k = 0; k < d.length; k++) d[k] = (d[k]! * 0.92 - D) * cell;
   return d;
 }

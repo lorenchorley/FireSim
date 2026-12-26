@@ -74,6 +74,7 @@ public sealed class SimPanels : IDisposable
             Settings = sim.Settings,
             Prefs = prefs,
             User = SlicePoint.From(sim.User),
+            StartLayers = sim.StartLayers,
             Announce = sim.Announce,
             SetViewMode = mode => sim.Ui.Set(u => u with { ViewMode = mode }),
             OpenDatasets = id => sim.Host.OpenDatasets(id),

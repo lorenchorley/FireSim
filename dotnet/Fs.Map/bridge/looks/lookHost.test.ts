@@ -55,9 +55,9 @@ function fakeView() {
 /** A look that does only what a test needs. It answers to the switch of G9. */
 const plainLook = (more: Partial<Look>): Look => ({ ids: ['g9'], setOn: () => undefined, replaces: () => [], prepare: () => true, moving: false, dispose: () => undefined, ...more });
 
-/** Draws until the looks are prepared. */
+/** Draws until all chosen looks are prepared. */
 async function untilDrawn(host: LookHost, frame: () => void): Promise<void> {
-  for (let i = 0; i < 2000 && host.report().drawn.length === 0; i++) {
+  for (let i = 0; i < 2000 && host.report().drawn.length < host.report().on.length; i++) {
     frame();
     await new Promise((done) => setTimeout(done, 0));
   }

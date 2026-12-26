@@ -24,6 +24,7 @@ import { panelsApi } from './panels';
 import { insideOf } from './air/sceneInside';
 import { LookHost } from './looks/lookHost';
 import { cleanLooks, LOOKS, type LookId } from './looks/looks';
+import { chipName, PictureDriver, type PictureRequest } from './looks/picture';
 
 export { sliceDraw, slicePanelModel, driverColour };
 export { modelLayers, siteNames } from './modelLayers';
@@ -43,6 +44,8 @@ export interface MapOptions {
   debug: boolean;
   /** The graphical looks to start with (looks/looks.ts); none: today's drawing. */
   looks?: string[] | null;
+  /** How to draw: pictures per second, sharpness, detail of the looks (looks/picture.ts); none: today's drawing. */
+  picture?: PictureRequest | null;
 }
 
 // The frames carry plain objects of the shapes of src/core/types.ts.
@@ -78,14 +81,29 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   let disposed = false;
   let air: AirViewHandle | null = null;
   let looks: LookHost | null = null;
+  let picture: PictureDriver | null = null;
+  let stopMeasuring = false;
+  const lookHost = (): LookHost => {
+    if (looks) return looks;
+    looks = new LookHost(insideOf(view), view.renderQuality);
+    picture?.tellLooks();
+    return looks;
+  };
   /** The looks are made when the first one is switched on: without them nothing of the map changes. */
   const setLooks = (ids: readonly unknown[]): LookId[] => {
     if (kind !== '3d' || disposed) return [];
     if (!looks && cleanLooks(ids).length === 0) return [];
-    looks ??= new LookHost(insideOf(view), view.renderQuality);
-    if (opts.debug) (window as unknown as { __firesimLooks?: LookHost }).__firesimLooks = looks;
-    return looks.setLooks(ids);
+    const host = lookHost();
+    if (opts.debug) (window as unknown as { __firesimLooks?: LookHost }).__firesimLooks = host;
+    return host.setLooks(ids);
   };
+  const setPicture = (request: PictureRequest): void => {
+    if (kind !== '3d' || disposed) return;
+    picture ??= new PictureDriver(view, () => looks, (what) => void dotnet?.invokeMethodAsync('OnPictureLowered', what).catch(() => undefined));
+    picture.set(request);
+    if (opts.debug) (window as unknown as { __firesimPicture?: PictureDriver }).__firesimPicture = picture;
+  };
+  if (opts.picture) setPicture(opts.picture);
   if (opts.looks?.length) setLooks(opts.looks);
   const expose = (): void => {
     if (!opts.debug) return;
@@ -227,15 +245,31 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     /** 0 (finest) to 3, or null: chosen from the measured speed. */
     setLookDetail: (level: number | null) => looks?.setDetail(level),
     /** The cost of each look alone and of all together (ms for one frame). Takes some seconds; the picture changes meanwhile. */
-    async measureLooks(frames?: number | null) {
-      if (kind !== '3d') return [];
-      looks ??= new LookHost(insideOf(view), view.renderQuality);
-      return looks.measure(() => (view as unknown as SceneView).renderNow(), frames ?? undefined);
+    async measureLooks(frames?: number | null, sets?: LookId[][] | null, detail?: number | null, maxMs?: number | null) {
+      if (kind !== '3d' || disposed) return [];
+      stopMeasuring = false;
+      return lookHost().measure(() => (view as unknown as SceneView).renderNow(), frames ?? undefined, sets ?? undefined, {
+        detail: detail ?? undefined, maxMs: maxMs ?? undefined, stop: () => stopMeasuring || disposed,
+        onStep: (done, of) => void dotnet?.invokeMethodAsync('OnMeasured', done, of).catch(() => undefined),
+      }); // prettier-ignore
     },
+    /** End measureLooks or testPicture now: it answers with an empty list. */
+    stopMeasuring: () => void (stopMeasuring = true),
+    /** How to draw from now on (looks/picture.ts). */
+    setPicture,
+    /** The time of one frame at each sharpness, `ms` long each. The picture is put back. */
+    async testPicture(sharpness: number[], ms: number) {
+      if (!picture || disposed) return [];
+      stopMeasuring = false;
+      return picture.test(() => (view as unknown as SceneView).renderNow(), sharpness, ms, () => stopMeasuring || disposed);
+    },
+    /** The name of the graphics chip, as the browser gives it. */
+    graphicsChip: () => (kind === '3d' ? chipName((view as unknown as { renderer: { getContext(): unknown } }).renderer.getContext() as WebGL2RenderingContext) : null),
 
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      picture?.dispose();
       looks?.dispose();
       air?.dispose();
       offSlice?.();
