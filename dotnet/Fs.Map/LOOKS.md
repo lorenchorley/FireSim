@@ -126,6 +126,21 @@ J1, J2, J4 and J5 came after it and are not measured yet.
 | **J2, fire in a gully:** where the model holds the flame to the slope (its layer `attach`), the flame leans up the slope. The shape of the ground alone does nothing | How far it leans when it is held fully: 1.1 m along the slope for each metre of height (`HELD` in `volume/flameLean.ts`) |
 | | Round the eye 3 to 16 m stay almost clear of flame, more for higher flames: a person in the fire then sees folds and gaps. In a real fire the view would be one bright surface |
 
+**K1, the fire edge through smoke** (`edge/`)
+
+**K1 is a drawn aid, not a flame.** The look has no brightness, height or heat of a real fire. It is there because a trainee must always see where the fire is.
+
+| From the simulation | Drawn |
+|---|---|
+| Where the line is: where the time of arrival is the shown time. The times are those of today's ground, which draws its own line from them | Colour, width (2.7 points) and glow. They are the same at every distance, so a small fire is found from far away |
+| Bright: the reached cell burns, or its front is still on the way to the next cell at its simulated rate of spread | Dark: neither of the two |
+| Towards a cell that cannot burn the line stops at the border | Half a cell is the best that the grid allows there |
+| | Behind smoke, flames and trees, and in every exposure, 62 % of its strength is left. Only ground hides it, with a soft step over 7 m |
+
+While a coloured layer with a key is shown, the glow is off: only the pixels of the line itself differ (rule 3).
+
+`node bridge/looks/edge/check.mjs PAGE.html OUT_FOLDER` checks both in real pictures: the line behind an air full of smoke, and a coloured layer with and without it.
+
 **G9, smoke with volume**
 
 | From the simulation | Decoration |
