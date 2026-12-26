@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { SceneInside } from '../air/sceneInside';
+import type { Look } from './lookTypes';
 import type { SimSnapshot } from '../../../../src/core/types';
 import { LookHost } from './lookHost';
 import { cleanLooks, LOOKS } from './looks';
@@ -21,7 +22,9 @@ function fakeView() {
   const smoke = mesh('smoke', 8);
   const embers = new THREE.Group();
   embers.add(mesh('embers', 6));
-  scene.add(mesh('ground'), flames, smoke, embers, mesh('icons', 20));
+  const ground = mesh('ground');
+  const trees = mesh('trees');
+  scene.add(ground, trees, flames, smoke, embers, mesh('icons', 20));
   const renderer = {
     info: { autoReset: true, reset: () => undefined },
     autoClear: true,
@@ -40,7 +43,7 @@ function fakeView() {
   const light = { uExposure: u(1), uSunColour: u(new THREE.Color()), uSunI: u(1), uSkyAmb: u(new THREE.Color()), uAmbI: u(0.5) };
   const inside = {
     renderer, scene, u: { uVex: u(1), uTime: u(0), uNight: u(0), uFogColour: u(new THREE.Color()), uFogDensity: u(0) },
-    motionQuery: null, hf: null, terrainLayer: null, snap: null, fire: null, sampler: null, layers: { flames: true, smoke: true }, atmBase: 0, heldStill: false, dirty: false, measuring: false,
+    motionQuery: null, hf: null, terrainLayer: { group: ground }, vegetation: { group: trees }, snap: null, fire: null, sampler: null, layers: { flames: true, smoke: true }, atmBase: 0, heldStill: false, dirty: false, measuring: false,
     displayTime: 0, timeFrom: 0, timeTo: 0, timeT0: 0, timeDur: 1,
     flames: { mesh: flames, count: 1, uniforms: { uMinAngle: u(0), uLean: u(new THREE.Vector2()) } }, smoke: { mesh: smoke, uniforms: light },
     embers: { group: embers }, sky: { mesh: mesh('sky'), uniforms: { uSunDir: u(new THREE.Vector3(0, 1, 0)) } },
@@ -48,6 +51,9 @@ function fakeView() {
   const camera = new THREE.PerspectiveCamera();
   return { inside, drawn, frame: () => renderer.render(scene, camera), camera };
 }
+
+/** A look that does only what a test needs. It answers to the switch of G9. */
+const plainLook = (more: Partial<Look>): Look => ({ ids: ['g9'], setOn: () => undefined, replaces: () => [], prepare: () => true, moving: false, dispose: () => undefined, ...more });
 
 /** Draws until the looks are prepared. */
 async function untilDrawn(host: LookHost, frame: () => void): Promise<void> {
@@ -57,7 +63,7 @@ async function untilDrawn(host: LookHost, frame: () => void): Promise<void> {
   }
 }
 
-const EVERYTHING = ['ground', 'flames', 'smoke', 'embers', 'icons'];
+const EVERYTHING = ['ground', 'trees', 'flames', 'smoke', 'embers', 'icons'];
 
 describe('LookHost', () => {
   /** What:  with no look on, a frame is one drawing of the whole scene on the screen.
@@ -100,7 +106,7 @@ describe('LookHost', () => {
     // Act
     v.frame();
     // Assert
-    expect(v.drawn.flatMap((d) => d.visible)).toEqual(['ground', 'smoke', 'embers', 'icons']);
+    expect(v.drawn.flatMap((d) => d.visible)).toEqual(['ground', 'trees', 'smoke', 'embers', 'icons']);
   });
 
   /** What:  switching a look off brings back the frame of today, with every object.
@@ -136,5 +142,56 @@ describe('LookHost', () => {
     v.frame();
     // Assert
     expect([host.report().volume?.smoke, fingerprint(snap)]).toEqual(['simulated', before]);
+  });
+
+  /** What:  trees and ground of today are left out when a look stands in for them.
+   *  Why:   two forests would stand in the same place, or the old ground would show through the new one.
+   *  ELI18: A look can bring its own trees and ground. The old ones must not show then. */
+  it('LookHost leaves out trees and ground of today when a look replaces them', async () => {
+    // Arrange
+    const v = fakeView();
+    const host = new LookHost(v.inside);
+    host.add(plainLook({ replaces: () => ['trees', 'ground'] }));
+    host.setLooks(['g9']);
+    await untilDrawn(host, v.frame);
+    v.drawn.length = 0;
+    // Act
+    v.frame();
+    // Assert: the smoke of today may still be there, because the look of G9 itself is being prepared.
+    expect(v.drawn.flatMap((d) => d.visible).filter((o) => o === 'trees' || o === 'ground')).toEqual([]);
+  });
+
+  /** What:  the camera of a look works on the joined picture before anything reaches the screen.
+   *  Why:   glare and exposure would be made from the frame before, or from a picture that is already cut to the screen.
+   *  ELI18: First the picture is put together. Then the camera changes it. Then the screen shows it. */
+  it('LookHost calls the camera of a look between the joined picture and the screen', async () => {
+    // Arrange
+    const v = fakeView();
+    const host = new LookHost(v.inside);
+    let targets: boolean[] = [];
+    host.add(plainLook({ develop: () => void (targets = v.drawn.map((d) => d.target === null)) }));
+    host.setLooks(['g9']);
+    await untilDrawn(host, v.frame);
+    v.drawn.length = 0;
+    // Act
+    v.frame();
+    // Assert: when it was called, pictures were drawn and none of them on the screen.
+    expect([targets.length > 1, targets.includes(true)]).toEqual([true, false]);
+  });
+
+  /** What:  another light of a look stays out of the values that today's materials use.
+   *  Why:   the ground and the trees of today would get a wrong haze, and keep it after the look is switched off.
+   *  ELI18: A look can change the light. It changes its own copy and not the values of the map. */
+  it('LookHost keeps the haze of today when a look changes the light', async () => {
+    // Arrange
+    const v = fakeView();
+    const host = new LookHost(v.inside);
+    host.add(plainLook({ light: (view) => (view.uFogDensity!.value = 9) }));
+    host.setLooks(['g9']);
+    // Act
+    await untilDrawn(host, v.frame);
+    v.frame();
+    // Assert
+    expect(v.inside.u.uFogDensity!.value).toBe(0);
   });
 });

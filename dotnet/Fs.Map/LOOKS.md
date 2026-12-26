@@ -18,7 +18,21 @@ State: **G4 [flames with volume]** and **G9 [smoke with volume]** can be drawn. 
 
 The private parts of the view that this needs are listed in one place, `bridge/air/sceneInside.ts`, which stops at once with a clear message when one is missing. The smallest hook that `src/render` could offer instead is a list of functions called in `SceneView.frame` in place of the one `renderer.render` call.
 
-Data comes from the snapshot that the view shows, at the time that the view shows. A look gets it in `data(inside, snap)` and writes nothing back.
+### What a look can use
+
+| Need | Where |
+|---|---|
+| Leave out something of today | `replaces`: `flames`, `smoke`, `embers`, `sky`, `trees`, `ground`. The coloured layers and their keys are painted on today's ground: leave `ground` out only while none of them is shown (rule 3) |
+| Flames, smoke, ground height, noise in a shader | `needs` names `flames` or `smoke`; the blocks of `fieldsGlsl.ts` read them. They are filled from the snapshot by `fields.ts`, once for all looks, also when G4 and G9 are off. Before the first drawing with noise, ask `fields.noiseReady()` in `prepare` |
+| Another sun or sky light, more or less haze, how thick smoke is at the eye | `light` writes `uSunLight`, `uSkyLight`, `uLightExposure`, `uFogColour`, `uFogDensity`, `uSmokeNear`. Smoke and all looks follow, today's materials do not |
+| Move what is seen (hot air) | `bend` |
+| Light or shade on ground and trees | `surface` |
+| Something in front of the picture | `over` |
+| The camera: exposure, glare, blur, heat camera | `develop` makes its own small pictures from the joined picture, which is linear and keeps what is brighter than the screen. `finish` then brings the result to 0 to 1 |
+
+Embers, arrows, names and icons are drawn after the camera: glare and blur do not reach them.
+
+A look writes nothing back to the snapshot.
 
 ## The switches
 
@@ -76,8 +90,8 @@ How thick the smoke looks comes from the model's own smoke, with a physical esti
 ## How to add a look
 
 1. Write `bridge/looks/<id>/<name>Look.ts`: a class with the interface `Look` of `lookTypes.ts`.
-2. Give it a `compose` piece, a `march`, or objects of its own in the scene. An object with `renderOrder` 9 or more lies over the smoke. Start every name in your shader text with the look's id.
-3. Add it to `looks` in the constructor of `lookHost.ts`, and set `built` in `looks.ts` and `MapLooks.cs`. These three lines are the only shared ones.
+2. Give it a `compose` piece, a `march` (its own smaller picture), or objects of its own in the scene. An object with `renderOrder` 9 or more lies over the smoke. Start every name in your shader text with the look's id.
+3. Add it with `this.add(...)` in the constructor of `lookHost.ts`, and set `built` in `looks.ts` and `MapLooks.cs`. These three lines are the only shared ones.
 4. Tests: the snapshot has the same bytes before and after (rule 1, `fingerprint` in `testRun.ts`), and nothing is shown that the simulation does not have (rule 2).
 5. Write its two columns above, look at pictures, and measure.
 
@@ -92,14 +106,6 @@ The page has a switch for each look, three views, the recorded times, and *Measu
 
 ## Who can do what side by side
 
-Each lane owns its folder under `bridge/looks/` and its tests. The shared lines are the three of step 3 above.
+The lanes and their looks are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md), *Lanes of the desktop looks*. Each lane owns its folder under `bridge/looks/` and its tests. The shared lines are the three of step 3 above.
 
-| Lane | Looks | Folder | Uses | Take care |
-|---|---|---|---|---|
-| A | G5 [light from the fire], G16 [burnt ground] | `ground/` | `surface` | Reads the arrival and intensity of `volume/flameField.ts`. The burnt state must stay readable |
-| B | G6 [hot air], G20 [film camera] | `camera/` | `bend`, `finish` | Exposure must not change the colours of the layers and their keys (rule 3). No fast change of brightness (rule 4) |
-| C | G19 [real sky and storm cloud], G10 [inside the smoke] | `sky/` | replaces `sky`, `over` | Smoke light comes from today's sun and sky values. G10 reads `SMOKE_READ` and decides how much of the thinning near the eye stays |
-| D | G12 [glowing embers], G13 [ember storm] | `embers/` | replaces `embers`, own objects | Embers lie over the smoke today, thick smoke does not hide them |
-| E | G15 [trees that burn], G17 [real ground and rock] | `land/` | own objects and materials | The hardest: trees and ground are drawn by materials of `src/render`, and `replaces` has no word for them yet. Add `trees` and `ground` to `TodayPart` first. Pictures from elsewhere need a recorded licence |
-
-A and B can start at once. C should agree with this lane on `marchGlsl.ts`, which stays with G4 and G9.
+`lookHost.ts`, `lookTypes.ts`, `composePass.ts`, `fields.ts` and `fieldsGlsl.ts` belong to the lane of fire and smoke. If a place is missing there, ask for it instead of adding a second one.
