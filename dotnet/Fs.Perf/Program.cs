@@ -9,12 +9,14 @@ using Fs.Solver.Sim.Remote;
 if (args.Length > 0 && args[0] == "--matrix") return Matrix.Run(args);
 if (args.Length < 3)
 {
-    Console.Error.WriteLine("usage: Fs.Perf <recording folder> <sim seconds> <threads>, or Fs.Perf --matrix <folder> [seconds]");
+    Console.Error.WriteLine("usage: Fs.Perf <recording folder> <sim seconds> <threads> [derived], or Fs.Perf --matrix <folder> [seconds]");
     return 2;
 }
 byte[] bytes = File.ReadAllBytes(Path.Combine(args[0], "init.bin"));
 double to = double.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture);
 int threads = int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture);
+// "derived": the falling ash and the leaves that dry too; their time is the module "derived".
+bool derived = args.Length > 3 && args[3] == "derived";
 
 // Resident (VmRSS) or peak (VmHWM) memory of this process.
 static double StatusMb(string key)
@@ -39,6 +41,7 @@ for (int pass = 0; pass < 2; pass++)
     {
         MinSnapshotWallMs = 0,
         Threads = threads,
+        Derived = derived ? new Fs.Solver.Derived.DerivedOptions { Ash = true, LeafDrying = true } : null,
         ExplainFactory = InsightEngine.Create,
         Hooks = new SimulationHooks { Snapshot = _ => pictures++ },
     });
