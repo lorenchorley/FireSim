@@ -43,6 +43,8 @@ public sealed class MapPanelContext
     public required Prefs Prefs { get; init; }
     /// <summary>The phone's position, local metres.</summary>
     public SlicePoint? User { get; init; }
+    /// <summary>The layers a run starts with on a phone (Settings, Performance); null on a computer.</summary>
+    public Func<StartLayers?> StartLayers { get; init; } = () => null;
     public Action<string> Announce { get; init; } = _ => { };
     public Action<string> SetViewMode { get; init; } = _ => { };
     /// <summary>Open the Data sets screen at one data set; null when the app does not offer it.</summary>

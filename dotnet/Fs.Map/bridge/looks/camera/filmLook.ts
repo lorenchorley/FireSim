@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { SceneInside } from '../../air/sceneInside';
 import type { ComposePiece, FieldName, Look, LookFrame, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
+import { prepareShaders } from '../prepare';
 import { FULL_SCREEN_VERT } from '../viewGlsl';
 import { coloursShown, LiftedLines } from './cameraInside';
 import { ADAPT_FRAG, BRIGHT_FRAG, DOWN_FRAG, FILM_GLSL, UP_FRAG } from './filmGlsl';
@@ -73,7 +74,7 @@ export class FilmLook implements Look {
       const scene = new THREE.Scene();
       const plane = new THREE.PlaneGeometry(2, 2);
       for (const m of [this.bright, this.half, this.wide, this.adapt]) scene.add(new THREE.Mesh(plane, m));
-      void renderer.compileAsync(scene, camera).then(() => (this.compiling = 'done'));
+      void prepareShaders(renderer, scene, camera).then(() => (this.compiling = 'done'));
     }
     return this.compiling === 'done';
   }

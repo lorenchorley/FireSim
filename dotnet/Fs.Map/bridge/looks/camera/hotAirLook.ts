@@ -8,6 +8,7 @@ import type { LookFields } from '../fields';
 import { FLAME_READ, GROUND_READ, NOISE_READ } from '../fieldsGlsl';
 import type { ComposePiece, FieldName, Look, LookFrame, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
+import { prepareShaders } from '../prepare';
 import { FULL_SCREEN_VERT, VIEW_GLSL } from '../viewGlsl';
 
 /** The small picture has a quarter of the side of the map. */
@@ -113,7 +114,7 @@ export class HotAirLook implements Look {
       this.compiling = 'yes';
       const scene = new THREE.Scene();
       scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material));
-      void renderer.compileAsync(scene, camera).then(() => (this.compiling = 'done'));
+      void prepareShaders(renderer, scene, camera).then(() => (this.compiling = 'done'));
     }
     return this.fields.noiseReady() && this.compiling === 'done';
   }

@@ -6,6 +6,7 @@
  */
 import type { AtmosphereView } from '../../../../../src/core/types';
 import { airHas, airLayout } from '../../../../../src/core/airView';
+import { agedTone, AGED } from './smokeKinds';
 import type { Puff } from '../../../../../src/render/smokeLayer';
 
 /** Levels of the picture. */
@@ -23,10 +24,10 @@ export const DARKNESS = 0.011;
 export const LOSS_PER_UNIT = 36;
 /** The amount of smoke that counts as thick (model units). */
 export const REFERENCE = DARKNESS / LOSS_PER_UNIT;
-/** Air this much warmer than its surroundings (K) carries the darkest smoke: decoration. */
+/** Air this much warmer than its surroundings (K) carries smoke as dark as it was made. */
 const WARM = 25;
 /** Less than this part of the reference is no smoke (the model spreads traces everywhere). */
-const TRACE = 0.012;
+export const TRACE = 0.012;
 
 export interface SmokeField {
   /** Cells; 0 in nx when there is no smoke at all. */
@@ -38,7 +39,7 @@ export interface SmokeField {
   top: number;
   /** Ground of the model at each column (m above sea level). */
   ground: Float32Array<ArrayBuffer>;
-  /** Four bytes per place: smoke before, smoke now, warmth, sunlight. Smoke is the square root of amount / (MOST * reference). */
+  /** Four bytes per place: smoke before, smoke now, colour (0 black, 0.5 grey, 1 white), sunlight. Smoke is the square root of amount / (MOST * reference). */
   data: Uint8Array<ArrayBuffer>;
   /** The box that holds all smoke: lowest and highest east, north, height above the ground of the model. */
   box: [number, number, number, number, number, number];
@@ -55,7 +56,8 @@ function blank(nx: number, ny: number, place: SmokeField['place'], top: number, 
   return { nx, ny, place, top, ground, data: new Uint8Array(nx * ny * LEVELS * 4), box: [0, 0, 0, 0, 0, 0], reference, estimated };
 }
 
-export function smokeFromAir(atm: AtmosphereView, base: number): SmokeField | null {
+/** `tones`: the colour of the smoke at each cell of the air (smokeKinds.ts); without it dark where the air is hot, pale where it has cooled. */
+export function smokeFromAir(atm: AtmosphereView, base: number, tones: Float32Array | null = null): SmokeField | null {
   if (!airHas(atm, 'smoke')) return null;
   const { nx, ny, x0, y0, cellSize: h } = atm.grid;
   const plane = nx * ny;
@@ -87,7 +89,8 @@ export function smokeFromAir(atm: AtmosphereView, base: number): SmokeField | nu
       const a = l * plane + c;
       const b = m * plane + c;
       amount[k * plane + c] = (atm.smoke[a]! * (1 - t) + atm.smoke[b]! * t) * side;
-      if (warm) f.data[(k * plane + c) * 4 + 2] = 255 * Math.min(1, Math.max(0, (atm.thetaAnomaly[a]! * (1 - t) + atm.thetaAnomaly[b]! * t) / WARM));
+      const hot = warm ? Math.min(1, Math.max(0, (atm.thetaAnomaly[a]! * (1 - t) + atm.thetaAnomaly[b]! * t) / WARM)) : 0;
+      f.data[(k * plane + c) * 4 + 2] = 255 * (tones ? agedTone(tones[a]! * (1 - t) + tones[b]! * t, hot) : AGED * (1 - hot));
     }
   }
   store(f, amount);
@@ -113,6 +116,7 @@ export function smokeFromPuffs(puffs: readonly Puff[], groundAt: (x: number, y: 
   for (const p of puffs) top = Math.max(top, p.z + p.radius - groundAt(p.x, p.y));
   const f = blank(nx, ny, [x0, y0, nx * h, ny * h], top, ground, 1, true);
   const amount = new Float32Array(plane * LEVELS);
+  for (let o = 2; o < f.data.length; o += 4) f.data[o] = 255 * AGED;
   for (const p of puffs) {
     const r = Math.max(p.radius, h);
     const a = Math.max(0, Math.floor((p.x - r - x0) / h));
@@ -130,7 +134,7 @@ export function smokeFromPuffs(puffs: readonly Puff[], groundAt: (x: number, y: 
           if (q <= 0) continue;
           const o = k * plane + col;
           amount[o] = amount[o]! + p.alpha * q * q * 0.9;
-          f.data[o * 4 + 2] = Math.max(f.data[o * 4 + 2]!, 255 * p.heat * q);
+          f.data[o * 4 + 2] = Math.min(f.data[o * 4 + 2]!, 255 * AGED * (1 - p.heat * q));
         }
       }
     }

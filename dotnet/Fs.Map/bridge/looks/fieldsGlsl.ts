@@ -14,7 +14,7 @@ float groundAt(vec2 p) { return textureLod(uGround, (p - uGroundPlace.xy) / uGro
 
 export const FLAME_READ = /* glsl */ `
 uniform sampler2D uFlameTime;    // arrival, how long the high flame stands, life, burning
-uniform sampler2D uFlameBody;    // height, heat, spread rate
+uniform sampler2D uFlameBody;    // height, heat, spread rate, in the crowns
 uniform sampler2D uFree;
 uniform vec4 uFlamePlace;
 uniform float uFlameZero;
@@ -34,7 +34,7 @@ float freeAround(vec2 p) {
 
 /** Reading the smoke picture: also used by the shade on the ground. */
 export const SMOKE_READ = /* glsl */ `
-uniform sampler3D uSmoke;
+uniform sampler3D uSmoke;        // smoke before, smoke now, colour (0 black, 0.5 grey, 1 white), sunlight
 uniform sampler2D uSmokeGround;
 uniform vec4 uSmokePlace;        // west edge, south edge, width, height
 uniform float uSmokeTop;
