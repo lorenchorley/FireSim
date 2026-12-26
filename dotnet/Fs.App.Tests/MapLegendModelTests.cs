@@ -12,9 +12,15 @@ public sealed class MapLegendModelTests
     private static MapPanelContext Context(FakeLegendMap map, LayerState layers, string view = "orbit")
     {
         var prefs = new Prefs(new MemoryPreferenceStore());
+        var scenario = Make.Scenario();
+        scenario.Terrain = new Terrain // the legend of a heat map asks for the lowest and highest ground
+        {
+            Grid = Make.Grid, Elevation = [], SlopeDeg = [], AspectDeg = [], Dzdx = [], Dzdy = [], Tpi = [], Curvature = [], Landform = [],
+            MinElevation = 0, MaxElevation = 1, Source = "test",
+        };
         return new MapPanelContext
         {
-            Scenario = Make.Scenario(),
+            Scenario = scenario,
             Tz = "Australia/Sydney",
             Map = map,
             Layers = new Store<LayerState>(layers),
