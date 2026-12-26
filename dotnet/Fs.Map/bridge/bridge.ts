@@ -106,8 +106,8 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       snapshot = null;
       const imagery = m.photo || m.demoSiteId ? await loadScenarioImagery(scenario.terrain.grid, m.demoSiteId).catch(() => null) : null;
       if (disposed) return null;
-      view.setStartTime?.(scenario.startTime);
       view.setScenario(scenario.terrain, scenario.fuel, { imagery, context: scenario.context ?? null, hiRes: scenario.terrainHiRes });
+      view.setStartTime?.(scenario.startTime); // after setScenario, which forgets the clock (src/ui/screens/sim/simScreen.ts)
       ignitions = scenario.ignitions ?? [];
       view.setIgnitions(ignitions, []);
       expose();
