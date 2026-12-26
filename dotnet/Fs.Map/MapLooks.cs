@@ -90,7 +90,7 @@ public static class MapLooks
         new("h19", "Storm made by the fire", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "The cloud over the fire grows and darkens."),
         new("j3", "The range at night", true, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "The fire lights smoke and cloud from below in red."),
         new("j6", "Copper light", true, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Smoke before the sun turns the day copper."),
-        new("j16", "Cliff country at sunset", true, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Orange rock walls and blue ridges."),
+        new("j16", "Cliff country at sunset", false, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Orange rock walls and blue ridges."),
         new("j17", "The wind change", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "A line of dust and cloud arrives with the new wind."),
         // Camera
         new("g6", "Hot air", false, LookGroup.Camera, LookControl.Small, LookFrom.Light, "The view trembles above the flames."),

@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]**, **J6 [copper light]**, **J16 [cliff country at sunset]**, **G10 [inside the smoke]**, **H8 [sunbeams through smoke]** and **J3 [the range at night]** can be drawn. H1, H4 and H6 are part of G4 and G9. The others of the plan are in the list as not built, so *Settings* does not show them.
+State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]**, **J6 [copper light]**, **G10 [inside the smoke]**, **H8 [sunbeams through smoke]** and **J3 [the range at night]** can be drawn. H1, H4 and H6 are part of G4 and G9. The others of the plan are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -195,7 +195,7 @@ With a coloured layer or the plain ground on, the burnt ground is today's and no
 
 With G9 on, H9 takes the place of the shade that G9 puts on the ground (`uSmokeShade`). With J6 on, sunlight inside the smoke turns red on its way down (`uSmokeRed`).
 
-**J16, cliff country at sunset** is the low sun of G19: orange rock walls and blue ridges come from its light and haze. Its own switch draws the sky of G19 only while the sun stands between 6 degrees under and 14 degrees over the horizon, for a computer that does without G19 in the day.
+**J16, cliff country at sunset** is the low sun of G19: orange rock walls and blue ridges come from its light and haze. Its own switch draws the sky of G19 only while the sun stands between 6 degrees under and 14 degrees over the horizon, for a computer that does without G19 in the day. It is not in Settings yet: the orange walls can be seen, but the land of a run of 3 km is too short for ridges to turn blue.
 
 **G10, inside the smoke** (`skyInside` in `sky/skyGlsl.ts`)
 

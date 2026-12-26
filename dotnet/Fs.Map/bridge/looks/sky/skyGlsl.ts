@@ -142,11 +142,10 @@ vec3 skyInside(vec3 c, vec2 uv, float dist) {
   if (uInside <= 0.0) return c;
   float none, end = min(dist, 700.0);
   vec3 way = viewRay(uv, 1.0, none), d = normalize(vec3(way.xy, way.z * uVex));
-  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float mu = max(dot(d, uSkySun), 0.0), phase = 0.55 + 0.9 * pow(mu, 5.0) + 1.6 * pow(mu, 40.0), last = 0.0;
   vec3 light = vec3(0.0), through = vec3(1.0);
   for (int i = 0; i < 10; i++) {
-    float k = float(i) + 1.0, t1 = end * k * k / 100.0, t = mix(last, t1, 0.2 + 0.6 * jitter), above;
+    float k = float(i) + 1.0, t1 = end * k * k / 100.0, t = 0.5 * (last + t1), above;
     vec3 p = uCameraPlace + way * t;
     vec4 s = smokeRead(p, above);
     float amount = mix(s.r * s.r, s.g * s.g, uSmokeMix) * ${f(MOST)};
