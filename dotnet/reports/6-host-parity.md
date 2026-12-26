@@ -222,6 +222,47 @@ not answer was 20 to 230 ms now and 20 to 1,667 ms before; it grows with the siz
 second after the screen has gone. In the real screens (`e2e/memory.spec.ts`, three simulations of Katoomba left through the menu) the program ran at 389 to 423 MiB and went
 back to 185 to 236 (two runs); before, it ran at 408 to 485 and stayed at 407 to 475 (two runs).
 
+### The real Windows program
+
+`FireSim.exe` of the package (commit 987046b9 [the page lets go of the map]) on a laptop with Windows 11, an Intel Core Ultra 7 255H, its own graphics and 32 GB, while other work kept
+the processor and the memory busy. The program was started with an empty data folder and no test hook, the phone link off (the second run used the folder of the first). Two simulations of
+Katoomba, 6 km, one after the other, two hours of fire shown at 300×. Private memory in MiB, read every half second; "web view" is the sum of the WebView2 processes that the
+program started. One run for each grid. The 10 m grid is a build for this measurement only: Setup offers the finest level to a desktop engine, and the
+Windows program has 20 m at most on its own.
+
+| Simulation 1 / 2 | Program | Web view | of which the page | of which graphics |
+|---|---|---|---|---|
+| Setup, before the first | 46 | not complete | not read | not read |
+| 30 m, Normal: peak | 324 / 303 | 701 / 721 | 254 / 270 | 377 / 386 |
+| 5 s after leaving | 54 / 45 | 626 / 654 | 195 / 223 | 360 / 359 |
+| 15 s after leaving | 54 / 45 | 419 / 406 | 73 / 65 | 275 / 271 |
+| 10 m, Fast: peak | 1,394 / 1,337 | 1,012 / 994 | 556 / 521 | 407 / 417 |
+| 5 s after leaving | 47 / 46 | 739 / 747 | 269 / 276 | 398 / 396 |
+| 15 s after leaving | 47 / 46 | 428 / 436 | 59 / 65 | 295 / 296 |
+
+- The second simulation does not come on top of the first, and the program goes back to the memory of its first screen. With 30 m the peak is near the container's (282 to 296).
+  With 10 m it is higher (906 to 1,013 there), but the two are not the same run: 900 s of fire there and two hours here, and the finest level may keep 384 MiB of
+  history on a computer like this one. Which part each has was not measured.
+- The page keeps no picture: after a collection it held 4 MiB of arrays after each of the four simulations, and 1 before the first. It collects by itself within 15 s. The graphics
+  process keeps 270 to 300 MiB, the same after both simulations. With 30 m the web view takes twice the memory of the program.
+- While the fire was playing: 59.9 pictures a second with 30 m, longest pause 34 ms; 49 to 51 with 10 m, longest pause 169 ms. The longest pause of all is the first picture of the
+  first simulation after a start: 2.1 s with 30 m, 0.9 s with 10 m; in the second simulation 0.4 and 0.7 s.
+- An hour of fire took 12.3 and 13.1 s with 30 m, where 300× allows 12: the engine waits for the clock. With 10 m it took 23 and 27 s; whether the
+  solver, the encoding or the page sets that pace was not separated.
+- First screen after 6.8 and 15.2 s; each was the first start of a new file, and the page itself needed 1.1 and 1.7 s of it. A second start of the same file was not measured.
+
+A page that is too busy to answer kept the map: in the container, where the processor draws the 3-D map, the call that ends the map waited for more than the 60 s that a browser
+connection allows, the two references were not given back, and the page held 40 MiB of ground, light and mesh. Now 3 (`Fs.Map/SceneView.cs`).
+The Windows runs, made with this change, do not say whether the Windows program ever had the fault.
+
+The solver itself, `Fs.Desktop.Check` built from one commit for both, 4 threads, three runs each in one process, milliseconds for one hour of fire (all pictures and arrival times
+had the recorded bits on both):
+
+| Recording | Windows | Container, same computer |
+|---|---|---|
+| Katoomba 6 km, fast, 4 h | 2,218 to 2,623 | 2,166 to 2,920 |
+| Katoomba 3 km, standard, 16 min | 4,496 to 6,566 | 4,260 to 8,205 |
+
 For Android (`Fs.Shell` runs on CoreCLR, so the same collector), **not tried on a phone**: Katoomba standard with the web view's message, 4 simulations each, peak:
 
 | Settings | Peak |
