@@ -2,7 +2,7 @@
 // that moment only, a fix up to 30 s old is taken, else one is awaited for 30 s at high accuracy.
 using Fs.App;
 using Fs.App.Contracts;
-using Fs.Solver;
+using Fs.Solver.Core;
 
 namespace Fs.Shell;
 
