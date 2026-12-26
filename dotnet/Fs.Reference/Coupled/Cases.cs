@@ -18,8 +18,8 @@ public static class Cases
         return new(p, moisture, 1, 10);
     }
 
-    /// <summary>Grass fire from a circle of 60 m radius, 1.2 km site, on flat ground or towards a hill of 100 m. The margins hold the strips of the first level.</summary>
-    public static Case GrassFire(bool hill, double minutes = 4)
+    /// <summary>Grass fire from a circle (60 m radius unless another is given), 1.2 km site, on flat ground or towards a hill of 100 m. The margins hold the strips of the first level.</summary>
+    public static Case GrassFire(bool hill, double minutes = 4, double radius = 60)
     {
         const double wind10 = 4, z0 = 0.1, moisture = 8;
         // hill: a bell of 100 m, half width 400 m, east of the ignition
@@ -27,11 +27,11 @@ public static class Cases
         var fuel = Grass(moisture);
         return new()
         {
-            Name = hill ? "grass-hill" : "grass-flat", Width = 1200, Height = 1200, InnerMargin = 1200, OuterMargin = 2400, AirTop = 2400,
+            Name = (hill ? "grass-hill" : "grass-flat") + (radius == 60 ? "" : $"-{radius:F0}"), Width = 1200, Height = 1200, InnerMargin = 1200, OuterMargin = 2400, AirTop = 2400,
             Ground = Ground, Slope = (x, y) => ((Ground(x + 5, y) - Ground(x - 5, y)) / 10, (Ground(x, y + 5) - Ground(x, y - 5)) / 10),
             Sounding = new LayeredSounding([0, 1000, 3000], [303, 303.5, 311]),
             Wind = z => (wind10 * Math.Log((Math.Min(z, 500) + z0) / z0) / Math.Log((10 + z0) / z0), 0),
-            Fuel = (_, _) => fuel, Ignition = (x, y) => Math.Sqrt((x - 350) * (x - 350) + (y - 600) * (y - 600)) - 60,
+            Fuel = (_, _) => fuel, Ignition = (x, y) => Math.Sqrt((x - 350) * (x - 350) + (y - 600) * (y - 600)) - radius,
             SpinUp = 120, Duration = 60 * minutes, Roughness = z0,
         };
     }
@@ -40,7 +40,8 @@ public static class Cases
     {
         "grass-flat" => GrassFire(false),
         "grass-hill" => GrassFire(true),
-        _ => throw new ArgumentException($"no case named {name}: grass-flat, grass-hill"),
+        "grass-wide" => GrassFire(false, 4, 240),
+        _ => throw new ArgumentException($"no case named {name}: grass-flat, grass-hill, grass-wide"),
     };
 
     /// <summary>First level for these small cases: 200 m and 100 m in the air, 5 m for the fire, 2 s. The air is coarse so that three levels run in about an hour; fire cells cost little,
