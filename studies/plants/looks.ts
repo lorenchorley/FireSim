@@ -32,7 +32,7 @@ const EXTRA: Record<string, Partial<Look>> = {
   T8: { black: 0.3 },
   T9: { black: 0.25, mark: '#dda77c', marks: [0, 0.6] },
   T10: { black: 0.16, mark: '#d9a184', marks: [0.5, 0.5] },
-  T11: { black: 0.7, mark: '#e9ece4', marks: [0.8, 0.8] },
+  T11: { black: 0.7, fresh: '#b0565c', mark: '#e9ece4', marks: [0.8, 0.8] },
   T13: { black: 1, relief: [0.07, 0.07], mark: '#5e1f16', marks: [0.5, 0.5] },
   T15: { black: 1, relief: [0.05, 0.05] },
   T16: { black: 1, relief: [0.04, 0.04], dead: '#6b4a33' },
@@ -49,7 +49,7 @@ export function lookOf(f: Facts): Look {
   const fresh = l?.new ?? blend(top, '#a8b070', 0.35);
   const flower = f.flowers?.colour ?? '#efe6c4';
   return {
-    roughA: rough, roughB: b?.rough && b.new && /string|furrow|iron|fissur|wart|fern|packed/.test(b.type) ? b.new : times(rough, 1.3),
+    roughA: rough, roughB: b?.rough && b.new && !b.type.includes('smooth') && /string|furrow|iron|fissur|wart|fern|packed/.test(b.type) ? b.new : times(rough, 1.3),
     smoothA: b?.new ?? '#cfc6b4', smoothB: b?.old ?? '#a79f92', mark: '#8d8a78', marks: [0, 0.1], relief: [0.03, 0.004],
     top, under: l?.under ?? top, fresh, young: blend(fresh, '#a8573f', 0.5), flower, flowerB: times(flower, 0.55), dead: '#a58a5c', black: 1, ...EXTRA[f.id],
   }; // prettier-ignore

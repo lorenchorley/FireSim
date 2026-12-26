@@ -95,7 +95,7 @@ const LEAF = /* glsl */ `
 vec3 leafOf(vec4 t, vec3 n, vec3 view) {
   bool flower = vTile > ${SpeciesTile.Candle}.0 - 0.5;
   float one = vMore.y, other = fract(vMat.z * 37.0 + one * 7.0);
-  vec3 green = gl_FrontFacing ? uTop : mix(uTop, uUnder, 0.85);
+  vec3 green = gl_FrontFacing ? uTop : mix(uTop, uUnder, 0.45);
   green *= 0.82 + 0.36 * other;
   green = mix(green, green * vec3(1.22, 1.08, 0.62), 0.45 * one * one);
   vec3 c = mix(green, flower ? uFlower : uNew, t.g);

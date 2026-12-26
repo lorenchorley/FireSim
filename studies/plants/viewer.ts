@@ -115,7 +115,7 @@ precision highp float; in vec2 v; uniform vec3 uTopCol, uLowCol; uniform vec2 uG
 void main() { float t = smoothstep(-0.9, 1.1, v.y); vec3 c = mix(uLowCol, uTopCol, t); c += uGlow.x * vec3(0.5, 0.22, 0.05) * exp(-2.2 * length(v - vec2(uGlow.y, -0.45))); float d = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); o = vec4(c + (d - 0.5) / 255.0, 1.0); }`;
 
 const LIGHTS: Record<Light, { sun: number[]; sunCol: number[]; sky: number[]; ground: number[]; top: number[]; low: number[]; glow: number[] }> = {
-  day: { sun: norm([-0.55, 0.78, 0.5]), sunCol: [2.5, 2.3, 1.95], sky: [0.62, 0.76, 0.98], ground: [0.27, 0.23, 0.17], top: [0.47, 0.64, 0.82], low: [0.87, 0.9, 0.89], glow: [0, 0] },
+  day: { sun: norm([-0.55, 0.78, 0.5]), sunCol: [1.95, 1.8, 1.52], sky: [0.4, 0.49, 0.62], ground: [0.19, 0.16, 0.115], top: [0.47, 0.64, 0.82], low: [0.87, 0.9, 0.89], glow: [0, 0] },
   evening: { sun: norm([-0.9, 0.24, 0.34]), sunCol: [2.5, 1.12, 0.42], sky: [0.27, 0.3, 0.46], ground: [0.11, 0.085, 0.08], top: [0.2, 0.24, 0.4], low: [0.86, 0.55, 0.38], glow: [0.7, -1.1] },
 };
 

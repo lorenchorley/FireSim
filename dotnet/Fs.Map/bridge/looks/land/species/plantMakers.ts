@@ -54,6 +54,9 @@ export interface Woody {
   /** Pieces are higher than wide by this. */
   tall?: number;
   strips?: number;
+  /** Thin twigs in each clump of the close mesh (1 when not given), and clumps on each limb itself (0). */
+  twigs?: number;
+  along?: number;
   flowers?: Flowers;
 }
 
@@ -117,13 +120,16 @@ function curve(from: V3, dir: V3, to: V3, steps: number, crooked: number, lift: 
   const L = length(sub(to, from));
   const a = add(from, mul(dir, L * 0.42));
   const b = sub(to, mul(unit(mix(unit(sub(to, from)), [0, 1, 0], lift)), L * 0.3));
+  // A slow swing to the side and back, never the same twice: crooked, but without sharp elbows.
+  const swing = [r(), r(), r(), r(), r(), r()].map((x) => x * TURN);
   const out: V3[] = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const s = 1 - t;
     const p = add(add(mul(from, s * s * s), mul(a, 3 * s * s * t)), add(mul(b, 3 * s * t * t), mul(to, t * t * t)));
-    const free = i > 0 && i < steps ? crooked * L : 0;
-    out.push([p[0] + (r() - 0.5) * free, p[1] + (r() - 0.5) * free * 0.8, p[2] + (r() - 0.5) * free]);
+    const free = crooked * L * Math.sin(Math.PI * t) * 0.62;
+    const side = (k: number): number => 0.7 * Math.sin(swing[k]! + 5.2 * t) + 0.45 * Math.sin(swing[k + 3]! + 9.5 * t);
+    out.push([p[0] + side(0) * free, p[1] + side(1) * free * 0.8, p[2] + side(2) * free]);
   }
   return out;
 }
@@ -282,6 +288,10 @@ export function woody(j: Job, s: Woody): void {
     const dir: V3 = [Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)];
     const line = curve(from, dir, end, close ? 5 : 2, s.crooked, 0.35, r);
     const limb = b.wood(line, taper(thick, thick * 0.36, line.length), close ? (s.bush ? 5 : 6) : 3, s.bush ? 0.2 : 0.25);
+    for (let n = 0; n < (s.along ?? 0); n++) {
+      const t = lerp(0.3, 0.95, n / Math.max(1, (s.along ?? 1) - 1));
+      clumps.push({ at: pointOn(line, t), r: s.clumpR * 0.8, dir: unit(add(unit(sub(pointOn(line, t + 0.05), pointOn(line, t - 0.05))), [0, 0.2, 0])) });
+    }
     for (let n = 0; n < s.subs; n++) {
       const first = n === 0;
       const t = first ? 1 : lerp(0.42, 0.85, (n - 1 + 0.6 * r()) / Math.max(1, s.subs - 1));
@@ -303,7 +313,7 @@ export function woody(j: Job, s: Woody): void {
         const mid = add(at, off);
         clumps.push({ at: mid, r: size, dir: out });
         if (!close) continue;
-        for (let w = 0; w < 2; w++) {
+        for (let w = 0; w < (s.twigs ?? 1); w++) {
           const e = r() * TURN;
           const twig = add(mid, [Math.cos(e) * size * 0.85, (0.1 + 0.8 * r()) * size * s.flat, Math.sin(e) * size * 0.85]);
           b.wood([at, twig], [Math.max(radiusOn(br, c === 0 ? 1 : 0.6), 0.0009), 0.0005], 3, 1);
@@ -326,10 +336,11 @@ function ribbons(j: Job, limbs: Limb[], count: number): void {
     const a = k * GOLDEN;
     const out: V3 = [Math.cos(a), 0, Math.sin(a)];
     const top = add(pointOn(l.line, t), mul(out, radiusOn(l, t) * 0.95));
-    const long = Math.min(top[1] - 0.02, (1.2 + 3.2 * r()) / j.metres);
-    const swing = (0.15 + 0.35 * r()) / j.metres;
+    const long = Math.min(top[1] - 0.02, (1.2 + 3.2 * r()) / j.metres, 0.24);
+    const swing = Math.min(0.02, (0.15 + 0.35 * r()) / j.metres);
+    const wide = Math.min((0.1 + 0.1 * r()) / j.metres, radiusOn(l, t) * 0.8);
     const line: V3[] = [top, add(top, [out[0] * swing, -long * 0.5, out[2] * swing]), add(top, [out[0] * swing * 0.6 + (r() - 0.5) * swing, -long, out[2] * swing * 0.6])];
-    j.b.strip(line, () => (0.1 + 0.1 * r()) / j.metres, SpeciesTile.Strip, { clump: 0, order: r() * 0.3, part: PlantPart.Bark, across: [-out[2], 0, out[0]] });
+    j.b.strip(line, () => wide, SpeciesTile.Strip, { clump: 0, order: r() * 0.3, part: PlantPart.Bark, across: [-out[2], 0, out[0]] });
   }
 }
 
@@ -338,7 +349,8 @@ function flowers(j: Job, f: Flowers, tips: { at: V3; dir: V3 }[], clumps: Clump[
   const places = tips.map((t) => t.at).concat(clumps.map((c) => add(c.at, [(r() - 0.5) * c.r, c.r * 0.6, (r() - 0.5) * c.r])));
   // Those on the outside of the crown can be seen.
   places.sort((a, b) => Math.hypot(b[0], b[2]) + 0.9 * b[1] - Math.hypot(a[0], a[2]) - 0.9 * a[1]);
-  const count = j.close ? f.count : Math.ceil(f.count * 0.4);
+  // Far away the flowers take at most a third of what is left: the leaves need the rest.
+  const count = j.close ? f.count : Math.min(Math.ceil(f.count * 0.4), Math.floor((j.budget - j.triangles()) / 3 / 24));
   const step = Math.max(1, Math.floor((places.length * 0.75) / count));
   for (let k = 0; k < count; k++) {
     const at = places[(k * step) % places.length]!;
@@ -354,7 +366,7 @@ function flowers(j: Job, f: Flowers, tips: { at: V3; dir: V3 }[], clumps: Clump[
         const o: V3 = [Math.cos(a), 0, Math.sin(a)];
         j.b.strip([add(at2(0.05), mul(o, f.wide * 0.5)), add(at2(0.05), mul(o, f.wide * 1.5)), add(at2(-0.25), mul(o, f.wide * 2.1))], (t) => f.wide * 0.42 * (1.05 - t), f.tile, { clump: 0, order: 0.6 });
       }
-    } else j.b.spike([at2(0), at2(0.08), at2(0.9), at2(1)], [f.wide * 0.5, f.wide, f.wide * 0.92, f.wide * 0.3], j.close ? 7 : 4, f.tile, 0, 0.6);
+    } else j.b.spike([at2(0), at2(0.08), at2(0.9), at2(1)], [f.wide * 0.5, f.wide, f.wide * 0.92, f.wide * 0.3], j.close ? 5 : 3, f.tile, 0, 0.6);
   }
 }
 
@@ -418,7 +430,7 @@ export function fern(j: Job, s: Fern): void {
   if (j.state === 'burnt') return;
   const young = j.state === 'later';
   const green = Math.round((close ? s.fronds : Math.min(12, s.fronds)) * (young ? 0.6 : 1));
-  const dead = young ? 0 : close ? Math.round(s.fronds * 0.35) : 3;
+  const dead = young || !close ? 0 : 3; // this species drops its old fronds
   const frond = (a: number, el: number, long: number, wide: number, tile: SpeciesTile, order: number, clump: number, part?: number): void => {
     const o: V3 = [Math.cos(a), 0, Math.sin(a)];
     const n = close ? 7 : 3;
@@ -427,7 +439,7 @@ export function fern(j: Job, s: Fern): void {
     for (let i = 0; i <= n; i++) {
       path.push(p);
       // It rises, bends over and its tip hangs.
-      const e = el - 1.75 * Math.pow((i + 0.5) / n, 1.3) * (0.75 + 0.25 * el);
+      const e = el - 1.9 * Math.pow((i + 0.5) / n, 1.25) * (0.72 + 0.28 * el);
       p = add(p, mul(add(mul(o, Math.cos(e)), [0, Math.sin(e), 0]), long / n));
       if (p[1] < 0.02) p = [p[0], 0.02, p[2]];
     }
@@ -455,7 +467,7 @@ export function grassTree(j: Job, s: GrassTree): void {
     const tip: V3 = [top[0] + (r() - 0.5) * 0.05, 1, top[2] + (r() - 0.5) * 0.05];
     const at = (t: number): V3 => add(mix(top, tip, t), [0, 0, 0]);
     const start = 1 - s.spike;
-    b.wood([at(0), at(start)], [0.0085, 0.0075], close ? 5 : 3, 0.4);
+    b.wood([at(0), at(start)], [0.0075, 0.0065], close ? 5 : 3, 1);
     b.spike([at(start - 0.01), at(start + 0.03), at(0.96), at(1)], [0.008, 0.017, 0.014, 0.004], close ? 7 : 4, SpeciesTile.Candle, 0, 0.9);
   }
   if (j.state === 'burnt') {

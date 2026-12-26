@@ -36,52 +36,52 @@ const GUM: Woody = {
   crown: { y: 0.7, high: 0.3, wide: 0.25, low: -0.55 }, clumps: 2, clumpR: 0.075, flat: 0.6, tile: SpeciesTile.Gum, dense: 2.6, most: 720,
 }; // prettier-ignore
 const BUSH: Woody = { ...GUM, bush: true, trunk: 0.014, flare: 3, crooked: 0.08, limbs: 9, rise: [0.9, 1.4], subs: 3, clumps: 3 };
-const SPIRE: Spire = { maker: 'spire', trunk: 0.018, crooked: 0.015, clear: 0.1, branches: 36, wide: 0.15, round: 1.6, rise: [0.5, 1], tile: SpeciesTile.Cypress, dense: 3.4, most: 640, tall: 1.5 };
+const SPIRE: Spire = { maker: 'spire', trunk: 0.018, crooked: 0.015, clear: 0.1, branches: 36, wide: 0.15, round: 1.6, rise: [0.5, 1], tile: SpeciesTile.Cypress, dense: 7.5, most: 640, tall: 1.5 };
 
 export const SPECIES: readonly SpeciesModel[] = [
   {
     id: 'T1', group: VegGroup.Ribbonbark, metres: 26, wide: 9, seed: 101, back: 'dead', bark: { rough: Bark.Fine, smooth: Bark.Smooth, roughTo: 4 / 26, roughThin: 0.1 },
-    recipe: { ...GUM, trunk: 0.0165, crooked: 0.02, clear: 0.55, top: 0.86, limbs: 7, rise: [0.75, 1.3], subs: 3, crown: { y: 0.77, high: 0.23, wide: 0.165, low: -0.75 }, clumpR: 0.056, dense: 2.3, strips: 20 },
+    recipe: { ...GUM, trunk: 0.0165, crooked: 0.02, clear: 0.55, top: 0.86, limbs: 7, rise: [0.75, 1.3], subs: 3, crown: { y: 0.77, high: 0.23, wide: 0.165, low: -0.75 }, clumpR: 0.056, dense: 3.9, strips: 20 },
   },
   {
     id: 'T2', group: VegGroup.Ribbonbark, metres: 15, wide: 7.5, seed: 202, back: 'stem', bark: { rough: Bark.Fine, smooth: Bark.Smooth, roughTo: 0.6, roughThin: 0.3 },
-    recipe: { ...GUM, trunk: 0.024, crooked: 0.09, clear: 0.3, top: 0.62, limbs: 6, rise: [0.6, 1.2], crown: { y: 0.68, high: 0.32, wide: 0.245, low: -0.7 }, tile: SpeciesTile.GumNarrow, clumpR: 0.078, dense: 2.8, strips: 7 },
+    recipe: { ...GUM, trunk: 0.024, crooked: 0.09, clear: 0.3, top: 0.62, limbs: 6, rise: [0.6, 1.2], crown: { y: 0.68, high: 0.32, wide: 0.245, low: -0.7 }, tile: SpeciesTile.GumNarrow, clumpR: 0.078, dense: 4.5, strips: 7 },
   },
   {
     id: 'T3', group: VegGroup.Ribbonbark, metres: 18, wide: 7.5, seed: 303, back: 'stem', bark: { rough: Bark.Iron, smooth: Bark.Smooth, roughTo: 0.62, roughThin: 0.15 },
-    recipe: { ...GUM, trunk: 0.025, flare: 0.25, crooked: 0.025, clear: 0.55, top: 0.8, limbs: 7, rise: [0.55, 1.2], subs: 3, crown: { y: 0.76, high: 0.25, wide: 0.2, low: -0.6 }, clumpR: 0.062, dense: 2.2 },
+    recipe: { ...GUM, trunk: 0.025, flare: 0.25, crooked: 0.025, clear: 0.55, top: 0.8, limbs: 7, rise: [0.55, 1.2], subs: 3, crown: { y: 0.76, high: 0.25, wide: 0.2, low: -0.6 }, clumpR: 0.062, dense: 3.7 },
   },
   {
     id: 'T4', group: VegGroup.SmoothGum, metres: 12, wide: 9.5, seed: 404, back: 'stem', bark: { rough: Bark.Scribble, smooth: Bark.Scribble, roughTo: 0, roughThin: 0 },
-    recipe: { ...GUM, trunk: 0.026, crooked: 0.14, clear: 0.3, top: 0.6, limbs: 6, rise: [0.35, 1.1], crown: { y: 0.68, high: 0.31, wide: 0.39, low: -0.45 }, clumpR: 0.085, flat: 0.5, dense: 1.9 },
+    recipe: { ...GUM, trunk: 0.026, crooked: 0.14, clear: 0.3, top: 0.6, limbs: 6, rise: [0.35, 1.1], crown: { y: 0.68, high: 0.31, wide: 0.39, low: -0.45 }, clumpR: 0.085, flat: 0.5, dense: 3 },
   },
   {
     id: 'T5', group: VegGroup.SmoothGum, metres: 20, wide: 15, seed: 505, back: 'stem', bark: { rough: Bark.Dimple, smooth: Bark.Dimple, roughTo: 0, roughThin: 0 },
-    recipe: { ...GUM, trunk: 0.027, flare: 0.5, crooked: 0.2, clear: 0.27, top: 0.58, limbs: 6, rise: [0.25, 1.05], limbThick: 0.74, crown: { y: 0.67, high: 0.33, wide: 0.37, low: -0.5 }, clumpR: 0.085, flat: 0.55, dense: 2.1 },
+    recipe: { ...GUM, trunk: 0.027, flare: 0.5, crooked: 0.2, clear: 0.27, top: 0.58, limbs: 6, rise: [0.25, 1.05], limbThick: 0.74, crown: { y: 0.67, high: 0.33, wide: 0.37, low: -0.5 }, clumpR: 0.085, flat: 0.55, dense: 3.6 },
   },
   {
     id: 'T6', group: VegGroup.Stringybark, metres: 16, wide: 9.5, seed: 606, back: 'stem', bark: { rough: Bark.Scale, smooth: Bark.Scale, roughTo: 1, roughThin: 0.9 },
-    recipe: { ...GUM, trunk: 0.022, crooked: 0.08, clear: 0.38, top: 0.68, limbs: 7, rise: [0.4, 1.15], crown: { y: 0.7, high: 0.3, wide: 0.29, low: -0.6 }, tile: SpeciesTile.GumBroad, clumpR: 0.092, flat: 0.7, dense: 3.7, most: 900 },
+    recipe: { ...GUM, trunk: 0.022, crooked: 0.08, clear: 0.38, top: 0.68, limbs: 7, rise: [0.4, 1.15], crown: { y: 0.7, high: 0.3, wide: 0.29, low: -0.6 }, tile: SpeciesTile.GumBroad, clumpR: 0.092, flat: 0.7, dense: 5.2, most: 900 },
   },
   {
     id: 'T7', group: VegGroup.Stringybark, metres: 13, wide: 6.2, seed: 707, back: 'stem', bark: { rough: Bark.Stringy, smooth: Bark.Smooth, roughTo: 1, roughThin: 0.9 },
-    recipe: { ...GUM, trunk: 0.022, flare: 0.3, crooked: 0.05, clear: 0.36, top: 0.78, limbs: 8, rise: [0.6, 1.2], subs: 3, crown: { y: 0.69, high: 0.31, wide: 0.225, low: -0.8 }, tile: SpeciesTile.GumNarrow, clumpR: 0.07, dense: 2.9, most: 900 },
+    recipe: { ...GUM, trunk: 0.022, flare: 0.3, crooked: 0.05, clear: 0.36, top: 0.78, limbs: 8, rise: [0.6, 1.2], subs: 3, crown: { y: 0.69, high: 0.31, wide: 0.225, low: -0.8 }, tile: SpeciesTile.GumNarrow, clumpR: 0.07, dense: 4.3, most: 900 },
   },
   {
     id: 'T8', group: VegGroup.Ribbonbark, metres: 34, wide: 16, seed: 808, back: 'base', bark: { rough: Bark.Fine, smooth: Bark.Smooth, roughTo: 4 / 34, roughThin: 0.1 },
-    recipe: { ...GUM, trunk: 0.017, crooked: 0.03, clear: 0.42, top: 0.8, limbs: 7, rise: [0.7, 1.25], subs: 3, crown: { y: 0.71, high: 0.29, wide: 0.235, low: -0.65 }, tile: SpeciesTile.GumNarrow, clumpR: 0.07, dense: 2.2, strips: 34 },
+    recipe: { ...GUM, trunk: 0.017, crooked: 0.03, clear: 0.42, top: 0.8, limbs: 7, rise: [0.7, 1.25], subs: 3, crown: { y: 0.71, high: 0.29, wide: 0.235, low: -0.65 }, tile: SpeciesTile.GumNarrow, clumpR: 0.07, dense: 3.5, strips: 34 },
   },
   {
     id: 'T9', group: VegGroup.TallWetGum, metres: 50, wide: 17, seed: 909, back: 'stem', bark: { rough: Bark.Fine, smooth: Bark.Smooth, roughTo: 1.5 / 50, roughThin: 0.1 },
-    recipe: { ...GUM, trunk: 0.0135, flare: 0.5, crooked: 0.012, clear: 0.6, top: 0.88, limbs: 7, rise: [0.5, 1.2], subs: 3, crown: { y: 0.81, high: 0.19, wide: 0.165, low: -0.7 }, clumpR: 0.055, flat: 0.55, dense: 3 },
+    recipe: { ...GUM, trunk: 0.0135, flare: 0.5, crooked: 0.012, clear: 0.6, top: 0.88, limbs: 7, rise: [0.5, 1.2], subs: 3, crown: { y: 0.81, high: 0.19, wide: 0.165, low: -0.7 }, clumpR: 0.055, flat: 0.55, dense: 4.8 },
   },
   {
     id: 'T10', group: VegGroup.SnowGum, metres: 5.5, wide: 6, seed: 1010, back: 'base', bark: { rough: Bark.Smooth, smooth: Bark.Smooth, roughTo: 0, roughThin: 0 },
-    recipe: { ...GUM, bush: true, trunk: 0.029, flare: 2, crooked: 0.24, limbs: 5, rise: [0.55, 1.15], subs: 5, crown: { y: 0.62, high: 0.38, wide: 0.52, low: -0.25 }, clumps: 2, clumpR: 0.12, flat: 0.5, tile: SpeciesTile.GumBroad, dense: 2.4, most: 900 },
+    recipe: { ...GUM, bush: true, trunk: 0.029, flare: 2, crooked: 0.24, limbs: 5, rise: [0.55, 1.15], subs: 5, crown: { y: 0.62, high: 0.38, wide: 0.52, low: -0.25 }, clumps: 2, clumpR: 0.12, flat: 0.5, tile: SpeciesTile.GumBroad, dense: 4.3, most: 900 },
   },
   {
     id: 'T11', group: VegGroup.Rainforest, metres: 20, wide: 9, seed: 1111, back: 'base', bark: { rough: Bark.Ringed, smooth: Bark.Ringed, roughTo: 0, roughThin: 0 },
-    recipe: { ...GUM, trunk: 0.02, flare: 0.9, crooked: 0.02, clear: 0.42, top: 0.86, limbs: 8, rise: [0.3, 1.15], limbThick: 0.45, crown: { y: 0.69, high: 0.31, wide: 0.225, low: -0.85 }, clumpR: 0.085, flat: 0.75, tile: SpeciesTile.Broad, dense: 6.5, most: 1300 },
+    recipe: { ...GUM, trunk: 0.02, flare: 0.9, crooked: 0.02, clear: 0.42, top: 0.86, limbs: 8, rise: [0.3, 1.15], limbThick: 0.45, crown: { y: 0.69, high: 0.31, wide: 0.225, low: -0.85 }, clumpR: 0.085, flat: 0.75, tile: SpeciesTile.Broad, dense: 7.8, most: 1300 },
   },
   {
     id: 'T12', group: VegGroup.Conifer, metres: 11, wide: 4, seed: 1212, back: 'dead', bark: { rough: Bark.Furrow, smooth: Bark.Furrow, roughTo: 1, roughThin: 0.9 },
@@ -89,19 +89,19 @@ export const SPECIES: readonly SpeciesModel[] = [
   },
   {
     id: 'T13', group: VegGroup.Stringybark, metres: 20, wide: 10, seed: 1313, back: 'stem', bark: { rough: Bark.Iron, smooth: Bark.Iron, roughTo: 1, roughThin: 0.9 },
-    recipe: { ...GUM, trunk: 0.018, flare: 0.2, crooked: 0.045, clear: 0.48, top: 0.8, limbs: 7, rise: [0.75, 1.25], subs: 4, crown: { y: 0.72, high: 0.28, wide: 0.235, low: -0.75 }, tile: SpeciesTile.GumNarrow, clumpR: 0.062, flat: 0.9, dense: 1.75, tall: 1.35 },
+    recipe: { ...GUM, trunk: 0.018, flare: 0.2, crooked: 0.045, clear: 0.48, top: 0.8, limbs: 7, rise: [0.75, 1.25], subs: 4, crown: { y: 0.72, high: 0.28, wide: 0.235, low: -0.75 }, tile: SpeciesTile.GumNarrow, clumpR: 0.062, flat: 0.9, dense: 2.6, tall: 1.35 },
   },
   {
     id: 'T14', group: VegGroup.Conifer, metres: 8, wide: 3.2, seed: 1414, back: 'dead', bark: { rough: Bark.Cork, smooth: Bark.Cork, roughTo: 1, roughThin: 0.9 },
-    recipe: { ...SPIRE, trunk: 0.013, crooked: 0.05, clear: 0.24, wide: 0.19, round: 1.25, rise: [0.35, 1], branches: 24, tile: SpeciesTile.Sheoak, dense: 2.5, tall: 1.7 },
+    recipe: { ...SPIRE, trunk: 0.013, crooked: 0.05, clear: 0.24, wide: 0.19, round: 1.25, rise: [0.35, 1], branches: 24, tile: SpeciesTile.Sheoak, dense: 4.6, tall: 1.7 },
   },
   {
     id: 'T15', group: VegGroup.Understorey, metres: 5.5, wide: 5, seed: 1515, back: 'stem', bark: { rough: Bark.Knob, smooth: Bark.Knob, roughTo: 1, roughThin: 0.9 },
-    recipe: { ...GUM, trunk: 0.034, flare: 0.3, crooked: 0.24, clear: 0.25, top: 0.52, limbs: 6, rise: [0.25, 1.05], limbThick: 0.72, subs: 3, crown: { y: 0.65, high: 0.35, wide: 0.44, low: -0.4 }, clumps: 1, clumpR: 0.1, flat: 0.55, tile: SpeciesTile.Serrata, dense: 2.4, most: 520, flowers: { tile: SpeciesTile.Candle, count: 8, long: 0.032, wide: 0.0085 } },
+    recipe: { ...GUM, trunk: 0.034, flare: 0.3, crooked: 0.24, clear: 0.25, top: 0.52, limbs: 6, rise: [0.25, 1.05], limbThick: 0.72, subs: 3, crown: { y: 0.65, high: 0.35, wide: 0.44, low: -0.4 }, clumps: 1, clumpR: 0.1, flat: 0.55, tile: SpeciesTile.Serrata, dense: 3.4, most: 520, flowers: { tile: SpeciesTile.Candle, count: 9, long: 0.036, wide: 0.011 } },
   },
   {
     id: 'T16', group: VegGroup.Understorey, metres: 5.6, wide: 5.6, seed: 1616, back: 'crown', bark: { rough: Bark.Fibre, smooth: Bark.Fibre, roughTo: 1, roughThin: 1 },
-    recipe: { maker: 'fern', trunkHigh: 0.8, trunk: 0.021, fronds: 19, long: 0.55, wide: 0.085 },
+    recipe: { maker: 'fern', trunkHigh: 0.8, trunk: 0.021, fronds: 26, long: 0.55, wide: 0.085 },
   },
   {
     id: 'T17', group: VegGroup.Grass, metres: 4.2, wide: 1.9, seed: 1717, back: 'crown', bark: { rough: Bark.Packed, smooth: Bark.Packed, roughTo: 1, roughThin: 1 },
@@ -110,15 +110,15 @@ export const SPECIES: readonly SpeciesModel[] = [
   },
   {
     id: 'T18', group: VegGroup.Understorey, metres: 2.6, wide: 1.75, seed: 1818, back: 'base', bark: { rough: Bark.Ringed, smooth: Bark.Ringed, roughTo: 0, roughThin: 0 },
-    recipe: { ...BUSH, trunk: 0.0062, flare: 7, crooked: 0.05, limbs: 6, rise: [1.05, 1.45], subs: 2, crown: { y: 0.6, high: 0.37, wide: 0.33, low: 0.3 }, clumps: 4, clumpR: 0.055, flat: 1.4, tile: SpeciesTile.Waratah, dense: 2.3, most: 420, flowers: { tile: SpeciesTile.Flower, count: 9, long: 0.046, wide: 0.024, head: true } },
+    recipe: { ...BUSH, trunk: 0.0062, flare: 7, crooked: 0.05, limbs: 6, rise: [1.05, 1.45], subs: 2, twigs: 0, along: 5, crown: { y: 0.6, high: 0.37, wide: 0.33, low: 0.3 }, clumps: 4, clumpR: 0.055, flat: 1.4, tile: SpeciesTile.Waratah, dense: 3, most: 420, flowers: { tile: SpeciesTile.Flower, count: 9, long: 0.046, wide: 0.024, head: true } },
   },
   {
     id: 'T19', group: VegGroup.Heath, metres: 4, wide: 3, seed: 1919, back: 'base', bark: { rough: Bark.Smooth, smooth: Bark.Smooth, roughTo: 0, roughThin: 0 },
-    recipe: { ...BUSH, trunk: 0.0085, flare: 6, crooked: 0.09, limbs: 11, rise: [1, 1.42], subs: 3, crown: { y: 0.7, high: 0.3, wide: 0.37, low: -0.25 }, clumps: 2, clumpR: 0.085, flat: 0.7, tile: SpeciesTile.GumNarrow, dense: 2.1, most: 640, strips: 10 },
+    recipe: { ...BUSH, trunk: 0.0085, flare: 6, crooked: 0.09, limbs: 11, rise: [1, 1.42], subs: 3, twigs: 0, crown: { y: 0.7, high: 0.3, wide: 0.37, low: -0.25 }, clumps: 2, clumpR: 0.085, flat: 0.7, tile: SpeciesTile.GumNarrow, dense: 3.4, most: 640, strips: 10 },
   },
   {
     id: 'T20', group: VegGroup.Heath, metres: 3, wide: 2.8, seed: 2020, back: 'dead', bark: { rough: Bark.Cork, smooth: Bark.Cork, roughTo: 1, roughThin: 0.9 },
-    recipe: { ...GUM, trunk: 0.018, flare: 0.3, crooked: 0.16, clear: 0.06, top: 0.45, limbs: 9, rise: [0.2, 1.1], limbThick: 0.7, subs: 3, crown: { y: 0.53, high: 0.45, wide: 0.45, low: -0.8 }, clumps: 2, clumpR: 0.13, flat: 0.9, tile: SpeciesTile.Heath, dense: 4.2, most: 640, flowers: { tile: SpeciesTile.Candle, count: 13, long: 0.058, wide: 0.0095 } },
+    recipe: { ...GUM, trunk: 0.018, flare: 0.3, crooked: 0.16, clear: 0.06, top: 0.45, limbs: 9, rise: [0.2, 1.1], limbThick: 0.7, subs: 3, twigs: 0, along: 2, crown: { y: 0.52, high: 0.45, wide: 0.45, low: -0.85 }, clumps: 3, clumpR: 0.12, flat: 0.9, tile: SpeciesTile.Heath, dense: 5.5, most: 640, flowers: { tile: SpeciesTile.Candle, count: 14, long: 0.062, wide: 0.0105 } },
   },
 ]; // prettier-ignore
 
