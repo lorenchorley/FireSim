@@ -11,7 +11,8 @@
     <IsTestProject>true</IsTestProject>
     <EnableMSTestRunner>true</EnableMSTestRunner>
     <!-- Test classes run side by side, three at a time (the threads of a light job). A test that changes something the whole process shares
-         (FireModelOptions, FuelRef, the moisture provider) or that measures time carries [DoNotParallelize]. -->
+         (FireModelOptions, FuelRef, the moisture provider) or that measures time carries [DoNotParallelize].
+         With the recorded runs (FS_FIRE_REC, FS_SIM_REC) this needs 3.1 GB; below that, tests end with OutOfMemoryException. -->
     <MSTestParallelizeScope>ClassLevel</MSTestParallelizeScope>
     <MSTestParallelizeWorkers>3</MSTestParallelizeWorkers>
   </PropertyGroup>
