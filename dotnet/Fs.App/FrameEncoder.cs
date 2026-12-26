@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Fs.Solver;
+using Fs.Solver.Sim;
 using Fs.Solver.Sim.Remote;
 
 namespace Fs.App;
@@ -15,7 +16,12 @@ public sealed class FrameEncoder : IFrameEncoder
 {
     private static readonly ConcurrentDictionary<Type, (string Name, PropertyInfo Property, bool KeepNull)[]> Shapes = new();
 
-    public byte[] Encode(object value) => Codec.EncodeValue(Tree(value));
+    public byte[] Encode(object value)
+    {
+        var frame = Codec.EncodeValue(Tree(value));
+        PictureMemory.Shared.PictureMade();
+        return frame;
+    }
 
     private static object? Tree(object? value)
     {

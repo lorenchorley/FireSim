@@ -12,6 +12,13 @@ if (args is ["measure", var file, var until, var threads])
     return;
 }
 
+if (args is ["app", var scenario, var shown, var speed, var turns, var cores, .. var webView])
+{
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    await AppMemory.Run(scenario, double.Parse(shown, inv), double.Parse(speed, inv), int.Parse(turns, inv), int.Parse(cores, inv), webView.FirstOrDefault());
+    return;
+}
+
 var options = JsonDocument.Parse(args[0]).RootElement;
 var output = new object();
 void Say(string line)
