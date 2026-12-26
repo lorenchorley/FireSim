@@ -216,7 +216,7 @@ With a coloured layer or the plain ground on, the burnt ground is today's and no
 
 | From the simulation | Decoration |
 |---|---|
-| Where the light comes from: only cells with flames now, put together into at most 48 straight pieces of the front | The colour, and how bright a flame is for the eye by night and by day (today's gain) |
+| Where the light comes from: only cells with flames now, put together into at most 80 straight pieces of the front | The colour, and how bright a flame is for the eye by night and by day (today's gain) |
 | How much: the area of the flames, simulated flame height times length of front. Behind the front a small rest | A slow, weak breath of the light, less than one change in a second. It stands still when the computer asks for less motion |
 | Shape of the land: slopes that face the fire are bright, the others dark, and a ridge keeps the light away | Rough ground takes a little light that only grazes it; leaves let some through from behind. Weak light far from the flames is raised, as an eye used to the dark sees it |
 | How it grows less: the light of a straight piece of front, added up exactly (near a long front with 1 over the distance, far from a short one with 1 over its square) | **Chosen by eye:** the strength of all of it (2.1), how much weak light is raised (power 0.85), and 22 % that comes back from the lit smoke above, also behind a ridge. They are set so that a rock wall beside the front is at least as warm as with today's glow |

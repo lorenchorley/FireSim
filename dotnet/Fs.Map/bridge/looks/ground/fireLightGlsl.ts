@@ -18,21 +18,22 @@ uniform vec4 uLightPlace;
 in vec2 vUv;
 out vec4 result;
 
-/** 0 where the ground stands between the place and the lamp, 1 where the way is free. */
-float flFree(vec3 from, vec3 to) {
+/** 0 where the ground stands between the place and the lamp, 1 where the way is free. slack: metres of ground that do not count, because a
+ * lamp is a straight piece for a front that bends, and can lie some metres inside the rock beside it. */
+float flFree(vec3 from, vec3 to, float slack) {
   float dist = length(to.xy - from.xy), room = 1.0;
-  if (dist < 25.0) return 1.0;
+  if (dist < 25.0 + 2.0 * slack) return 1.0;
   for (int i = 1; i <= 9; i++) {
     float f = float(i) / 10.0;
     vec3 p = mix(from, to, f);
-    room = min(room, (p.z - groundAt(p.xy)) / (dist * min(f, 1.0 - f)));
+    room = min(room, (p.z + slack - groundAt(p.xy)) / (dist * min(f, 1.0 - f)));
   }
   return smoothstep(-0.05, 0.03, room);
 }
 
 void main() {
   vec2 p = uLightPlace.xy + vUv * uLightPlace.zw;
-  vec3 eye = vec3(p, groundAt(p) + 2.0);
+  vec3 eye = vec3(p, groundAt(p) + 4.0);
   float all = 0.0;
   vec3 way = vec3(0.0);
   for (int i = 0; i < ${MOST_LAMPS}; i++) {
@@ -48,7 +49,7 @@ void main() {
     float r0 = 1.0 / sqrt(t0 * t0 + h2), r1 = 1.0 / sqrt(t1 * t1 + h2);
     float light = B.w / h * (atan(t1 / h) - atan(t0 / h));
     if (light < 0.0005) continue;
-    float seen = light < 0.004 ? 1.0 : flFree(eye, eye + side + u * clamp(0.0, t0 + 0.2 * len, t1 - 0.2 * len));
+    float seen = light < 0.004 ? 1.0 : flFree(eye, eye + side + u * clamp(0.0, t0 + 0.2 * len, t1 - 0.2 * len), min(3.0 + 0.12 * len, 25.0));
     all += light * seen;
     way += seen * B.w * (side / h2 * (t1 * r1 - t0 * r0) + u * (r0 - r1));
     // The lit smoke over the front gives a part of it back from above, also behind a ridge.

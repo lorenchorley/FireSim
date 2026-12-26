@@ -7,7 +7,7 @@ import type { FireField } from '../../../../../src/core/types';
 import { flameLife, hasFlame } from '../volume/flameField';
 
 /** The most lamps at one time: the light of each one is worked out for every place of the light picture. */
-export const MOST_LAMPS = 48;
+export const MOST_LAMPS = 80;
 
 export interface Lamp {
   /** Both ends of the piece of front: metres east and north. */
