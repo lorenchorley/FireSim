@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]** and **G9 [smoke with volume]** can be drawn. The ten others have a switch that is marked as not built.
+State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G15 [trees that burn]** and **H3 [flames that fit the plants]** can be drawn. The others have a switch that is marked as not built.
 
 ## The seam
 
@@ -86,6 +86,27 @@ A new snapshot costs 40 to 70 ms on the processor, once. The time that Windows n
 | | Smoke nearer than 700 m to the eye is drawn thinner, down to a small part of it at the eye. Drawn as it is, a person inside it would not see the fire |
 
 How thick the smoke looks comes from the model's own smoke, with a physical estimate written in `volume/smokeField.ts` (`LOSS_PER_UNIT`). The fast detail has no smoke in its air. There the same estimated column as today is drawn, and `LookStats().Volume` says `estimated`.
+
+**G15, trees that burn (with the black trunks of H17)**
+
+| From the simulation and its maps | Decoration |
+|---|---|
+| Kind, height and cover of the plants, years since the last fire: today's placement, from the map of fuels | The place of each single plant, its shape, its colours |
+| When a plant starts to burn: the arrival of the fire in the cell under it. A plant in a cell that has not burnt stays green, also beside the front | Inside a cell the arrival is spread along the simulated direction and rate of spread |
+| Whether the crown burns: only where the simulated fire is a crown fire (phase 3). Below that the leaves turn brown, all of them (phase 2) or the lower part (phase 1 or less) | How long a crown burns (75 s), how long the wood glows (7 minutes), which leaves go first |
+| How high the trunk turns black: at least the simulated flame height | The least black height, 0.62 and 0.3 of the tree, is today's rule. Shrubs and grass that the fire reaches burn whole, as today |
+
+A crown fire leaves a bare black tree with its branches, not a dead place. Trees in the way of the eye are left out one by one; no tree is drawn as a pattern of dots. Only the style *natural* is replaced: the other styles of today's trees show values, and stay as they are.
+
+**H3, flames that fit the plants**
+
+| From the simulation | Decoration |
+|---|---|
+| Flames stand only at plants that the fire has reached, from the moment it arrives | How long each kind burns: grass 50 s, shrubs 100 s, bark 90 s, crown 48 s for each flame |
+| Flames in a crown only in a simulated crown fire | Shape, colour and movement |
+| Grass and shrubs: never higher than the simulated flames. Bark: as high as the bark turns black | In a crown fire flames reach a little over the top of the tree (1.15 of its height), also where the simulated height is lower |
+
+G15 and H3 draw plants and nothing on the ground: burnt ground, soot and light on the ground belong to the looks of the ground.
 
 ## How to add a look
 

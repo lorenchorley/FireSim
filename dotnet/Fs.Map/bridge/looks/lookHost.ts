@@ -12,6 +12,9 @@ import { GpuTimer } from './gpuTimer';
 import type { FieldName, Look, LookFrame, TodayPart } from './lookTypes';
 import { cleanLooks, type LookId } from './looks';
 import { DetailControl, SLOW_FPS } from './stepDown';
+import { PlantFlamesLook } from './land/plantFlames';
+import { PlantStore } from './land/plantStore';
+import { TreesLook } from './land/treesLook';
 import { VolumeLook } from './volume/volumeLook';
 
 /** From this drawing order on, things lie over the smoke: arrows, names, icons (renderOrder in src/render). */
@@ -71,6 +74,7 @@ export class LookHost {
   private readonly view: Record<string, THREE.IUniform>;
   private readonly today: THREE.WebGLRenderer['render'];
   private readonly fields = new LookFields();
+  private readonly plants = new PlantStore();
   private picture: THREE.WebGLRenderTarget | null = null;
   private joined: THREE.WebGLRenderTarget | null = null;
   private readonly size = new THREE.Vector2();
@@ -105,6 +109,8 @@ export class LookHost {
     }; // prettier-ignore
     this.volume = new VolumeLook(this.view, this.fields);
     this.add(this.volume);
+    this.add(new TreesLook(inside, this.plants, tier));
+    this.add(new PlantFlamesLook(inside, this.plants, this.view, this.fields, tier));
     const triangle = new THREE.BufferGeometry();
     triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.quad = new THREE.Mesh(triangle);
@@ -415,6 +421,7 @@ export class LookHost {
     this.whole();
     for (const l of this.looks) l.dispose();
     this.fields.dispose();
+    this.plants.dispose();
     if (this.compose) this.drop(this.compose);
     if (this.composeNext) this.drop(this.composeNext);
     this.joined?.dispose();

@@ -43,7 +43,7 @@ function fakeView() {
   const light = { uExposure: u(1), uSunColour: u(new THREE.Color()), uSunI: u(1), uSkyAmb: u(new THREE.Color()), uAmbI: u(0.5) };
   const inside = {
     renderer, scene, u: { uVex: u(1), uTime: u(0), uNight: u(0), uFogColour: u(new THREE.Color()), uFogDensity: u(0) },
-    motionQuery: null, hf: null, terrainLayer: { group: ground }, vegetation: { group: trees }, snap: null, fire: null, sampler: null, layers: { flames: true, smoke: true }, atmBase: 0, heldStill: false, dirty: false, measuring: false,
+    motionQuery: null, hf: null, terrainLayer: { group: ground }, vegetation: { group: trees, crownSource: () => ({ serial: 1, sets: () => [] }) }, snap: null, fire: null, sampler: null, layers: { flames: true, smoke: true }, atmBase: 0, heldStill: false, dirty: false, measuring: false,
     displayTime: 0, timeFrom: 0, timeTo: 0, timeT0: 0, timeDur: 1,
     flames: { mesh: flames, count: 1, uniforms: { uMinAngle: u(0), uLean: u(new THREE.Vector2()) } }, smoke: { mesh: smoke, uniforms: light },
     embers: { group: embers }, sky: { mesh: mesh('sky'), uniforms: { uSunDir: u(new THREE.Vector3(0, 1, 0)) } },

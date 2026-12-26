@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import { VegGroup, VEG_GROUP_COUNT } from '../../../../../src/render/vegetationPlacement';
+import { fingerprint, lineFire } from '../testRun';
+import { FIRE_VALUES, NEVER, plantFire } from './plantFire';
+import { flamesOf, FlameKind } from './plantFlames';
+import { planPlants } from './plantPlan';
+import { PlantPart, plantMesh } from './treeMaker';
+
+/** Plants in the middle of these cells of a fire, 12 m high. */
+function plantsAt(fire: ReturnType<typeof lineFire>, cells: [number, number][]): Float32Array {
+  const g = fire.grid;
+  return Float32Array.from(cells.flatMap(([i, j]) => [g.x0 + i * g.cellSize, g.y0 + j * g.cellSize, 600, 12]));
+}
+
+describe('plantFire', () => {
+  /** What:  a plant in a cell that has not burnt has no fire, also right beside the front.
+   *  Why:   the picture would show burning trees where the simulation has no fire.
+   *  ELI18: The fire is near a tree, but not at the tree. The tree must stay green. */
+  it('plantFire says never when the fire has reached only the cell beside the plant (rule 2)', () => {
+    // Arrange
+    const fire = lineFire({ reached: 14 });
+    const out = new Float32Array(FIRE_VALUES);
+    // Act
+    plantFire(fire, plantsAt(fire, [[15, 10]]), 1, 4, out);
+    // Assert
+    expect(out[0]).toBe(NEVER);
+  });
+
+  /** What:  a plant in the middle of a burnt cell gets the arrival time of the simulation.
+   *  Why:   trees would burn before or after the front passes them.
+   *  ELI18: The simulation knows when the fire comes to a place. The tree there burns at that time. */
+  it('plantFire gives the simulated arrival when the plant stands in the middle of a burnt cell (rule 2)', () => {
+    // Arrange
+    const fire = lineFire({ reached: 14 });
+    const out = new Float32Array(FIRE_VALUES);
+    // Act
+    plantFire(fire, plantsAt(fire, [[10, 10]]), 1, 4, out);
+    // Assert
+    expect(out[0]).toBeCloseTo(fire.arrivalTime[10 * fire.grid.nx + 10]!, 0);
+  });
+
+  /** What:  the fire field has the same bytes after the plants were computed.
+   *  Why:   a picture could change the fire, and nobody would see it.
+   *  ELI18: The drawing reads the fire. It must not change the fire. */
+  it('plantFire leaves the fire as it was when it reads it for many plants (rule 1)', () => {
+    // Arrange
+    const fire = lineFire();
+    const cells = Array.from({ length: 400 }, (_, k): [number, number] => [k % 24, Math.floor(k / 24)]);
+    const before = fingerprint(fire);
+    // Act
+    plantFire(fire, plantsAt(fire, cells), cells.length, 4, new Float32Array(cells.length * FIRE_VALUES));
+    // Assert
+    expect(fingerprint(fire)).toBe(before);
+  });
+});
+
+describe('flamesOf', () => {
+  const store = (kind: VegGroup, arrival: number, phase: number): Parameters<typeof flamesOf>[0] => ({ count: 1, places: Float32Array.from([0, 0, 0, 12]), kinds: Uint8Array.from([kind]), fire: Float32Array.from([arrival, 6, phase, 4000]) });
+  const kinds = (list: number[]): Set<number> => new Set(list.filter((_, k) => k % 4 === 1));
+
+  /** What:  a plant that the fire reaches after the shown time has no flame.
+   *  Why:   flames would stand ahead of the simulated front.
+   *  ELI18: The fire comes later. Now there is no flame at the plant. */
+  it('flamesOf gives no flame when the fire comes after the shown time (rule 2)', () => {
+    // Arrange
+    const s = store(VegGroup.Stringybark, 1000, 3);
+    // Act
+    const list = flamesOf(s, 900, 960, [0, 50, 5], 900, 100);
+    // Assert
+    expect(list).toEqual([]);
+  });
+
+  /** What:  a tree in a fire that stays on the ground has no flames in its crown.
+   *  Why:   the picture would show a crown fire that the simulation does not have.
+   *  ELI18: Some fires burn only near the ground. Then the top of the tree must not burn. */
+  it('flamesOf leaves the crown without flames when the simulated fire is not a crown fire (rule 2)', () => {
+    // Arrange
+    const s = store(VegGroup.Stringybark, 1000, 2);
+    // Act
+    const list = flamesOf(s, 1000, 1060, [0, 50, 5], 900, 100);
+    // Assert
+    expect(kinds(list)).toEqual(new Set([FlameKind.Bark]));
+  });
+
+  /** What:  a tree in a simulated crown fire has flames at its bark and in its crown.
+   *  Why:   the strongest fires would look like weak ones.
+   *  ELI18: A strong fire goes up into the top of the tree. The picture shows it. */
+  it('flamesOf puts flames in the crown when the simulated fire is a crown fire (H3)', () => {
+    // Arrange
+    const s = store(VegGroup.Stringybark, 1000, 3);
+    // Act
+    const list = flamesOf(s, 1000, 1060, [0, 50, 5], 900, 100);
+    // Assert
+    expect(kinds(list)).toEqual(new Set([FlameKind.Bark, FlameKind.Crown]));
+  });
+});
+
+describe('planPlants', () => {
+  const plan = (distances: number[], limits: { close: number; simple: number }): number[][][] =>
+    planPlants({ count: distances.length, places: Float32Array.from(distances.flatMap((d) => [d, 0, 0, 15])), kinds: new Uint8Array(distances.length), far: [true], camera: [0, 0, 7.5], vex: 1, pxPerRad: 900 }, limits);
+
+  /** What:  near plants get the close mesh, those farther away the simple one, and the farthest a picture.
+   *  Why:   thousands of close trees would stop the map, or near trees would be flat pictures.
+   *  ELI18: A near tree needs many details. A far tree is small, and a simple picture is enough. */
+  it('planPlants gives fewer details when a plant is farther away (G15)', () => {
+    // Arrange
+    const distances = [30, 200, 1500];
+    // Act
+    const lists = plan(distances, { close: 10, simple: 10 });
+    // Assert
+    expect(lists[0]).toEqual([[0], [1], [2]]);
+  });
+
+  /** What:  when more plants are near than allowed, the nearest keep the close mesh and the others get the simple one.
+   *  Why:   a dense forest would cost more time than the map has.
+   *  ELI18: Only some trees can have many details. The nearest trees get them. No tree is lost. */
+  it('planPlants keeps the close mesh for the nearest when too many plants are near (G15)', () => {
+    // Arrange
+    const distances = [60, 20, 40];
+    // Act
+    const lists = plan(distances, { close: 1, simple: 10 });
+    // Assert
+    expect([lists[0]![0], [...lists[0]![1]!].sort()]).toEqual([[1], [0, 2]]);
+  });
+});
+
+describe('plantMesh', () => {
+  const groups = Array.from({ length: VEG_GROUP_COUNT }, (_, g) => g as VegGroup);
+
+  /** What:  every kind of plant, in both details, stays in its own box: one high, about one wide.
+   *  Why:   plants would be drawn higher or wider than the data of the vegetation says.
+   *  ELI18: The data says how high a tree is. The drawn tree must have the same height. */
+  it.each(groups.flatMap((g) => [[VegGroup[g], g, 0], [VegGroup[g], g, 1]] as const))('plantMesh stays in its height and width when it makes %s (kind %i) in detail %i', (_name, group, detail) => {
+    // Arrange
+    const edge = { up: 1.12, out: 0.72 };
+    // Act
+    const m = plantMesh(group, detail);
+    // Assert
+    const over = m.pos.filter((v, k) => (k % 3 === 1 ? v > edge.up || v < -0.12 : Math.abs(v) > edge.out));
+    expect(over).toEqual([]);
+  });
+
+  /** What:  a tree without its leaves still has wood up in the crown.
+   *  Why:   a tree after a crown fire would be a bare pole, or nothing.
+   *  ELI18: The leaves burn away. The trunk and the branches stay and are black. */
+  it('plantMesh has branches in the crown when the leaves are left out (H17)', () => {
+    // Arrange
+    const m = plantMesh(VegGroup.Stringybark, 0);
+    // Act
+    const highWood = m.pos.filter((v, k) => k % 3 === 1 && v > 0.8 && m.mat[((k - 1) / 3) * 4] === PlantPart.Wood);
+    // Assert
+    expect(highWood.length).toBeGreaterThan(20);
+  });
+});

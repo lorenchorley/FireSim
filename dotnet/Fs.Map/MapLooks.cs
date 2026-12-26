@@ -21,11 +21,12 @@ public static class MapLooks
         new("g10", "Inside the smoke", false),
         new("g12", "Glowing embers", false),
         new("g13", "Ember storm", false),
-        new("g15", "Trees that burn", false),
+        new("g15", "Trees that burn", true),
         new("g16", "Burnt ground", false),
         new("g17", "Real ground and rock", false),
         new("g19", "Real sky and storm cloud", false),
         new("g20", "Film camera", false),
+        new("h3", "Flames that fit the plants", true),
     ];
 
     /// <summary>The known, built looks of a saved list, each once, in the order of <see cref="All"/>. Anything else is left out.</summary>
