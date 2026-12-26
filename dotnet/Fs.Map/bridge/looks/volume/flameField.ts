@@ -16,6 +16,8 @@ const HIGH_FOR_S = 45;
 const EDGE = 0.45;
 /** Free cells around the burning ones. */
 const MARGIN = 2;
+/** `near` knows the flames of so many cells around. */
+export const NEAR_CELLS = 2;
 
 export interface FlameField {
   /** Cells of the fire grid that have flames at some moment between the two times. 0: nothing else is filled in. */
@@ -32,6 +34,10 @@ export interface FlameField {
   free: Float32Array<ArrayBuffer>;
   freeW: number;
   freeH: number;
+  /** One number for each fire cell of the same place: the highest flame within NEAR_CELLS cells (m), 0 without one. */
+  near: Float32Array<ArrayBuffer>;
+  nearW: number;
+  nearH: number;
   zero: number;
   tallest: number;
   /** Mean heat of the burning cells, 0 to 1. */
@@ -76,7 +82,7 @@ export function inCrowns(fire: FireField, k: number, fuel: FuelMap | null): bool
 }
 
 const EMPTY: FlameField = {
-  cells: 0, place: [0, 0, 1, 1], width: 1, height: 1, time: new Float32Array(4), body: new Float32Array(4), free: new Float32Array([1e6]), freeW: 1, freeH: 1, zero: 0, tallest: 0, heat: 0,
+  cells: 0, place: [0, 0, 1, 1], width: 1, height: 1, time: new Float32Array(4), body: new Float32Array(4), free: new Float32Array([1e6]), freeW: 1, freeH: 1, near: new Float32Array(1), nearW: 1, nearH: 1, zero: 0, tallest: 0, heat: 0,
 };
 
 export function flameField(fire: FireField, from: number, to: number, fuel: FuelMap | null = null, maxSide = 512): FlameField {
@@ -111,7 +117,15 @@ export function flameField(fire: FireField, from: number, to: number, fuel: Fuel
   const body = new Float32Array(width * height * 4);
   const on = new Uint8Array(cw * ch);
   const onFine = new Uint8Array(cw * fine * ch * fine);
-  for (const k of burning) on[(((k / g.nx) | 0) - j0) * cw + (k % g.nx) - i0] = 1;
+  const near = new Float32Array(cw * ch);
+  for (const k of burning) {
+    const ci = (k % g.nx) - i0;
+    const cj = ((k / g.nx) | 0) - j0;
+    on[cj * cw + ci] = 1;
+    for (let b = Math.max(0, cj - NEAR_CELLS); b <= Math.min(ch - 1, cj + NEAR_CELLS); b++) {
+      for (let a = Math.max(0, ci - NEAR_CELLS); a <= Math.min(cw - 1, ci + NEAR_CELLS); a++) near[b * cw + a] = Math.max(near[b * cw + a]!, fire.flameHeight[k]!);
+    }
+  }
 
   let tallest = 0;
   let heat = 0;
@@ -185,7 +199,7 @@ export function flameField(fire: FireField, from: number, to: number, fuel: Fuel
   return {
     cells: burning.length,
     place: [g.x0 + (i0 - 0.5) * h, g.y0 + (j0 - 0.5) * h, cw * h, ch * h],
-    width, height, time, body, free: freeSpace(onFine, cw * fine, ch * fine, h / fine), freeW: cw * fine, freeH: ch * fine, zero: to, tallest, heat: heat / burning.length,
+    width, height, time, body, free: freeSpace(onFine, cw * fine, ch * fine, h / fine), freeW: cw * fine, freeH: ch * fine, near, nearW: cw, nearH: ch, zero: to, tallest, heat: heat / burning.length,
   };
 }
 
@@ -202,7 +216,7 @@ function spreadEdge(time: Float32Array, body: Float32Array, w: number, h: number
         const b = j + NEAR_Y[s]!;
         if (a < 0 || b < 0 || a >= w || b >= h) continue;
         const q = (b * w + a) * 4;
-        if (time[q + 3] !== 1) continue;
+        if (time[q + 3] === 0) continue;
         for (let c = 0; c < 3; c++) time[o + c] = time[q + c]!;
         for (let c = 0; c < 4; c++) body[o + c] = body[q + c]!;
         break;

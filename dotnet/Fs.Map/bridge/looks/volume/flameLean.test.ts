@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lineFire } from '../testRun';
-import { HELD, leanField, leanOf } from './flameLean';
+import { HELD, leanField, leanOf, withLean } from './flameLean';
 
 const fire = lineFire();
 /** The whole grid of the fire: 24 x 24 cells of 20 m. */
@@ -58,5 +58,44 @@ describe('leanField', () => {
     const f = leanField(fire, layers, PLACE, { local: false, gully: true }, [0, 0], still, slope);
     // Assert
     expect(f.most).toBe(0);
+  });
+});
+
+describe('withLean', () => {
+  /** What:  a place halfway between two cells gets the lean halfway between them.
+   *  Why:   the flames would change their lean in steps at the borders of the cells, and tear there (J4).
+   *  ELI18: One cell leans by 0. The next cell leans by 1. In the middle the lean must be between 0 and 1. */
+  it('withLean gives the lean between two cells when a place lies between their middles (J4)', () => {
+    // Arrange
+    const lean = { width: 2, height: 2, data: new Float32Array([0, 0, 1, 0, 0, 0, 1, 0]), most: 1 };
+    // Act
+    const out = withLean(new Float32Array(16).fill(5), 4, 4, lean);
+    // Assert
+    expect([out[1], out[5], out[9], out[13]]).toEqual([0, 0.25, 0.75, 1]);
+  });
+
+  /** What:  the free distances stay as they are when the lean is added.
+   *  Why:   the walk would jump over flames, and holes would show in the front.
+   *  ELI18: The picture says how far the next flame is. The lean is added beside it. The distance must not change. */
+  it('withLean keeps the free distances when it adds the lean', () => {
+    // Arrange
+    const free = Float32Array.from({ length: 16 }, (_, k) => k);
+    const lean = { width: 2, height: 2, data: new Float32Array(8).fill(0.5), most: 0.5 };
+    // Act
+    const out = withLean(withLean(free, 4, 4, null), 4, 4, lean);
+    // Assert
+    expect(out.filter((_, k) => k % 4 === 0)).toEqual(free);
+  });
+
+  /** What:  a place knows the longest lean of the flames within reach of it.
+   *  Why:   the walk would pass a flame that leans over from a neighbour cell, and a dark hole would show in the front.
+   *  ELI18: A flame can lean over the next place. That place must know how far. */
+  it('withLean gives the longest lean near by when a neighbour leans more', () => {
+    // Arrange
+    const lean = { width: 2, height: 2, data: new Float32Array([0, 0, 1, 0, 0, 0, 1, 0]), most: 1 };
+    // Act
+    const out = withLean(new Float32Array(16).fill(5), 4, 4, lean, 1);
+    // Assert
+    expect([out[3], out[7], out[11], out[15]]).toEqual([0.25, 0.75, 1, 1]);
   });
 });
