@@ -36,4 +36,17 @@ The fire's wind is the part towards the fire; a minus sign is away from it. The 
 - **Cells of 30 m** are half the radius of this circle. The size is read from arrival times at cell centres; that reading is tested to 2 % of the size, so smaller differences at 30 m are not judged.
 - **Shared, so not checked here:** the published spread formulas, the fuel tables, the heat of the fuel and the rule how the head feels the wind. **Independent:** the movement of the front, the air, the turbulence, the drag of the ground, and how heat and wind are exchanged.
 
+## The margin around a drawn fire
+
+The application adds 0.75 fire cells around an area that is lit. The same circle of 60 m radius, drawn as a user draws it, tier standard, slow start off, 4 minutes (command `margin`; without = `LevelSet.IgnitionRadiusCells` set to 0):
+
+| Fire cells | Radius at the start, with / without | Area with | Area without | Head with / without | Width with / without |
+|---|---|---|---|---|---|
+| 10 m | 67.5 / 60 m | 4.220 ha (+15 %) | 3.678 ha (0 %) | 223.3 / 215.3 m | 178.3 / 163.9 m |
+| 20 m | 75 / 60 m | 4.587 ha (+25 %) | 3.525 ha (-4 %) | 229.2 / 213.1 m | 194.9 / 164.0 m |
+| 30 m | 82.5 / 60 m | 4.896 ha (+34 %) | 3.413 ha (-7 %) | 234.8 / 210.0 m | 209.9 / 162.1 m |
+| Reference | 60 m | | 3.665 ha | 216.9 m | 161.6 m |
+
+In brackets: against the reference, level 2. Without the margin the fire no longer depends on the cell size by more than 7 %; with it, by 16 %, and all sizes are too large.
+
 Made by `run grass-flat --minutes 4.5 --level 1` and `2` with `--folder FOLDER`, then `compare FOLDER 2 own` and `compare FOLDER 2 same`.
