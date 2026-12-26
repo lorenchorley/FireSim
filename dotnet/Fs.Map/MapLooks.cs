@@ -71,7 +71,7 @@ public static class MapLooks
         new("j10", "Embers over the edge", false, LookGroup.Embers, LookControl.Switch, LookFrom.Everything, "Embers fall over a cliff, and the wind lifts some again."),
         // Land and plants
         new("g15", "Trees that burn", false, LookGroup.Land, LookControl.Switch, LookFrom.Balanced, "A tree catches fire from below, then stays black."),
-        new("g16", "Burnt ground", false, LookGroup.Land, LookControl.Small, LookFrom.Light, "Black soil, white ash, glowing logs."),
+        new("g16", "Burnt ground", true, LookGroup.Land, LookControl.Small, LookFrom.Light, "Black soil, white ash, glowing logs."),
         new("g17", "Real ground and rock", false, LookGroup.Land, LookControl.Switch, LookFrom.Everything, "Close detail of soil, grass and rock."),
         new("g18", "Wind you can see", false, LookGroup.Land, LookControl.Small, LookFrom.OnlyByHand, "Drawn ribbons of wind, dust and leaves."),
         new("h15", "Leaves that dry before the fire", false, LookGroup.Land, LookControl.Small, LookFrom.Light, "Leaves turn brown in the heat before the flames arrive."),
@@ -79,7 +79,7 @@ public static class MapLooks
         new("h17", "The morning after", false, LookGroup.Land, LookControl.Small, LookFrom.Light, "Ash where logs lay, last threads of smoke."),
         new("h18", "Wind in grass and trees", false, LookGroup.Land, LookControl.Switch, LookFrom.Balanced, "Gusts run over the grass, and the trees bend."),
         new("j11", "Four kinds of country", false, LookGroup.Land, LookControl.Switch, LookFrom.Balanced, "Woodland, wet forest, heath and grass, each with its own plants."),
-        new("j12", "What the fire left", false, LookGroup.Land, LookControl.Small, LookFrom.Light, "Black, brown or green, from how hard it burnt."),
+        new("j12", "What the fire left", true, LookGroup.Land, LookControl.Small, LookFrom.Light, "Black, brown or green, from how hard it burnt."),
         new("j13", "Rain on the burnt ground", false, LookGroup.Land, LookControl.Switch, LookFrom.Everything, "Steam rises, and the soil turns dark and shiny."),
         new("j15", "Green creeks", false, LookGroup.Land, LookControl.Small, LookFrom.Light, "Damp gullies with ferns and dark trees."),
         // Light and sky

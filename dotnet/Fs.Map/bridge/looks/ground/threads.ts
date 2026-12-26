@@ -1,0 +1,139 @@
+/**
+ * Thin threads of smoke that stand over ground that has burnt: narrow ribbons that lean with the simulated wind. Where they may
+ * stand comes from the fire field (burnt, how long ago, how much fuel is gone); which places have one, and their curls, are decoration.
+ */
+import * as THREE from 'three';
+import type { FireField } from '../../../../../src/core/types';
+import { FOG, TONEMAP } from '../../../../../src/render/glsl';
+import { fuelGone } from './burnField';
+
+/** The most threads at one time, and how many parts a ribbon has. */
+const MOST = 3000;
+const PARTS = 8;
+
+/** Places (local metres) in burnt cells, one in a cell: east, north, height, rank 0 to 1, time of arrival, fuel gone (kg/m2). */
+export function threadPlaces(fire: FireField, time: number, heightAt: (x: number, y: number) => number, most = MOST): Float32Array<ArrayBuffer> {
+  const { nx, cellSize: h, x0, y0 } = fire.grid;
+  const found: number[] = [];
+  for (let k = 0; k < fire.arrivalTime.length; k++) if (fire.arrivalTime[k]! <= time) found.push(k);
+  // Ranks belong to the cell, so a thread stays where it is from one snapshot to the next.
+  const rank = (k: number, salt: number): number => {
+    let v = Math.imul(k + 1, 0x9e3779b1) ^ Math.imul(salt, 0x85ebca6b);
+    v = Math.imul(v ^ (v >>> 15), 0x2c1b3c6d);
+    v = Math.imul(v ^ (v >>> 12), 0x297a2d39);
+    return ((v ^ (v >>> 15)) >>> 0) / 4294967296;
+  };
+  const kept = found.length > most ? found.filter((k) => rank(k, 1) < most / found.length).slice(0, most) : found;
+  const out = new Float32Array(kept.length * 6);
+  kept.forEach((k, i) => {
+    const x = x0 + ((k % nx) + 0.8 * (rank(k, 2) - 0.5)) * h;
+    const y = y0 + (Math.floor(k / nx) + 0.8 * (rank(k, 3) - 0.5)) * h;
+    out.set([x, y, heightAt(x, y), rank(k, 1), fire.arrivalTime[k]!, fuelGone(fire.intensity[k]!, fire.ros[k]!)], i * 6);
+  });
+  return out;
+}
+
+const VERT = /* glsl */ `
+uniform float uVex; uniform float uTime; uniform float uMove; uniform float uPixelMetres; uniform vec2 uWind;
+attribute vec3 aFoot; attribute vec3 aWhat; // rank, arrival, fuel gone
+varying vec2 vAt; varying float vSeed; varying float vPart; varying float vDist;
+void main() {
+  vec3 foot = vec3(aFoot.x, aFoot.z * uVex, -aFoot.y);
+  float dist = distance(cameraPosition, foot), rank = aWhat.x, age = uTime - aWhat.y;
+  // Dies down with the time since the fire; more fuel gone, more to smoulder. Few and tall far away, more and small close by.
+  float left = smoothstep(60.0, 240.0, age) * exp(-age / 5400.0) * smoothstep(0.5, 1.6, aWhat.z);
+  float near = 1.0 - smoothstep(140.0, 420.0, dist);
+  float big = step(rank, 0.035 * left);
+  float shown = max(big, near * step(rank, 0.55 * left));
+  if (shown < 0.01) { gl_Position = vec4(0.0, 0.0, -2.0, 1.0); return; }
+  float seed = fract(rank * 971.3);
+  float tall = mix(mix(7.0, 20.0, seed), mix(50.0, 110.0, seed), big);
+  float h = position.y * tall;
+  float speed = length(uWind);
+  vec2 lean = uWind * min(0.7, 0.10 * speed) / max(speed, 0.1);
+  float s = seed * 40.0, curl = (sin(h * 0.33 - uMove * 0.7 + s) + 0.5 * sin(h * 0.81 - uMove * 1.1 + 2.0 * s)) * 0.035 * h * (big > 0.5 ? 0.35 : 1.0);
+  vec2 side0 = vec2(-uWind.y, uWind.x) / max(speed, 0.1);
+  vec3 at = foot + vec3(lean.x * h, h, -lean.y * h) + vec3(side0.x, 0.0, -side0.y) * curl;
+  vec3 look = cameraPosition - at, side = normalize(cross(vec3(lean.x, 1.0, -lean.y), look));
+  float wide = mix(0.10, 1.2, big) + mix(0.10, 0.13, big) * h, least = 0.9 * uPixelMetres * dist;
+  vPart = shown * mix(0.55, 0.62 * (1.0 - smoothstep(1800.0, 4500.0, dist)), big) * min(1.0, wide / least) * (big > 0.5 ? 1.0 : near);
+  at += side * position.x * max(wide, least) * 2.0;
+  vAt = vec2(position.x, position.y); vSeed = s; vDist = dist;
+  gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
+}
+`;
+
+const FRAG = /* glsl */ `
+${TONEMAP}
+${FOG}
+uniform vec3 uSunColour; uniform float uSunI; uniform vec3 uSkyAmb; uniform float uAmbI; uniform float uMove;
+varying vec2 vAt; varying float vSeed; varying float vPart; varying float vDist;
+float tdHash(vec2 i) { vec2 q = fract(mod(i, 251.0) * vec2(0.1031, 0.1030)); q += dot(q, q.yx + 33.33); return fract((q.x + q.y) * q.x); }
+float tdNoise(vec2 p) { vec2 i = floor(p), f = p - i, u = f * f * (3.0 - 2.0 * f); return mix(mix(tdHash(i), tdHash(i + vec2(1, 0)), u.x), mix(tdHash(i + vec2(0, 1)), tdHash(i + vec2(1, 1)), u.x), u.y); }
+void main() {
+  float x = vAt.x * 2.0, y = vAt.y;
+  float a = exp(-3.2 * x * x) * (1.0 - smoothstep(0.8, 1.0, abs(x)));
+  a *= 0.35 + 0.9 * tdNoise(vec2(x * 1.6 + vSeed, y * 9.0 - uMove * 0.55 + vSeed));
+  a *= smoothstep(0.0, 0.05, y) * (1.0 - smoothstep(0.25, 1.0, y)) * vPart;
+  if (a < 0.004) discard;
+  vec3 c = fsDisplay(vec3(0.62, 0.60, 0.58) * (uSunColour * uSunI * 0.55 + uSkyAmb * uAmbI) / LIGHT_REF);
+  gl_FragColor = vec4(fsFog(c, vDist), min(a, 0.75));
+  #include <colorspace_fragment>
+}
+`;
+
+export class Threads {
+  readonly mesh: THREE.Mesh;
+  private readonly material: THREE.ShaderMaterial;
+  private readonly geometry = new THREE.InstancedBufferGeometry();
+  readonly wind = new THREE.Vector2();
+  private buffer: THREE.InstancedInterleavedBuffer | null = null;
+
+  constructor(move: THREE.IUniform) {
+    const at: number[] = [];
+    const index: number[] = [];
+    for (let i = 0; i <= PARTS; i++) at.push(-0.5, i / PARTS, 0, 0.5, i / PARTS, 0);
+    for (let i = 0; i < PARTS; i++) index.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+    this.geometry.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+    this.geometry.setIndex(index);
+    this.geometry.instanceCount = 0;
+    this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uMove: move, uWind: { value: this.wind } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    this.mesh = new THREE.Mesh(this.geometry, this.material);
+    this.mesh.name = 'looks-threads';
+    this.mesh.frustumCulled = false;
+    // Over the ground and the trees, below the flames (5), the embers and the smoke (8) of today.
+    this.mesh.renderOrder = 4;
+  }
+
+  /** Light, time and relief come from today's uniforms: the same objects. */
+  share(today: Record<string, THREE.IUniform>): void {
+    for (const k of ['uVex', 'uTime', 'uPixelMetres', 'uSunColour', 'uSunI', 'uSkyAmb', 'uAmbI', 'uExposure', 'uFogColour', 'uFogDensity']) this.material.uniforms[k] = today[k]!;
+  }
+
+  set(places: Float32Array<ArrayBuffer>): void {
+    const count = places.length / 6;
+    if (count === 0) {
+      this.geometry.instanceCount = 0;
+      return;
+    }
+    if (!this.buffer || this.buffer.array.length < places.length) {
+      // A larger buffer needs new attributes; the old ones go with the geometry's memory on the card.
+      this.geometry.dispose();
+      this.buffer = new THREE.InstancedInterleavedBuffer(new Float32Array(Math.max(places.length, 6 * 256) * 2), 6);
+      this.geometry.setAttribute('aFoot', new THREE.InterleavedBufferAttribute(this.buffer, 3, 0));
+      this.geometry.setAttribute('aWhat', new THREE.InterleavedBufferAttribute(this.buffer, 3, 3));
+    }
+    (this.buffer.array as Float32Array).set(places);
+    this.buffer.needsUpdate = true;
+    this.geometry.instanceCount = count;
+  }
+
+  get count(): number {
+    return this.geometry.instanceCount;
+  }
+
+  dispose(): void {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+}
