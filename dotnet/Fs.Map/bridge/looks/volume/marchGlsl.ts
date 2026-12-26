@@ -61,7 +61,7 @@ float flame(vec3 p, float ground, float t, out float heat, out float tall, out f
   tall = max(max(b.x, 0.5), t * uLeastAngle * mix(0.3 + 0.7 * b.y, 0.12 + 0.88 * b.y * b.y, uRanks));
   float since = uTime - uFlameZero - a.x;
   float here = smoothstep(0.0, 0.22, a.w) * smoothstep(0.0, 20.0, since) * (1.0 - smoothstep(a.z * 0.55, a.z * 1.35, since));
-  leap = max((h - 1.5 * tall) * 0.6, 0.12 * tall);
+  leap = max((h - 1.5 * tall) * 0.6, 0.09 * tall);
   if (here <= 0.0 || h > 1.6 * tall || h < -3.0) return 0.0;
   h = max(h, 0.0);
   // The front: a high wall that stands as deep as it is tall, more or less. Behind it low flames, here and there.
@@ -76,7 +76,7 @@ float flame(vec3 p, float ground, float t, out float heat, out float tall, out f
   float rim = smoothstep(0.05, 0.75, a.w + 1.6 * (n.y - 0.5));
   float spots = smoothstep(0.50, 0.62, n.y);
   float top = tall * mix(0.30 * spots, 1.0 + b.w * clamp(1.6 * (n.y - 0.55), -0.35, 0.25), lead) * mix(0.25, 1.0, rim);
-  leap = clamp((h - 1.5 * top) * 0.5, 0.05 * tall, 0.2 * tall);
+  leap = clamp((h - 1.5 * top) * 0.5, 0.05 * tall, 0.12 * tall);
   tall = max(top, 0.25 * tall);
   if (h > 1.5 * top) return 0.0;
   float u = h / max(top, 0.05);
@@ -401,26 +401,30 @@ uniform bool uShadeOn;
 uniform float uShadeSun;         // part of the daylight that comes straight from the sun
 float volumeDist(vec2 uv) { float d; viewRay(uv, texelFetch(uDepth, ivec2(uv * uVolumeFull), 0).r, d); return d; }
 vec3 volumeOver(vec3 c, vec2 uv, float dist) {
-  vec2 at = uv * uVolumeSize - 0.5, near = floor(at + 0.5);
-  vec4 sharp = vec4(0.0), wide = vec4(0.0);
-  float sharpAll = 0.0, wideAll = 0.0;
-  // The walk starts at another place in each pixel, in a pattern that is even over 3 by 3 pixels: the wide mean hides it.
-  for (int i = 0; i < 9; i++) {
-    vec2 texel = clamp(near + vec2(float(i % 3) - 1.0, float(i / 3) - 1.0), vec2(0.0), uVolumeSize - 1.0), off = abs(texel - at);
-    vec2 a = max(1.0 - off, 0.0), b = max(1.5 - off, 0.0);
-    float d = volumeDist((texel + 0.5) / uVolumeSize), same = 1.0 / (0.02 + abs(d - dist) / min(d, dist));
-    vec4 v = texelFetch(uVolume, ivec2(texel), 0);
-    float w = (a.x * a.y + 0.001) * same;
-    sharp += w * v;
-    sharpAll += w;
-    w = (b.x * b.y + 0.001) * same;
-    wide += w * v;
-    wideAll += w;
+  vec2 at = uv * uVolumeSize - 0.5, base = floor(at), part = at - base;
+  vec4 w, sum = vec4(0.0);
+  float apart = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec2 o = vec2(float(i & 1), float(i >> 1)), w2 = mix(1.0 - part, part, o);
+    float d = volumeDist((clamp(base + o, vec2(0.0), uVolumeSize - 1.0) + 0.5) / uVolumeSize), off = abs(d - dist) / min(d, dist);
+    w[i] = (w2.x * w2.y + 0.001) / (0.02 + off);
+    apart = max(apart, off);
   }
-  sharp /= sharpAll;
-  wide /= wideAll;
-  // Where the two differ much there is a flame or an edge, not the pattern: that stays sharp.
-  vec4 sum = mix(wide, sharp, smoothstep(0.08, 0.24, abs(wide.g - sharp.g) + abs(wide.a - sharp.a)));
+  if (apart < 0.15) {
+    // One distance all around. In flames the walk starts at another place in each pixel: four soft looks 0.75 pixels away cancel that
+    // pattern. Smoke has none, and there these looks would bring a pale line along a ridge.
+    sum = textureLod(uVolume, uv, 0.0);
+    float lit = smoothstep(0.03, 0.12, sum.r - sum.b);
+    if (lit > 0.0) {
+      vec2 px = 0.75 / uVolumeSize, py = vec2(px.x, -px.y);
+      vec4 wide = 0.25 * (textureLod(uVolume, uv - px, 0.0) + textureLod(uVolume, uv + px, 0.0) + textureLod(uVolume, uv - py, 0.0) + textureLod(uVolume, uv + py, 0.0));
+      // Where the two differ much there is a flame or an edge, not the pattern: that stays sharp.
+      sum = mix(sum, wide, lit * (1.0 - smoothstep(0.08, 0.24, abs(wide.g - sum.g) + abs(wide.a - sum.a))));
+    }
+  } else {
+    for (int i = 0; i < 4; i++) sum += w[i] * texelFetch(uVolume, ivec2(clamp(base + vec2(float(i & 1), float(i >> 1)), vec2(0.0), uVolumeSize - 1.0)), 0);
+    sum /= w.x + w.y + w.z + w.w;
+  }
   // One number says how much is held back; the picture behind gets the mean colour of smoke for it.
   vec3 x = c * pow(vec3(sum.a), vec3(0.88, 1.0, 1.18)) + sum.rgb;
 #ifdef DEVELOPED

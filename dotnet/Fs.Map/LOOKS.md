@@ -73,6 +73,9 @@ Which quality gives what, the start value and the limits of light, medium and he
 
 - The smaller picture has half the side of the map (at most 640,000 pixels). When the map stays below 30 pictures per second for one second, and the graphics card is the reason, the detail goes one level down: a smaller picture and fewer, longer steps. There are four levels (`stepDown.ts`). When the last one is still too slow, `LookStats().TooSlow` says so.
 - The first four seconds after opening, and one second after each change, are not judged. After 15 seconds with room the finer level is tried again. Each time that it proves too slow, the wait doubles.
+- The smoke has a picture of its own with half the side of that one: a quarter of the rays. It holds the light of the smoke, and how much smoke lies before each of eight distances along the ray. So flames, trees and rock can stand inside the smoke. Four rays side by side start at four parts of a step, and the reading takes the mean of just these four: the smoke has no grain.
+- J5 takes up to 28 more steps for each ray of the smoke. It is drawn at the finest level only.
+- The lean of the flames (J2, J4) is stored beside the free distances, which the walk reads anyway.
 - From far away (500 to 1500 m from the flames) the side of the smaller picture shrinks by a tenth.
 - The smoke over the front (H4) is read once for several steps of the flames. A ray ends behind flames or smoke that let less than 4 % through.
 - A new snapshot is worked in over three frames: flames first, then the smoke, then its light. `dataMs` is the longest of the three.
@@ -107,7 +110,14 @@ Third measurement at commit f8a02567, after the walk was changed to cost less, m
 | Above the front | not noted | not noted | not noted | 22.4, walk 10.9 | 19.8 |
 | Wide | not noted | not noted | not noted | 15.3 | 15.5 |
 
-J1, J2, J4 and J5 came after it and are not measured yet.
+Fourth measurement at commit 400d5b3c, on a quiet computer, all looks together, minute 24, 1280 x 720, detail 0 (ms). It is the last one before the smoke got a picture of its own:
+
+| View | Plain map | Whole frame | On the card | Scene | Walk | Joining |
+|---|---|---|---|---|---|---|
+| Near | 7 to 7.5 | 21.4 | 18.2 | 6.2 | 9.3 | 2.7 |
+| Above the front | 9 to 11 | 41.6 | 37.7 | 11.4 | 21.8 | 4.5 |
+
+The limit above the front is 12 ms for the walk and 2 ms for the joining at detail 0. After the change it is not measured on the card yet. Without a card (software drawing, 480 x 270, minute 24, above the front, the eleven looks of fire and smoke, both versions in one run) the whole frame went from 498 to 374 ms at detail 0 and from 246 to 147 ms at detail 2; the plain map takes 120 to 141 and 81 to 96 ms there.
 
 ## What is simulated and what is decoration
 
