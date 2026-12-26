@@ -246,7 +246,7 @@ test('the live region: a pasted place arrives in one batch, and unrelated taps d
   await page.evaluate(() => {
     const w = window as unknown as { __mut: number };
     w.__mut = 0;
-    new MutationObserver((l) => (w.__mut += 1)).observe(document.querySelector('[data-testid=manual-result]')!, { childList: true, subtree: true, characterData: true });
+    new MutationObserver(() => (w.__mut += 1)).observe(document.querySelector('[data-testid=manual-result]')!, { childList: true, subtree: true, characterData: true });
   });
   const mut = (): Promise<number> => page.evaluate(() => (window as unknown as { __mut: number }).__mut);
   await pasteInto(page, GARDEN);

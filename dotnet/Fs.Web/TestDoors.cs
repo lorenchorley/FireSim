@@ -67,6 +67,7 @@ public static class TestDoors
             items = (await store.Keys($"pack/item/{Area}/")).Count,
         });
         app.MapGet("/test/keys", () => store.Keys());
+        app.MapPost("/test/weather-copy", () => store.Put("openmeteo/e2e-seed", new byte[40_000])); // a stored weather download, for the Clear button
         app.MapPost("/test/refuse/{on:bool}", (bool on) => { store.Refuses = on; });
     }
 }
