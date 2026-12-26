@@ -480,14 +480,7 @@ public partial class SetupScreen : IAsyncDisposable
     private bool SameZone(double value)
     {
         if (_deviceZone.Length == 0 || _deviceZone == Format.DEFAULT_TZ) return true;
-        try
-        {
-            return Format.TzOffsetHours(value) == Format.TzOffsetHours(value, _deviceZone);
-        }
-        catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            return false;
-        }
+        return Format.TzOffsetHours(value) == Format.TzOffsetHours(value, _deviceZone);
     }
 
     private static string Number(double v) => v.ToString(CultureInfo.InvariantCulture);
@@ -664,7 +657,7 @@ public partial class SetupScreen : IAsyncDisposable
     private async Task DeletePack(StoredArea pack)
     {
         var ok = await Dialogs.Confirm(new ConfirmOptions($"Delete “{pack.Name}”?",
-            $"The saved area ({SetupModel.FormatBytes(pack.Bytes)}) is removed from this phone. Builds here then need a signal again. Downloaded copies and the bundled demo sites stay.",
+            $"The saved area ({SetupModel.FormatBytes(pack.Bytes)}) is removed from this {ThisDevice.Noun}. Builds here then need a signal again. Downloaded copies and the bundled demo sites stay.",
             "Delete")
         { Danger = true });
         if (!ok || _destroyed || _data is null) return;
@@ -681,7 +674,7 @@ public partial class SetupScreen : IAsyncDisposable
 
         Refresh(() => Snack(done switch
         {
-            null => $"Could not delete “{pack.Name}”: the phone refused to remove it",
+            null => $"Could not delete “{pack.Name}”: the {ThisDevice.Noun} refused to remove it",
             true => $"Deleted “{pack.Name}”",
             false => $"“{pack.Name}” was already gone",
         }));

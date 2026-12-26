@@ -116,7 +116,7 @@
             <p class="hint" data-testid="detail-hint">@SetupModel.DetailNote(SetupModel.DetailCell(_s.ExtentKm, _s.Detail, Tier, _desktop?.ChosenDetail))</p>
             <ul class="list card-list">
                 <li><ListRow Title="How this simulation works" Sub="What is 2-D and what is 3-D, grids and time steps" Icon="help-circle" Chevron="true" TestId="setup-model-card" OnClick="Host.OpenModelCard" /></li>
-                <li><ListRow Title="Simulation debug statistics" Sub="Speed, memory and what this phone can do" Icon="speed" Chevron="true" TestId="setup-debug-stats" OnClick="Host.OpenDebugStats" /></li>
+                <li><ListRow Title="Simulation debug statistics" Sub="@($"Speed, memory and what this {ThisDevice.Noun} can do")" Icon="speed" Chevron="true" TestId="setup-debug-stats" OnClick="Host.OpenDebugStats" /></li>
             </ul>
         </CardSection>
 
@@ -185,7 +185,7 @@
             <ul class="list card-list" data-testid="storage">
                 @if (_storage is { } rep)
                 {
-                    <li><ListRow Title="Storage on this phone" Sub="@StorageSub(rep)" Icon="storage" /></li>
+                    <li><ListRow Title="@($"Storage on this {ThisDevice.Noun}")" Sub="@StorageSub(rep)" Icon="storage" /></li>
                     <li><ListRow Title="Clear downloaded map cache" Sub="@ClearSub(rep)" Icon="trash" TestId="clear-cache" Disabled="rep.CacheBytes <= 0" OnClick="() => ClearCache(rep)" /></li>
                     @foreach (var warning in rep.Warnings)
                     {
