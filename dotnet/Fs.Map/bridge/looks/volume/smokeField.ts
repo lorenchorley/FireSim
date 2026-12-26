@@ -39,6 +39,8 @@ export interface SmokeField {
   top: number;
   /** Ground of the model at each column (m above sea level). */
   ground: Float32Array<ArrayBuffer>;
+  /** How still the air is that carries the smoke of each column (`calmColumns`): 0 moving, 1 still. */
+  calm: Float32Array<ArrayBuffer>;
   /** Four bytes per place: smoke before, smoke now, colour (0 black, 0.5 grey, 1 white), sunlight. Smoke is the square root of amount / (MOST * reference). */
   data: Uint8Array<ArrayBuffer>;
   /** The box that holds all smoke: lowest and highest east, north, height above the ground of the model. */
@@ -53,7 +55,7 @@ const levelHeight = (top: number, k: number): number => top * ((k + 0.5) / LEVEL
 
 /** An empty picture on the grid of the air. */
 function blank(nx: number, ny: number, place: SmokeField['place'], top: number, ground: Float32Array<ArrayBuffer>, reference: number, estimated: boolean): SmokeField {
-  return { nx, ny, place, top, ground, data: new Uint8Array(nx * ny * LEVELS * 4), box: [0, 0, 0, 0, 0, 0], reference, estimated };
+  return { nx, ny, place, top, ground, calm: new Float32Array(nx * ny), data: new Uint8Array(nx * ny * LEVELS * 4), box: [0, 0, 0, 0, 0, 0], reference, estimated };
 }
 
 /** `tones`: the colour of the smoke at each cell of the air (smokeKinds.ts); without it dark where the air is hot, pale where it has cooled. */
@@ -94,7 +96,42 @@ export function smokeFromAir(atm: AtmosphereView, base: number, tones: Float32Ar
     }
   }
   store(f, amount);
+  if (airHas(atm, 'wind')) f.calm = calmColumns(atm);
   return f;
+}
+
+/** Air faster than this (m/s, level and upright) carries smoke in billows; slower than the first number it lies in sheets. */
+const STILL = { level: [2, 5], upright: [0.3, 1.2], warm: [1, 5] } as const;
+
+/**
+ * Smoke in the valley and under a lid (H7, J7): how still the simulated air is around the smoke of each column, weighted with the
+ * smoke. A column where the fire breaks through has warm air that rises: it stays a column. Without smoke: the mean of all columns.
+ */
+export function calmColumns(atm: AtmosphereView): Float32Array<ArrayBuffer> {
+  const plane = atm.grid.nx * atm.grid.ny;
+  const warm = airHas(atm, 'theta');
+  const out = new Float32Array(plane);
+  const fall = (v: number, [a, b]: readonly [number, number]): number => 1 - Math.min(1, Math.max(0, (v - a) / (b - a)));
+  let sum = 0;
+  let all = 0;
+  for (let c = 0; c < plane; c++) {
+    let s = 0;
+    let w = 0;
+    for (let l = 0; l < atm.nz; l++) {
+      const o = l * plane + c;
+      const a = atm.smoke[o]!;
+      if (!(a > 0)) continue;
+      s += a * fall(Math.hypot(atm.u[o]!, atm.v[o]!), STILL.level) * fall(Math.abs(atm.w[o]!), STILL.upright) * (warm ? fall(atm.thetaAnomaly[o]!, STILL.warm) : 1);
+      w += a;
+    }
+    out[c] = w > TRACE * REFERENCE ? s / w : -1;
+    if (out[c]! < 0) continue;
+    sum += s;
+    all += w;
+  }
+  const mean = all > 0 ? sum / all : 0;
+  for (let c = 0; c < plane; c++) if (out[c]! < 0) out[c] = mean;
+  return out;
 }
 
 /** The estimated column of today's look, for air without smoke. */

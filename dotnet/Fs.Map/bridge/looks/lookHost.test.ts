@@ -43,7 +43,7 @@ function fakeView() {
   const light = { uExposure: u(1), uSunColour: u(new THREE.Color()), uSunI: u(1), uSkyAmb: u(new THREE.Color()), uAmbI: u(0.5) };
   const inside = {
     renderer, scene, u: { uVex: u(1), uTime: u(0), uNight: u(0), uFogColour: u(new THREE.Color()), uFogDensity: u(0) },
-    motionQuery: null, hf: null, terrainLayer: { group: ground }, vegetation: { group: trees }, snap: null, fire: null, sampler: null, layers: { flames: true, smoke: true }, atmBase: 0, heldStill: false, dirty: false, measuring: false,
+    motionQuery: null, hf: null, terrainLayer: { group: ground }, vegetation: { group: trees, crownSource: () => ({ serial: 1, sets: () => [] }) }, snap: null, fire: null, sampler: null, layers: { flames: true, smoke: true }, atmBase: 0, heldStill: false, dirty: false, measuring: false,
     displayTime: 0, timeFrom: 0, timeTo: 0, timeT0: 0, timeDur: 1,
     flames: { mesh: flames, count: 1, uniforms: { uMinAngle: u(0), uLean: u(new THREE.Vector2()) } }, smoke: { mesh: smoke, uniforms: light },
     embers: { group: embers }, sky: { mesh: mesh('sky'), uniforms: { uSunDir: u(new THREE.Vector3(0, 1, 0)) } },
@@ -193,5 +193,48 @@ describe('LookHost', () => {
     v.frame();
     // Assert
     expect(v.inside.u.uFogDensity!.value).toBe(0);
+  });
+
+  /** What:  while the cost is measured, the map's own frames are not drawn.
+   *  Why:   each measured frame would also wait for the map's own frame, and the time would be twice too long.
+   *  ELI18: We measure the time of one picture. No other picture must be drawn at the same time. */
+  it('LookHost draws only the measured frames when the cost is measured', async () => {
+    // Arrange
+    const v = fakeView();
+    const host = new LookHost(v.inside);
+    const context = { ...v.inside.renderer.getContext(), readPixels: () => undefined };
+    v.inside.renderer.getContext = () => context as unknown as WebGL2RenderingContext;
+    let own = 0;
+    const loop = setInterval(() => {
+      const before = v.drawn.length;
+      v.frame();
+      own += v.drawn.length - before;
+    }, 0);
+    // Act
+    await host.measure(v.frame, 10, [[]]);
+    clearInterval(loop);
+    // Assert
+    expect(own).toBe(0);
+  });
+
+  /** What:  the smoke of a new snapshot is worked in after the frame that brings the flames.
+   *  Why:   all the work in one frame would hold the picture up each time that the simulation gives a new result.
+   *  ELI18: A new result has much data. The map takes it in small parts, one part for each picture. */
+  it('LookHost takes the smoke in a later frame than the flames when a snapshot arrives', async () => {
+    // Arrange
+    const v = fakeView();
+    const host = new LookHost(v.inside);
+    host.setLooks(['g4', 'g9']);
+    await untilDrawn(host, v.frame);
+    const snap = { time: 3600, fire: lineFire(), atmosphere: smokyAir() } as unknown as SimSnapshot;
+    Object.assign(v.inside, { snap, timeFrom: 3540, timeTo: 3600, measuring: true });
+    const seen: string[] = [];
+    // Act
+    for (let i = 0; i < 3; i++) {
+      v.frame();
+      seen.push(`${host.report().volume!.flameCells > 0} ${host.report().volume!.smoke}`);
+    }
+    // Assert
+    expect(seen).toEqual(['true none', 'true none', 'true simulated']);
   });
 });
