@@ -2,8 +2,13 @@
  * The page that shows and measures the looks with recorded values of a run, in one file without a network (build-looks-page.mjs).
  * In the address, after #: looks=g4,g9  t=900 (nearest recorded time)  view=near|wide|inside  detail=0..3  night=1  measure=1  bar=0
  * size=1280x720 (pixels of the picture)  demo=fuels (changed values, to see the three colours of smoke)
+ * hours=6.5 (the run starts that much later than recorded: another height of the sun)
+ * cover=80 humidity=90 (other weather for the sky only: clouds and humidity in per cent)  view=under (on the ground, downwind of the fire)
+ * overlay=slope (a coloured layer of the map on the ground)
+ * eye=EAST,NORTH,UP,AZIMUTH,DOWN (a free view: metres, metres over the ground, degrees)
  */
 import { createMap } from '../bridge/bridge';
+import { cleanLooks, LOOKS } from '../bridge/looks/looks';
 import type { SceneView } from '../../../src/render/SceneView';
 import { fireCentroid } from '../../../src/render/fields';
 import { decodeValue, encodeValue } from '../../../src/sim/remote/codec';
@@ -48,15 +53,18 @@ async function main(): Promise<void> {
   const init = decodeValue(await open(packed.init)) as any;
   const scenario = init.scenario ?? init;
   await map.setScenario(encodeValue({ scenario, demoSiteId: packed.photo?.site }));
-  map.setLayers({ insightMarkers: false, isochroneMinutes: 0, wind: 'off', embers: params.get('embers') !== '0', vegetation: params.get('trees') !== '0' } as any);
+  map.setLayers({ insightMarkers: false, isochroneMinutes: 0, wind: 'off', embers: params.get('embers') !== '0', vegetation: params.get('trees') !== '0', ...(params.get('overlay') ? { overlay: params.get('overlay') } : {}) } as any);
   view = (window as any).__firesim.view as SceneView;
   setSize(params.get('size') ?? '');
   // The recorded runs start at noon.
   const setNight = (on: boolean): void => view.setStartTime(scenario.startTime + (on ? 12 * 3600e3 : 0));
   if (params.get('night')) setNight(true);
+  if (params.get('hours')) view.setStartTime(scenario.startTime + Number(params.get('hours')) * 3600e3);
   const snaps = await Promise.all(packed.snaps.map(async (s) => {
     const m = decodeValue(await open(s.data)) as any;
-    return { t: s.t, snap: m.snapshot ?? m };
+    const snap = m.snapshot ?? m;
+    for (const [name, key] of [['cover', 'cloudCover'], ['humidity', 'relativeHumidity']] as const) if (params.get(name)) snap.stats.weather = { ...snap.stats.weather, [key]: Number(params.get(name)) };
+    return { t: s.t, snap };
   })); // prettier-ignore
 
   // Made up, only to look at H6: the south third of the fire burns weakly in damp forest, the middle third weakly in grass.
@@ -101,6 +109,21 @@ async function main(): Promise<void> {
       y = g.y0 + Math.floor(k / g.nx) * g.cellSize;
     }
     const rig = (view as any).rig;
+    const stand = (ex: number, ey: number, up: number, az: number, down: number): void => {
+      const z = (view as any).hf.heightAt(ex, ey) + up;
+      const a = (az * Math.PI) / 180;
+      const d = (down * Math.PI) / 180;
+      rig.controls.target.set(ex + 300 * Math.sin(a) * Math.cos(d), z - 300 * Math.sin(d), -(ey + 300 * Math.cos(a) * Math.cos(d)));
+      rig.camera.position.set(ex, z, -ey);
+      rig.controls.update();
+    };
+    const eye5 = params.get('eye')?.split(',').map(Number);
+    if (kind === 'free' && eye5?.length === 5) return stand(eye5[0]!, eye5[1]!, eye5[2]!, eye5[3]!, eye5[4]!);
+    if (kind === 'under') {
+      const from = (s.stats.weather.windDir10 * Math.PI) / 180;
+      const way = Number(params.get('far') ?? 900);
+      return stand(c.x - way * Math.sin(from), c.y - way * Math.cos(from), Number(params.get('high') ?? 12), s.stats.weather.windDir10, Number(params.get('down') ?? -4));
+    }
     const ground = (view as any).hf.heightAt(x, y) as number;
     const [far, high] = kind === 'near' ? [Number(params.get('far') ?? 120), Number(params.get('high') ?? 38)] : kind === 'inside' ? [420, 160] : [2100, 900];
     // From the side of the middle of the area: there is ground under the camera.
@@ -114,7 +137,7 @@ async function main(): Promise<void> {
   };
 
   const names = map.looks();
-  const chosen = new Set((params.get('looks') ?? 'g4,g9,h1,h4,h6,h7,j7,g12,h11,j9').split(',').filter(Boolean));
+  const chosen = new Set((params.get('looks') ?? cleanLooks(LOOKS.map((l) => l.id)).join()).split(',').filter(Boolean));
   for (const l of names.filter((n) => n.built)) {
     const label = document.createElement('label');
     const box = document.createElement('input');
@@ -136,7 +159,7 @@ async function main(): Promise<void> {
   const wanted = Number(params.get('t') ?? snaps[snaps.length - 1]!.t);
   show(snaps.reduce((b, s, i) => (Math.abs(s.t - wanted) < Math.abs(snaps[b]!.t - wanted) ? i : b), 0));
   look(params.get('view') ?? 'near');
-  for (const k of ['near', 'inside', 'wide']) el(`v-${k}`).onclick = () => look(k);
+  for (const k of ['near', 'inside', 'under', 'wide']) el(`v-${k}`).onclick = () => look(k);
   let playing: ReturnType<typeof setInterval> | null = null;
   el('play').onclick = () => {
     if (playing) {
@@ -161,7 +184,7 @@ async function main(): Promise<void> {
   const f = (v: number | null | undefined): string => (v === null || v === undefined ? '-' : v.toFixed(1));
   let measuring = false;
   // Today, flames, smoke, both without and with the smoke over the front (H4), everything of the page.
-  const MEASURED: any[] = [[], ['g4', 'h1'], ['g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'h4', 'g9', 'h6', 'h7', 'j7'], names.filter((n) => n.built && !['h5', 'g3', 'g2', 'h10', 'g8'].includes(n.id)).map((n) => n.id)];
+  const MEASURED: any[] = [[], ['g4', 'h1'], ['g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'h4', 'g9', 'h6', 'h7', 'j7'], cleanLooks(LOOKS.map((l) => l.id))];
   setInterval(() => {
     if (measuring) return;
     const s = map.lookStats();

@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]** and **J9 [small fires join]** can be drawn, and with G4 and G9 also **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
+State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]** and **J6 [copper light]** can be drawn, and with G4 and G9 also **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -161,6 +161,59 @@ A snapshot names the embers that lit a fire only afterwards. Which ember in the 
 
 **Real or decoration, for a trainee.** Every ember that G12 and H11 draw is a simulated one and can start a fire, or has done so. The fine embers of G13, J8 and J10, when they are built, are smaller and never land.
 
+**G16, burnt ground**
+
+| From the simulation | Decoration |
+|---|---|
+| Where the ground is burnt, and since when: only where the fire has arrived | The pattern of char, pale ash, cracks and embers; fallen logs and branches, painted on the ground |
+| Which cells still burn (`burnState`): they glow most | Glow after that: it dies down over about 25 minutes (the rule of today's ground) |
+| How much pale ash: the fuel that is gone, from intensity and spread rate (Byram) | The size and place of the patches. On steep faces and bare rock there is only soot: no ash, no logs, little glow |
+| Thin smoke only over burnt cells that lost fuel, leaning with the simulated wind | Which places have a thread of smoke, its height and its curls; it dies down over about 90 minutes |
+
+Four states can be told apart: *not burnt* (the photo), *burning* (bright beds behind the front), *glowing* (black with red spots), *burnt* (black and grey).
+
+**J12, what the fire left**
+
+| From the simulation | Decoration |
+|---|---|
+| Black, without crowns, where the simulated flame was as tall as the trees | Which single crown is brown, green or gone, inside a cell |
+| Brown crowns where the heat reached them: scorch height from the simulated intensity | The lower edge of a crown at half the height of the tree |
+| Green crowns where the heat stayed below them, and everywhere the fire never came | The tones of brown |
+| Height and cover of the trees, from the fuel map | |
+
+Scorch height is 0.148 x intensity^(2/3) (m, kW/m). The 2/3 power and the measured range (2 to 17 m for 16 to 300 kcal/s-m) are in the summary of Van Wagner, *Height of crown scorch in forest fires*, 1973; the factor fits both ends of that range (a test checks it). It is for still air of about 25 degrees: the snapshot does not keep the weather at the moment of arrival. The spread model's phase is not used for this. It says "crown fire" for almost all burnt forest, also at 140 kW/m.
+
+With J12 on, today's trees get the same state (bare, brown, half brown) in place of the phase, so near and far agree. The lane "land" should read it from `ground/burnField.ts` too.
+
+With a coloured layer or the plain ground on, the burnt ground is today's and no thread of smoke is drawn: the colours of the layers must read as in their keys (rule 3). The trees keep the crown state of J12.
+
+**How it is drawn.** `src/render` has one shader for the ground, with the coloured layers in it. `ground/groundGlsl.ts` puts the burnt ground into the text of that shader, before the layers, and the mesh gets this material while a look is on. A test and the first use check that the places in the text are still there. When one is missing, the map keeps today's ground and the browser's console says why. A look that also changes the ground (G17) must put its text into the same material: only one can be on the mesh.
+
+**Cost.** Both are cheap, for *Small extras*: no picture of their own, a few reads of noise in the pixels that show burnt ground, and thin ribbons. Not measured on a graphics card yet: the limit for all looks of the ground together (G16, J12, G5, H17, J13) is 4 ms at 0.78 million pixels on the owner's computer.
+
+**G19, real sky, sun and haze** (`sky/`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where the sun stands: date, time and place of the run. Its colour and the colours of the sky, from the way of the light through the air (`sky/airLight.ts`) | How far the eye opens for a dark sky (`sky/daylight.ts`). By day the ground is about as bright as today. The glare around the sun is softer than real, so that it does not hide the map |
+| How much of the sky the clouds cover, and how much sunlight they take (today's rule) | The shapes of the clouds and their drift. There is one layer; the weather does not say which kind |
+| How milky the air is: from the humidity. The numbers behind this rule are an assumption, not a measurement | Stars. They do not stand where the real ones stand, and there is no moon |
+| | Under the horizon, where the land of the model ends: an even ground colour in haze, without any detail |
+
+**H9, day turned to night** and **J6, copper light** (`sky/smokeShade.ts`). They are one calculation: H9 takes the light away, J6 gives what is left its colour. Each works alone
+
+| From the simulation | Decoration |
+|---|---|
+| How much smoke stands between each place on the ground and the sun, and over its surroundings. The same smoke as G9 | The colour: smoke holds back blue more than red (0.72, 1 and 1.42 for red, green and blue) |
+| How much smoke stands between the eye and the sun: a small red sun, or none | Only 42 % of the loss counts as dark on the ground, because smoke throws most light forward |
+| | The eye opens under dark smoke, at most to one and a half times the light |
+
+With G9 on, H9 takes the place of the shade that G9 puts on the ground (`uSmokeShade`). With J6 on, sunlight inside the smoke turns red on its way down (`uSmokeRed`).
+
+While a coloured layer, the zones or coded trees are shown, G19, H9 and J6 leave ground and trees as today draws them (rule 3). Only the sky and the smoke change.
+
+G19 is the one look that lights today's materials. It writes its light into the shared uniforms of the view just before the scene is drawn and puts today's values back right after (`SkyLook.light` and `SkyLook.march`). The setting *Night lighting* keeps its effect.
+
 ## How to add a look
 
 1. Write `bridge/looks/<id>/<name>Look.ts`: a class with the interface `Look` of `lookTypes.ts`.
@@ -174,6 +227,8 @@ A snapshot names the embers that lit a fire only afterwards. Which ember in the 
 ```
 node build-looks-page.mjs RUN_FOLDER OUT.html [TIMES]      one file with a recorded run, opens in any browser
 node looks-page/shoot.mjs OUT.html FOLDER NAME=HASH ...    pictures in the container
+node bridge/looks/ground/page.mjs RUN_FOLDER OUT.html [TIMES]       the same page with two more views: on the burnt ground, from above
+node bridge/looks/ground/shoot.mjs OUT.html FOLDER NAME=HASH ...   its pictures, many on one loaded page
 ```
 
 The page has a switch for each look, three views, the recorded times, the number of pixels, the detail, night, and *Measure*. It writes the figures on the page. `OUT.html#size=1280x720&measure=1` measures at once, with that many pixels.
