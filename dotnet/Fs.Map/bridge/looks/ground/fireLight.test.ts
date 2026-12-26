@@ -109,6 +109,18 @@ describe('litTreeText', () => {
   });
 });
 
+describe('litTreeText (crowns)', () => {
+  /** What:  the crowns thin out by today's picture of the flames, not by the new light.
+   *  Why:   the light reaches far, and whole forests lost their crowns in it.
+   *  ELI18: The light shines on a far tree. The tree must keep its leaves. */
+  it('litTreeText thins the crowns by the old picture when the new light reaches far (G5)', () => {
+    // Act
+    const thin = litTreeText().vert.split('\n').find((l) => l.includes('float flameNear'));
+    // Assert
+    expect(thin).toContain('texture(uFlNear');
+  });
+});
+
 describe('putBeside', () => {
   /** What:  an error when the place in the text is missing.
    *  Why:   the look would be on and show nothing, without a message.
@@ -185,6 +197,19 @@ describe('FireLight', () => {
     v.light.putBack(v.uniforms);
     // Assert
     expect([lit, v.tree.material === v.treeToday]).toEqual([true, true]);
+  });
+
+  /** What:  our trees get today's picture of the flames, with its place.
+   *  Why:   crowns would thin out at a wrong place, or everywhere the light reaches.
+   *  ELI18: The tree asks how near the fire is. It must get the old answer. */
+  it('FireLight gives the picture of today to the trees when its own light is in place (G5)', async () => {
+    // Arrange
+    const v = light();
+    // Act
+    await v.show();
+    // Assert
+    const u = (v.tree.material as THREE.ShaderMaterial).uniforms;
+    expect([u.uFlNear!.value === v.today.texture, u.uFlNearXf!.value.toArray()]).toEqual([true, [1, 2, 3, 4]]);
   });
 
   /** What:  the same snapshot is worked out once.

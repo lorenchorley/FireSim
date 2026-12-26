@@ -39,6 +39,9 @@ export class FireLight {
   private readonly ours = new Set<THREE.Material>();
   private treesReady: 'no' | 'yes' | 'done' = 'no';
   private today: { texture: unknown; place: THREE.Vector4 } | null = null;
+  /** Today's picture for the trees: crowns thin out where it says that flames are near, not where our light reaches. */
+  private readonly near: THREE.IUniform = { value: null };
+  private readonly nearPlace: THREE.IUniform<THREE.Vector4> = { value: new THREE.Vector4(0, 0, 1, 1) };
 
   constructor(private readonly inside: SceneInside, private readonly view: Record<string, THREE.IUniform>) {
     const list = (): THREE.Vector4[] => Array.from({ length: MOST_LAMPS }, () => new THREE.Vector4());
@@ -62,16 +65,24 @@ export class FireLight {
     this.treesReady = 'yes';
     const scene = new THREE.Scene();
     scene.add(new THREE.Mesh(first.geometry, this.litTree(first.material as THREE.ShaderMaterial)));
-    void prepareShaders(renderer, scene, camera).then(() => (this.treesReady = 'done'));
+    void prepareShaders(renderer, scene, camera).then(() => {
+      this.treesReady = 'done';
+      this.inside.dirty = true;
+    });
   }
 
   /** Before each frame: our light in place of today's, once there is one, and the trees that take it from one side. */
   putIn(uniforms: Record<string, THREE.IUniform>): void {
-    if (!this.has) return;
+    // Today's trees would lose their crowns in our light: it waits until our trees are ready.
+    if (!this.has || this.treesReady === 'yes') return;
     const { uGlow, uGlowXf } = uniforms as { uGlow: THREE.IUniform; uGlowXf: THREE.IUniform<THREE.Vector4> };
     if (uGlow.value !== this.shown.texture) {
       // Today's code writes both at each snapshot. What it wrote is kept for the way back.
-      if (uGlow.value !== this.spare.texture) this.today = { texture: uGlow.value, place: uGlowXf.value.clone() };
+      if (uGlow.value !== this.spare.texture) {
+        this.today = { texture: uGlow.value, place: uGlowXf.value.clone() };
+        this.near.value = uGlow.value;
+        this.nearPlace.value.copy(uGlowXf.value);
+      }
       uGlow.value = this.shown.texture;
     }
     uGlowXf.value.copy(this.shownPlace);
@@ -152,7 +163,7 @@ export class FireLight {
     if (!m) {
       this.treeText ??= litTreeText();
       m = new THREE.ShaderMaterial({
-        vertexShader: this.treeText.vert, fragmentShader: this.treeText.frag, uniforms: { ...today.uniforms, uFireLit: this.lit, uMove: this.view.uClock! },
+        vertexShader: this.treeText.vert, fragmentShader: this.treeText.frag, uniforms: { ...today.uniforms, uFireLit: this.lit, uMove: this.view.uClock!, uFlNear: this.near, uFlNearXf: this.nearPlace },
         toneMapped: today.toneMapped, side: today.side, alphaToCoverage: today.alphaToCoverage,
         polygonOffset: today.polygonOffset, polygonOffsetFactor: today.polygonOffsetFactor, polygonOffsetUnits: today.polygonOffsetUnits,
       }); // prettier-ignore

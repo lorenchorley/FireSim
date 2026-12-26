@@ -58,7 +58,7 @@ void main() {
   // The rim of the picture is dark, so that its edge is not seen; very near the flames the light stops growing.
   vec2 rim = min(vUv, 1.0 - vUv) * uLightPlace.zw;
   // An eye that is used to the dark sees weak light well: far from the flames the light is raised (decoration).
-  float seenLight = 2.4 * pow(all, 0.72);
+  float seenLight = 2.1 * pow(all, 0.85);
   float kept = seenLight / (1.0 + seenLight / 6.0) * smoothstep(0.0, 400.0, min(rim.x, rim.y));
   result = vec4(sqrt(kept), way / max(all, 1.0e-5));
 }
@@ -102,6 +102,8 @@ export const GROUND_LIT_NEW = `if (uFireLit > 0.5 && uHasFire > 0.5) glowLight =
 
 const VERT_HEAD = 'attribute vec3 aMat;';
 const VERT_GLOW = 'if (uHasFire > 0.5) glow = texture(uGlow, (aInst.xy - uGlowXf.xy) / uGlowXf.zw).r;';
+/** Today's picture also says how near the flames are: crowns thin out there, so that the fire shows through. Light that reaches far must not do this. */
+const VERT_THIN = 'float flameNear = max(burning, smoothstep(0.03, 0.2, glow));';
 const FRAG_HEAD = 'varying vec3 vN;';
 const FRAG_GLOW = 'vec3 glow = vec3(1.0, 0.36, 0.09) * glowL * glowL * uGlowGain * 1.3;';
 
@@ -113,8 +115,9 @@ export function putBeside(text: string, place: string, add: (place: string) => s
 
 /** Today's trees with light that comes from one side: trunks and crowns are bright towards the fire and dark behind. */
 export function litTreeText(): { vert: string; frag: string } {
+  const head = putBeside(TREE_VERT, VERT_HEAD, (s) => `varying vec4 vFl;\nuniform float uMove;\nuniform sampler2D uFlNear;\nuniform vec4 uFlNearXf;\n${s}`);
   const vert = putBeside(
-    putBeside(TREE_VERT, VERT_HEAD, (s) => `varying vec4 vFl;\nuniform float uMove;\n${s}`),
+    putBeside(head, VERT_THIN, () => VERT_THIN.replace('glow)', 'uHasFire > 0.5 ? texture(uFlNear, (aInst.xy - uFlNearXf.xy) / uFlNearXf.zw).r : 0.0)')),
     VERT_GLOW,
     (s) => `${s}
   vFl = vec4(0.0, 0.0, 0.0, 1.0);
