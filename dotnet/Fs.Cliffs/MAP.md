@@ -1,7 +1,11 @@
 # What the map needs to draw a cliff surface
 
-The map (`src/render`, JavaScript) is frozen. This note says how a page of the application can draw a `*.fscliff` file beside it, as one more object in
-the scene, without a change to `src/`. **Nothing here is built or tried yet.** File format: `DESIGN.md`, section 3.
+The map (`src/render`, JavaScript) is frozen. This note says how a page of the application draws a `*.fscliff` file beside it, as one more object in
+the scene, without a change to `src/`. File format: `DESIGN.md`, section 3.
+
+Built in `Fs.Map/bridge/cliff/` (geometry, shader changes, layer), `Fs.Map/CliffView.cs` and the screen `Fs.Cliffs.App`. Two points differ from the
+plan below: the surface is drawn by the ground's own fragment shader (so fire, heat maps, light and night lie on the walls as on the ground), and
+C# sends a seventh array, the 10 m height under each rim point. The layer is not loaded at picture quality Low, nor on the 2-D map.
 
 ## Give the map the data
 

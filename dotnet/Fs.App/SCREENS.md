@@ -127,3 +127,9 @@ In the simulation screen all four are in the panel "Air and runs" (menu; `Screen
 stored run in `StoreRuns.cs`). The replay opens on demand, only while paused. A run kept to compare is a copy of 24 pictures at
 most and a quarter of the history budget.
 Test pages: `/dev/air?run=NAME` and `/dev/compare?a=NAME&b=NAME` in Fs.Web; `--runs=FOLDER` gives them recorded runs.
+
+### Cliffs from photos (desktop application only, no TypeScript behind it)
+
+| Part | Files | State |
+|---|---|---|
+| Photo, places, question before sending, result, save, remove, the walls on the map | `../Fs.Cliffs.App/`; `Contracts/Cliffs.cs`; map bundle `bridge/cliff/` | done on the test page `/dev/cliffs`, not yet in the simulation screen; no desktop shell registers it yet (`AddDesktopCliffs`) |
