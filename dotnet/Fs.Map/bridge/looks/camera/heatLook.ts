@@ -28,6 +28,8 @@ export class HeatLook implements Look {
   private whole = false;
   private lens = false;
   private drawn = false;
+  /** J2 and J4: the flames of the heat picture lean as those of G4 do. */
+  private leans: readonly FieldName[] = [];
   private compiling: 'no' | 'yes' | 'done' = 'no';
   private readonly fire = new FireRead();
   private readonly lifted = new LiftedLines();
@@ -39,7 +41,7 @@ export class HeatLook implements Look {
 
   constructor(private readonly inside: SceneInside, view: Record<string, THREE.IUniform>, private readonly fields: LookFields) {
     const v = (value: unknown): THREE.IUniform => ({ value });
-    const own = { uLowSize: v(new THREE.Vector2(1, 1)), uFullSize: v(new THREE.Vector2(1, 1)), uFires: v(false), uCrowns: v(0), uLens: v(this.place) };
+    const own = { uLowSize: v(new THREE.Vector2(1, 1)), uFullSize: v(new THREE.Vector2(1, 1)), uFires: v(false), uCrowns: v(0), uRanks: v(0), uLens: v(this.place) };
     this.material = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULL_SCREEN_VERT, fragmentShader: HEAT_FRAG, uniforms: { ...view, ...this.fire.u, ...own }, depthTest: false, depthWrite: false });
     this.compose = { glsl: HEAT_GLSL, uniforms: { uHeatOn: v(false), uHeat: v(this.target.texture), uHeatLens: v(this.place), uHeatView: v(new THREE.Vector3(1, 1, 0)) }, finish: 'heatFinish' };
     this.canvas = inside.renderer?.domElement;
@@ -63,6 +65,8 @@ export class HeatLook implements Look {
     this.lens = lens;
     if (!whole) this.lifted.down();
     this.material.uniforms.uCrowns!.value = on.has('h1') ? 1 : 0;
+    this.material.uniforms.uRanks!.value = on.has('j1') ? 1 : 0;
+    this.leans = [...(on.has('j4') ? (['leanWind'] as const) : []), ...(on.has('j2') ? (['leanSlope'] as const) : [])];
   }
 
   replaces(): readonly TodayPart[] {
@@ -70,7 +74,7 @@ export class HeatLook implements Look {
   }
 
   needs(): readonly FieldName[] {
-    return ['flames'];
+    return ['flames', ...this.leans];
   }
 
   prepare(renderer: THREE.WebGLRenderer, camera: THREE.Camera): boolean {

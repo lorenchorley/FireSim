@@ -18,7 +18,7 @@ float groundAt(vec2 p) { return textureLod(uGround, (p - uGroundPlace.xy) / uGro
 `;
 
 export const FLAME_READ = /* glsl */ `
-uniform sampler2D uFlameTime;    // arrival, how long the high flame stands, life, burning
+uniform sampler2D uFlameTime;    // arrival, how long the high flame stands, life, 0 at the edge of the burning cells to 1 inside
 uniform sampler2D uFlameBody;    // height, heat, spread rate, in the crowns
 uniform sampler2D uFree;
 uniform vec4 uFlamePlace;
@@ -26,7 +26,10 @@ uniform float uFlameZero;
 uniform float uTallest;
 uniform float uFlameHeat;
 uniform float uLeastAngle;       // as today: a flame is never smaller on the screen than this
-uniform vec2 uLean;              // metres downwind per metre of height
+uniform vec2 uLean;              // metres downwind per metre of height, from the mean wind
+uniform bool uLeanOn;            // each place has its own: uLeanMap, the same place as the flame pictures
+uniform sampler2D uLeanMap;
+uniform float uLeanMost;         // the longest of them
 /** Metres to the nearest place that can hold a flame, seen from above; 0 or less: here. */
 float freeAround(vec2 p) {
   vec2 half2 = uFlamePlace.zw * 0.5;
@@ -54,6 +57,23 @@ vec4 smokeRead(vec3 p, out float above) {
   above = p.z - column.r;
   smokeStill = column.g;
   return textureLod(uSmoke, vec3(uv, sqrt(max(above, 0.0) / uSmokeTop)), 0.0);
+}
+`;
+
+/** H8: sunlight in the smoke, broken by the land (simulated) and by gaps in the smoke before the sun (decoration). Needs NOISE_READ. */
+export const BEAM_READ = /* glsl */ `
+uniform sampler2D uSunTop;       // height from which the sun is seen over the land
+uniform vec4 uSunTopPlace;
+uniform float uBeams;            // 0: no beams
+uniform vec3 uBeamEast;          // the plane that the sun looks at
+uniform vec3 uBeamUp;
+/** "sun" is the simulated part of the sunlight that comes through the smoke to p: only where it is broken can there be gaps. */
+float beamAt(vec3 p, float sun) {
+  if (uBeams <= 0.0) return sun;
+  float top = textureLod(uSunTop, (p.xy - uSunTopPlace.xy) / uSunTopPlace.zw, 0.0).r;
+  float n = textureLod(uNoise, vec3(dot(p, uBeamEast) / 400.0, dot(p, uBeamUp) / 400.0, uClock * 0.0035), 0.0).g;
+  float gaps = mix(1.0, 0.08 + 2.2 * smoothstep(0.42, 0.60, n), smoothstep(0.01, 0.12, sun) * (1.0 - smoothstep(0.75, 0.98, sun)));
+  return min(sun * mix(1.0, smoothstep(-14.0, 14.0, p.z - top) * gaps, uBeams), 1.0);
 }
 `;
 
