@@ -3,6 +3,7 @@
  * The numbers come from the simulation through emberPaths.ts and smallFires.ts. What is decoration is listed in LOOKS.md.
  */
 import * as THREE from 'three';
+import { prepareShaders } from '../prepare';
 import type { SimSnapshot } from '../../../../../src/core/types';
 import type { SceneInside } from '../../air/sceneInside';
 import type { Look, LookFrame, TodayPart } from '../lookTypes';
@@ -50,7 +51,7 @@ export class EmberLook implements Look {
       this.compiling = 'yes';
       const scene = new THREE.Scene();
       for (const b of this.batches()) scene.add(new THREE.Mesh(b.mesh.geometry, b.mesh.material));
-      void renderer.compileAsync(scene, camera).then(() => (this.compiling = 'done'));
+      void prepareShaders(renderer, scene, camera).then(() => (this.compiling = 'done'));
     }
     return this.compiling === 'done';
   }
