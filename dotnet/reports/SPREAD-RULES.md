@@ -1,12 +1,13 @@
-# Start of fires, the shape of the front, two corrections and the distance on slopes
+# Start of fires, their size, the shape of the front, two corrections and the distance on slopes
 
-Six parameters of the C# fire spread, all **off** by default. Off, the engine gives the recorded results of the TypeScript, bit for bit.
+Seven parameters of the C# fire spread, all **off** by default. Off, the engine gives the recorded results of the TypeScript, bit for bit.
 
 | Parameter (`Fs.Solver/Fire/Spread/Params.cs`) | What it does | Recommendation |
 |---|---|---|
 | `LevelSet.SecondOrder` | The front moves correctly in every direction of the grid (section 6) | **On**, with the next one |
 | `Junction.OnlyClosing` | One fire alone is no longer taken for two fires that meet (section 6) | **On** |
-| `Build.ByWidthAndFuel` | Slow start by the width of what was lit and by the fuel (D44) | **On, only together with the two above.** Alone, condition 1 is not met |
+| `Build.ByWidthAndFuel` | Slow start by the width of what was lit and by the fuel (D44) | **On, only together with the two above and the one below.** Alone, condition 1 is not met and small drawn fires get worse |
+| `LevelSet.AreaAsDrawn` | A drawn area starts with the size drawn (section 7) | **On, together with `ByWidthAndFuel`** |
 | `NoFireWindWhereNoSpread` | A cell that cannot burn now has no share of fire-made wind | **On** |
 | `KeepFarDistances` | A checkpoint keeps every distance that an ignition set | **On** |
 | `RatesAlongGround` | The rates hold along the ground, the front moves on the map | **Off.** The sources do not settle it |
@@ -183,3 +184,35 @@ With the corrections the error falls with the cells: order 0.8 to 1.0 with no sl
 **Tried and not kept.** Second order alone, with the shortcut: 45 degrees +23.5 % at 15 m. A smaller limit in depth, no smoothing, half the time step, distances renewed more or less often: no real gain. Slopes taken from the side where the fire comes from: good with the shortcut (+4 % at 30 m), but +12 % at 15 m, and worse without it.
 
 **A limit was needed.** A first version let the burnt cells beside a barrier get deeper as long as the fire waited there. When the barrier got fuel, the fire jumped. The limit of the TypeScript (3 cells) now holds there too. A limit of one cell stopped the sideways run on lee slopes.
+
+## 7. The size of a fire when it is lit
+
+**The fault.** The app makes everything that is lit larger by 0.75 cells on all sides: 22.5 m with cells of 30 m. A drawn circle of 60 m starts at 82.5 m, which is 1.9 times the area. Found by the reference simulation. The TypeScript has the same fault.
+
+**The option.** With `AreaAsDrawn` an area starts with the size drawn, plus its own radius if it has one. An area that holds no cell centre is made larger only until it lights the nearest cell that can burn. Points and lines keep the margin: without it most of them would light no cell.
+
+**The test.** Grass, flat, wind of 4 m/s, cells of 30 m, mean of 9 places inside a cell. The drawing is compared with the exact front of section 6 that starts from the drawing, with the speeds of the corrected slow start. That start is taken as right because it meets the marks on the measured line fires (section 2); this test does not prove it. Study: `DrawnFireStudy`. Error of the burnt area:
+
+| Drawn | After | Today | Only `AreaAsDrawn` | Only `ByWidthAndFuel` | Both | Both, and the front corrected |
+|---|---|---|---|---|---|---|
+| Circle, radius 60 m | 4 min | +33 % | -12 % | **+45 %** | -2 % | -4 % |
+| | 10 min | +18 % | -9 % | **+31 %** | +2 % | -2 % |
+| | 30 min | +10 % | -3 % | **+17 %** | +3 % | -1 % |
+| Circle, radius 150 m | 4 min | +22 % | -2 % | +23 % | -1 % | -1 % |
+| Strip, 20 by 300 m | 4 min | +43 % | -7 % | +45 % | -6 % | -19 % |
+| | 30 min | +13 % | 0 % | +15 % | +1 % | -6 % |
+| Square, 10 m | 4 min | +1 % | -72 % | +143 % | +3 % | -25 % |
+| | 30 min | -7 % | -19 % | +30 % | +11 % | -4 % |
+
+- Today two errors hide each other: the margin makes a small fire too large, the slow start makes it too slow. Correcting only the slow start makes small drawn fires worse. Correcting only the size makes them too small. The two go on together.
+- With cells of 10 m, both options and the corrected front, the circles are within 1 % of the exact area.
+- **Limit.** An area narrower than a cell is too small at first with the corrected front: the grid cannot hold its shape. The error is still smaller than with the margin, but for the square of 10 m today, which is right at 4 minutes by chance.
+
+**Points and lines have the same excess, and keep it.** Burnt area against a fire that starts from a true point or line, cells of 30 m, corrected slow start and front:
+
+| Lit | At the start | 4 min | 10 min | 30 min |
+|---|---|---|---|---|
+| Line of 200 m | 22.5 m on each side | +37 %, 16 m too far ahead | +19 % | +9 % |
+| Point | a disc of 22.5 m, 0.16 ha | 3.1 times (0.41 for 0.13 ha) | +49 % | +14 % |
+
+The head of the point fire is right or a little behind (6 m behind after 10 minutes, 19 m after 30): the excess is in the width. For a real point fire of 0.13 ha one cell of 30 m (0.09 ha) is too coarse. Smaller cells are the cure, not a smaller margin.
