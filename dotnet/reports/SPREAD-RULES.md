@@ -1,10 +1,12 @@
-# Start of fires, two corrections and the distance on slopes
+# Start of fires, the shape of the front, two corrections and the distance on slopes
 
-Four parameters of the C# fire spread, all **off** by default. Off, the engine gives the recorded results of the TypeScript, bit for bit.
+Six parameters of the C# fire spread, all **off** by default. Off, the engine gives the recorded results of the TypeScript, bit for bit.
 
 | Parameter (`Fs.Solver/Fire/Spread/Params.cs`) | What it does | Recommendation |
 |---|---|---|
-| `Build.ByWidthAndFuel` | Slow start by the width of what was lit and by the fuel (D44) | **Off.** Condition 1 is not met |
+| `LevelSet.SecondOrder` | The front moves correctly in every direction of the grid (section 6) | **On**, with the next one |
+| `Junction.OnlyClosing` | One fire alone is no longer taken for two fires that meet (section 6) | **On** |
+| `Build.ByWidthAndFuel` | Slow start by the width of what was lit and by the fuel (D44) | **On, only together with the two above.** Alone, condition 1 is not met |
 | `NoFireWindWhereNoSpread` | A cell that cannot burn now has no share of fire-made wind | **On** |
 | `KeepFarDistances` | A checkpoint keeps every distance that an ignition set | **On** |
 | `RatesAlongGround` | The rates hold along the ground, the front moves on the map | **Off.** The sources do not settle it |
@@ -15,7 +17,7 @@ Set them with `SimulationOptions.Spread`. The studies behind the figures are in 
 
 | Condition of the contract, section 8 | Result |
 |---|---|
-| 1. The six open tests pass with longer windows, or their cause is found. If one still fails, the rule is not used | **Not met.** Five pass. One fails: wind along the diagonal of the grid |
+| 1. The six open tests pass with longer windows, or their cause is found. If one still fails, the rule is not used | **Met with the two corrections of the front** (section 6). Without them one test fails: wind along the diagonal of the grid. Its cause is found, and it is not the rule |
 | 2. The cells on the flanks that burn up to 6 % too early are explained | Met for the flanks, by comparison with a control. One case behind the fire is not explained |
 | 3. P-rotation passes, the checkpoint stays within its limit | Met. Seeds 101 to 108; same limit as without the rule |
 | 4. The C# runs give the figures of the study | Met. All 144 fires, largest difference 0.0004 m/s |
@@ -30,7 +32,9 @@ Set them with `SimulationOptions.Spread`. The studies behind the figures are in 
 | 90 minutes, 20 m cells | 6.6 % | 4.6 % | 10.5 % |
 | 90 minutes, 15 m cells | 10.2 % | 9.9 % | 10.3 % |
 
-The likely cause is the grid and not the rule: the difference is there with no slow start at all, and the old rule passes only with this window and this cell size. The head distance differs by at most 2 % after 90 minutes in every run. But the condition says that the rule is not used if one test still fails, and it does. The long test stays in `StartWindowTests`, set aside with its reason. The mark was not moved.
+The cause is in the solver of the front and not in the rule (section 6). It is there with the old rule, with the new rule and with no slow start. With the corrections, the test of 3 hours passes with both rules, with the same mark: `Step_DiagonalForThreeHoursWithFrontCorrections_AgreesWithTheGridAxis`. The test without them stays in `StartWindowTests`, set aside with its reason. The mark was not moved.
+
+**Why 5.6 % with the new rule and 3.3 % with the old one.** By chance. The ignition was moved to 25 places inside its cell, a few metres each time. The result of the test then goes from -7 to +9 % with the old rule, and from -5 to +11 % with the new one. The mean is +0.8 % and +1.3 %, with a spread of about 4 % (standard deviation). 4 of the 25 places fail with the old rule, 6 with the new one. The new rule adds no error of its own that these runs can show.
 
 The rewind test needs a spot fire. With seed 5, used by the TypeScript, none started within the longer window, with either rule. The test now takes the first seed from 5 to 16 that has one. It passes with both rules. P-moreWind passes on 6 km of flat ground.
 
@@ -128,3 +132,42 @@ Both corrections: **on**, once the comparison with the TypeScript is no longer n
 **Recommendation: off.** The likely answer is "along the ground", but it is not established for the rates that this app uses. Today's choice makes the fire faster on slopes, which is the safe side for training. The slope rule itself (twice the speed every 10 degrees) is less certain than this difference.
 
 **Limits of the parameter.** It is exact when the head runs straight up, down or along the slope. In between it is approximate. The sideways spread on lee slopes is not converted.
+
+## 6. The shape of the front
+
+**The test.** One point fire on flat ground, wind of 25 km/h at 0, 15, 30 and 45 degrees to the grid, cells of 30, 15, 10 and 7.5 m. Every cell has the same speeds, so the exact front is known: the small ellipses of all the steps, added up. Study: `GridStudy`.
+
+**Size of the cells alone is not the cause.** Error of the burnt area after 3 hours, no slow start:
+
+| Cells | Today: 0 / 15 / 30 / 45 degrees | With both corrections |
+|---|---|---|
+| 30 m | +2.8 / +4.1 / +8.8 / +15.1 % | -2.0 / -1.8 / -1.1 / -0.6 % |
+| 15 m | +1.1 / +2.1 / +12.3 / +26.2 % | -1.1 / -0.9 / -0.6 / -0.6 % |
+| 10 m | +1.2 / +1.9 / +16.0 / +23.7 % | -0.8 / -1.0 / -0.6 / -0.5 % |
+| 7.5 m | +1.6 / +4.3 / +14.9 / +22.1 % | -0.7 / -0.6 / -0.5 / -0.5 % |
+
+Today the error at 30 and 45 degrees does not get smaller with smaller cells. The fire is up to 58 % too wide. The old and the new slow start give the same picture (at 7.5 m and 45 degrees: +20.6 and +21.6 %).
+
+Ground burnt wrongly or missed, in percent of the exact area, 3 hours, largest of the four directions:
+
+| Slow start | Today, 30 / 15 / 10 / 7.5 m | Corrected, 30 / 15 / 10 / 7.5 m |
+|---|---|---|
+| none | 18.6 / 28.5 / 25.2 / 23.5 | 2.3 / 1.1 / 1.0 / 0.7 |
+| old rule | 15.0 / 25.1 / 23.4 / 21.9 | 3.3 / 2.0 / 1.3 / 1.1 |
+| new rule | 14.6 / 22.4 / 24.4 / 22.9 | 3.3 / 1.9 / 1.4 / 1.1 |
+
+With the corrections the error falls with the cells: order 0.8 to 1.0 with no slow start, 0.45 to 0.9 with the new rule.
+
+**Cause 1: burnt cells do not follow the front.** Once a cell has burnt, its depth behind the front grows at the speed that the front had when it passed, whatever happens next. This was put into the TypeScript because the head of a narrow fire was too slow. On a flank it pushes the front outwards. Without this shortcut the flanks no longer run outwards, but the head is 10 to 18 % too slow (30 m). With slopes of second order as well, the head is right too. `LevelSet.SecondOrder` does both.
+
+**Cause 2: one fire counted as two.** The app makes a fire faster where two fronts meet at a sharp angle. It compares only the directions of two pieces of front. The two sides of the tip of one narrow fire are also nearly opposite, so the tip got up to 1.97 times its speed. When the ignition is not in the middle of a row, the head was up to 21 % too far after 90 minutes. `Junction.OnlyClosing` also asks that the two pieces come closer to each other. Two fires that really meet keep their extra speed (tested).
+
+**What the corrections change elsewhere.**
+
+- Young fires are a little too small instead of too large. After 30 minutes, 30 m cells, new rule: area -11 to -17 %, today +1 to +7 %. The ground burnt wrongly or missed is less: 7 to 14 %, today 11 to 21 %.
+- The 131 other tests of the fire spread, run with the corrections on: 130 pass. One fails, `Step_WindTurnsNinetyDegrees_MakesTheFlankTheHead`: it looks at a point that burns today and not with the corrections. The exact front does not reach that point either (686 m, the point is at 705 m), so the test holds only because the flank is too wide today. It must be moved when the corrections become the default.
+- With the new slow start as well, 128 of 131 pass. The three others are tests of the TypeScript with a window that is too short for that rule (section 1).
+
+**Tried and not kept.** Second order alone, with the shortcut: 45 degrees +23.5 % at 15 m. A smaller limit in depth, no smoothing, half the time step, distances renewed more or less often: no real gain. Slopes taken from the side where the fire comes from: good with the shortcut (+4 % at 30 m), but +12 % at 15 m, and worse without it.
+
+**A limit was needed.** A first version let the burnt cells beside a barrier get deeper as long as the fire waited there. When the barrier got fuel, the fire jumped. The limit of the TypeScript (3 cells) now holds there too. A limit of one cell stopped the sideways run on lee slopes.

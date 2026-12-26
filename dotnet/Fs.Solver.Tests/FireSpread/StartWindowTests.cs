@@ -98,7 +98,7 @@ public sealed class StartWindowTests
     [TestCategory("FireSpread")]
     [DataRow(false)]
     [DataRow(true)]
-    [Ignore("Fails with both rules, and the mark of 5 % is not moved: burnt cells differ by 11.4 % (old rule) and 9.1 % (new rule) after three hours. See reports/SPREAD-RULES.md.")]
+    [Ignore("Fails with both rules without the corrections of the front: burnt cells differ by 11.4 % (old rule) and 9.1 % (new rule), and the mark of 5 % is not moved. Cause found; with the corrections the next test passes. See reports/SPREAD-RULES.md, section 6.")]
     public void Step_WindAlongTheDiagonalForThreeHours_AgreesWithTheGridAxis(bool rule)
     {
         // Arrange
