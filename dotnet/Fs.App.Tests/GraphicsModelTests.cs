@@ -21,6 +21,16 @@ public sealed class GraphicsModelTests
         new("i", "I", false, LookGroup.Smoke, LookControl.Switch, LookFrom.Light, ""),
     ];
 
+    /// <summary>The same with parts: p of a, q of a and s, r of s, which only "Everything" has.</summary>
+    private static readonly MapLook[] WithParts =
+    [
+        .. List,
+        new("s", "S", true, LookGroup.Smoke, LookControl.Style, LookFrom.Balanced, "", "smoke"),
+        new("p", "P", true, LookGroup.Fire, LookControl.Part, LookFrom.Balanced, "", Needs: ["a"]),
+        new("q", "Q", true, LookGroup.Fire, LookControl.Part, LookFrom.Balanced, "", Needs: ["a", "s"]),
+        new("r", "R", true, LookGroup.Smoke, LookControl.Part, LookFrom.Everything, "", Needs: ["s"]),
+    ];
+
     private static GraphicsNow Now(GraphicsChoice c) => GraphicsModel.Resolve(c, null, null, List);
     private static GraphicsChoice Chosen(GraphicsQuality q) => new() { Quality = q };
 
@@ -266,6 +276,114 @@ public sealed class GraphicsModelTests
 
         // Assert
         Assert.AreEqual((10.0, 1.0, 10.0 + plan.Count - 1), (measured!.PlainMs, measured.MoreOf("a")!.Value, measured.EverythingMs!.Value));
+    }
+
+    /// <summary>
+    /// What:  a part is measured with the looks that it needs, and compared with them.
+    /// Why:   a part draws nothing alone: its cost would be 0 ms and it would be called light.
+    /// ELI18: Some looks are a part of another look. The program measures both together and takes the time of the other look away.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    [DataRow("p", "a p", "a")]
+    [DataRow("q", "a s q", "a+s")]
+    [DataRow("r", "s r", "s")]
+    public void Plan_APart_IsMeasuredWithTheLooksItNeeds(string part, string looks, string over)
+    {
+        // Arrange
+        const string plain = "plain";
+
+        // Act
+        var plan = LookMeasurement.Plan(WithParts);
+
+        // Assert
+        var step = plan.Single(p => p.Key == part);
+        Assert.AreEqual((looks, over, plain), (string.Join(' ', step.Looks), step.Over, plan.Single(p => p.Key == over).Over));
+    }
+
+    /// <summary>
+    /// What:  the cost of a part is its time minus the time of the looks that it needs.
+    /// Why:   the part would carry the whole cost of its look and be called heavy.
+    /// ELI18: The flames take 20 and the flames with the part take 24. The part costs 4.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    public void From_APart_CostsWhatItAddsToItsLook()
+    {
+        // Arrange
+        var plan = LookMeasurement.Plan(WithParts);
+        var costs = plan.Select(p => new LookCost(p.Looks, p.Key switch { "a" => 20, "p" => 24, _ => 10 }, 30, null)).ToArray();
+
+        // Act
+        var measured = LookMeasurement.From(plan, costs, null, "1");
+
+        // Assert
+        Assert.AreEqual(4.0, measured!.MoreOf("p"));
+    }
+
+    /// <summary>
+    /// What:  no quality holds a part without the looks that it needs.
+    /// Why:   Settings would show a switch that is on and does nothing.
+    /// ELI18: A part cannot work alone. The test looks for a part alone in each quality of the real list.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    [DataRow(GraphicsQuality.Everything)]
+    [DataRow(GraphicsQuality.Balanced)]
+    [DataRow(GraphicsQuality.Light)]
+    [DataRow(GraphicsQuality.Plain)]
+    public void LooksOf_RealList_HoldsNoPartWithoutItsLook(GraphicsQuality quality)
+    {
+        // Arrange
+        var all = MapLooks.All;
+
+        // Act
+        var looks = GraphicsModel.LooksOf(quality);
+
+        // Assert
+        Assert.IsEmpty(all.Where(l => looks.Contains(l.Id) && GraphicsModel.Missing(l, looks).Count > 0).ToList());
+    }
+
+    /// <summary>
+    /// What:  a look that goes off takes its parts with it.
+    /// Why:   parts would stay on with nothing to draw them.
+    /// ELI18: The person chooses plain flames. The parts of the other flames are then off too.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    public void Style_PlainFlames_SwitchesTheirPartsOff()
+    {
+        // Arrange
+        var choice = Chosen(GraphicsQuality.Balanced);
+        var now = GraphicsModel.Resolve(choice, null, null, WithParts);
+
+        // Act
+        var next = GraphicsModel.Resolve(GraphicsModel.Style(choice, now, "flames", null, WithParts), null, null, WithParts);
+
+        // Assert
+        Assert.AreEqual("c f g s", string.Join(' ', next.Looks));
+    }
+
+    /// <summary>
+    /// What:  a look that comes on again brings back the parts that the person had, and no other.
+    /// Why:   the person would have to choose the parts again each time.
+    /// ELI18: The person had one part on and one part off. The look goes off and on. The parts are as before.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    public void Style_OffAndOnAgain_BringsBackThePartsOfThePerson()
+    {
+        // Arrange
+        GraphicsNow Read(GraphicsChoice c) => GraphicsModel.Resolve(c, null, null, WithParts);
+        var choice = Chosen(GraphicsQuality.Balanced);
+        choice = GraphicsModel.Switch(choice, Read(choice), "p", false, WithParts);
+        choice = GraphicsModel.Style(choice, Read(choice), "flames", null, WithParts);
+
+        // Act
+        choice = GraphicsModel.Style(choice, Read(choice), "flames", "a", WithParts);
+
+        // Assert
+        Assert.AreEqual("a c f g s q", string.Join(' ', Read(choice).Looks));
     }
 
     /// <summary>

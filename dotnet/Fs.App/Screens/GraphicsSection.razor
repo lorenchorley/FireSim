@@ -33,6 +33,19 @@
                 <Segmented @key="style" TValue="string" Label="@(style == MapLooks.Flames ? "Style of the flames" : "Style of the smoke")" Options="Styles(styles)" Columns="2"
                            Value="@(styles.FirstOrDefault(l => now.Looks.Contains(l.Id))?.Id ?? PLAIN)" ValueChanged="@(id => Set(c => GraphicsModel.Style(c, now, style!, id == PLAIN ? null : id)))" TestId="@($"style-{style}")" />
             }
+            @foreach (var look in styles)
+            {
+                if (GraphicsModel.PartsOf(look.Id) is not { Count: > 0 } parts) continue;
+                <div class="list card-list settings-parts" role="group" aria-label="@($"Parts of: {look.Name}")" data-testid="@($"parts-{look.Id}")" @key="@($"parts-{look.Id}")">
+                    @foreach (var part in parts)
+                    {
+                        var missing = GraphicsModel.Missing(part, now.Looks);
+                        <Toggle @key="part.Id" Label="@part.Name" Value="now.Looks.Contains(part.Id)" Disabled="missing.Count > 0" TestId="@($"look-{part.Id}")"
+                                Description="@($"{part.Text} {(missing.Count > 0 ? $"Only with: {GraphicsModel.Names(missing).ToLowerInvariant()}." : $"Cost: {Cost(part.Id)}.")}")"
+                                ValueChanged="@(on => Set(c => GraphicsModel.Switch(c, now, part.Id, on)))" />
+                    }
+                </div>
+            }
             @if (switches.Count > 0)
             {
                 <div class="list card-list">

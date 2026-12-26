@@ -51,9 +51,10 @@ A look writes nothing back to the snapshot.
 | Column | Meaning |
 |---|---|
 | `Group` | The heading in *Settings*: fire, smoke, embers, land, sky, camera |
-| `Control` | `Switch`: a costly look with its own switch. `Small`: one of the *Small extras*. `Style`: one way to draw the flames or the smoke. `View`: opened on the map. `Phone`: a light look of a phone |
+| `Control` | `Switch`: a costly look with its own switch. `Small`: one of the *Small extras*. `Style`: one way to draw the flames or the smoke. `Part`: a part of other looks, with its switch under the first of them. `View`: opened on the map. `Phone`: a light look of a phone |
 | `From` | The lightest quality that has it: `Light`, `Balanced`, `Everything`, or `OnlyByHand` |
 | `Style` | `flames` or `smoke`. Of two looks with the same style only the first of the list is drawn |
+| `Needs` | For a `Part`: the looks without which it draws nothing. While one of them is off, the part is off and its switch is closed. When it comes on again, the part comes back as the person had it. No quality holds a part without them |
 
 Which quality gives what, the start value and the limits of light, medium and heavy are in `Fs.App/GraphicsModel.cs`. On a computer that is not measured, the map starts with *Balanced*.
 
@@ -132,7 +133,7 @@ Second measurement at commit c2a4527c with H1, H4 and H6, minute 8, 1024 x 576. 
 
 How thick the smoke looks comes from the model's own smoke, with a physical estimate written in `volume/smokeField.ts` (`LOSS_PER_UNIT`). The fast detail has no smoke in its air. There the same estimated column as today is drawn, and `LookStats().Volume` says `estimated`.
 
-H1 needs G4, H6, H7 and J7 need G9, and H4 needs both: alone they draw nothing. They are parts of the same walk, so each alone costs nothing in a measurement.
+H1 needs G4, H6, H7 and J7 need G9, and H4 needs both: alone they draw nothing. They are parts of the same walk, so each alone costs nothing in a measurement. *Measure on this computer* therefore measures a part together with the looks that it needs, and takes their time away (`LookMeasurement.Plan`).
 
 Not drawn on purpose: trees ahead of the front that catch fire like torches, as in the sketch of H1. The simulation does not say that they burn.
 

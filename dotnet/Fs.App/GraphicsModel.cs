@@ -86,13 +86,24 @@ public static class GraphicsModel
 
     /// <summary>One switch, or all small extras with <see cref="SMALL"/>.</summary>
     public static GraphicsChoice Switch(GraphicsChoice choice, GraphicsNow now, string id, bool on, IReadOnlyList<MapLook>? list = null) =>
-        Changed(choice, now, on ? [.. now.Looks, id] : now.Looks.Where(i => i != id && !(id == SMALL && Is(i, LookControl.Small, list))), list);
+        Changed(choice, now, on ? [.. Wanted(choice, now, list), id] : Wanted(choice, now, list).Where(i => i != id && !(id == SMALL && Is(i, LookControl.Small, list))), list);
 
     /// <summary>One way to draw the flames or the smoke; null: the plain one.</summary>
     public static GraphicsChoice Style(GraphicsChoice choice, GraphicsNow now, string style, string? id, IReadOnlyList<MapLook>? list = null)
     {
         var others = (list ?? MapLooks.All).Where(l => l.Style == style).Select(l => l.Id).ToHashSet();
-        return Changed(choice, now, now.Looks.Where(i => !others.Contains(i)).Concat(id is null ? [] : [id]), list);
+        return Changed(choice, now, Wanted(choice, now, list).Where(i => !others.Contains(i)).Concat(id is null ? [] : [id]), list);
+    }
+
+    /// <summary>
+    /// What is drawn, and the parts that wait for a look that is off: they come back with it. Those of "My own" are the
+    /// person's; any other quality has the parts of "Balanced" ready.
+    /// </summary>
+    private static IEnumerable<string> Wanted(GraphicsChoice choice, GraphicsNow now, IReadOnlyList<MapLook>? list)
+    {
+        var all = list ?? MapLooks.All;
+        var source = choice.Quality == GraphicsQuality.Own && choice.Looks is not null ? choice.Looks : LooksOf(GraphicsQuality.Balanced, list);
+        return now.Looks.Concat(all.Where(l => l.Control == LookControl.Part && source.Contains(l.Id) && Missing(l, now.Looks, list).Count > 0).Select(l => l.Id));
     }
 
     private static bool Is(string id, LookControl control, IReadOnlyList<MapLook>? list) => (list ?? MapLooks.All).Any(l => l.Id == id && l.Control == control);
@@ -100,7 +111,8 @@ public static class GraphicsModel
     /// <summary>"My own" as soon as one switch differs; the quality again when the last difference is taken back.</summary>
     private static GraphicsChoice Changed(GraphicsChoice choice, GraphicsNow now, IEnumerable<string> ids, IReadOnlyList<MapLook>? list)
     {
-        var looks = Expand(ids, list);
+        var wanted = ids.ToList();
+        var looks = Expand(wanted, list);
         foreach (var q in new[] { now.Quality, GraphicsQuality.Everything, GraphicsQuality.Balanced, GraphicsQuality.Light, GraphicsQuality.Plain })
         {
             if (q != GraphicsQuality.Own && LooksOf(q, list).SequenceEqual(looks) && (looks.Length == 0 || DetailOf(q) == now.Detail)) return choice with { Quality = q };
@@ -108,13 +120,21 @@ public static class GraphicsModel
 
         // The small extras are kept as one word, so that a later version's belong to them too.
         var small = looks.Any(i => Is(i, LookControl.Small, list));
-        string[] saved = [.. looks.Where(i => !Is(i, LookControl.Small, list)), .. small ? [SMALL] : Array.Empty<string>()];
+        var waiting = wanted.Where(i => !looks.Contains(i) && Is(i, LookControl.Part, list));
+        string[] saved = [.. looks.Where(i => !Is(i, LookControl.Small, list)), .. waiting, .. small ? [SMALL] : Array.Empty<string>()];
         return choice with { Quality = GraphicsQuality.Own, Looks = saved, Detail = now.Detail };
     }
 
     // ── what Settings shows ──
 
     public static IReadOnlyList<MapLook> Shown(LookControl control, IReadOnlyList<MapLook>? list = null) => [.. (list ?? MapLooks.All).Where(l => l.Built && l.Control == control)];
+
+    /// <summary>The parts of a look, for the switches under it. A part of two looks stands under the first.</summary>
+    public static IReadOnlyList<MapLook> PartsOf(string id, IReadOnlyList<MapLook>? list = null) => [.. Shown(LookControl.Part, list).Where(l => l.Needs![0] == id)];
+
+    /// <summary>The looks that a part needs and that are off.</summary>
+    public static IReadOnlyList<MapLook> Missing(MapLook part, IReadOnlyList<string> on, IReadOnlyList<MapLook>? list = null) =>
+        [.. (list ?? MapLooks.All).Where(l => part.Needs?.Contains(l.Id) == true && !on.Contains(l.Id))];
 
     public static LookWeight Weight(double? moreMs) => moreMs switch { null => LookWeight.NotMeasured, >= HEAVY_FROM_MS => LookWeight.Heavy, >= MEDIUM_FROM_MS => LookWeight.Medium, _ => LookWeight.Light };
 
@@ -164,6 +184,9 @@ public static class GraphicsModel
     }
 }
 
+/// <summary>One thing to measure. Its cost is its time minus that of the step <paramref name="Over"/>.</summary>
+public sealed record MeasureStep(string Key, string[] Looks, string Over = LookMeasurement.PLAIN);
+
 /// <summary>What the looks cost on one computer, measured on an open map ("Measure on this computer").</summary>
 public sealed record LookMeasurement
 {
@@ -174,35 +197,46 @@ public sealed record LookMeasurement
     public double PlainMs { get; init; }
     /// <summary>One picture with all looks at the finest detail (ms).</summary>
     public double? EverythingMs { get; init; }
-    /// <summary>What each look adds to a picture (ms), by its id; the small extras together under <see cref="GraphicsModel.SMALL"/>.</summary>
+    /// <summary>What each look adds to a picture (ms), by its id; a part: what it adds to the looks that it needs; the small extras together under <see cref="GraphicsModel.SMALL"/>.</summary>
     public IReadOnlyDictionary<string, double> MoreMs { get; init; } = new Dictionary<string, double>();
 
-    /// <summary>The preference.</summary>
-    public const string KEY = "lookCosts";
+    /// <summary>The preference. The 2: until 2026-12-26 the map drew its own pictures in between, and the times were too long.</summary>
+    public const string KEY = "lookCosts2";
+    public const string PLAIN = "plain";
+    public const string EVERYTHING = "everything";
 
     /// <summary>The finest detail: what is shown is the most that a look can cost.</summary>
     public const int DETAIL = 0;
 
-    /// <summary>What to measure, in order: the plain map, each choice of Settings, all looks.</summary>
-    public static IReadOnlyList<(string Key, string[] Looks)> Plan(IReadOnlyList<MapLook>? list = null)
+    /// <summary>What to measure, in order: the plain map, each choice of Settings, all looks. A part draws nothing alone, so it is measured with the looks that it needs, and compared with them.</summary>
+    public static IReadOnlyList<MeasureStep> Plan(IReadOnlyList<MapLook>? list = null)
     {
-        var plan = new List<(string, string[])> { ("plain", []) };
-        plan.AddRange((list ?? MapLooks.All).Where(l => l.Built && l.Control is (LookControl.Switch or LookControl.Style)).Select(l => (l.Id, new[] { l.Id })));
+        var plan = new List<MeasureStep> { new(PLAIN, []) };
+        plan.AddRange((list ?? MapLooks.All).Where(l => l.Built && l.Control is (LookControl.Switch or LookControl.Style)).Select(l => new MeasureStep(l.Id, [l.Id])));
+        foreach (var part in GraphicsModel.Shown(LookControl.Part, list))
+        {
+            var with = MapLooks.Clean([.. part.Needs!, part.Id], list ?? MapLooks.All);
+            if (!with.Contains(part.Id)) continue; // a look that it needs is not built
+            var over = string.Join('+', part.Needs!);
+            if (plan.All(p => p.Key != over)) plan.Add(new(over, [.. with.Where(i => i != part.Id)]));
+            plan.Add(new(part.Id, with, over));
+        }
+
         var small = GraphicsModel.Shown(LookControl.Small, list).Select(l => l.Id).ToArray();
-        if (small.Length > 0) plan.Add((GraphicsModel.SMALL, small));
-        plan.Add(("everything", GraphicsModel.LooksOf(GraphicsQuality.Everything, list)));
+        if (small.Length > 0) plan.Add(new(GraphicsModel.SMALL, small));
+        plan.Add(new(EVERYTHING, GraphicsModel.LooksOf(GraphicsQuality.Everything, list)));
         return plan;
     }
 
     /// <summary>Null when the map did not answer every line of the plan: it was stopped, or it cannot draw the looks.</summary>
-    public static LookMeasurement? From(IReadOnlyList<(string Key, string[] Looks)> plan, IReadOnlyList<LookCost> costs, string? chip, string version)
+    public static LookMeasurement? From(IReadOnlyList<MeasureStep> plan, IReadOnlyList<LookCost> costs, string? chip, string version)
     {
         if (costs.Count != plan.Count || plan.Where((p, i) => !p.Looks.SequenceEqual(costs[i].Looks)).Any()) return null;
-        var plain = costs[0].FrameMs;
+        var ms = plan.Select((p, i) => (p.Key, costs[i].FrameMs)).ToDictionary(x => x.Key, x => x.FrameMs);
         return new LookMeasurement
         {
-            Chip = chip, Version = version, PlainMs = plain, EverythingMs = costs[^1].FrameMs,
-            MoreMs = plan.Select((p, i) => (p.Key, More: Math.Round(Math.Max(0, costs[i].FrameMs - plain), 2))).Where(x => x.Key is not ("plain" or "everything")).ToDictionary(x => x.Key, x => x.More),
+            Chip = chip, Version = version, PlainMs = ms[PLAIN], EverythingMs = ms[EVERYTHING],
+            MoreMs = plan.Where(p => p.Key is not (PLAIN or EVERYTHING)).ToDictionary(p => p.Key, p => Math.Round(Math.Max(0, ms[p.Key] - ms[p.Over]), 2)),
         };
     }
 
