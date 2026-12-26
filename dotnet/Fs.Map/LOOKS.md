@@ -77,6 +77,7 @@ Which quality gives what, the start value and the limits of light, medium and he
 - The first four seconds after opening, and one second after each change, are not judged. After 15 seconds with room the finer level is tried again. Each time that it proves too slow, the wait doubles.
 - The smoke has a picture of its own with half the side of that one: a quarter of the rays. It holds the light of the smoke, and how much smoke lies before each of eight distances along the ray. So flames, trees and rock can stand inside the smoke. Four rays side by side start at four parts of a step, and the reading takes the mean of just these four: the smoke has no grain.
 - J5 takes up to 28 more steps for each ray of the smoke. It is drawn at the finest level only.
+- A small picture says for each fire cell how high the highest flame within two cells is. A step that finds no flame reads it, and leaps only as far as these flames allow. Without it a ray leaps over a high flame beside empty ground, and dark dots show in the front.
 - The lean of the flames (J2, J4) is stored beside the free distances, which the walk reads anyway.
 - From far away (500 to 1500 m from the flames) the side of the smaller picture shrinks by a tenth.
 - The smoke over the front (H4) is read once for several steps of the flames. A ray ends behind flames or smoke that let less than 4 % through.

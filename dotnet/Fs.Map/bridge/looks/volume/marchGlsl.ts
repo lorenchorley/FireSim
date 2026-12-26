@@ -61,8 +61,13 @@ float flame(vec3 p, float ground, float t, out float heat, out float tall, out f
   tall = max(max(b.x, 0.5), t * uLeastAngle * mix(0.3 + 0.7 * b.y, 0.12 + 0.88 * b.y * b.y, uRanks));
   float since = uTime - uFlameZero - a.x;
   float here = smoothstep(0.0, 0.22, a.w) * smoothstep(0.0, 20.0, since) * (1.0 - smoothstep(a.z * 0.55, a.z * 1.35, since));
-  leap = max((h - 1.5 * tall) * 0.6, 0.09 * tall);
-  if (here <= 0.0 || h > 1.6 * tall || h < -3.0) return 0.0;
+  leap = 0.09 * tall;
+  if (here <= 0.0 || h > 1.6 * tall || h < -3.0) {
+    // The place below may hold no flame, or a low one, while high ones stand beside it: they say how far a leap may go.
+    float near = max(textureLod(uNear, uv, 0.0).r, t * uLeastAngle);
+    leap = max(min((h - 1.5 * near) * 0.6, 0.8 * uNearReach), clamp((h - 1.5 * tall) * 0.6, leap, max(0.09 * near, leap)));
+    return 0.0;
+  }
   h = max(h, 0.0);
   // The front: a high wall that stands as deep as it is tall, more or less. Behind it low flames, here and there.
   float high = clamp(max(a.y, 0.75 * mix(1.0, mix(0.35, 1.0, smoothstep(0.02, 0.25, b.z)), uRanks) * tall / max(b.z, 0.003)), 1.0, a.z * 0.9);

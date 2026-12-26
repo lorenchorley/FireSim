@@ -21,6 +21,8 @@ export const FLAME_READ = /* glsl */ `
 uniform sampler2D uFlameTime;    // arrival, how long the high flame stands, life, 0 at the edge of the burning cells to 1 inside
 uniform sampler2D uFlameBody;    // height, heat, spread rate, in the crowns
 uniform sampler2D uFree;         // metres without flames around a place; with uLeanOn also the lean of the flames there, east and north, and the longest near by
+uniform sampler2D uNear;         // the highest flame within uNearReach metres
+uniform float uNearReach;
 uniform vec4 uFlamePlace;
 uniform float uFlameZero;
 uniform float uTallest;
