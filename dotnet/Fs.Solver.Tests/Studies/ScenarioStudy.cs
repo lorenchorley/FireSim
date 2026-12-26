@@ -86,7 +86,7 @@ public sealed class ScenarioStudy
     }
 
     /// <summary>
-    /// What:  burnt area of the fire of the Warrumbungle Range before it reaches the edge of the map, with fire cells of 30, 20 and 15 m, without and with the
+    /// What:  burnt area of the fire of the Warrumbungle Range before it reaches the edge of the map, with fire cells of 30 and 20 m (the smallest that the level allows), without and with the
     ///        corrections of the front. No embers; the same first circle of 60 m for all cells.
     /// Why:   on real ground no exact fire is known. The better scheme is the one that gives the same fire with small and with large cells.
     /// ELI18: We burn the same hills with large and with small squares. A good calculation gives nearly the same fire.
@@ -102,7 +102,7 @@ public sealed class ScenarioStudy
         List<string> lines = ["cell_m,rule,minutes,area_ha,burnt_cells_on_the_edge"];
 
         // Act
-        foreach (double cell in new double[] { 30, 20, 15 })
+        foreach (double cell in new double[] { 30, 20 })
         {
             ScenarioData s = DemoScenarios.WithIgnitions(
                 DemoScenarios.Demo("warrumbungles", extent: 6000, tier: TierRequest.Fast, duration: 4 * 3600, options: new SimOptionsPatch { FireCellSize = cell }),
@@ -124,7 +124,7 @@ public sealed class ScenarioStudy
 
         // Assert
         StudyOut.Write("cells-warrumbungles.csv", lines);
-        Assert.HasCount(37, lines);
+        Assert.HasCount(25, lines);
     }
 
     /// <summary>

@@ -192,6 +192,15 @@ Today's fire is far too wide there, and more so with smaller cells. With a slow 
 
 What is real is the smaller area before the edge is reached: 423 against 623 ha after 60 minutes (-32 %). The wind there blows at 40 degrees to the grid with 38 km/h, the case of the table above. On flat ground the same two schemes differ by -18 % (forest, 60 minutes) and -22 % (grass, 30 minutes).
 
+The same hills without embers, one first circle of 60 m, before the edge is reached (level fast):
+
+| Fire cells | 30 min, today / corrected | 60 min | 90 min |
+|---|---|---|---|
+| 30 m | 42.7 / 32.7 ha | 206 / 167 ha | 651 / 423 ha (-35 %) |
+| 20 m | 44.2 / 32.9 ha | 229 / 173 ha | 672 / 443 ha (-34 %) |
+
+The corrected fire changes by 1 to 5 % with smaller cells, so it is not small because its cells are too large. These runs cannot say which of the two fires is right, because no exact fire is known on hills. The table on flat ground says it: there the corrected one is right. How much of the 35 % comes from the hills was not separated.
+
 **What the corrections change elsewhere.**
 
 - Young fires are a little too small instead of too large. After 30 minutes, 30 m cells, new rule: area -11 to -17 %, today +1 to +7 %. The ground burnt wrongly or missed is less: 7 to 14 %, today 11 to 21 %.
