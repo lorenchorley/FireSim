@@ -83,6 +83,12 @@ export function fireLamps(fire: FireField, time: number, most = MOST_LAMPS): Lam
   }
 }
 
+/** Which sides of the light picture are the end of the map (west, south, east, north; 1 or 0). There it keeps its light: no ground lies beyond that could show an edge. */
+export function mapSides(place: readonly [number, number, number, number], map: readonly [number, number, number, number]): [number, number, number, number] {
+  const at = (a: number, b: number): number => (Math.abs(a - b) < 1 ? 1 : 0);
+  return [at(place[0], map[0]), at(place[1], map[1]), at(place[0] + place[2], map[0] + map[2]), at(place[1] + place[3], map[1] + map[3])];
+}
+
 /** The square that the light picture covers (west, south, width, height, m): the lamps and what is up to `far` around them, inside the map. */
 export function lightPlace(lamps: readonly Lamp[], map: readonly [number, number, number, number], far = 1500): [number, number, number, number] {
   const xs = lamps.flatMap((l) => [l.ax, l.bx]);

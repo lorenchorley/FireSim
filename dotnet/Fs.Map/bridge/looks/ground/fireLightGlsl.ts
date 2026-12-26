@@ -15,6 +15,7 @@ uniform vec4 uLampA[${MOST_LAMPS}];   // one end of a piece of the front (m), fl
 uniform vec4 uLampB[${MOST_LAMPS}];   // the other end, area of flames per metre
 uniform int uLampCount;
 uniform vec4 uLightPlace;
+uniform vec4 uMapSides;   // 1 where a side of the picture is the end of the map: west, south, east, north
 in vec2 vUv;
 out vec4 result;
 
@@ -56,8 +57,8 @@ void main() {
     all += light * 0.22;
     way.z += light * 0.14;
   }
-  // The rim of the picture is dark, so that its edge is not seen; very near the flames the light stops growing.
-  vec2 rim = min(vUv, 1.0 - vUv) * uLightPlace.zw;
+  // The rim of the picture is dark where ground goes on beyond it, so that its edge is not seen; very near the flames the light stops growing.
+  vec2 rim = min(vUv * uLightPlace.zw + 1.0e4 * uMapSides.xy, (1.0 - vUv) * uLightPlace.zw + 1.0e4 * uMapSides.zw);
   // An eye that is used to the dark sees weak light well: far from the flames the light is raised (decoration).
   float seenLight = 2.1 * pow(all, 0.85);
   float kept = seenLight / (1.0 + seenLight / 6.0) * smoothstep(0.0, 400.0, min(rim.x, rim.y));

@@ -9,7 +9,7 @@ import type { SceneInside } from '../../air/sceneInside';
 import type { LookFrame } from '../lookTypes';
 import { prepareShaders } from '../prepare';
 import { FULL_SCREEN_VERT } from '../viewGlsl';
-import { fireLamps, lightPlace, MOST_LAMPS } from './fireLamps';
+import { fireLamps, lightPlace, mapSides, MOST_LAMPS } from './fireLamps';
 import { LAMPS_FRAG, LIGHT_MIX_FRAG, litTreeText } from './fireLightGlsl';
 
 const SIZE = 320;
@@ -48,7 +48,7 @@ export class FireLight {
     const v = (value: unknown): THREE.IUniform => ({ value });
     const pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>): THREE.RawShaderMaterial =>
       new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULL_SCREEN_VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false });
-    this.lampsMaterial = pass(LAMPS_FRAG, { ...view, uLampA: v(list()), uLampB: v(list()), uLampCount: v(0), uLightPlace: v(this.freshPlace) });
+    this.lampsMaterial = pass(LAMPS_FRAG, { ...view, uLampA: v(list()), uLampB: v(list()), uLampCount: v(0), uLightPlace: v(this.freshPlace), uMapSides: v(new THREE.Vector4()) });
     this.mixMaterial = pass(LIGHT_MIX_FRAG, { uShown: v(null), uNew: v(this.fresh.texture), uShownPlace: v(this.shownPlace), uLightPlace: v(this.freshPlace), uPart: v(1) });
   }
 
@@ -138,7 +138,11 @@ export class FireLight {
     this.lamps = lamps.length;
     u.uLampCount!.value = lamps.length;
     const map = [g.x0 - g.cellSize / 2, g.y0 - g.cellSize / 2, g.nx * g.cellSize, g.ny * g.cellSize] as const;
-    if (lamps.length > 0) this.freshPlace.set(...lightPlace(lamps, map));
+    if (lamps.length > 0) {
+      const place = lightPlace(lamps, map);
+      this.freshPlace.set(...place);
+      (u.uMapSides!.value as THREE.Vector4).set(...mapSides(place, map));
+    }
     lamps.forEach((l, i) => {
       const up = 0.5 * l.tall;
       const long = Math.max(1, Math.hypot(l.bx - l.ax, l.by - l.ay));

@@ -6,7 +6,7 @@ import { EmberLook } from '../embers/emberLook';
 import type { LookFrame } from '../lookTypes';
 import type { LookId } from '../looks';
 import { fingerprint, lineFire } from '../testRun';
-import { fireLamps, flameArea, lightPlace, MOST_LAMPS } from './fireLamps';
+import { fireLamps, flameArea, lightPlace, mapSides, MOST_LAMPS } from './fireLamps';
 import { FireLight } from './fireLight';
 import { litTreeText, putBeside } from './fireLightGlsl';
 
@@ -94,6 +94,18 @@ describe('lightPlace', () => {
     const place = lightPlace([lamp], [0, -500, 4000, 4000]);
     // Assert
     expect(place).toEqual([0, -500, 1600, 2000]);
+  });
+});
+
+describe('mapSides', () => {
+  /** What:  the sides of the light picture that are the end of the map are known.
+   *  Why:   a rock wall near the end of the map stayed dark beside the fire.
+   *  ELI18: The light gets weak at the edge of its picture. At the end of the map it must stay strong. */
+  it('mapSides marks only the sides where the map ends when the light picture touches them (G5)', () => {
+    // Act
+    const sides = mapSides([0, 100, 1000, 900], [0, -500, 4000, 1500]);
+    // Assert
+    expect(sides).toEqual([1, 0, 0, 1]);
   });
 });
 
