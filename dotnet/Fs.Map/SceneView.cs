@@ -111,13 +111,13 @@ public sealed class SceneView : IAsyncDisposable
         try
         {
             if (_air is not null) await (await _air).DisposeAsync();
-            await _map.InvokeVoidAsync("dispose");
-            await _map.DisposeAsync();
-            await _module.DisposeAsync();
+            // The page does these in order. The references are given back whatever becomes of the first call: a page that still
+            // holds one keeps the whole map, its ground and its last picture.
+            await Task.WhenAll(_map.InvokeVoidAsync("dispose").AsTask(), _map.DisposeAsync().AsTask(), _module.DisposeAsync().AsTask());
         }
-        catch (JSDisconnectedException)
+        catch (Exception e) when (e is JSDisconnectedException or OperationCanceledException)
         {
-            // The page is gone; so is the map.
+            // The page is gone, and the map with it; or it is busy and does the calls later.
         }
 
         _self.Dispose();
