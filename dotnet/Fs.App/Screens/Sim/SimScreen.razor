@@ -49,7 +49,7 @@
                 <button type="button" class="fab fab-sm compass-fab" data-testid="compass-fab" aria-label="Turn the map north up" @onclick="() => _view!.SetHeading(0).AsTask()">@Needle</button>
                 @if (Cliffs is not null)
                 {
-                    <button type="button" class="fab fab-sm" data-testid="cliffs-fab" aria-label="Cliffs from a photo" aria-pressed="@(_cliffs ? "true" : "false")" @onclick="() => _cliffs = !_cliffs"><Icon Name="cube" /></button>
+                    <button type="button" class="fab fab-sm" data-testid="cliffs-fab" aria-label="Cliffs from a photo" aria-pressed="@(_cliffs ? "true" : "false")" @onclick="ToggleCliffs"><Icon Name="image" /></button>
                 }
             </div>
             <MapMenu Id="MenuId.Tools" Label="Tools" Text="Tools" Dial="true" TestId="tools-menu" CurrentIcon="@ToolNow.Icon" CurrentLabel="@ToolNow.Label" Pressed="@ToolWord(U.Tool)" Items="_toolItems"
@@ -76,13 +76,13 @@
                         case ToolId.Air: <AirPanel Context="_panels.Context" OnClose="ClosePanel" /> break;
                     }
                 }
+                @if (Cliffs is { } cliffs)
+                {
+                    <DynamicComponent Type="cliffs.Panel" Parameters="CliffParameters" />
+                }
             </div>
             <Dock OnShow="ShowInsight" OnPulse="PulseBadge" OnTabChanged="SheetTop" Focus="FocusOn" />
             <Scrubber @ref="_scrubber" />
-            @if (Cliffs is { } cliffs)
-            {
-                <DynamicComponent Type="cliffs.Panel" Parameters="CliffParameters" />
-            }
         </CascadingValue>
     }
 </div>
@@ -113,11 +113,18 @@
     // "Cliffs from a photo": only where the shell gives it (the desktop application). While it waits for a point, a tap is its own.
     private bool _cliffs, _picking;
     private Contracts.ICliffFeature? Cliffs => Provided.GetService(typeof(Contracts.ICliffFeature)) as Contracts.ICliffFeature;
+    private void ToggleCliffs()
+    {
+        // One panel at a time: the other tool's panel goes when this one opens.
+        if (!_cliffs) ClosePanel();
+        _cliffs = !_cliffs;
+    }
+
     private Dictionary<string, object?> CliffParameters => new()
     {
         ["Scenario"] = Scenario,
         ["View"] = _view,
-        ["Open"] = _cliffs,
+        ["Open"] = _cliffs && !U.PanelOpen,
         ["OnClose"] = EventCallback.Factory.Create(this, () => _cliffs = false),
         ["OnPicking"] = EventCallback.Factory.Create<bool>(this, p => _picking = p),
     };

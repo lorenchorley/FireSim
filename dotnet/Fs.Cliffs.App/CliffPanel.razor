@@ -133,6 +133,9 @@
                         <label class="cliff-field">Licence
                             <input data-testid="cliff-licence" maxlength="300" value="@s.Licence" @onchange="e => s.Licence = Text(e)" />
                         </label>
+                        <label class="cliff-field">Width of view in degrees, if you know it (a phone's normal lens: about 70)
+                            <input data-testid="cliff-field-of-view" maxlength="5" inputmode="decimal" value="@s.Field" @onchange="e => s.Field = Text(e)" />
+                        </label>
                     </div>
 
                     <div class="cliff-box">

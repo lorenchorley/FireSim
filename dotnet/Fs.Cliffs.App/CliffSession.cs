@@ -36,6 +36,8 @@ public sealed class CliffSession(SiteTerrain terrain, ICliffShell shell, TimePro
     public string Licence { get; set; } = "";
     public string TakenOn { get; set; } = "";
     public bool AcceptUnsure { get; set; }
+    /// <summary>How wide the photo sees, in degrees, when the user knows it; else empty.</summary>
+    public string Field { get; set; } = "";
 
     // The work
     public bool Busy { get; private set; }
@@ -90,7 +92,7 @@ public sealed class CliffSession(SiteTerrain terrain, ICliffShell shell, TimePro
             });
             (Photo, Facts, PhotoWidth, PhotoHeight, PhotoView) = (file, read.facts, read.Width, read.Height, read.View);
             // A new photo: nothing of the one before is kept.
-            (Source, Licence) = ("", "");
+            (Source, Licence, Field) = ("", "", "");
             TakenOn = read.facts.TakenOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
         }
         catch (CliffException e)
@@ -160,7 +162,8 @@ public sealed class CliffSession(SiteTerrain terrain, ICliffShell shell, TimePro
         var look = LookAt;
         if (look is null && Points.Count > 0) look = new LocalFrame(Terrain.Grid.Origin).ToGeo(Points.Average(p => p.X), Points.Average(p => p.Y));
         DateOnly? day = DateOnly.TryParseExact(TakenOn.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
-        return new(Terrain, Photo!, Eye, look, [.. Points], Source: Source, Licence: Licence, TakenOn: day) { AcceptUnsureCamera = AcceptUnsure };
+        double? field = double.TryParse(Field.Trim(), CultureInfo.InvariantCulture, out var f) && f is >= 5 and <= 150 ? f : null;
+        return new(Terrain, Photo!, Eye, look, [.. Points], field, Source: Source, Licence: Licence, TakenOn: day) { AcceptUnsureCamera = AcceptUnsure };
     }
 
     /// <summary>
