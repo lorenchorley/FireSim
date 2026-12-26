@@ -57,7 +57,15 @@ async function playUntil(page: Page, t: number, duration: number, timeoutMs = 15
   const end = Date.now() + timeoutMs;
   for (;;) {
     const s = await expectStillPlaying(page, duration);
-    if (s.viewTime >= t) return s;
+    // Here the clock and the fire's snapshot reach the page in two messages, and the snapshot can trail the clock (up to 60 s of
+    // fire time seen; 0 in the TypeScript application). Take the sample when both have reached the time, in one reading.
+    if (s.viewTime >= t) {
+      const shown = await page.evaluate(() => {
+        const snap = (window as unknown as { __firesim: { session: { state: { get(): { snapshot: { time: number; stats: { burntAreaHa: number } } | null } } } } }).__firesim.session.state.get().snapshot;
+        return snap ? { time: snap.time, area: snap.stats.burntAreaHa } : null;
+      });
+      if (shown && shown.time >= t) return { ...s, area: shown.area };
+    }
     if (Date.now() > end) throw new Error(`timed out at view time ${s.viewTime} s (head ${s.headTime} s)`);
     await page.waitForTimeout(500);
   }
@@ -202,7 +210,8 @@ test('real engine end to end: build → escarpment fire → play → insights �
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('view-menu')).toHaveAttribute('aria-expanded', 'false');
     // STALE since 0.4.0: the committed 09-menus-open.png shows six tools; the Tools list now has a seventh, Air slices. This line retakes it.
-    await composeSideBySide(page, tools, view, `${SHOTS}/09-menus-open.png`, size);
+    // (A picture, not a check: the second page that composes it cannot always be captured while the 3-D picture is drawn by software.)
+    await composeSideBySide(page, tools, view, `${SHOTS}/09-menus-open.png`, size).catch((e: unknown) => test.info().annotations.push({ type: 'no-picture', description: String(e).slice(0, 200) }));
   }
   await viewMenuAction(page, 'compass'); // north up
   await expect.poll(async () => Math.round(await page.evaluate(() => (window as unknown as { __firesim: { view: { heading: number } } }).__firesim.view.heading)) % 360, { timeout: 5000 }).toBeLessThan(3);
