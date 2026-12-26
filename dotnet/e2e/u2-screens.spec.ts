@@ -4,6 +4,7 @@
  */
 import { test, type Page } from '@playwright/test';
 import { acceptNotice, animationsDone } from '../../e2e/helpers';
+import { APP } from './doors';
 
 const shots = process.env.FS_SHOTS;
 const app = process.env.SHOT_APP ?? 'net';
@@ -28,7 +29,7 @@ for (const size of ['phone', 'desktop'] as const) {
     test(`pictures: ${size}, ${theme}`, async ({ page }) => {
       test.skip(!shots, 'FS_SHOTS is not set');
       if (size === 'desktop') await page.setViewportSize({ width: 1280, height: 800 });
-      await page.goto(`/?mock=1&theme=${theme}`);
+      await page.goto(`/?${APP}&theme=${theme}`);
       await acceptNotice(page);
       await page.getByTestId('site-katoomba').click();
       await page.waitForTimeout(800);

@@ -488,7 +488,7 @@ public sealed class SetupModelTests
         var historic = SetupModel.DefaultSetup(NOW) with { Weather = WeatherChoice.Replay };
 
         // Act
-        foreach (var site in DemoSiteList.DEMO_SITES)
+        foreach (var site in Fs.Scenario.Data.DemoSites.All)
         foreach (var s in new[] { SetupModel.WithSite(historic, site.Id), Historic(site.Id) })
         {
             var hasDay = Content.REPLAYS.Any(r => r.SiteId == site.Id);
@@ -539,6 +539,25 @@ public sealed class SetupModelTests
         // Assert
         Assert.AreEqual("thredbo", SetupModel.ResolveCentre(s).DemoSiteId);
         Assert.IsEmpty(SetupModel.ValidateSetup(s, NOW));
+    }
+
+    /// <summary>
+    /// What:  going back from own coordinates to a demo area gives a day of that area.
+    /// Why:   the form would show an area with the day of another one, and refuse to build it.
+    /// ELI18: You delete your own place. The program goes back to the stored place and takes a day of that place.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    public void DayOfPlace_BackFromOwnPlace_TakesADayOfTheArea()
+    {
+        // Arrange
+        var own = SetupModel.WithWeather(SetupModel.WithSite(SetupModel.DefaultSetup(NOW), "kanangra") with { Where = WhereMode.Manual }, WeatherChoice.Replay);
+
+        // Act
+        var s = SetupModel.DayOfPlace(own with { Where = WhereMode.Demo });
+
+        // Assert
+        Assert.AreEqual("kanangra", Content.REPLAYS.First(r => r.Id == s.ReplayId).SiteId);
     }
 
     /// <summary>

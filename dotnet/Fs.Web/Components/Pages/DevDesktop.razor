@@ -2,7 +2,9 @@
    host, until the Setup and simulation screens show them. Test host only.
    ?typed=1 (a phone application: the address is typed), ?hash=code%3DABCD2345, ?nohost=1, ?unreachable=1, ?delay=ms,
    ?ratelimited=1, ?nosession=1, ?notallowed=1, ?base=, ?version=3, ?noonclosed=1, ?failafter=ms, ?theme=dark.
-   ?app=1&mock=1: the whole application with the same stand-in, so the real Setup screen shows the rows. *@
+   ?app=1&mock=1: the whole application with the same stand-in, so the real Setup screen shows the rows.
+   ?real=1: no stand-in, the link's own calls to a desktop host that is running (with typed=1, or served=http://IP:PORT for
+   the address of the host that would serve the page). *@
 @page "/dev/desktop"
 @using System.Collections.Specialized
 @using Fs.App.Components
@@ -97,14 +99,14 @@ else if (_ready)
         var typed = Set("typed");
         Starter.Shell = new DesktopShell
         {
-            Origin = typed ? "https://app.invalid" : "http://studio.invalid:4300",
+            Origin = _query["served"] ?? (typed ? "https://app.invalid" : "http://studio.invalid:4300"),
             Protocol = typed ? "https:" : "http:",
             Native = typed,
             Phone = false,
             DesktopAddr = typed,
             Hash = _query["hash"] is { } hash ? "#" + hash : "",
         };
-        Starter.Seam = new RemoteSeam(Probe, Connect, Reach);
+        Starter.Seam = Set("real") ? null : new RemoteSeam(Probe, Connect, Reach);
         _ready = true;
         StateHasChanged();
     }
