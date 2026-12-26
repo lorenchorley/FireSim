@@ -129,7 +129,7 @@ void main() {
 `;
 
 const HEAT = /* glsl */ `
-vec3 heatColour(float h) { return vec3(2.6, 0.0, 0.0) * smoothstep(0.02, 0.55, h) + vec3(0.0, 0.76, 0.0) * smoothstep(0.22, 1.0, h) + vec3(0.0, 0.0, 0.20) * smoothstep(0.62, 1.1, h); }
+vec3 heatColour(float h) { return vec3(1.7, 0.06, 0.01) * smoothstep(0.02, 0.70, h) + vec3(0.0, 0.70, 0.0) * smoothstep(0.22, 1.0, h) + vec3(0.0, 0.0, 0.20) * smoothstep(0.62, 1.1, h); }
 `;
 
 /** Glow, tail and body one over the other: an ember must stay orange before a bright sky, so nothing is only added. */
@@ -183,8 +183,8 @@ void main() {
   bool light = vLight > 0.5;
   vShine = light ? mix(aWhen.x, aWhen.y, uPart) * smoothstep(0.0, 20.0, since) : smoothstep(0.0, 8.0, since) * (1.0 - smoothstep(${f(NEW_FOR_S * 0.4)}, ${f(NEW_FOR_S)}, since));
   // From far away the landing place is drawn larger than it is, so that it can be seen.
-  if (!light) vPlace.w = max(vPlace.w, 3.2 * uDot * dist / uPxPerRad);
-  vReach = light ? vPlace.w * 2.2 + 70.0 : vPlace.w * 3.5;
+  if (!light) vPlace.w = max(vPlace.w, 4.5 * uDot * dist / uPxPerRad);
+  vReach = light ? vPlace.w * 2.2 + 70.0 : vPlace.w * 8.0;
   if (vShine <= 0.0 || !(light ? uLights : uLandings)) return;
   vShine *= throughSmoke(vPlace.xyz) * (1.0 - 0.7 * fogPart(dist));
   if (vShine < 0.004) return;
@@ -227,7 +227,7 @@ void main() {
     vec2 q = v.xy + vSeed * 50.0;
     float w = d / vPlace.w + 0.6 * (grain(q * 1.1) - 0.5), bed = 1.0 - smoothstep(0.55, 1.0, w), bits = smoothstep(0.35, 0.75, grain(q * 3.7));
     bits = mix(bits, 0.7, smoothstep(3.0, 9.0, vPlace.w));
-    add = mix(vec3(1.9, 0.28, 0.02), vec3(3.4, 1.25, 0.18), bits) * bed * (0.35 + 0.65 * bits) * breath + (base + 0.03) * vec3(1.6, 0.5, 0.09) * edge * exp(-d * d / (vPlace.w * vPlace.w * 3.0));
+    add = mix(vec3(1.9, 0.28, 0.02), vec3(3.4, 1.25, 0.18), bits) * bed * (0.35 + 0.65 * bits) * breath + (base + 0.03) * vec3(1.6, 0.55, 0.11) * (1.0 + 1.5 * uNight) * edge / (1.0 + d * d / (vPlace.w * vPlace.w * 6.0));
   }
   result = vec4((toScreen(base + add * vShine) - toScreen(base)), 0.0);
 }

@@ -91,9 +91,9 @@ How thick the smoke looks comes from the model's own smoke, with a physical esti
 
 | From the simulation | Decoration |
 |---|---|
-| One drawn ember for each simulated ember in the air: its place and its temperature | Its size on the screen: at least about 2.5 points wide, so that it stays visible from far away |
-| The way it moves: the simulated wind at its place, less today's fall through the air | Each one flies 2 to 4 seconds through its simulated place, then starts again, as in today's picture. The snapshot does not say which ember is which |
-| Colour: its temperature, yellow white while it flames, orange to dark red while it glows | A little cooling during the drawn flight, small turns, and the tail |
+| One drawn ember for each simulated ember in the air: its place and its temperature | Its size on the screen: at least about 2 points wide, so that it stays visible from far away |
+| The way it moves: the simulated wind where it is, less today's fall through the air | Each one flies 2 to 4 seconds through its simulated place, then starts again, as in today's picture. The snapshot does not say which ember is which |
+| Colour: its temperature, yellow white while it flames, orange to dark red while it glows | A little cooling during the drawn flight, small turns, the tail, and its shape: a flake near the eye, a point from afar. Few are large and bright, many small, because the snapshot does not say of which kind each ember is |
 | Thick simulated smoke hides it, when G9 is on | The speed: 12 times the simulated one far away, down to 1.5 times near the eye. Today's is 16 times everywhere |
 
 **H11, embers that fly far**
@@ -113,6 +113,8 @@ A snapshot names the embers that lit a fire only afterwards. Which ember in the 
 | Middle, size and burning state of each small fire: the burnt cells that hang together with the place where it began | Its warm light on the ground and the trees around it, stronger at night, with a slow breath |
 | The moment when it joins an older fire, or has more than 80 cells: then its own light ends | Two small fires do not lean towards each other. The flames belong to G4 |
 
+**Cost of the embers.** G12, H11 and J9 are cheap by their making: three drawings of small rectangles, no picture of their own, and work on the processor only when a snapshot arrives. They belong together under *Small extras*. Not measured on a graphics card yet; the limit for all embers together is 3 ms at 1280 x 720 on the owner's computer. Their time is not in `SceneMs`, `MarchMs` or `ComposeMs` (they are drawn after the camera): only the time of the whole frame, `MeasureLooks()`, has it.
+
 **Real or decoration, for a trainee.** Every ember that G12 and H11 draw is a simulated one and can start a fire, or has done so. The fine embers of G13, J8 and J10, when they are built, are smaller and never land.
 
 ## How to add a look
@@ -129,6 +131,8 @@ A snapshot names the embers that lit a fire only afterwards. Which ember in the 
 node build-looks-page.mjs RUN_FOLDER OUT.html [TIMES]      one file with a recorded run, opens in any browser
 node looks-page/shoot.mjs OUT.html FOLDER NAME=HASH ...    pictures in the container
 ```
+
+`node looks-page/ember-views.mjs OUT.html` adds two views to a finished page: *Where an ember lit a fire* and *In the embers*.
 
 The page has a switch for each look, three views, the recorded times, and *Measure*. It writes the figures on the page. `OUT.html#size=1280x720&measure=1` measures at once, with that many pixels.
 

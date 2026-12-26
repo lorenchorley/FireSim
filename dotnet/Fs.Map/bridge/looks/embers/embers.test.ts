@@ -4,6 +4,7 @@ import type { EmberParticles, SpotFire } from '../../../../../src/core/types';
 import { MARCH_FRAG } from '../volume/marchGlsl';
 import { fingerprint, lineFire } from '../testRun';
 import { SMOKE_NEAR_EYE } from './emberGlsl';
+import { EmberLook } from './emberLook';
 import { AHEAD_S, EmberPaths, flightStart, STRIDE, type Wind } from './emberPaths';
 import { FLIGHT_STRIDE, flights, LANDED, LIGHT, MARK_STRIDE, marks, NEW_FOR_S, patchOf, rise } from './smallFires';
 
@@ -226,6 +227,24 @@ describe('marks', () => {
     marks([s], fire, 3000, 3060, flat);
     // Assert
     expect(fingerprint([fire, s])).toBe(before);
+  });
+});
+
+describe('EmberLook', () => {
+  /** What:  today's embers are left out only when G12 draws the simulated ones itself.
+   *  Why:   with H11 or J9 alone all embers in the air would vanish, or with G12 each one would be there twice.
+   *  ELI18: One switch draws all embers in a new way. The other switches keep the old embers. */
+  it.each([
+    ['g12', ['embers']],
+    ['h11', []],
+    ['j9', []],
+  ] as const)('EmberLook replaces the right part of today when only %s is on', (id, parts) => {
+    // Arrange
+    const look = new EmberLook({});
+    // Act
+    const left = look.replaces(new Set([id]));
+    // Assert
+    expect(left).toEqual(parts);
   });
 });
 
