@@ -313,7 +313,7 @@ Katoomba, 6 km, Standard detail (30 m), Normal, preset weather, one hour of fire
 | Graphics card for one picture, wide / near | not measured | 22.5 / 20.2 ms | 17.9 / 21.8 ms |
 | Peak, private MiB: program / web view / both at one time | 297 / 794 / 1,064 | 293 / 1,039 / 1,325 | 318 / 1,101 / 1,419 |
 
-- The longest pause is `setScenario` in the frozen `src/render` in all three. In a profile the looks add no pause above 0.15 s: each look prepares its programs beside the page, and today's picture stays
+- The longest pause is `setScenario` in the frozen `src/render` in all three. The first drawing itself holds the page for 0.25 s with looks and 0.09 s without: each look prepares its programs beside the page, and today's picture stays
   until they are ready. One was prepared for the wrong place (the pictures of the plants) and would have been made again at its first drawing; that is corrected (`looks/prepare.ts`).
 - The switches act on a running fire within 1.5 s: flames, trees, calm picture, lowering, Plain, Everything, My own. The clock went on. The choice was there again after a restart. No process stayed.
 - **Open:** the looks take 260 to 355 MiB more than the plain map. The memory look of Setup (`OwnDetail.RUN_BYTES`) was fitted to the plain map and does not count them.
