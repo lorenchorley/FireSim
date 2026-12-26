@@ -12,6 +12,12 @@
           "Microsoft.Web.WebView2": "1.0.4258.31"
         }
       },
+      "Microsoft.NET.ILLink.Tasks": {
+        "type": "Direct",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "ip8/LkbVXCEuHXMQnySmDfEk0ggxwmpE91sv5gyiDr0V9YHocO2Sy0GqrT6RYunyuIMpIjse5To5t3mom8NtSg=="
+      },
       "Microsoft.AspNetCore.Authorization": {
         "type": "Transitive",
         "resolved": "11.0.1",
@@ -193,6 +199,14 @@
       "fs.explain": {
         "type": "Project",
         "dependencies": {
+          "Fs.Solver": "[1.0.0, )"
+        }
+      },
+      "fs.host": {
+        "type": "Project",
+        "dependencies": {
+          "Fs.Explain": "[1.0.0, )",
+          "Fs.Scenario": "[1.0.0, )",
           "Fs.Solver": "[1.0.0, )"
         }
       },
