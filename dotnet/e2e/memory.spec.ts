@@ -62,6 +62,6 @@ test('the application gives the memory back when a simulation is left, three tim
 
   // Assert
   console.log(`running ${running.map(Math.round).join(', ')} MiB; left ${left.map(Math.round).join(', ')} MiB`);
-  // Measured: 181 to 233 MiB given back each time; 0 to 10 MiB before the memory was given back (PictureMemory.cs).
+  // Measured: 181 to 233 MiB given back each time; 10 MiB at most before the memory was given back (PictureMemory.cs).
   expect(Math.min(...running.map((mib, i) => mib - left[i]!))).toBeGreaterThan(100);
 });

@@ -220,7 +220,7 @@ bytes, with the code of its package. The page's own memory is not counted. Befor
 The collection does not show: the longest pause was 8 to 21 ms now and 9 to 98 ms before, and the longest time that the thread of the screens did
 not answer was 20 to 230 ms now and 20 to 1,667 ms before; it grows with the size of the picture on both sides. The full collection after a simulation comes one
 second after the screen has gone. In the real screens (`e2e/memory.spec.ts`, three simulations of Katoomba left through the menu) the program ran at 389 to 423 MiB and went
-back to 185 to 236 (two runs); before, it ran at 450, 466 and 485 and stayed at 451, 464 and 475.
+back to 185 to 236 (two runs); before, it ran at 408 to 485 and stayed at 407 to 475 (two runs).
 
 For Android (`Fs.Shell` runs on CoreCLR, so the same collector), **not tried on a phone**: Katoomba standard with the web view's message, 4 simulations each, peak:
 
