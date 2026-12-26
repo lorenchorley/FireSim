@@ -1,0 +1,79 @@
+// The looks page (build-looks-page.mjs) with the places from which the looks of the ground are judged, as buttons and as cam=... in the address.
+//   node bridge/looks/ground/page.mjs RUN_FOLDER OUT.html [TIME,TIME,...]        from dotnet/Fs.Map
+import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const [run, out, ...times] = process.argv.slice(2);
+execFileSync(process.execPath, [fileURLToPath(new URL('../../../build-looks-page.mjs', import.meta.url)), run, out, ...times], { stdio: 'inherit' });
+
+const extra = () => {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const num = (q, name, other) => Number(q?.[name] ?? params.get(name) ?? other);
+  const start = () => {
+    const page = window.__looksPage;
+    if (!page) return setTimeout(start, 100);
+    const { view, map } = page;
+    const place = (eye, to) => {
+      view.rig.controls.target.set(to[0], to[2], -to[1]);
+      view.rig.camera.position.set(eye[0], eye[2], -eye[1]);
+      view.rig.controls.update();
+      view.dirty = true;
+    };
+    const cells = () => {
+      const f = view.snap.fire, g = f.grid, list = [];
+      for (let k = 0; k < g.nx * g.ny; k++) {
+        const age = view.snap.time - f.arrivalTime[k];
+        if (age >= 0) list.push({ k, age, x: g.x0 + (k % g.nx) * g.cellSize, y: g.y0 + Math.floor(k / g.nx) * g.cellSize, i: f.intensity[k] });
+      }
+      return list;
+    };
+    const high = (x, y) => view.hf.heightAt(x, y);
+    const cams = {
+      // The whole burnt ground, from the south, 40 degrees down.
+      above(q) {
+        const all = cells(), x = all.reduce((s, c) => s + c.x, 0) / all.length, y = all.reduce((s, c) => s + c.y, 0) / all.length;
+        const size = Math.sqrt(all.length) * view.snap.fire.grid.cellSize * num(q, 'zoom', 1.1);
+        const a = (num(q, 'from', 180) * Math.PI) / 180;
+        place([x + size * Math.sin(a), y + size * Math.cos(a), high(x, y) + 0.85 * size], [x, y, high(x, y)]);
+      },
+      // A person on ground that the fire passed some time ago (age, minutes), looking at the front.
+      burnt(q) {
+        const all = cells(), want = 60 * num(q, 'age', 12);
+        const fresh = all.filter((c) => c.age < 200);
+        const cost = (c) => Math.abs(c.age - want) / 60 + Math.min(...fresh.map((f) => Math.hypot(f.x - c.x, f.y - c.y))) / 60;
+        const here = all.filter((c) => c.age > 0.5 * want).sort((a, b) => cost(a) - cost(b))[0] ?? all[0];
+        const to = fresh.sort((a, b) => Math.hypot(a.x - here.x, a.y - here.y) - Math.hypot(b.x - here.x, b.y - here.y))[0] ?? all[all.length - 1];
+        const d = Math.hypot(to.x - here.x, to.y - here.y) || 1, up = num(q, 'up', 5);
+        const at = [here.x + ((to.x - here.x) * 22) / d, here.y + ((to.y - here.y) * 22) / d];
+        place([here.x, here.y, high(here.x, here.y) + up], [at[0], at[1], high(...at) + 0.2 * up]);
+      },
+    };
+    const bar = document.getElementById('v-wide');
+    for (const [id, name] of [['burnt', 'On the burnt ground'], ['above', 'From above']]) {
+      const b = document.createElement('button');
+      b.textContent = name;
+      b.onclick = () => cams[id]();
+      bar.after(b);
+    }
+    const night = document.createElement('button');
+    night.textContent = params.get('night') ? 'Day' : 'Night';
+    night.onclick = () => {
+      if (params.get('night')) params.delete('night');
+      else params.set('night', '1');
+      params.set('looks', map.lookStats()?.on.join(',') ?? '');
+      location.hash = params.toString();
+      location.reload();
+    };
+    document.getElementById('play').after(night);
+    const kind = params.get('cam');
+    if (kind) cams[kind]();
+    page.times = () => __RUN_TIMES__;
+    page.cams = cams;
+  };
+  start();
+};
+// The times that the page holds, in its order: the page keeps them to itself.
+const all = readdirSync(run).flatMap((f) => f.match(/^snap-(\d+)\.bin$/)?.[1] ?? []).map(Number).sort((a, b) => a - b);
+const shown = times[0] ? times[0].split(',').map(Number).filter((t) => all.includes(t)) : all.slice(-6);
+writeFileSync(out, readFileSync(out, 'utf8').replace('</html>', () => `<script>(${extra.toString().replace('__RUN_TIMES__', JSON.stringify(shown))})();</script>\n</html>`));

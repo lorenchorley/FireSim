@@ -117,7 +117,8 @@ vec3 smokeColour(vec3 p, vec3 rd, vec4 s, float d, float above, float t) {
   float mu = dot(rd, uToSun);
   float phase = 0.62 + 0.85 * pow(max(mu, 0.0), 6.0) + 0.22 * max(-mu, 0.0);
   vec3 body = smokeBody(s.b);
-  vec3 light = uSunLight * phase * s.a * (shade + 0.14) + uSkyLight * (0.55 + 0.45 * s.a);
+  vec3 sun = dot(uSmokeRed, uSmokeRed) > 0.0 ? pow(vec3(max(s.a, 0.004)), uSmokeRed) : vec3(s.a);
+  vec3 light = uSunLight * phase * sun * (shade + 0.14) + uSkyLight * (0.55 + 0.45 * s.a);
   vec3 c = body * light * uLightExposure / 1.45;
   if (uFlameHeat > 0.0) {
     float side = max(freeAround(p.xy), 0.0);
@@ -233,7 +234,7 @@ vec3 volumeOver(vec3 c, vec2 uv, float dist) {
 #endif
 }
 vec3 volumeShade(vec3 c, vec3 place, float dist) {
-  if (!uShadeOn) return c;
+  if (!uShadeOn || uSmokeShade < 0.5) return c;
   vec2 uv = (place.xy - uSmokePlace.xy) / uSmokePlace.zw;
   if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return c;
   float above;
