@@ -2,6 +2,7 @@
 using System.Text.Json;
 using Fs.Explain;
 using Fs.Scenario;
+using Fs.Scenario.Data;
 using Fs.Solver.Core;
 using Fs.Solver.Fire;
 using Fs.Solver.Sim;
