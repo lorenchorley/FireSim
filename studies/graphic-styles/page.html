@@ -79,6 +79,7 @@ footer { padding-top: 1.5rem; padding-bottom: 3rem; }
 </div></div>
 <main class="wrap">
   <p class="note" id="note" role="status"></p>
+  <p class="note" id="ready"></p>
   <div id="copied" hidden><label for="text">Your choices as text</label><textarea id="text" readonly></textarea></div>
   <div id="parts"></div>
 </main>
@@ -202,7 +203,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---- drawing: one hidden canvas draws one view at a time and waits until the graphics card is done
-let moving = !matchMedia('(prefers-reduced-motion: reduce)').matches, gl = null, sheet = null, par = null, lost = false, slow = false, running = false, job = null, building = null;
+let moving = !matchMedia('(prefers-reduced-motion: reduce)').matches, gl = null, sheet = null, par = null, lost = false, slow = false, running = false, job = null; const building = [];
 const programs = {}, start = performance.now(), cost = {}; let scale = 1, bigScale = 1;
 function setup() {
   sheet = document.createElement('canvas'); gl = sheet.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
@@ -221,6 +222,10 @@ function finish(b) {
   if (!gl.getProgramParameter(b.p, gl.LINK_STATUS)) { console.error(b.key, gl.getProgramInfoLog(b.p)); programs[b.key] = { bad: true }; return; }
   const u = (n) => gl.getUniformLocation(b.p, n); programs[b.key] = { p: b.p, res: u('uRes'), time: u('uTime'), view: u('uView') };
 }
+function ready() {
+  const all = Object.keys(D.shaders).length, n = Object.keys(programs).length;
+  $('ready').textContent = n < all ? `Getting the moving pictures ready: ${n} of ${all}. The first time this can take a few minutes, and the page may stop for some seconds. Until then you see still pictures.` : '';
+}
 const same = (k) => !D.shaders[k] && k.startsWith('today-') ? 'today' : k;
 function middle(v) { const r = v.box.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2) + 0.2 * Math.abs(r.left + r.width / 2 - innerWidth / 2); }
 function frame(now) {
@@ -235,10 +240,11 @@ function frame(now) {
     else if (cost.small > 250 && !slow) { slow = true; note('This computer draws the sketches slowly, so the cards stand still. Press one to see it move.'); }
     job = null;
   }
-  if (building && (!par || gl.getProgramParameter(building.p, par.COMPLETION_STATUS_KHR))) { finish(building); building = null; }
+  for (let i = building.length; i--;) if (!par || gl.getProgramParameter(building[i].p, par.COMPLETION_STATUS_KHR)) { finish(building[i]); building.splice(i, 1); ready(); }
   let list = views.filter((v) => v.seen && v.key && D.shaders[same(v.key)] && !programs[same(v.key)]?.bad);
   list = big.open ? list.filter((v) => v.big) : slow ? [] : list.filter((v) => !v.big).sort((a, b) => middle(a) - middle(b)).slice(0, 4);
-  const need = list.find((v) => !programs[same(v.key)]); if (need && !building) building = begin(same(need.key));
+  // A graphics card driver may need half a minute for one sketch: what is on the screen first, then all the others, several at once.
+  if (now - start > 1500 && building.length < (par ? 3 : 1)) { const free = (k) => !programs[k] && !building.some((b) => b.key === k), k = list.map((v) => same(v.key)).find(free) ?? Object.keys(D.shaders).find(free); if (k) { building.push(begin(k)); ready(); } }
   list = list.filter((v) => programs[same(v.key)]?.p).sort((a, b) => a.when - b.when); const v = list[0]; if (!v || now - v.when < 30) return;
   const pr = programs[same(v.key)], k = v.big ? bigScale : scale, w = Math.round((v.big ? 800 : 320) * k), h = Math.round(w * 9 / 16);
   if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h; }
