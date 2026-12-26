@@ -84,7 +84,7 @@ Burnt area after 2 hours in hectares, mean (smallest to largest). For the opened
 | Grose 2, along | 364 | 365 | 1.00 | 0 / 0 | 370 | 368 |
 
 - In most places little changes. In two of the twelve cases the fire gets over the cliff on the ground, and burns 1.4 to 2.3 times the area.
-- Katoomba 1 with the wind up the cliff burns less in these runs. With embers the runs there differ by a factor of 6 to 10 between seeds, in both programs, so three seeds do not show a real difference.
+- Katoomba 1 with the wind up the cliff burns less in these runs. In three of the four sets of runs there (both programs, closed and opened) the largest fire is 6 to 11 times the smallest, by the chance of the embers, so three seeds do not show a real difference.
 - This compares two rules of the same model. It does not say which is nearer to a real fire.
 
 ## Joining it to the scenario builder
