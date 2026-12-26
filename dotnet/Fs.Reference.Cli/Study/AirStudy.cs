@@ -61,7 +61,9 @@ public static class AirStudy
         Console.WriteLine($"{name} {tier}, fire cells {cell:F0} m, area at {minutes} min {r.Map.Shape(60 * minutes).Hectares:F3} ha, wind of the fire (300 | 400 m: upwind side downwind all) {Row(r.Made)}");
         foreach (var m in r.Minutes)
         {
-            var (_, a) = r.Air.MinBy(x => Math.Abs(x.Time - m.Time)); int plane = a.Grid.Nx * a.Grid.Ny; double total = 0, sum = 0, floor = 0; var layer = new double[a.Nz]; var top = new double[a.Nz];
+            var (_, a) = r.Air.MinBy(x => Math.Abs(x.Time - m.Time));
+            if (a.Smoke.Length < a.Nz * a.Grid.Nx * a.Grid.Ny) { Console.WriteLine($"   minute {m.Time / 60,2:F0}: heat {m.HeatMegawatt,5:F0}  side {m.Side:F3}  (this tier has no air in layers)"); continue; }
+            int plane = a.Grid.Nx * a.Grid.Ny; double total = 0, sum = 0, floor = 0; var layer = new double[a.Nz]; var top = new double[a.Nz];
             for (int k = 0; k < a.Nz; k++)
             {
                 top[k] = 2 * a.Levels[k] - floor;

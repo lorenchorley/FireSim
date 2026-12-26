@@ -138,7 +138,7 @@ The wind without a fire was 1.948 m/s in every row. The burnt area at 6 minutes 
 
 **`fast`** has no plume. Its inflow is the constant `PyroK` times the heat: half the constant gives half the wind (0.156), twice gives twice (0.623). A larger site changes nothing, a shorter smoothing 5 %. Hilton et al. (MODSIM 2017), who published the method, vary their constant from 10 to 200 and write that the values are "not currently related to physical parameters". The later paper (2018) could not be read. So there is no published value that would correct it, and a value taken from this comparison would be a fit.
 
-**Proposal.** Air cells down to 67 m in `high` (`NTier` 60 to 90, `MinCellSize` 100 to 67), not in `standard`.
+**Proposal.** Air cells down to 67 m in `high` (`NTier` 60 to 90, and the smallest cell 100 to 66 m for this tier only: the limit is shared, and `standard` would otherwise change too on sites below 4.5 km), not in `standard`.
 
 | On this site, 6 km | 400 m, all sides | 300 m, all sides / to the side | Strongest wind up | Area, head at 6 min | Time of 3 runs, 4 threads |
 |---|---|---|---|---|---|
@@ -149,9 +149,29 @@ The wind without a fire was 1.948 m/s in every row. The burnt area at 6 minutes 
 | `standard` with 67 m | 0.219 | 0.233 / 0.217 | 7.7 | 2.290 ha, 126.0 m | 46 s |
 
 - It meets W1, W2, W3 and S3. `high` takes 1.7 times as long and its air 2.25 times the memory.
-- The form, smaller cells until the result no longer moves, is the usual proof of a grid (Roache 1994). **For the number 67 m there is no published source.** It comes from the application's own runs at 133, 100, 67 and 50 m; the reference confirms it. By mark S4 this makes it an option to decide on, not a correction to apply.
+- The form, smaller cells until the result no longer moves, is the usual proof of a grid (Roache 1994, J. Fluids Eng. 116, 405-413; known, not read again for this). **For the number 67 m there is no published source.** It comes from the application's own runs at 133, 100, 67 and 50 m; the reference confirms it. By mark S4 this makes it an option to decide on, not a correction to apply.
 - It works only on small sites. The cell is the side of the site over `NTier`: at 12 km it would be 133 m again. A fine air box that follows the fire would hold everywhere, as the nested boxes of WRF and of the reference do, but that is a new part of the program.
 - It moves everything that `high` gives in the air: plume height, smoke, embers, the stored numbers of its tests. Only this one fire was tried.
 - **Doing nothing is also sound for the spread:** the place of the fire does not depend on it here (area within 1 %, head within 0.3 m). It matters for smoke, embers and a second fire close by.
 
 Made by `Fs.Reference.Cli/Study/air.sh make` and `run NAME TIER SIDE CONSTANT=value ...`, and by `inflow-reference NAME ...`.
+
+## What the pulses of heat do to the smoke and the wind
+
+Heath in a weak wind, `standard`, 12 minutes ([DESIGN.md](DESIGN.md), section 13: marks written before the runs). "Even" lets the heat of a cell start evenly over the time that the front needs to cross it. The truth is taken as 10 m cells with even heat. Mean distance from it at the ten minutes 3 to 12:
+
+| | 30 m, today | 30 m, even | 10 m, today |
+|---|---|---|---|
+| Heat into the air at the minute | 57 % (91 to 3694 MW) | 18 % (577 to 1336 MW) | 24 % (794 to 1692 MW) |
+| Height below which 95 % of the smoke is | 4.5 % | 2.0 % | 3.6 % |
+| Mean height of the smoke | 7.0 % (at most 19 %) | 2.0 % | 5.2 % |
+| Amount of smoke in the air | 7 % | **15 %, always too little** | 10 % |
+| Wind of the fire to the side at 400 m | **18 % (at most 48 %)** | **19 %, always too weak** | 9 % |
+| Burnt area at 12 minutes (ha; truth 3.839) | 3.816 | 3.825 | 3.851 |
+
+- **H1: the pulses do not matter for the height of the smoke** (under 10 %). The air evens them out: the smoke of one minute joins that of the ten before. **They matter for the wind of the fire** (18 %).
+- **H2: met only for the height of the smoke, missed for the wind.** The even heat is smooth but comes half a crossing too late, 80 s at the head and some minutes at the flanks. A growing fire then always gives too little heat, smoke and wind. The truth has the same fault, about a third as large.
+- So the option should not be built in this form. The heat has to start when the front *enters* the cell, not when it is at the middle. WRF-SFIRE does this: it takes the burnt share of each cell from the level set (Mandel et al. 2011, Geosci. Model Dev. 4, 591-610; known, not read again for this). The front of the application is a level set too. That form was not tried.
+- Smaller fire cells are the remedy that exists today.
+
+Made by `Fs.Reference.Cli/Study/air.sh pulses NAME standard CELL [Evenly=1]`.
