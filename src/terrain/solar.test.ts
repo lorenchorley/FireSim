@@ -499,7 +499,10 @@ describe('insolation', () => {
     expect(polar.energy[cellAt(g, 0, 0)]!).toBeGreaterThan(5);
   });
 
-  it('200×200 grid: first call (incl. sky-view factor) < 150 ms, repeat calls much faster', () => {
+  /** What:  the time of the first and of the next sun calculations, against 150 and 40 ms.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test measures the time to calculate the sun on the ground. The times must stay below the limits. */
+  it('200×200 grid: first call (incl. sky-view factor) < 150 ms, repeat calls much faster', { tags: ['speed'] }, () => {
     const g = testGrid(6000, 30);
     const t = build(g, randomHills(g, 5, 60, 300));
     // Warm up the JIT on a different terrain object so the timed call still computes SVF and shadows.

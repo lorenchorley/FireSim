@@ -387,7 +387,10 @@ describe('publishFireWind: what it promises the engine', () => {
     expect([fw.u.length, fw.v.length, fw.time]).toEqual([0, 0, 5]);
   });
 
-  it('costs a few milliseconds at 12 km (the number is logged; the bound only catches an accidental blow-up)', () => {
+  /** What:  the median time to publish the wind of the fire at 12 km, against 40 ms.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test measures the time to publish the wind. The time must stay below the limit. */
+  it('costs a few milliseconds at 12 km (the number is logged; the bound only catches an accidental blow-up)', { tags: ['speed'] }, () => {
     const g = fireGrid(12000, 30); // 400 x 400, the largest area
     const u = field(g.nx * g.ny, -5, 15, 21);
     const v = field(g.nx * g.ny, -5, 15, 22);

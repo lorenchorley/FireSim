@@ -16,7 +16,7 @@ import { weatherAt } from './weather';
 
 const KAT = { lat: -33.715, lon: 150.285 };
 
-describe('build performance', () => {
+describe('build performance', { tags: ['speed'] }, () => {
   it('Katoomba 9 km offline (LiDAR, SVTM, NPWS, canopy, preset) ≤ 5 s', async () => {
     setDefaultCache(createMemoryKV());
     const start = WEATHER_PRESETS['catastrophic-black-summer'].canonicalStart(KAT.lon, 2026);

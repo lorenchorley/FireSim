@@ -268,7 +268,10 @@ describe('buildFuelMap (spec §4.7)', () => {
     expect(fuelSummary(build(fx, FuelType.Grassland), 0)).toMatch(/grass 5\.1 t\/ha \(grazed\)/);
   });
 
-  it('builds a 300 × 300 map with history in well under a second', () => {
+  /** What:  the time to build a fuel map with its fire history, against 400 ms.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test measures the time to build the fuel map. The time must stay below the limit. */
+  it('builds a 300 × 300 map with history in well under a second', { tags: ['speed'] }, () => {
     const fx = fixture(300);
     const per = new Map<number, [number, number][]>();
     for (let k = 0; k < fx.n; k += 2) per.set(k, [[30, FireHistoryKind.Wildfire], [12, FireHistoryKind.PrescribedBurn], [6.8, FireHistoryKind.Wildfire]]);

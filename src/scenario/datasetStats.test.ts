@@ -200,7 +200,7 @@ describe('places statistics inside the model area', () => {
   });
 });
 
-describe('time budget', () => {
+describe('time budget', { tags: ['speed'] }, () => {
   it('each data set of a 300 x 300 grid in under 30 ms (best of 3)', () => {
     const t = plane(300, 30, 18);
     const f = uniformFuel(t.grid, FuelType.DryForestShrubby);

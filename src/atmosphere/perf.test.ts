@@ -22,7 +22,7 @@ function timeIt(f: () => void, n: number): number {
   return (performance.now() - t0) / n;
 }
 
-describe('§13 performance', () => {
+describe('§13 performance', { tags: ['speed'] }, () => {
   for (const [extent, tier] of [
     [6000, 'standard'],
     [9000, 'standard'],
