@@ -75,6 +75,7 @@ public static class Program
         services.AddSingleton<IShortLinkTransport>(_ => new NativeShortLinkTransport());
         var link = new PhoneLink(bundled, options.PhoneBind, options.PhonePort);
         services.AddSingleton<IPhoneLink>(link);
+        services.AddSingleton<IOwnFinerGrids, WindowsMemory>();
         services.AddFireSimApp();
         window.ShowScreens(services.BuildServiceProvider(), settings.Get());
         Application.Run(window);

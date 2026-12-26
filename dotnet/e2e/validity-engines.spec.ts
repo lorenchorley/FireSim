@@ -22,10 +22,10 @@ test('the validation card shows the figures of validity-card.json when "How sure
   const sure = page.getByTestId('model-section-sure');
   if ((await sure.getAttribute('aria-expanded')) !== 'true') await sure.click();
   const body = page.getByTestId('model-section-sure-body');
-  await expect(body).toContainText('Checked with the earlier version');
+  await expect(body).toContainText('Checked with this version');
   const text = (await body.innerText()).replace(/[\u00a0\u2009\u202f]/g, ' ').replace(/\s+/g, ' ');
   expect(text).toContain(`${data.claims.checked} checked, ${data.claims.partly} partly`);
-  expect(text).toContain(data.properties ? `${data.properties.hold} of ${data.properties.total} hold` : 'Not recorded yet for this release');
+  expect(text).toContain(data.properties ? `${data.properties.hold} of ${data.properties.total} hold` : 'Not recorded yet for this version');
   expect(text).toContain('How far a finer grid changes the answer');
   expect(text).not.toMatch(/\b(undefined|NaN|Infinity)\b|\[object/);
 });

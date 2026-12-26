@@ -227,8 +227,8 @@ back to 185 to 236 (two runs); before, it ran at 408 to 485 and stayed at 407 to
 `FireSim.exe` of the package (commit 987046b9 [the page lets go of the map]) on a laptop with Windows 11, an Intel Core Ultra 7 255H, its own graphics and 32 GB, while other work kept
 the processor and the memory busy. The program was started with an empty data folder and no test hook, the phone link off (the second run used the folder of the first). Two simulations of
 Katoomba, 6 km, one after the other, two hours of fire shown at 300×. Private memory in MiB, read every half second; "web view" is the sum of the WebView2 processes that the
-program started. One run for each grid. The 10 m grid is a build for this measurement only: Setup offers the finest level to a desktop engine, and the
-Windows program has 20 m at most on its own.
+program started. One run for each grid. The 10 m grid was a build for this measurement only; since then the
+program offers it (see "The finer grids in the Windows program").
 
 | Simulation 1 / 2 | Program | Web view | of which the page | of which graphics |
 |---|---|---|---|---|
@@ -250,6 +250,53 @@ Windows program has 20 m at most on its own.
 - An hour of fire took 12.3 and 13.1 s with 30 m, where 300× allows 12: the engine waits for the clock. With 10 m it took 23 and 27 s; whether the
   solver, the encoding or the page sets that pace was not separated.
 - First screen after 6.8 and 15.2 s; each was the first start of a new file, and the page itself needed 1.1 and 1.7 s of it. A second start of the same file was not measured.
+
+### The finer grids in the Windows program
+
+Setup of the Windows program offers 20 m and 10 m cells and calculates them itself (`Fs.App/OwnDetail.cs`, `Screens/OwnDetailRow.razor`); the phone and the web have no such row.
+
+The solver alone (`Fs.Desktop.Check speed`), the same computer, 4 threads, Katoomba on the hot day with the wind change, a fire line of 300 m, one run each. Seconds of
+calculation for the first / the second hour of fire:
+
+| Grid | Fast | Standard 3-D air | High 3-D air |
+|---|---|---|---|
+| 30 m, 6 km | 2.1 / 2.5 | 6.2 / 6.4 | not measured |
+| 20 m, 6 km | 3.0 / 4.7 | 7.6 / 10.1 | 16.5 / 21.6 |
+| 10 m, 3 km | 6.1 / 8.9 | 9.2 / 10.0 | 10.8 / 16.0 |
+| 10 m, 6 km | 9.1 / 16.3 | 13.9 / 22.4 | 28.3 / 50.8 |
+| 10 m, 9 km | 15.6 / 21.8 | 21.7 / 38.9 | not measured |
+
+- Fast and standard are offered with every grid. High is kept with 10 m cells over 3 km and with 20 m cells up to 6 km; elsewhere the run gets the standard air and Setup says so:
+  over 6 km with 10 m cells the second hour took 51 s, and an hour takes longer as the fire grows. The areas marked "not measured" follow this rule by reasoning only.
+- The expected time on Setup is a formula fitted to this table (within 45 % of each figure), until this computer has its own run of the same kind: then that run's mean speed.
+
+The program itself, two hours of fire shown at 300×, Normal detail, one run each, private memory in MiB:
+
+| Grid, 6 km | Program | Web view | Both |
+|---|---|---|---|
+| 30 m (from the table above) | 324 | 701 | 1,025 |
+| 20 m | 492 / 494 | 787 / 796 | 1,279 / 1,290 |
+| 10 m | 1,317 | 1,121 | 2,438 |
+
+On Setup before any run both hold 309. A start asks for the difference and 512 MiB more for the rest of the computer: 1.4 GB free for 20 m and 2.6 GB for 10 m over 6 km, 4.5 GB for 10 m
+over 9 km (this last figure from the number of cells; no such run was made). With less, Build starts nothing, the sentence names both figures, and one button goes on with the finest grid that fits.
+What the program still holds of the last run counts as free: the page gives it back within 15 s.
+The final package (11db652e), with 1.9 GB free: 10 m refused over 6 km, the button went on with 20 m, peak 460 + 765 MiB, no refusal on Setup right after leaving.
+
+### The first picture
+
+The first picture stopped the page for 2.5 s (2.1 s in the earlier run). A profile of the page put 2.48 s of it into one call: three.js asks the graphics driver for a shader program at its first
+use and waits until it is linked. In a second simulation the driver has the programs ready. Now `Fs.Map/bridge/firstPicture.ts` compiles all programs beside the page
+(`KHR_parallel_shader_compile`), the drawing loop waits for them, and a sign says "Preparing the map…". Longest pause, first / second simulation after a start:
+
+| | Before | After |
+|---|---|---|
+| 30 m, empty data folder and the profiler on both times | 2,533 / 466 ms | 417 / 317 ms |
+| 10 m (Fast before, Normal after) | 852 / 734 ms | 434 ms / not measured |
+| 20 m, Normal, the final package | not measured | 533 ms / not measured |
+
+What is left is the making of the ground and the trees (`setScenario`, 380 to 550 ms in the profile, in the frozen `src/render`). The sign stood for 3.3 s in a first simulation with
+10 m and 1.3 s in a second with 20 m; the page answers during that time.
 
 A page that is too busy to answer kept the map: in the container, where the processor draws the 3-D map, the call that ends the map waited for more than the 60 s that a browser
 connection allows, the two references were not given back, and the page held 40 MiB of ground, light and mesh. Now 3 (`Fs.Map/SceneView.cs`).
