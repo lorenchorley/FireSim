@@ -11,6 +11,7 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- As the Windows program, so that the check is of the same machine code. -->
     <PublishReadyToRun>true</PublishReadyToRun>
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
 
   <ItemGroup>
