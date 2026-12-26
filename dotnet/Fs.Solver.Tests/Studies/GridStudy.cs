@@ -235,27 +235,35 @@ public sealed class GridStudy
     {
         // Arrange
         StudyOut.Folder();
-        (string Name, Action<LevelSetSpreadParams>? Set, double DtA)[] settings =
+        static Action<LevelSetSpreadParams> Set(bool second, bool origin, bool extension = true, double extra = 2, int every = 10, double nu = 0.2) => p =>
+        {
+            p.SecondOrder = second;
+            p.Characteristic = origin;
+            p.BurntExtension = extension;
+            p.BurntExtensionMaxExtraCells = extra;
+            p.ReinitEvery = every;
+            p.Nu = nu;
+        };
+        (string Name, Action<LevelSetSpreadParams>? Set)[] settings =
         [
-            ("as in the TypeScript", null, 12), ("closing", _ => { }, 12), ("second order", p => p.SecondOrder = true, 12), ("no smoothing", p => p.Nu = 0, 12),
-            ("half the time step", p => p.CflSafety = 0.45, 6), ("every step", p => p.ReinitEvery = 1, 12), ("every 30 steps", p => p.ReinitEvery = 30, 12), ("4 sweeps", p => p.SweepIterations = 4, 12),
-            ("no extension of burnt cells", p => p.BurntExtension = false, 12), ("origin", p => p.Characteristic = true, 12), ("origin, no smoothing", p => { p.Characteristic = true; p.Nu = 0; }, 12),
-            ("origin, every 30 steps", p => { p.Characteristic = true; p.ReinitEvery = 30; }, 12), ("both", p => p.Characteristic = p.SecondOrder = true, 12),
-            ("both, no smoothing", p => { p.Characteristic = p.SecondOrder = true; p.Nu = 0; }, 12), ("both, every 30 steps", p => { p.Characteristic = p.SecondOrder = true; p.ReinitEvery = 30; }, 12),
+            ("as in the TypeScript", null), ("closing", Set(false, false)), ("both", Set(true, true)),
+            ("0.5 extra cells", Set(false, false, extra: 0.5)), ("0 extra cells", Set(false, false, extra: 0)), ("both, 0.5 extra cells", Set(true, true, extra: 0.5)), ("both, 0 extra cells", Set(true, true, extra: 0)),
+            ("no extension", Set(false, false, false)), ("no extension, second", Set(true, false, false)), ("no extension, origin", Set(false, true, false)), ("no extension, both", Set(true, true, false)),
+            ("no extension, both, every 3 steps", Set(true, true, false, every: 3)), ("no extension, both, every 30 steps", Set(true, true, false, every: 30)), ("no extension, both, no smoothing", Set(true, true, false, nu: 0)),
         ];
-        var jobs = (from s in settings from a in new double[] { 0, 15, 30, 45 } select (s, a)).ToArray();
+        var jobs = (from s in settings from cell in new double[] { 30, 15 } from a in new double[] { 0, 45 } select (s, cell, a)).ToArray();
         var found = new string[jobs.Length];
 
         // Act
         Parallel.For(0, jobs.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, q =>
         {
-            var (s, a) = jobs[q];
-            try { found[q] = $"\"{s.Name}\",{a},{Text(Burn(30, a, With("none", p => { p.Junction.OnlyClosing = s.Set is not null; s.Set?.Invoke(p.LevelSet); }), [10800], (0, 0), dtA: s.DtA)[0])}"; }
-            catch (Exception e) when (e is ArgumentException or InvalidOperationException or IndexOutOfRangeException) { found[q] = $"\"{s.Name}\",{a},{e.GetType().Name}"; }
+            var (s, cell, a) = jobs[q];
+            try { found[q] = $"\"{s.Name}\",{cell},{a},{Text(Burn(cell, a, With("none", p => { p.Junction.OnlyClosing = s.Set is not null; s.Set?.Invoke(p.LevelSet); }), [10800], (0, 0))[0])}"; }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or IndexOutOfRangeException) { found[q] = $"\"{s.Name}\",{cell},{a},{e.GetType().Name}"; }
         });
 
         // Assert
-        StudyOut.Write("grid-settings.csv", [$"setting,angle,{Header}", .. found]);
+        StudyOut.Write("grid-settings.csv", [$"setting,cell_m,angle,{Header}", .. found]);
         Assert.HasCount(settings.Length * 4, found);
     }
 }

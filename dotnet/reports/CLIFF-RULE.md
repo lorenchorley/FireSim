@@ -64,13 +64,7 @@ The sentence "Steep slopes that trees are known to cover are not walls" is true 
 
 ## Joining it to the scenario builder
 
-Not done: `Fs.Scenario/Build.cs` belongs to another lane. **Until this is done the rule changes nothing in the app.** In `RunBuild`, after the canopy step and before the vegetation step:
+Done in `Fs.Scenario/Build.cs`, after the canopy step and before the vegetation step. `ScenarioRequest.OpenWoodedWalls` turns it on. It is false by default, and then the scenario is that of the TypeScript.
 
-```csharp
-if (req.OpenWoodedWalls && canopy.Canopy is { } trees)
-    terrain = CliffRule.OpenWalls(terrain, trees.Cover, trees.Valid, new TerrainHiRes { Grid = hi.Dem.Grid, Elevation = hi.Dem.Elevation }).Terrain;
-```
-
-- `req.OpenWoodedWalls` is a new field of `ScenarioRequest`, false by default for the comparison with the TypeScript. The app sets it to true.
-- `derived` stays the one that was calculated before: heights and slopes do not change.
-- The rule must run once, at the build. Never during a run: the walls would change under the fire.
+- **Still to do, by the application:** nothing sets the field yet. Switch it on when the words above are on the screens. `Fs.App/Contracts/ScenarioRequest.cs` is a separate record and has no such field.
+- The rule runs once, at the build. Never during a run: the walls would change under the fire.
