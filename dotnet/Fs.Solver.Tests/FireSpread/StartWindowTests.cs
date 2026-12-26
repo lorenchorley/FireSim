@@ -114,8 +114,7 @@ public sealed class StartWindowTests
     }
 
     /// <summary>
-    /// What:  the same with the three corrections of the front: no junction inside one fire, burnt cells follow the same equation as
-    ///        the others, slopes of second order.
+    /// What:  the same with the two corrections of the front: no junction inside one fire, and slopes of second order.
     /// Why:   the corrections exist for this, and would lose it without a sign.
     /// ELI18: With the corrections, the fire is the same when the wind turns by 45 degrees.
     /// </summary>

@@ -5,7 +5,8 @@ using Fs.Kernel.Air;
 namespace Fs.Kernel.LevelSet;
 
 /// <summary>The numbers of <c>SPREAD_PARAMS.levelSet</c> (src/fire/spread/params.ts) that the kernels read. <c>BandCells</c>, <c>FarCells</c>, <c>SweepIterations</c> and <c>ReinitEvery</c> are whole numbers in the app (8, 9, 2, 10); here they are ints so that no float-to-integer conversion is needed.
-/// <c>SecondOrder</c> is not in the TypeScript: the one-sided slopes of phi take in the smaller of the two nearest second differences (ENO, Osher and Sethian 1988); scalar form only.</summary>
+/// <c>SecondOrder</c> is not in the TypeScript: the one-sided slopes of phi take in the smaller of the two nearest second differences (ENO, Osher and Sethian 1988), and burnt cells follow
+/// the same equation as the others, so <c>BurntExtension</c> has no effect. Scalar form only.</summary>
 public sealed record LevelSetParams(
     double Nu = 0.2, double CflSafety = 0.9, double CflGuard = 1.0001, double RosMaxMs = 6, int BandCells = 8, int FarCells = 9, double LazyPrepareCells = 4,
     int ReinitEvery = 10, bool BurntExtension = true, double BurntExtensionMaxExtraCells = 2, int SweepIterations = 2, double NormalEps = 1e-6,
@@ -165,6 +166,8 @@ public sealed class LevelSetCore
     public int MinParallelBox = 16384;
 
     readonly byte[] _edge;
+    /// <summary>Burnt cells keep falling at their arrival speed: never with <see cref="LevelSetParams.SecondOrder"/>.</summary>
+    readonly bool _ext;
     double[] _tend1, _tend2;
     float[] _r1, _n1x, _n1y;
     int[] _arrA;
@@ -190,6 +193,7 @@ public sealed class LevelSetCore
     public LevelSetCore(int nx, int ny, double cellSize, LevelSetParams? p = null)
     {
         P = p ?? new LevelSetParams();
+        _ext = P.BurntExtension && !P.SecondOrder;
         Nx = nx; Ny = ny; N = nx * ny; H = cellSize;
         int n = N;
         double far = P.FarCells * cellSize;
@@ -276,7 +280,7 @@ public sealed class LevelSetCore
     void RequestSpeeds(double[] src)
     {
         int nx = Nx, ny = Ny;
-        bool ext = P.BurntExtension;
+        bool ext = _ext;
         double lazyH = P.LazyPrepareCells * H;
         int stamp = Stamp;
         var hooks = Hooks;
@@ -320,7 +324,7 @@ public sealed class LevelSetCore
     double EvalRange<THook, TM>(int a0, int a1, double[] src, double[]? @out, bool stage1, bool lazy) where THook : struct, IHookMode where TM : struct, IEvalOps
     {
         int nx = Nx;
-        bool ext = P.BurntExtension;
+        bool ext = _ext;
         double h = H;
         double inv = 1 / h;
         double half = 0.5 * inv;
@@ -519,7 +523,7 @@ public sealed class LevelSetCore
     double EvalRangeVec(int a0, int a1, double[] src, double[]? @out, bool stage1)
     {
         int nx = Nx;
-        bool ext = P.BurntExtension;
+        bool ext = _ext;
         double h = H;
         double inv = 1 / h;
         double half = 0.5 * inv;
@@ -960,7 +964,7 @@ public sealed class LevelSetCore
         double h = H;
         double far = Far;
         double bandMax = P.BandCells * h;
-        bool ext = P.BurntExtension;
+        bool ext = _ext;
         double extraH = P.BurntExtensionMaxExtraCells * h;
         for (int i = _i0; i <= _i1; i++)
         {
@@ -975,6 +979,8 @@ public sealed class LevelSetCore
                     // Crossing cells keep their exact phi; a burnt one at most `extra` cells deeper than dx.
                     v = Phi[k];
                     if (neg && ext && W(SBurnt, k) > 0 && v < -(h + extraH)) v = -(h + extraH);
+                    // The front is less than one cell away from it. Without this limit, a cell beside a barrier would get deeper as long as the fire waits.
+                    if (neg && P.SecondOrder && v < -h) v = -h;
                 }
                 else if (!neg) v = d;
                 else if (ext && W(SBurnt, k) > 0)

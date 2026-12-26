@@ -19,8 +19,9 @@ public sealed class LevelSetSpreadParams
     public double NormalEps { get; set; } = 0.000001;
 
     /// <summary>
-    /// The front moves with slopes of second order in the cell size, so that its speed depends less on the direction of the grid. Not in the
-    /// TypeScript, which uses the first order. The vector form of the kernel is not used then.
+    /// The front moves with slopes of second order in the cell size, and burnt cells follow the same equation as the others: <see cref="BurntExtension"/> has
+    /// no effect then. Off, as in the TypeScript: a burnt cell keeps falling at the speed that it had when it burnt, which pushes the flanks outwards,
+    /// most when the wind blows across the grid, and more with smaller cells. The vector form of the kernel is not used when this is on.
     /// </summary>
     public bool SecondOrder { get; set; }
 }

@@ -16,7 +16,7 @@ public sealed class GridStudy
 {
     private const int Angles = 720;
 
-    /// <summary>The model as in the TypeScript; with junctions only where two fronts close on each other; with the three corrections of the front.</summary>
+    /// <summary>The model as in the TypeScript; with junctions only where two fronts close on each other; with the two corrections of the front.</summary>
     internal static readonly Dictionary<string, Action<SpreadParams>> Schemes = new()
     {
         ["today"] = _ => { },
@@ -232,7 +232,7 @@ public sealed class GridStudy
         };
         (string Name, Action<LevelSetSpreadParams>? Set)[] settings =
         [
-            ("as in the TypeScript", null), ("closing", Set(false, true)), ("second order", Set(true, true)), ("0 extra cells", Set(false, true, extra: 0)), ("no extension", Set(false, false)), ("front", Set(true, false)),
+            ("as in the TypeScript", null), ("closing", Set(false, true)), ("0 extra cells", Set(false, true, extra: 0)), ("no extension", Set(false, false)), ("front", Set(true, false)),
             ("front, every step", Set(true, false, every: 1)), ("front, every 3 steps", Set(true, false, every: 3)), ("front, every 30 steps", Set(true, false, every: 30)), ("front, no smoothing", Set(true, false, nu: 0)),
         ];
         var jobs = (from s in settings from cell in new double[] { 30, 15 } from a in new double[] { 0, 45 } select (s, cell, a)).ToArray();
