@@ -93,8 +93,8 @@ public static class MapLooks
         new("j16", "Cliff country at sunset", false, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Orange rock walls and blue ridges."),
         new("j17", "The wind change", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "A line of dust and cloud arrives with the new wind."),
         // Camera
-        new("g6", "Hot air", false, LookGroup.Camera, LookControl.Small, LookFrom.Light, "The view trembles above the flames."),
-        new("g20", "Film camera", false, LookGroup.Camera, LookControl.Switch, LookFrom.Everything, "Brightness that adapts to the flames, and glare."),
+        new("g6", "Hot air", true, LookGroup.Camera, LookControl.Small, LookFrom.Light, "The view trembles above the flames."),
+        new("g20", "Film camera", true, LookGroup.Camera, LookControl.Switch, LookFrom.Balanced, "Brightness that adapts to the flames, and glare."),
         new("h20", "Heat camera", false, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "The view of a fire crew's heat camera."),
         new("j18", "From the helicopter", false, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "A slow flight along the front."),
         new("j19", "Heat lens", false, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "A round window shows the heat camera."),

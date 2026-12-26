@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G13 [ember storm]**, **J8 [embers along the ground]**, **J10 [embers over the edge]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]**, **J6 [copper light]**, **G15 [trees that burn]**, **H3 [flames that fit the plants]**, **G17 [real ground and rock]** and **H16 [fire at the cliff]** can be drawn, and with G4 and G9 also **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
+State: **G4 [flames with volume]**, **G6 [hot air]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **G20 [film camera]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G13 [ember storm]**, **J8 [embers along the ground]**, **J10 [embers over the edge]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]**, **J6 [copper light]**, **G15 [trees that burn]**, **H3 [flames that fit the plants]**, **G17 [real ground and rock]** and **H16 [fire at the cliff]** can be drawn, and with G4 and G9 also **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -287,6 +287,28 @@ Everything is computed: there is no photo of a real cliff in it, because none wi
 With a coloured layer or the plain ground on, both leave the ground as today (rule 3).
 
 **How it is drawn.** `land/realGroundGlsl.ts` adds its text to the text of `ground/groundGlsl.ts`: one material, one object (`GroundLook`), one switch for each look. Not measured on a graphics card yet.
+
+**G6, hot air** (`looks/camera/hotAirLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where the air is hot: only over cells that have flames, strongest at the front | The movement of the air, and how far it moves the picture |
+| How high it reaches: a little more than three times the flame height. It leans with the wind like the flames | Real hot air moves the view about as little; far away it cannot be seen, and it is not drawn larger there |
+
+It moves places, it never changes a colour. What stands before the hot air stays still. When the computer asks for less motion, it is off: it is nothing but movement.
+
+**G20, film camera** (`looks/camera/filmLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Nothing. It works on the finished picture | Exposure: brighter at night, darker when flames fill the picture. It changes by a third of a stop per second at most |
+| | Glare round what is brighter than the screen, darker corners, a little grain |
+
+- **Coloured layers (rule 3):** while a heat map, the difference of two runs, the curtain of a section, coded trees or land use is shown, the camera changes nothing (`coloursShown` in `cameraInside.ts`).
+- **Coloured lines** (wind streaks, wind arrows, particles of the air) are drawn after the camera while it is on, as embers and names are. Their colours stay those of the key, but smoke does not hide them.
+- **Less motion:** the exposure stays where it was when the camera was switched on.
+
+**Cost of the two.** Measured on the owner's computer (Intel Arc 140T) at 1024 x 576, commit 1521b285: G20 adds 0.8 ms to the joining, G6 0.3 to 0.8 ms to the smaller pictures. Together 1.1 to 1.9 ms in every view and detail; the limit is 3 ms at 0.78 million pixels. Both are on from *Balanced*.
 
 ## How to add a look
 
