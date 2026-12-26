@@ -6,7 +6,6 @@ using System.Text.Json.Nodes;
 using Fs.Scenario.Data;
 using Fs.Scenario.Tests.DataLoading;
 using Fs.Solver.Core;
-using Fs.Solver.Fire;
 
 namespace Fs.Scenario.Tests.Scenario;
 
