@@ -16,10 +16,11 @@ const looks = [
   { name: 'desktop-light', theme: 'light', size: { width: 1280, height: 800 } },
 ] as const;
 
-for (const look of looks) {
+for (const look of looks) test.describe(look.name, () => {
+  // A desktop is not a phone at another size: one screen pixel a point, a mouse (and the software GL draws it in time).
+  if (look.size) test.use({ viewport: look.size, deviceScaleFactor: 1, isMobile: false, hasTouch: false });
   test(`the panels on the real screen: ${look.name}`, async ({ page }) => {
     test.setTimeout(600_000);
-    if (look.size) await page.setViewportSize(look.size);
     const shot = async (name: string): Promise<void> => {
       if (shots) await page.screenshot({ path: `${shots}/${look.name}-${name}.png` });
     };
@@ -71,4 +72,4 @@ for (const look of looks) {
     await expect(air.getByTestId('slice-keep')).toBeVisible();
     await shot('air');
   });
-}
+});
