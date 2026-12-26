@@ -125,6 +125,9 @@ const t2 = seen.end ?? performance.now();
 for (const t of timers) clearInterval(t);
 await sleep(300);
 const end = memoryOf(h.child.pid);
+p.destroy();
+await sleep(2000);
+const left = memoryOf(h.child.pid);
 if (throttle) await throttle.close();
 for (const f of after) await f();
 
@@ -138,7 +141,7 @@ console.log(
     pong: { n: pongMs.length, p50: round(percentile(pongMs, 50)), p95: round(percentile(pongMs, 95)), max: round(max(pongMs)), aheadMiBMax: round(max(ahead)) },
     explain: { n: explainMs.length, p50: round(percentile(explainMs, 50)), max: round(max(explainMs)) },
     pauseToStatusMs: round(seen.pauseMs, 0),
-    hostRssMiB: { idle: Math.round(idle.rss), peak: Math.round(end.peak), end: Math.round(end.rss), sampledMax: Math.round(max(rss) ?? 0) },
+    hostRssMiB: { idle: Math.round(idle.rss), peak: Math.round(end.peak), end: Math.round(end.rss), sampledMax: Math.round(max(rss) ?? 0), left: Math.round(left.rss) },
     slowLinkSaid: h.logs.some((l) => l.includes('slow link')), closedForSlowness: h.logs.some((l) => l.includes('waited to be sent for over')),
   }),
 );
