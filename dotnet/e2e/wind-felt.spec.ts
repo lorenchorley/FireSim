@@ -225,6 +225,20 @@ test('What the fire feels: the history keeps it with the keyframes (the real eng
   await expect.poll(async () => (await session(page)).viewTime, { timeout: 300_000 }).toBeGreaterThanOrEqual(1500);
   await page.getByTestId('play').click();
   await expect.poll(async () => (await session(page)).playing).toBe(false);
+  // The engine computes ahead of the clock, so a pause can leave the view behind the newest result; that picture is then built
+  // from a keyframe, with the keyframe's older wind. Go to the newest result and wait for its picture.
+  await page.evaluate(() => {
+    const s = (window as unknown as { __firesim: { session: { state: { get(): { headTime: number } }; scrub(t: number): unknown } } }).__firesim.session;
+    return s.scrub(s.state.get().headTime);
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const st = (window as unknown as { __firesim: { session: { state: { get(): { headTime: number; snapshot: { time: number } | null } } } } }).__firesim.session.state.get();
+        return st.headTime - (st.snapshot?.time ?? -1);
+      }),
+    )
+    .toBeLessThan(0.001);
   const head = await page.evaluate(() => {
     const st = (window as unknown as Handle).__firesim.session.state.get();
     return { t: st.snapshot!.time, fw: st.snapshot!.fireWind ? { time: st.snapshot!.fireWind.time, nx: st.snapshot!.fireWind.grid.nx } : null };
