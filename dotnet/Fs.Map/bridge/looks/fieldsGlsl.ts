@@ -18,7 +18,7 @@ float groundAt(vec2 p) { return textureLod(uGround, (p - uGroundPlace.xy) / uGro
 `;
 
 export const FLAME_READ = /* glsl */ `
-uniform sampler2D uFlameTime;    // arrival, how long the high flame stands, life, burning
+uniform sampler2D uFlameTime;    // arrival, how long the high flame stands, life, 0 at the edge of the burning cells to 1 inside
 uniform sampler2D uFlameBody;    // height, heat, spread rate, in the crowns
 uniform sampler2D uFree;
 uniform vec4 uFlamePlace;

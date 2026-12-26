@@ -58,7 +58,7 @@ float flame(vec3 p, float ground, float t, out float heat, out float tall, out f
   b.w *= uCrowns;
   tall = max(max(b.x, 0.5), t * uLeastAngle * mix(0.3 + 0.7 * b.y, 0.12 + 0.88 * b.y * b.y, uRanks));
   float since = uTime - uFlameZero - a.x;
-  float here = smoothstep(0.5, 0.75, a.w) * smoothstep(0.0, 20.0, since) * (1.0 - smoothstep(a.z * 0.55, a.z * 1.35, since));
+  float here = smoothstep(0.0, 0.22, a.w) * smoothstep(0.0, 20.0, since) * (1.0 - smoothstep(a.z * 0.55, a.z * 1.35, since));
   leap = max((h - 1.5 * tall) * 0.6, 0.12 * tall);
   if (here <= 0.0 || h > 1.6 * tall || h < -3.0) return 0.0;
   h = max(h, 0.0);
@@ -70,14 +70,16 @@ float flame(vec3 p, float ground, float t, out float heat, out float tall, out f
   // Tongues grow with the flame, but slower than it: a very high flame has many of them.
   float k = log2(4.6 * sqrt(tall)), k0 = floor(k), part = k - k0;
   vec2 n = mix(folds(q, h, k0, h / tall), folds(q, h, k0 + 1.0, h / tall), part);
+  // Towards a side of the fire that does not move now, tongues get lower and tear apart: no straight wall there.
+  float rim = smoothstep(0.05, 0.75, a.w + 1.6 * (n.y - 0.5));
   float spots = smoothstep(0.50, 0.62, n.y);
-  float top = tall * mix(0.30 * spots, 1.0 + b.w * clamp(1.6 * (n.y - 0.55), -0.35, 0.25), lead);
+  float top = tall * mix(0.30 * spots, 1.0 + b.w * clamp(1.6 * (n.y - 0.55), -0.35, 0.25), lead) * mix(0.25, 1.0, rim);
   leap = clamp((h - 1.5 * top) * 0.5, 0.05 * tall, 0.2 * tall);
   tall = max(top, 0.25 * tall);
   if (h > 1.5 * top) return 0.0;
   float u = h / max(top, 0.05);
   float fold = 1.0 - abs(2.0 * n.x - 1.0) * 3.2;
-  float room = 1.0 - smoothstep(0.15, 1.15, u + 2.2 * (0.5 - n.y)) * 1.7 - (1.0 - here) * 1.2 + b.w * lead * 0.5 * (1.0 - smoothstep(0.55, 0.95, u));
+  float room = 1.0 - smoothstep(0.15, 1.15, u + 2.2 * (0.5 - n.y)) * 1.7 - (1.0 - here) * 1.2 - (1.0 - rim) * 0.7 + b.w * lead * 0.5 * (1.0 - smoothstep(0.55, 0.95, u));
   float g = clamp(fold + room * 0.7 - 0.70 + 0.25 * lead * (1.0 - smoothstep(0.0, 0.3, u)), 0.0, 1.0);
   heat = clamp(0.36 + 0.66 * g + 0.30 * (1.0 - u) * (1.0 - u) - 0.16 * u, 0.0, 1.15) * (0.86 + 0.14 * b.y) * (0.84 + 0.16 * lead);
   return g;
@@ -165,6 +167,14 @@ vec3 smokeColour(vec3 p, vec3 rd, vec4 s, float d, float above, float t, float w
   return c;
 }
 
+/** The smoke over the front at p: what smokeRead gives, its thickness, its small billows. */
+vec4 veilAt(vec3 p, float t, out vec2 kept) {
+  vec4 s;
+  float fine, d = frontSmoke(p, max(p.z - groundAt(p.xy), 0.0) / uTallest, t, s, fine);
+  kept = vec2(d * ${f(DARKNESS)}, fine);
+  return s;
+}
+
 void main() {
   vec2 full = (floor(gl_FragCoord.xy) + 0.5) / uLowSize;
   float dist;
@@ -196,12 +206,13 @@ void main() {
   float slab = inner, next = smoky ? s0 : 1.0e9;
 
   // The part where flames can be: under the highest flame over the highest ground is not known here, so the walk itself finds it.
-  float leanMost = uLeanMost * 0.85, leanNext = 0.0;
+  float leanMost = uLeanMost * 0.85;
   lean = uLean;
   bool veils = uSmokeOn && uVeilOn;
   // The smoke over the front has large billows: one reading serves for several steps of the flames.
-  vec4 veil = vec4(0.0);
-  float veilThick = 0.0, veilFine = 0.0, veilNext = 0.0, veilStep = max(0.22 * uTallest, 1.5) * uStride;
+  vec4 veil = vec4(0.0), veilA = vec4(0.0), veilB = vec4(0.0);
+  vec2 keptA = vec2(0.0), keptB = vec2(0.0);
+  float veilThick = 0.0, veilFine = 0.0, veilFrom = 0.0, veilNext = 0.0, veilStep = max(0.22 * uTallest, 1.5) * uStride;
   // Round the eye a few metres stay clear: a person in the flames sees their folds and gaps, not one even surface.
   float clearing = clamp(0.8 * uTallest, 3.0, 16.0);
   float t = uFlamesOn ? 0.0 : s0, end = min(dist, max(uFlamesOn ? 3.0e4 : 0.0, s1)), start = jitter;
@@ -221,10 +232,7 @@ void main() {
       float ground = 0.0;
       if (gap <= 0.0) {
         ground = groundAt(p.xy);
-        if (uLeanOn && t >= leanNext) {
-          lean = textureLod(uLeanMap, (p.xy - uFlamePlace.xy) / uFlamePlace.zw, 0.0).rg;
-          leanNext = t + 12.0 + 0.02 * t;
-        }
+        if (uLeanOn) lean = textureLod(uLeanMap, (p.xy - uFlamePlace.xy) / uFlamePlace.zw, 0.0).rg;
         gap = (p.z - ground - highest) * 0.6;
       }
       if (gap > 0.0) jump = max(gap, 0.5) * (0.85 + 0.15 * jitter);
@@ -232,8 +240,23 @@ void main() {
         float heat, tall, leap;
         float g = flame(p, ground, t, heat, tall, leap) * smoothstep(0.15, 1.0, t / clearing);
         if (veils && t >= veilNext) {
-          veilThick = frontSmoke(p, max(p.z - ground, 0.0) / uTallest, t, veil, veilFine) * ${f(DARKNESS)};
-          veilNext = t + veilStep + 0.004 * t;
+          // Readings at the same distances for all rays, and an even change between them: else they show as round shells.
+          float at = floor(log(1.0 + 0.004 * t / veilStep) / 0.004 + 0.001), last = veilNext;
+          float t0 = (exp(0.004 * at) - 1.0) * veilStep / 0.004, t1 = (exp(0.004 * (at + 1.0)) - 1.0) * veilStep / 0.004;
+          if (abs(t0 - last) < 0.05 * veilStep && last > 0.0) {
+            veilA = veilB;
+            keptA = keptB;
+          } else veilA = veilAt(ro + rd * t0, t0, keptA);
+          veilB = veilAt(ro + rd * t1, t1, keptB);
+          veilFrom = t0;
+          veilNext = t1;
+        }
+        if (veils) {
+          float part = clamp((t - veilFrom) / (veilNext - veilFrom), 0.0, 1.0);
+          veil = mix(veilA, veilB, part);
+          vec2 kept = mix(keptA, keptB, part);
+          veilThick = kept.x;
+          veilFine = kept.y;
         }
         float d = veilThick;
         // Behind thick flame less is seen: longer steps.
