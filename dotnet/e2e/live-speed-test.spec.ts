@@ -188,7 +188,10 @@ const HASH_SOURCE = `(() => {
 
 interface Fingerprint {
   tier: string;
-  /** Every card of the run: its time, severity and title. */
+  /**
+   * The cards of the run: time, severity and title, without a card that repeats an earlier title within 30 minutes. A card that comes back
+   * more severe is kept by the session only when a picture came between the two (session.ts, `fresh`), which the wall clock decides.
+   */
   cards: string[];
   at: Record<string, { all: number; arrival: number; burntHa: number; spots: number }>;
 }
@@ -211,7 +214,14 @@ async function fingerprint(page: Page, times: number[]): Promise<Fingerprint> {
   const cards = await page.evaluate(() => {
     type Card = { time: number; severity: string; title: string };
     const s = (window as unknown as { __firesim: { session: { state: { get(): { insights: Card[] } } } } }).__firesim.session.state.get();
-    return s.insights.map((i) => `${i.time} ${i.severity} ${i.title}`).sort();
+    const last = new Map<string, number>();
+    const first = [...s.insights].sort((a, b) => a.time - b.time).filter((i) => {
+      const before = last.get(i.title);
+      if (before !== undefined && i.time - before < 1800) return false;
+      last.set(i.title, i.time);
+      return true;
+    });
+    return first.map((i) => `${i.time} ${i.severity} ${i.title}`).sort();
   });
   return { tier, cards, at };
 }
