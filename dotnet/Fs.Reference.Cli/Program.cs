@@ -190,6 +190,28 @@ if (args.Length > 2 && args[0] == "after")
     }
     return 0;
 }
+if (args.Length > 2 && args[0] == "inflow")
+{
+    // inflow NAME fast|standard|high [side of the site]: one row of the study of DESIGN.md section 12
+    Fs.Reference.Cli.Study.AirStudy.Application(args[1], Enum.Parse<TierRequest>(args[2], true), args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 6000);
+    return 0;
+}
+if (args.Length > 1 && args[0] == "inflow-reference")
+{
+    foreach (string name in args.Skip(1))
+        Fs.Reference.Cli.Study.AirStudy.Reference(name, c => name switch
+        {
+            "as-it-is" => c,
+            "cs-0.25" => c with { SmagorinskyConstant = 0.25 },
+            "cs-0.10" => c with { SmagorinskyConstant = 0.10 },
+            "no-wall-length" => c with { WallLength = false },
+            "cs-0.25-no-wall-length" => c with { SmagorinskyConstant = 0.25, WallLength = false },
+            "no-drag" => c with { GroundDrag = false },
+            "heat-100" => c with { HeatDepth = 100 },
+            _ => throw new ArgumentException($"no change named {name}"),
+        });
+    return 0;
+}
 if (args.Length > 0 && args[0] == "strength") { CalmCompare.Strength(); return 0; }
 if (args.Length > 1 && args[0] == "calm") { CalmCompare.Run(args[1], args.Length > 2 ? int.Parse(args[2]) : 2); return 0; }
 if (args.Length > 0 && args[0] == "margin")

@@ -60,6 +60,11 @@ public sealed record Case
     /// <summary>Share of the heat that warms the air (application: 0.85).</summary>
     public double WarmShare { get; init; } = 0.85;
 
+    /// <summary>Turbulence and drag of the air. Changed only in the study of DESIGN.md section 12.</summary>
+    public double SmagorinskyConstant { get; init; } = 0.18;
+    public bool WallLength { get; init; } = true;
+    public bool GroundDrag { get; init; } = true;
+
     /// <summary>Middle of the first burning area: the winds of the history are read around it.</summary>
     public (double X, double Y) Centre { get; init; } = (350, 600);
 

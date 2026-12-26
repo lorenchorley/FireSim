@@ -34,6 +34,12 @@ public sealed record AppSetup
     /// <summary>Time of the last size that is read (s). The run goes on until the cells beside the front of that time have burnt.</summary>
     public double LastSize { get; init; } = 240;
 
+    /// <summary>Side of the square site (m).</summary>
+    public double Extent { get; init; } = 6000;
+
+    /// <summary>false: nothing is ever lit, to know the wind that the air model gives by itself.</summary>
+    public bool Lit { get; init; } = true;
+
     /// <summary>The wind that the fire makes is averaged between these times (s).</summary>
     public double WindFrom { get; init; } = 180;
     public double WindTo { get; init; } = 240;
@@ -61,6 +67,14 @@ public sealed class AppRun
     /// <summary>10 m wind that the fire makes, mean of the time that was asked for.</summary>
     public required WindMap Made { get; init; }
 
+    /// <summary>All of the 10 m wind (m/s), mean of the same time, on the fire cells.</summary>
+    public required double[] MeanU { get; init; }
+    public required double[] MeanV { get; init; }
+    public required GridSpec Grid { get; init; }
+
+    /// <summary>The air at each minute, with its time (s).</summary>
+    public required IReadOnlyList<(double Time, AtmosphereView Air)> Air { get; init; }
+
     /// <summary>Area that burnt from the start (ha), whole cells.</summary>
     public required double AtStart { get; init; }
     public required double Moisture { get; init; }
@@ -70,7 +84,7 @@ public sealed class AppRun
     public static AppRun Start(TierRequest tier, double cell, SlowStart start, bool coupled, AppSetup how)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        const double radius = 60, extent = 6000; double moisture = how.Moisture, wind = how.Wind;
+        const double radius = 60; double extent = how.Extent, moisture = how.Moisture, wind = how.Wind;
         var origin = new LatLon { Lat = -33.7, Lon = 150.3 };
         GridSpec grid = Fs.Solver.Core.Grid.MakeGridSpec(origin, extent, cell); int n = grid.Nx * grid.Ny;
         float[] Nan() { var a = new float[n]; Array.Fill(a, float.NaN); return a; }
@@ -94,11 +108,12 @@ public sealed class AppRun
             Id = "grass-flat", Name = "grass-flat", Origin = origin, Extent = extent, Terrain = Analysis.BuildTerrain(grid, ground, "made up"), Fuel = fuel,
             Weather = new WeatherSeries { Kind = WeatherSourceKind.Manual, Source = "made up", Location = origin, SourceElevation = 100, Timezone = "Australia/Sydney", Hours = hours, Kbdi = 100, DroughtFactor = 10 },
             StartTime = begin, Duration = 3600, Edits = [], Options = options,
-            Ignitions = [new Ignition { Id = "a", Kind = IgnitionKind.Area, Points = circle, Time = 0, Origin = IgnitionOrigin.Observed }],
+            Ignitions = how.Lit ? [new Ignition { Id = "a", Kind = IgnitionKind.Area, Points = circle, Time = 0, Origin = IgnitionOrigin.Observed }] : [],
         };
+        var shots = new List<(double, AtmosphereView)>();
         var sim = new Simulation(scenario, new SimulationOptions
         {
-            Tier = tier, Threads = Math.Min(8, Environment.ProcessorCount), ExplainFactory = InsightEngine.Create, Hooks = new SimulationHooks { Snapshot = _ => { } },
+            Tier = tier, Threads = Math.Min(8, Environment.ProcessorCount), ExplainFactory = InsightEngine.Create, Hooks = new SimulationHooks { Snapshot = shot => { if (shot.Atmosphere is { } air) shots.Add((shot.Time, air)); } },
             TestHooks = new SimulationTestHooks { SurfaceHeating = false, Moisture = (field, _, _) => Array.Fill(field, (float)moisture) },
             Spread = p => { p.LevelSet.IgnitionRadiusCells = how.MarginCells; p.Build.ByWidthAndFuel = start == SlowStart.ByWidthAndFuel; if (start == SlowStart.Off) p.Build.MinBuild = 1; },
         });
@@ -109,7 +124,7 @@ public sealed class AppRun
             double p = (x - grid.X0) / cell, q = (y - grid.Y0) / cell; int i = (int)Math.Floor(p), j = (int)Math.Floor(q), k = j * grid.Nx + i; p -= i; q -= j;
             return (1 - q) * ((1 - p) * f[k] + p * f[k + 1]) + q * ((1 - p) * f[k + grid.Nx] + p * f[k + grid.Nx + 1]);
         }
-        var mu = new double[n]; var mv = new double[n]; int samples = 0;
+        var mu = new double[n]; var mv = new double[n]; var tu = new double[n]; var tv = new double[n]; int samples = 0;
         for (int m = 1; m <= how.Minutes; m++)
         {
             for (int ten = 1; ten <= 6; ten++)
@@ -117,7 +132,7 @@ public sealed class AppRun
                 double t = 60 * (m - 1) + 10 * ten; sim.Advance(t);
                 if (t <= how.WindFrom || t > how.WindTo) continue;
                 var now = sim.StateView(); samples++;
-                for (int k = 0; k < n; k++) { mu[k] += now.FireIndU[k]; mv[k] += now.FireIndV[k]; }
+                for (int k = 0; k < n; k++) { mu[k] += now.FireIndU[k]; mv[k] += now.FireIndV[k]; tu[k] += now.WindU[k]; tv[k] += now.WindV[k]; }
             }
             var s = sim.StateView();
             double Made(double x, double y) => -(At(s.FireIndU, x, y) * x + At(s.FireIndV, x, y) * y) / Math.Sqrt(x * x + y * y);
@@ -128,13 +143,13 @@ public sealed class AppRun
         }
         var end = sim.StateView(); int middle = Fs.Solver.Core.Grid.CellAt(grid, 0, 0);
         var burnt = new Fuel(FuelMapExt.FuelParamsAt(sim.Fuel, middle), end.Moisture[middle], end.Availability[middle], end.DroughtFactor);
-        for (int k = 0; k < n; k++) { mu[k] /= samples; mv[k] /= samples; }
+        for (int k = 0; k < n; k++) { mu[k] /= samples; mv[k] /= samples; tu[k] /= samples; tv[k] /= samples; }
         ArrivalMap Map() => new([.. sim.StateView().Fire.ArrivalTime.Select(t => (double)t)], grid.Nx, grid.Ny, cell, grid.X0, grid.Y0, radius);
         double until = 60 * how.Minutes; var map = Map();
-        while (!map.Whole(how.LastSize) && until < 3600) { until += 300; sim.Advance(until); map = Map(); }
+        while (how.Lit && !map.Whole(how.LastSize) && until < 3600) { until += 300; sim.Advance(until); map = Map(); }
         return new()
         {
-            Whole = map.Whole(how.LastSize), Until = until,
+            Whole = map.Whole(how.LastSize), Until = until, Grid = grid, MeanU = tu, MeanV = tv, Air = shots,
             Made = new(mu, mv, grid.Nx, grid.Ny, cell, grid.X0, grid.Y0), AtStart = end.Fire.ArrivalTime.Count(t => t <= 0) * cell * cell / 10_000, HeatOfHead = FireModel.HeatOf(burnt, 0.2),
             Map = map, Minutes = rows, Moisture = end.Moisture[middle], Availability = end.Availability[middle],
             HeadRate = FireModel.SpeedOf(burnt, 4, 0, 0, 0, false).Along(1, 0), Seconds = clock.Elapsed.TotalSeconds,
