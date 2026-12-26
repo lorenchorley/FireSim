@@ -73,7 +73,7 @@ test.describe('desktop light', () => {
     await findWalls(page);
     await page.getByTestId('dev-open').click();
     await page.getByTestId('dev-near').click();
-    await page.waitForTimeout(4000);
+    await page.waitForTimeout(20_000);
     await shot(page, 'near-desktop-light');
     await page.getByTestId('dev-far').click();
     await page.waitForTimeout(4000);

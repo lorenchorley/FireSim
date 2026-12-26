@@ -107,7 +107,7 @@
         session.TakenOn = "2026-01-15";
     }
 
-    /// <summary>In front of the largest wall of the surface. The heading first: setting it ends a flight.</summary>
+    /// <summary>In front of the largest wall of the surface. The flight first, then the heading: each ends the other.</summary>
     private async Task Fly(double distance)
     {
         if (_panel?.Session is not { Current.Mesh: { } mesh }) return;
@@ -128,8 +128,9 @@
 
         if (bins.Count == 0) return;
         var wall = bins.Values.MaxBy(x => x.Area);
-        await _view!.SetHeading((Math.Atan2(-wall.Nx, -wall.Ny) * 180 / Math.PI + 360) % 360);
-        await _view.FlyTo(wall.X / wall.Area, wall.Y / wall.Area, distance);
+        await _view!.FlyTo(wall.X / wall.Area, wall.Y / wall.Area, distance);
+        await Task.Delay(5000);
+        await _view.SetHeading((Math.Atan2(-wall.Nx, -wall.Ny) * 180 / Math.PI + 360) % 360);
     }
 
     /// <summary>Straight down on the points that were reshaped.</summary>
