@@ -30,7 +30,7 @@ void mainImage(out vec4 colour, in vec2 pixel) {
     float a = 1.0 - exp(-s * s * 1.35 * min(1.0 / max(-rd.y, 0.08), 6.0) * 0.62); a *= smoothstep(0.0, 70.0, (d - tl) * max(-rd.y, 0.05));                      // soft where it touches the slopes
     float hump = exp(-dot(q - gPlume.xz, q - gPlume.xz) / 90000.0) * smoothstep(1.5, 5.0, loopT()) * (1.0 - smoothstep(10.2, 12.0, loopT()));
     vec3 l = LAND_LIGHT * (0.17 + 1.5 * clamp(0.16 + (w - w2) * 1.5 + 0.25 * (s - e), 0.0, 0.45)) + vec3(0.13, 0.17, 0.25);
-    lid = vec4(landHaze(mix(vec3(0.42, 0.36, 0.30), vec3(0.62, 0.555, 0.485), s) * l + vec3(0.55, 0.16, 0.025) * hump * (1.0 - 0.6 * b), tl, rd, sun) * a, a);
+    lid = vec4(landHaze(mix(vec3(0.25, 0.185, 0.13), vec3(0.42, 0.345, 0.27), s * w * 1.6) * l + vec3(0.75, 0.21, 0.03) * (hump * (1.0 - 0.6 * b) + 0.8 * smoothstep(0.55, 0.35, w) * exp(-dot(q - gPlume.xz, q - gPlume.xz) / 330000.0)), tl, rd, sun) * a, a);
   }
   // The column, in a narrow upright box round its axis.
   vec2 o = ro.xz - gPlume.xz; float A = dot(rd.xz, rd.xz), B = dot(o, rd.xz), D = B * B - A * (dot(o, o) - 430.0 * 430.0), T = 1.0; vec3 L = vec3(0.0); bool open = true;

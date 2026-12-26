@@ -43,10 +43,10 @@ void mainImage(out vec4 colour, in vec2 pixel) {
       c = col * (sunLight() * max(dot(n, sunDir()), 0.0) + skyLight() * (0.6 + 0.4 * n.y) + 3.0 * keptLight(q, n) + fire * 2.6 * glow * low * max(n.x + 0.35, 0.0)) + vec3(3.0, 0.60, 0.05) * glow * low * smoothstep(0.50, 0.72, g) * step(0.0, n.x);
     }
     if (grass) {                                    // the drift of embers on the side away from the wind
-      vec2 v = P.xz - o.xy; float across = abs(dot(v, dir)) - len * 0.85, x = dot(v, vec2(dir.y, -dir.x)) - thick * 0.7, long_ = 0.30 + 1.25 * glow;
+      vec2 v = P.xz - o.xy; float across = abs(dot(v, dir)) - len * 0.85, x = dot(v, vec2(dir.y, -dir.x)) - thick * 0.7, long_ = 0.28 + 0.90 * glow;
       float in_ = (1.0 - smoothstep(-0.25, 0.25, across)) * smoothstep(-0.25, 0.02, x) * exp(-max(x, 0.0) / long_ * 1.7), bits = smoothstep(0.40, 0.70, n4(P * vec3(4.2, 1.0, 4.2)));
       c = mix(c, c * 0.25, clamp(in_ * glow * 1.5, 0.0, 1.0)); c += mix(vec3(2.2, 0.32, 0.02), vec3(3.4, 1.25, 0.18), bits * glow) * in_ * (0.15 + bits) * (0.35 + 1.5 * glow) * step(0.02, glow);
-      c += (c + 0.02) * fire * 5.0 * glow / (1.0 + 1.3 * dot(v, v));
+      c += (c + 0.02) * fire * 3.2 * glow / (1.0 + 1.3 * dot(v, v));
     }
     if (glow > 0.45 && (i == 0 || i == 2)) {                 // where enough of them lie, a first small flame
       vec3 e = vec3(o.x, 0.0, o.y) + vec3(dir.y, 0.0, -dir.x) * 0.38; e.y = ground(e.xz); vec3 to = e - ro; vec2 sd = normalize(vec2(-to.z, to.x)); float t = length(to.xz) / length(rd.xz); if (t > d + 0.5) continue;

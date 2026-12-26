@@ -51,14 +51,16 @@ vec3 landFlameColour(float k) { return vec3(2.6, 0.95, 0.20) * pow(vec3(k), vec3
 vec3 landLit(vec3 col, vec3 p, vec3 n, vec3 sun, vec3 sunColour) { return col * (sunColour * max(dot(n, sun), 0.0) * landShadow(p + 4.0 * n, sun) + mix(vec3(0.26, 0.34, 0.50), vec3(0.008, 0.012, 0.024), gNight) * (0.5 + 0.5 * n.y)); }
 vec3 landShade(vec3 p, vec3 n, vec3 sun, vec3 sunColour) { // trees, grass, rock in layers, what has burnt, haze
   vec4 l = landRead(p.xz); vec3 to = p - gEye; float d = length(to), near = 1.0 / (1.0 + pow(d / 2600.0, 2.0)), wet = landDamp(p.xz), a = landArrival(p.xz), hard = landSpeed(p.xz);
-  float crown = mix(0.45, cells(vec3(p.xz * 0.105, 2.0)), near), big = n4(vec3(p.xz * 0.011, 5.0)), small = n1(vec3(p.xz * 0.21, p.y * 0.2)), rock = smoothstep(0.75, 1.3, length(l.gb));
+  float big = n4(vec3(p.xz * 0.011, 5.0)), small = n1(vec3(p.xz * 0.21, p.y * 0.2)), close = 1.0 / (1.0 + pow(d / 420.0, 4.0)), size = mix(0.105, 0.30, step(d, 420.0) * smoothstep(0.0, 0.2, close));
+  vec3 q = vec3(p.xz * size + 0.75 * (vec2(small, n1(vec3(p.xz * 0.17, 9.0))) - 0.5), 2.0); float leaves = n1(vec3(p.xz * 0.75, 4.0)), one = cells(q); // a crown, its lit side, and its leaves
+  vec2 side = vec2(cells(q + vec3(0.22, 0, 0)), cells(q + vec3(0, 0.22, 0))) - one; float crown = mix(0.45, clamp(0.80 * one + 0.45 * (leaves - 0.35), 0.0, 1.0), near), rock = smoothstep(0.75, 1.3, length(l.gb));
   vec3 tree = mix(mix(vec3(0.075, 0.095, 0.045), vec3(0.135, 0.135, 0.065), big), vec3(0.030, 0.070, 0.026), 0.8 * wet), grass = mix(vec3(0.34, 0.28, 0.13), vec3(0.20, 0.21, 0.09), big);
   float cover = smoothstep(0.15, 0.5, l.a + 0.35 * (small - 0.5)); vec3 col = mix(grass * (0.75 + 0.5 * small), tree * (0.30 + 1.5 * crown) * (0.7 + 0.6 * small), cover);
   float lay = p.y * 0.075 + 1.2 * n1(vec3(p.xz * 0.006, 3.0)), bed = hash1(vec2(floor(lay), 7.0)), streak = n4(vec3(p.xz * 0.05, p.y * 0.012));
   vec3 stone = mix(mix(vec3(0.58, 0.33, 0.16), vec3(0.62, 0.50, 0.36), bed), vec3(0.24, 0.21, 0.19), smoothstep(0.50, 0.68, streak)) * (0.6 + 0.7 * small) * (1.0 - 0.45 * smoothstep(0.80, 0.97, fract(lay)));
   float black = smoothstep(0.0, 1.5, a) * (1.0 - 0.75 * rock), kill = smoothstep(0.10, 0.45, hard + 0.4 * (big - 0.5));
   vec3 burnt = mix(mix(vec3(0.16, 0.085, 0.035), tree, 0.25) * (0.3 + 1.3 * crown), mix(vec3(0.020, 0.018, 0.017), vec3(0.15, 0.145, 0.14), smoothstep(0.55, 0.75, big) * small), kill); // brown crowns, or black with pale ash
-  col = mix(mix(col, burnt, black), stone, rock); n = normalize(n + (1.0 - rock) * cover * near * vec3(small - 0.5, 0.0, crown - 0.5) * 1.1);
+  col = mix(mix(col, burnt, black), stone, rock); n = normalize(n + (1.0 - rock) * cover * near * vec3(-side.x, 0.15 * one, -side.y) * 3.2);
   vec3 c = landLit(col, p, n, sun, sunColour), glow = vec3(1.0, 0.30, 0.05) * (0.3 + hard);
   c += gGlow * (0.10 + col) * glow * mix(0.9, 2.2, gNight) * (a < 0.0 ? exp(a * 0.9) : exp(-a * 0.7));                                            // light of the front
   c += gGlow * vec3(2.2, 0.42, 0.04) * smoothstep(0.62, 0.85, small) * smoothstep(0.4, 1.5, a) * exp(-max(a, 0.0) * 0.22) * (1.0 - rock) * 0.6;      // still glowing
@@ -104,7 +106,8 @@ vec4 landSmoke(vec3 ro, vec3 rd, float depth, vec3 wind, float spread, int steps
   return vec4(L, 1.0 - T);
 }
 vec3 landBase(vec3 ro, vec3 rd, vec3 sun, vec3 sunColour, out float depth) { // ground or sky; depth 100000 for the sky
-  float t = landTrace(ro, rd); depth = t > 0.0 ? t : 1e5; if (t < 0.0) return landSky(rd, sun); vec3 p = ro + rd * t; return landShade(p, landNormal(p.xz), sun, sunColour);
+  float t = landTrace(ro, rd); depth = t > 0.0 ? t : 1e5; if (t < 0.0) return landSky(rd, sun); vec3 p = ro + rd * t, c = landShade(p, landNormal(p.xz), sun, sunColour);
+  return t < 2600.0 ? c : mix(c, landSky(rd, sun), smoothstep(2600.0, 4600.0, t) * smoothstep(-0.010, 0.004, rd.y)); // no broken dashes along the horizon
 }
 vec3 land(vec2 pixel) {
   if (uView == 7) { if (gFireTime == 45.0) gFireTime = 97.0; gPlume = vec3(3280.0, 480.0, 1500.0); }

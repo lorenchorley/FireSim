@@ -54,7 +54,7 @@
    "realism": 5,
    "text": "Strong wind bends the column flat; the smoke stretches over ridge after ridge to the horizon.",
    "computer": "medium",
-   "phone": "medium",
+   "phone": "heavy",
    "simulated": "partly. In the 3-D modes the wind carries the smoke, but only inside the computed area. Beyond it the smoke is drawn."
   },
   {
@@ -63,8 +63,8 @@
    "part": "Smoke",
    "realism": 5,
    "text": "Smoke between the sun and the land turns the whole day copper, with soft shadows and a small red sun.",
-   "computer": "light",
-   "phone": "medium",
+   "computer": "medium",
+   "phone": "heavy",
    "simulated": "partly. The sun and, in the 3-D modes, the smoke are computed. The copper colour and the weaker sun are drawn."
   },
   {
@@ -74,7 +74,7 @@
    "realism": 5,
    "text": "In still air the smoke spreads flat at one height, until the fire breaks through it at one place.",
    "computer": "medium",
-   "phone": "medium",
+   "phone": "heavy",
    "simulated": "partly. The 3-D modes compute layers of warm and cold air that hold smoke down. The flat sheet with a hole is drawn."
   },
   {
@@ -82,7 +82,7 @@
    "name": "Embers along the ground",
    "part": "Embers",
    "realism": 5,
-   "text": "Strong wind rolls embers over the ground; they gather behind logs and rocks and start to glow there. The logs and rocks were added for this sketch; “Before” does not have them.",
+   "text": "Strong wind rolls embers over the ground; they gather behind logs and rocks and start to glow there. The logs and rocks were added for this sketch, and the camera stands further from the front than in “Before”.",
    "computer": "heavy",
    "phone": "heavy",
    "simulated": "partly. Embers land, wait and start fires, and logs roll down steep slopes. Embers that roll in the wind are not computed."
@@ -134,7 +134,7 @@
    "realism": 5,
    "text": "Rain on hot ash: steam rises, the soil turns dark and shiny, grey water runs down the slope.",
    "computer": "heavy",
-   "phone": "heavy",
+   "phone": "too heavy without fewer steps",
    "simulated": "partly. Rain makes the fuel wetter, so the fire slows. Steam and running water are not computed."
   },
   {
@@ -173,8 +173,8 @@
    "part": "Air, sky and camera",
    "realism": 5,
    "text": "A line of dust and cloud arrives, the smoke swings round, and the long side of the fire becomes its front.",
-   "computer": "medium",
-   "phone": "medium",
+   "computer": "heavy",
+   "phone": "heavy",
    "simulated": "yes. A wind change turns the fire, and a long side can become the front. The line of dust and cloud is drawn."
   },
   {
@@ -184,7 +184,7 @@
    "realism": 5,
    "text": "A slow flight along the front, looking down through gaps in the smoke.",
    "computer": "medium",
-   "phone": "medium",
+   "phone": "heavy",
    "simulated": "partly. The fire and, in the 3-D modes, the smoke are computed. The flight is only a way to look."
   },
   {
