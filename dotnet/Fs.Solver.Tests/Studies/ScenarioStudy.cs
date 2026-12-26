@@ -50,7 +50,7 @@ public sealed class ScenarioStudy
         List<string> lines = ["scenario,rule,minutes,area_ha,burnt_share_of_what_can_burn,head_kmh,wind_kmh,wind_from,front_kmh_from_arrival_p99,cells_in_10_min,burnt_cells_on_the_edge"];
 
         // Act
-        foreach (string rule in new[] { "today", "front" })
+        foreach (string rule in new[] { "today", "closing", "front" })
         {
             var sim = new Simulation(init.Scenario, new SimulationOptions { MinSnapshotWallMs = 0, ExplainFactory = InsightEngine.Create, Spread = GrassFireStudy.Rules[rule] });
             sim.SpinUp();
@@ -81,7 +81,7 @@ public sealed class ScenarioStudy
 
         // Assert
         StudyOut.Write($"head-{scenario}.csv", lines);
-        Assert.HasCount(49, lines);
+        Assert.HasCount(73, lines);
     }
 
     /// <summary>

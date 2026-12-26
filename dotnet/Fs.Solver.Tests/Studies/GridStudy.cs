@@ -192,6 +192,37 @@ public sealed class GridStudy
     }
 
     /// <summary>
+    /// What:  the same error for long narrow fires: wind of 40 km/h along the grid and at 40 degrees to it, in forest and in grass.
+    /// Why:   the corrections were shown at 25 km/h only. A narrow fire has its tip in few cells, and there a correction could slow the head.
+    /// ELI18: Strong wind makes a thin fire. We measure if the corrected fire is as long and as wide as the exact fire.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Study")]
+    [DataRow(30.0)]
+    [DataRow(15.0)]
+    [DataRow(10.0)]
+    public void Front_StrongWind_WritesTheErrorAgainstTheExactFront(double cell)
+    {
+        // Arrange
+        StudyOut.Folder();
+        StudyOut.Only($"strong {StudyOut.N(cell)}");
+        var jobs = (from fuel in new[] { FuelType.DryForestShrubby, FuelType.Grassland } from scheme in Schemes.Keys from rule in new[] { "none", "today", "rule" } from angle in new double[] { 0, 40 } select (fuel, scheme, rule, angle)).ToArray();
+        var found = new string[jobs.Length];
+
+        // Act
+        Parallel.For(0, jobs.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, q =>
+        {
+            var (fuel, scheme, rule, angle) = jobs[q];
+            double[] times = fuel == FuelType.Grassland ? [600, 1200, 1800] : [1200, 3600, 5400];
+            found[q] = string.Join('\n', Burn(cell, angle, With(rule, Schemes[scheme]), times, (0, 0), fuel, 40, 11000, 3500).Select(r => $"{fuel},{scheme},{StudyOut.N(cell)},{rule},{angle},{Text(r)}"));
+        });
+
+        // Assert
+        StudyOut.Write($"strong-{StudyOut.N(cell)}.csv", [$"fuel,scheme,cell_m,rule,angle,{Header}", .. found]);
+        Assert.IsTrue(found.All(f => f.Length > 0));
+    }
+
+    /// <summary>
     /// What:  the ratio of the test (cells burnt along the diagonal over cells burnt along the axis, 90 minutes, 30 m) with the ignition moved inside its cell.
     /// Why:   5.6 % with the new rule and 3.3 % with the old one may be only the place of the ignition in its cell.
     /// ELI18: We move the first point by a few metres. We see how much the result of the test changes for no real reason.
