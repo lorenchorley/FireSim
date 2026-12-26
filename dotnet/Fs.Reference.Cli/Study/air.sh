@@ -12,6 +12,26 @@ public static class Study
     public static double D(string name, double value) => System.Environment.GetEnvironmentVariable("S_" + name) is { Length: > 0 } s ? double.Parse(s, System.Globalization.CultureInfo.InvariantCulture) : value;
     public static int I(string name, int value) => (int)D(name, value);
     public static readonly double Length = D("Length", 0);
+    public static readonly double CapH = D("CapH", 1), CapV = D("CapV", 1);
+    public static readonly bool Pieces = D("Pieces", 0) != 0;
+    // How often the limit decides: cells in the plume, and of these the ones whose mixing of momentum and of heat, across and up, is cut
+    static readonly long[] count = new long[7]; static double time;
+    static Study() => System.AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+    {
+        double n = System.Math.Max(1, count[0]); if (count[5] == 0) return;
+        System.Console.WriteLine($"   mean step {time / count[5]:F1} s; mixing cut by the limit in the plume: momentum across {count[1] / n:P0}, up {count[2] / n:P0}; heat across {count[3] / n:P0}, up {count[4] / n:P0}; most pieces {count[6]}");
+    };
+    public static void Step(double dt) { time += dt; count[5]++; }
+    public static void Cell(float th, double mh, double mv, double limH, double limV, double invPr)
+    {
+        if (!(th > 1)) return;
+        count[0]++; if (mh > limH) count[1]++; if (mv > limV) count[2]++; if (System.Math.Min(mh, limH) * invPr > limH) count[3]++; if (System.Math.Min(mv, limV) * invPr > limV) count[4]++;
+    }
+    public static int PiecesOf(float[] K, double c)
+    {
+        float most = 0; foreach (float k in K) if (k > most) most = k;
+        int n = System.Math.Max(1, (int)System.Math.Ceiling(most * c / 0.2)); if (n > count[6]) count[6] = n; return n;
+    }
     public static double L2(double dx, double dz, double z)
     {
         double cell = Length > 0 ? Length : System.Math.Cbrt(dx * dx * dz), far = AtmosParams.SmagCs * cell, wall = 0.4 * (z + 0.1);
@@ -25,6 +45,9 @@ C
   sed -i -E 's/(Standard = new\(\) \{ )NTier = 45, Levels = 20, Dz1 = 30, VCycles = 1/\1NTier = Study.I("NTier", 45), Levels = Study.I("Levels", 20), Dz1 = Study.D("Dz1", 30), VCycles = Study.I("VCycles", 1)/' $A/Params.cs
   sed -i 's/double cd = Math.Min(AtmosParams.CdMax, k \* k);/double cd = Study.D("CdTimes", 1) * Math.Min(AtmosParams.CdMax, k * k);/' $A/Grid.cs
   sed -i 's/double cs2v = csdz \* csdz;/double cs2v = csdz * csdz; if (Study.Length != 0) cs2h = cs2v = Study.L2(dx, dz, g.ZetaC[k] * J);/' $A/Dynamics.cs
+  sed -i 's#double limH = (AtmosParams.SmagLimit \* dx \* dx) / dt;#double limH = Study.CapH * (AtmosParams.SmagLimit * dx * dx) / dt; Study.Step(dt);#; s#double limV = (AtmosParams.SmagLimit \* dz \* dz) / dt;#double limV = Study.CapV * (AtmosParams.SmagLimit * dz * dz) / dt;#' $A/Dynamics.cs
+  sed -i 's#^\( *\)double a = cs2h \* r;#\1double a = cs2h * r; Study.Cell(th[o], a, cs2v * r, limH, limV, invPr);#' $A/Dynamics.cs
+  sed -i 's#^\( *\)double c = dt / (dx \* dx);#\1double c = dt / (dx * dx);\n        if (Study.Pieces \&\& Study.PiecesOf(K, c) is > 1 and var pieces) { var from = src.AsSpan(0, nxF * nyF * nzF).ToArray(); for (int p = 0; p < pieces; p++) { DiffuseH(g, dt / pieces, K, from, dst, nxF, nyF, nzF, ox, oy, oz); dst.AsSpan(0, from.Length).CopyTo(from); } return; }#' $A/Dynamics.cs
   echo "constants read from the environment: $(grep -c 'Study\.' $A/Params.cs) in Params, $(grep -c 'Study\.' $A/Grid.cs) in Grid, $(grep -c 'Study\.' $A/Dynamics.cs) in Dynamics"
   dotnet build Fs.Reference.Cli -c Release -m:2 -p:RunAnalyzers=false -p:TreatWarningsAsErrors=false 2>&1 | grep -E "error|rror.s" | sort -u | head -20
 elif [ "$1" = run ]; then
