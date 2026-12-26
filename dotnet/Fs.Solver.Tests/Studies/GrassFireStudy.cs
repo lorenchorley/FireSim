@@ -134,6 +134,7 @@ public sealed class GrassFireStudy
     {
         // Arrange
         StudyOut.Folder();
+        StudyOut.Only($"{kind} {cell} {rule}");
         var fires = Table(kind == "line" ? StudyOut.StudyFile("simulation-validity", "annaburroo", "fires.csv") : StudyOut.StudyFile("simulation-validity", "fire-start", "point-fires.csv"));
         string? study = null;
         try { study = StudyOut.StudyFile("simulation-validity", "fire-start", "runs", $"{kind}-{cell}-{rule}.csv"); }

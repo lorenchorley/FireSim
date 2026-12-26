@@ -55,6 +55,7 @@ public sealed class CliffFireStudy
     {
         // Arrange
         StudyOut.Folder();
+        StudyOut.Only(site);
         const double end = 2 * 3600;
         using JsonDocument sites = JsonDocument.Parse(File.ReadAllText(StudyOut.StudyFile("cliff-effect", "results", "sites.json")));
         JsonElement[] starts = [.. sites.RootElement.GetProperty(site).GetProperty("starts").EnumerateArray()];

@@ -181,6 +181,7 @@ public sealed class GridStudy
     {
         // Arrange
         StudyOut.Folder();
+        StudyOut.Only($"{StudyOut.N(cell)} {scheme}");
         double[] angles = [0, 15, 30, 45];
         var jobs = SlowStarts.SelectMany(r => angles.Select(a => (Rule: r, Angle: a))).ToArray();
         var found = new List<Row>[jobs.Length];

@@ -15,6 +15,12 @@ internal static class StudyOut
         return folder;
     }
 
+    /// <summary>Runs only the rows that FS_STUDY_ONLY names (separated by ;), so that a long study fits in several jobs. All of them without it.</summary>
+    public static void Only(string row)
+    {
+        if (Environment.GetEnvironmentVariable("FS_STUDY_ONLY") is { Length: > 0 } only && !only.Split(';').Contains(row)) Assert.Inconclusive($"{row} is not in FS_STUDY_ONLY.");
+    }
+
     public static void Write(string name, IEnumerable<string> lines) =>
         File.WriteAllText(Path.Combine(Folder(), name), string.Join('\n', lines) + "\n", new UTF8Encoding(false));
 
