@@ -26,7 +26,7 @@ export class GroundLook implements Look {
   private ready = false;
   /** The ground that could not be changed: today's stays, and the message is written once. */
   private brokenGround: unknown = null;
-  private readonly light: FireLight;
+  private readonly fireLight: FireLight;
   /** The snapshot that the pictures below hold. */
   private seen: SimSnapshot | null = null;
   private readonly u: Record<string, THREE.IUniform>;
@@ -42,8 +42,8 @@ export class GroundLook implements Look {
     this.aux = bytes(new Uint8Array(4), 1, 1);
     this.u = { uBurn: { value: this.burn }, uBurntOn: { value: 0 }, uLeftOn: { value: 0 }, uMove: view.uClock! };
     this.threads = new Threads(view.uClock!);
-    this.light = new FireLight(inside, view);
-    this.u.uFireLit = this.light.lit;
+    this.fireLight = new FireLight(inside, view);
+    this.u.uFireLit = this.fireLight.lit;
   }
 
   setOn(on: ReadonlySet<LookId>): void {
@@ -82,7 +82,7 @@ export class GroundLook implements Look {
       this.ground = now;
       this.ready = false;
       this.seen = null;
-      this.light.forget();
+      this.fireLight.forget();
       const today = now.material;
       const material = new THREE.ShaderMaterial({
         vertexShader: today.vertexShader, fragmentShader: burntGroundText(today.fragmentShader), defines: { ...today.defines }, uniforms: { ...now.uniforms, ...this.u }, toneMapped: false,
@@ -90,12 +90,12 @@ export class GroundLook implements Look {
       this.material = material;
       this.threads.share(now.uniforms);
       const scene = new THREE.Scene();
-      scene.add(new THREE.Mesh(now.mesh.geometry, material), new THREE.Mesh(this.threads.mesh.geometry, this.threads.mesh.material), ...this.light.objects());
+      scene.add(new THREE.Mesh(now.mesh.geometry, material), new THREE.Mesh(this.threads.mesh.geometry, this.threads.mesh.material), ...this.fireLight.objects());
       void prepareShaders(renderer, scene, camera).then(() => {
         if (this.material === material) this.ready = true;
       });
     }
-    if (this.on.has('g5')) this.light.prepareTrees(renderer, camera);
+    if (this.on.has('g5')) this.fireLight.prepareTrees(renderer, camera);
     if (!this.ready) return false;
     const snap = this.inside.snap;
     if (snap && snap !== this.seen) {
@@ -142,8 +142,8 @@ export class GroundLook implements Look {
       this.auxToday = aux.value;
       aux.value = this.aux;
     }
-    if (this.on.has('g5')) this.light.putIn(uniforms);
-    else this.light.putBack(uniforms);
+    if (this.on.has('g5')) this.fireLight.putIn(uniforms);
+    else this.fireLight.putBack(uniforms);
     if (!this.on.has('g16')) this.threads.mesh.removeFromParent();
     else if (!this.threads.mesh.parent) this.inside.scene.add(this.threads.mesh);
     // As in groundGlsl.ts: nothing of the look lies over the colours of a layer.
@@ -158,18 +158,18 @@ export class GroundLook implements Look {
   /** Today's ground and trees, as src/render made them. */
   private putBack(): void {
     this.threads.mesh.removeFromParent();
-    this.light.putBack(this.ground?.uniforms);
+    this.fireLight.putBack(this.ground?.uniforms);
     if (!this.ground) return;
     this.auxBack();
     this.ground.mesh.material = this.ground.material;
   }
 
   march(frame: LookFrame): void {
-    if (this.on.has('g5')) this.light.step(frame);
+    if (this.on.has('g5')) this.fireLight.step(frame);
   }
 
   get moving(): boolean {
-    return (this.on.has('g16') && this.burnt > 0) || (this.on.has('g5') && this.light.lamps > 0);
+    return (this.on.has('g16') && this.burnt > 0) || (this.on.has('g5') && this.fireLight.lamps > 0);
   }
 
   dispose(): void {
@@ -178,7 +178,7 @@ export class GroundLook implements Look {
     this.burn.dispose();
     this.aux.dispose();
     this.threads.dispose();
-    this.light.dispose();
+    this.fireLight.dispose();
   }
 }
 
