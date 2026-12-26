@@ -14,7 +14,7 @@
             @Tile("Area burnt", Format.FormatArea(st.BurntAreaHa), before is not null ? $"before: {Format.FormatArea(before.BurntAreaHa)}" : $"{Format.FormatNumber(st.BurningCells)} cells burning")
             @Tile("Fire edge (perimeter)", $"{Format.FormatNumber(st.PerimeterKm, 1)} km", "length of the burning and burnt edge")
             @Tile("Head fire", st.HeadRos > 0 ? Format.FormatRos(st.HeadRos) : "–", double.IsFinite(st.HeadDir) && st.HeadRos > 0 ? $"running {Format.FormatHeading(st.HeadDir)}" : "no active head")
-            @Tile("Max intensity", Format.FormatIntensity(st.MaxIntensity), IntensityMeaning(st.MaxIntensity))
+            @Tile("Max intensity", Format.FormatIntensity(st.MaxIntensity), IntensityTable.NswRfs2014.MeaningOf(st.MaxIntensity))
             @Tile("Flame height", _maxFlame > 0 ? Format.FormatMetres(_maxFlame) : "–", "tallest burning now")
             @Tile("Spot fires", st.SpotFires.ToString(CultureInfo.InvariantCulture), $"{Format.FormatNumber(st.ActiveEmbers)} embers in the air{(st.EmbersLeftDomain != 0 ? $" · {st.EmbersLeftDomain} left the area" : "")}")
             @Tile("Convective number", double.IsFinite(st.ConvectiveNumber) ? Format.FormatNumber(st.ConvectiveNumber, 1) : "–", Regime(st.ConvectiveNumber))
@@ -114,9 +114,6 @@ else
 
     private static string Regime(double nc) =>
         !double.IsFinite(nc) || nc < 2 ? "wind drives the fire" : nc > 10 ? "the smoke column drives the fire" : "wind and smoke column both matter";
-
-    private static string IntensityMeaning(double i) =>
-        i < 500 ? "hand tools can hold it" : i < 2000 ? "tankers and machinery" : i < 4000 ? "limit of direct attack" : i < 10000 ? "indirect attack only" : "crown fire likely";
 
     private static RenderFragment Tile(string label, string value, string note) => @<div class="stat sim-stat"><span class="stat-num">@value</span><span class="stat-cap">@label</span><span class="stat-note">@note</span></div>;
 
