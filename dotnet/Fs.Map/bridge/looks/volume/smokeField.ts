@@ -12,8 +12,19 @@ import type { Puff } from '../../../../../src/render/smokeLayer';
 export const LEVELS = 40;
 /** Amounts are stored up to this many times the reference. */
 export const MOST = 4;
-/** How much light is lost per metre at the reference amount. The shader uses the same value. */
+/** Part of the light that is lost per metre at the reference amount. The shader uses the same value. */
 export const DARKNESS = 0.011;
+/**
+ * Part of the light that is lost per metre in one model unit of smoke. The model makes 1e-7 units per joule of fire heat
+ * (src/atmosphere/params.ts, smokePerJ). With 18.6 MJ and about 15 g of fine particles for one kilogram of fuel that is about
+ * 8 g/m3 for one unit, and smoke takes about 4.6 m2 of light per gram: the value that later papers take from the review of
+ * Reid et al. 2005 (doi:10.5194/acp-5-827-2005), read in their summaries and not checked in the review. The 15 g is an assumption. Today's puffs count one whole unit as thick smoke: real runs reach a few thousandths, so they hardly show.
+ */
+export const LOSS_PER_UNIT = 36;
+/** The amount of smoke that counts as thick (model units). */
+export const REFERENCE = DARKNESS / LOSS_PER_UNIT;
+/** Air this much warmer than its surroundings (K) carries the darkest smoke: decoration. */
+const WARM = 25;
 /** Less than this part of the reference is no smoke (the model spreads traces everywhere). */
 const TRACE = 0.012;
 
@@ -44,21 +55,18 @@ function blank(nx: number, ny: number, place: SmokeField['place'], top: number, 
   return { nx, ny, place, top, ground, data: new Uint8Array(nx * ny * LEVELS * 4), box: [0, 0, 0, 0, 0, 0], reference, estimated };
 }
 
-export function smokeFromAir(atm: AtmosphereView, base: number, least = 1): SmokeField | null {
+export function smokeFromAir(atm: AtmosphereView, base: number): SmokeField | null {
   if (!airHas(atm, 'smoke')) return null;
   const { nx, ny, x0, y0, cellSize: h } = atm.grid;
   const plane = nx * ny;
-  let max = 0;
-  for (let k = 0; k < plane * atm.nz; k++) if (atm.smoke[k]! > max) max = atm.smoke[k]!;
-  if (max <= 0) return null;
+  if (!atm.smoke.some((v) => v > 0)) return null;
   const flat = airLayout(atm) === 'flat';
   const warm = airHas(atm, 'theta');
   const datum = atm.baseM ?? base;
   const top = atm.topM ?? atm.levels[atm.nz - 1]!;
   const ground = new Float32Array(plane);
   for (let c = 0; c < plane; c++) ground[c] = datum + atm.terrainHeight[c]!;
-  // The reference of today's puffs: a small column stays faint.
-  const f = blank(nx, ny, [x0 - h / 2, y0 - h / 2, nx * h, ny * h], top, ground, Math.max(max * 0.35, least), false);
+  const f = blank(nx, ny, [x0 - h / 2, y0 - h / 2, nx * h, ny * h], top, ground, REFERENCE, false);
   const amount = new Float32Array(plane * LEVELS);
   const above = new Float32Array(atm.nz);
   for (let c = 0; c < plane; c++) {
@@ -79,7 +87,7 @@ export function smokeFromAir(atm: AtmosphereView, base: number, least = 1): Smok
       const a = l * plane + c;
       const b = m * plane + c;
       amount[k * plane + c] = (atm.smoke[a]! * (1 - t) + atm.smoke[b]! * t) * side;
-      if (warm) f.data[(k * plane + c) * 4 + 2] = 255 * Math.min(1, Math.max(0, (atm.thetaAnomaly[a]! * (1 - t) + atm.thetaAnomaly[b]! * t) / 6));
+      if (warm) f.data[(k * plane + c) * 4 + 2] = 255 * Math.min(1, Math.max(0, (atm.thetaAnomaly[a]! * (1 - t) + atm.thetaAnomaly[b]! * t) / WARM));
     }
   }
   store(f, amount);

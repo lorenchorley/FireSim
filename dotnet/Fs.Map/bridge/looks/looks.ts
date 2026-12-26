@@ -1,7 +1,7 @@
 /**
  * The graphical looks that the owner chose (docs/plans/dotnet/GRAPHICS.md): one switch each. A look changes the drawing only,
  * never the fire. `built` says that the application can draw it now; the others are listed so that the choice is complete.
- * The same list is in MapLooks.cs: keep the two alike (LooksTests.cs compares them).
+ * The same list is in MapLooks.cs: keep the two alike (MapLooksTests.cs compares them).
  */
 export type LookId = 'g4' | 'g5' | 'g6' | 'g9' | 'g10' | 'g12' | 'g13' | 'g15' | 'g16' | 'g17' | 'g19' | 'g20';
 

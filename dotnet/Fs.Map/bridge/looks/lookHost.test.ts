@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { SceneInside } from '../air/sceneInside';
+import type { SimSnapshot } from '../../../../src/core/types';
 import { LookHost } from './lookHost';
+import { cleanLooks, LOOKS } from './looks';
+import { fingerprint, lineFire, smokyAir } from './testRun';
 
 /** A view without a graphics card: it writes down what is drawn, and with which objects. */
 function fakeView() {
@@ -50,7 +53,7 @@ function fakeView() {
 async function untilDrawn(host: LookHost, frame: () => void): Promise<void> {
   for (let i = 0; i < 2000 && host.report().drawn.length === 0; i++) {
     frame();
-    await Promise.resolve();
+    await new Promise((done) => setTimeout(done, 0));
   }
 }
 
@@ -115,5 +118,23 @@ describe('LookHost', () => {
     v.frame();
     // Assert
     expect(v.drawn).toEqual([{ target: null, visible: EVERYTHING }]);
+  });
+
+  /** What:  drawing with every built look on leaves each byte of the simulation's result as it was (rule 1).
+   *  Why:   a picture could change the fire, and nobody would see that the numbers come from the drawing.
+   *  ELI18: The looks read the result of the simulation. They must never write in it. */
+  it('LookHost leaves the result of the simulation untouched when every look is on', async () => {
+    // Arrange
+    const v = fakeView();
+    const snap = { time: 3600, fire: lineFire(), atmosphere: smokyAir() } as unknown as SimSnapshot;
+    Object.assign(v.inside, { snap, timeFrom: 3540, timeTo: 3600 });
+    const host = new LookHost(v.inside);
+    const before = fingerprint(snap);
+    host.setLooks(cleanLooks(LOOKS.map((l) => l.id)));
+    // Act
+    await untilDrawn(host, v.frame);
+    v.frame();
+    // Assert
+    expect([host.report().volume?.smoke, fingerprint(snap)]).toEqual(['simulated', before]);
   });
 });

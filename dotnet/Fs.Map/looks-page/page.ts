@@ -38,7 +38,7 @@ async function main(): Promise<void> {
   const scenario = init.scenario ?? init;
   if (params.get('night')) scenario.startTime += 12 * 3600e3;
   await map.setScenario(encodeValue({ scenario, demoSiteId: packed.photo?.site }));
-  map.setLayers({ insightMarkers: false, isochroneMinutes: 0 } as any);
+  map.setLayers({ insightMarkers: false, isochroneMinutes: 0, wind: 'off', embers: params.get('embers') !== '0', vegetation: params.get('trees') !== '0' } as any);
   const view = (window as any).__firesim.view as SceneView;
   const snaps = await Promise.all(packed.snaps.map(async (s) => {
     const m = decodeValue(await open(s.data)) as any;
@@ -58,18 +58,21 @@ async function main(): Promise<void> {
     let best = -1;
     let x = c.x;
     let y = c.y;
-    // The hottest burning place, seen from the side of the wind.
+    // The hottest place that the front has just reached, seen from the side of the wind.
     const g = s.fire.grid;
     for (let k = 0; k < g.nx * g.ny; k++) {
-      if (s.fire.burnState[k] !== 1 || s.fire.intensity[k] <= best) continue;
-      best = s.fire.intensity[k];
+      const age = s.time - s.fire.arrivalTime[k];
+      const now = age >= 0 ? s.fire.intensity[k] * Math.exp(-age / 40) : 0;
+      if (now <= best) continue;
+      best = now;
       x = g.x0 + (k % g.nx) * g.cellSize;
       y = g.y0 + Math.floor(k / g.nx) * g.cellSize;
     }
     const rig = (view as any).rig;
     const ground = (view as any).hf.heightAt(x, y) as number;
-    const [far, high] = kind === 'near' ? [120, 38] : kind === 'inside' ? [420, 160] : [2100, 900];
-    const angle = ((Number(params.get('from') ?? 200)) * Math.PI) / 180;
+    const [far, high] = kind === 'near' ? [Number(params.get('far') ?? 120), Number(params.get('high') ?? 38)] : kind === 'inside' ? [420, 160] : [2100, 900];
+    // From the side of the middle of the area: there is ground under the camera.
+    const angle = params.get('from') ? (Number(params.get('from')) * Math.PI) / 180 : Math.atan2(-x, -y);
     const ex = x + far * Math.sin(angle);
     const ey = y + far * Math.cos(angle);
     const eye = Math.max(ground + high, (view as any).hf.heightAt(ex, ey) + 12);

@@ -90,13 +90,13 @@ describe('smokeField', () => {
    *  ELI18: The new picture starts with the old smoke. Then it changes slowly. */
   it('carryOver starts from the old smoke when the grid is the same', () => {
     // Arrange
-    const old = smokeFromAir(smokyAir(3), 600)!;
-    const next = smokeFromAir(smokyAir(6), 600)!;
+    const old = smokeFromAir(smokyAir(3e-4), 600)!;
+    const next = smokeFromAir(smokyAir(6e-4), 600)!;
     const o = (12 * 12 * 10 + 4 * 12 + 5) * 4;
     // Act
     carryOver(next, old, 1);
     // Assert
-    expect(amountOf(next.data[o]!) * next.reference).toBeCloseTo(amountOf(old.data[o + 1]!) * old.reference, 1);
+    expect(amountOf(next.data[o]!) * next.reference).toBeCloseTo(amountOf(old.data[o + 1]!) * old.reference, 5);
   });
 
   /** What:  without simulated smoke the picture says that its column is an estimate.

@@ -47,8 +47,9 @@ export class VolumeLook implements Look {
   /** Time from the first call of prepare until the look could be drawn (ms). */
   readyMs: number | null = null;
   private askedAt = 0;
+  private gone = false;
 
-  constructor(private readonly view: Record<string, THREE.IUniform>) {
+  constructor(view: Record<string, THREE.IUniform>) {
     this.noiseTex = new THREE.Data3DTexture(this.noise.data, this.noise.size, this.noise.size, this.noise.size);
     this.noiseTex.format = THREE.RGBAFormat;
     this.noiseTex.minFilter = this.noiseTex.magFilter = THREE.LinearFilter;
@@ -97,14 +98,20 @@ export class VolumeLook implements Look {
       scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material));
       // The browser prepares the program beside the drawing; asking for the result before it is done would stop the picture.
       void renderer.compileAsync(scene, camera).then(() => (this.compiling = 'done'));
-    }
-    if (!this.noiseReady && this.noise.step(5)) {
-      this.noiseReady = true;
-      this.noiseTex.needsUpdate = true;
+      this.makeNoise();
     }
     if (!this.noiseReady || this.compiling !== 'done') return false;
     this.readyMs ??= performance.now() - this.askedAt;
     return true;
+  }
+
+  /** A few milliseconds at a time, between the frames: a slow map does not make the look wait longer. */
+  private makeNoise(): void {
+    if (this.gone) return;
+    if (this.noise.step(4)) {
+      this.noiseReady = true;
+      this.noiseTex.needsUpdate = true;
+    } else setTimeout(() => this.makeNoise(), 0);
   }
 
   data(inside: SceneInside, snap: SimSnapshot): void {
@@ -235,6 +242,7 @@ export class VolumeLook implements Look {
   }
 
   dispose(): void {
+    this.gone = true;
     for (const t of [this.noiseTex, this.ground, this.time, this.body, this.free, this.smokeTex, this.smokeGround]) t?.dispose();
     this.target.dispose();
     this.material.dispose();

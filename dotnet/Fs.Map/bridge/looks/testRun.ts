@@ -24,7 +24,7 @@ export function lineFire(opts: { n?: number; cell?: number; ros?: number; reache
 }
 
 /** Air of 10 x 12 columns and 8 flat levels with a block of smoke over the middle. */
-export function smokyAir(amount = 3): AtmosphereView {
+export function smokyAir(amount = 6e-4): AtmosphereView {
   const nx = 12;
   const ny = 10;
   const nz = 8;

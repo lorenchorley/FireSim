@@ -7,6 +7,13 @@ import { VIEW_GLSL } from '../viewGlsl';
 
 const f = (n: number): string => n.toFixed(5);
 
+/**
+ * Smoke near the eye is drawn thinner, or the person would see nothing from inside it: this part of it at the eye, all of it
+ * from FULL_FROM metres on. Decoration: the simulated amount is not changed.
+ */
+const NEAR_PART = 0.06;
+const FULL_FROM = 700;
+
 /** Reading the smoke picture: also used by the shade on the ground. */
 export const SMOKE_READ = /* glsl */ `
 uniform sampler3D uSmoke;
@@ -62,17 +69,16 @@ vec3 glow(float k) { return vec3(1.75, 0.80, 0.24) * pow(vec3(k), vec3(1.5, 2.7,
 
 /** Folds of the flame at one size (the noise repeats after 2^k metres), and the slow change that lets tongues rise and tear off. */
 vec2 folds(vec2 q, float h, float k, float lift) {
-  float size = exp2(k), up = uClock * 1.05 / sqrt(size);
-  vec3 n = vec3(q.x * 0.94 + q.y * 0.34, q.y * 0.94 - q.x * 0.34, h * 0.52) / size - vec3(0.0, 0.0, up);
+  float size = exp2(k), up = uClock * 0.80 / sqrt(size);
+  vec3 n = vec3(q.x * 0.94 + q.y * 0.34, q.y * 0.94 - q.x * 0.34, h * 0.38) / size - vec3(0.0, 0.0, up);
   vec4 broad = textureLod(uNoise, n * vec3(0.41, 0.41, 0.55) + vec3(0.0, 0.3, 0.0), 0.0);
   n.xy += (broad.ba - 0.5) * (0.10 + 0.22 * lift);
   return vec2(textureLod(uNoise, n, 0.0).r, broad.r);
 }
 
-/** How much burning gas is at p. "tall" is the flame height that is drawn here. */
-float flame(vec3 p, float t, out float heat, out float tall) {
+/** How much burning gas is at p. "tall" is the flame height that is drawn here, "leap" the metres that hold nothing around p when there is none. */
+float flame(vec3 p, float t, out float heat, out float tall, out float leap) {
   heat = 0.0;
-  tall = 1.0;
   vec2 q = p.xy - uLean * max(p.z - groundAt(p.xy), 0.0) * 0.85;
   float h = p.z - groundAt(q);
   vec2 uv = (q - uFlamePlace.xy) / uFlamePlace.zw;
@@ -80,21 +86,25 @@ float flame(vec3 p, float t, out float heat, out float tall) {
   tall = max(max(b.x, 0.5), t * uLeastAngle * (0.3 + 0.7 * b.y));
   float since = uTime - uFlameZero - a.x;
   float here = smoothstep(0.5, 0.75, a.w) * smoothstep(0.0, 20.0, since) * (1.0 - smoothstep(a.z * 0.55, a.z * 1.35, since));
+  leap = max((h - 1.5 * tall) * 0.6, 0.12 * tall);
   if (here <= 0.0 || h > 1.6 * tall || h < -3.0) return 0.0;
   h = max(h, 0.0);
   // The front: a high wall that stands as deep as it is tall, more or less. Behind it low flames, here and there.
   float high = clamp(max(a.y, 0.75 * tall / max(b.z, 0.003)), 1.0, a.z * 0.9);
   float lead = 1.0 - smoothstep(0.55, 1.35, since / high);
-  float k = log2(2.6 * tall), k0 = floor(k), part = k - k0;
+  // Tongues grow with the flame, but slower than it: a very high flame has many of them.
+  float k = log2(4.6 * sqrt(tall)), k0 = floor(k), part = k - k0;
   vec2 n = mix(folds(q, h, k0, h / tall), folds(q, h, k0 + 1.0, h / tall), part);
   float spots = smoothstep(0.50, 0.62, n.y);
   float top = tall * mix(0.30 * spots, 1.0, lead);
+  leap = clamp((h - 1.5 * top) * 0.5, 0.05 * tall, 0.2 * tall);
+  tall = max(top, 0.25 * tall);
   if (h > 1.5 * top) return 0.0;
   float u = h / max(top, 0.05);
   float fold = 1.0 - abs(2.0 * n.x - 1.0) * 3.2;
   float room = 1.0 - smoothstep(0.15, 1.15, u + 2.2 * (0.5 - n.y)) * 1.7 - (1.0 - here) * 1.2;
-  float g = clamp(fold + room * 0.7 - 0.70 + 0.25 * (1.0 - smoothstep(0.0, 0.3, u)), 0.0, 1.0);
-  heat = clamp(0.10 + 0.92 * g + 0.34 * (1.0 - u) * (1.0 - u) - 0.12 * u, 0.0, 1.15) * (0.80 + 0.20 * b.y) * (0.72 + 0.28 * lead);
+  float g = clamp(fold + room * 0.7 - 0.70 + 0.25 * lead * (1.0 - smoothstep(0.0, 0.3, u)), 0.0, 1.0);
+  heat = clamp(0.36 + 0.66 * g + 0.30 * (1.0 - u) * (1.0 - u) - 0.16 * u, 0.0, 1.15) * (0.86 + 0.14 * b.y) * (0.84 + 0.16 * lead);
   return g;
 }
 
@@ -127,7 +137,7 @@ vec3 smokeColour(vec3 p, vec3 rd, vec4 s, float d, float above, float t) {
   vec3 c = body * light * uLightExposure / 1.45;
   if (uFlameHeat > 0.0) {
     float side = max(freeAround(p.xy), 0.0);
-    c += vec3(1.5, 0.42, 0.07) * uFlameHeat * (0.25 + 0.75 * uNight) * exp(-side / 55.0 - max(above, 0.0) / 70.0);
+    c += vec3(1.5, 0.42, 0.07) * uFlameHeat * (0.10 + 0.90 * uNight) * exp(-side / 55.0 - max(above, 0.0) / 70.0);
   }
   return c;
 }
@@ -165,12 +175,13 @@ void main() {
       if (gap <= 0.0) gap = (p.z - groundAt(p.xy) - highest) * 0.6;
       if (gap > 0.0) jump = max(gap, 0.5) * (0.85 + 0.15 * jitter);
       else {
-        float heat, tall;
-        float g = flame(p, t, heat, tall);
-        float dt = (0.055 * tall + 0.0011 * t) * (g > 0.0 ? 1.0 : 1.6) * (i == 0 ? jitter : 1.0) + 0.02;
-        dt = min(dt, max(next - t, 0.05));
+        float heat, tall, leap;
+        float g = flame(p, t, heat, tall, leap);
+        float dt = (g > 0.0 ? 0.055 * tall : leap) * (i == 0 ? jitter : 1.0) + 0.0011 * t + 0.02;
+        // Shorter steps just before the ground: low flames are thin there.
+        dt = min(min(dt, max((end - t) * 0.6, 0.03 * tall)), max(next - t, 0.05));
         if (g > 0.0) {
-          float stop = 1.0 - exp(-g * dt * 11.0 / tall);
+          float stop = 1.0 - exp(-g * dt * 5.5 / tall);
           light += through * stop * glow(heat) * 1.25;
           through *= 1.0 - stop;
         }
@@ -180,7 +191,7 @@ void main() {
     if (t >= next && t < s1) {
       vec4 s; float above;
       vec3 q = ro + rd * (t + slab * start);
-      float d = smoke(q, t, s, above);
+      float d = smoke(q, t, s, above) * mix(${f(NEAR_PART)}, 1.0, smoothstep(80.0, ${f(FULL_FROM)}, t));
       if (d > 0.002) {
         float stop = 1.0 - exp(-d * slab * ${f(DARKNESS)});
         vec3 c = smokeColour(q, rd, s, d, above, t);

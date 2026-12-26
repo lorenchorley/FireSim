@@ -26,7 +26,7 @@ export interface FlameField {
   time: Float32Array<ArrayBuffer>;
   /** For each texel: flame height (m), heat 0 to 1, spread rate (m/s), 0. */
   body: Float32Array<ArrayBuffer>;
-  /** For each cell of the place: metres that are surely free of flames around it (0 or less near a burning cell). */
+  /** A coarser picture of the same place: metres that are surely free of flames around a point (0 or less near a burning cell). */
   free: Float32Array<ArrayBuffer>;
   freeW: number;
   freeH: number;
@@ -87,9 +87,12 @@ export function flameField(fire: FireField, from: number, to: number, maxSide = 
   const per = clamp(Math.floor(maxSide / Math.max(cw, ch)), 1, 4);
   const width = cw * per;
   const height = ch * per;
+  // Free space at half the size of the pictures: a long front then costs few steps where no flame stands.
+  const fine = Math.max(1, per >> 1);
   const time = new Float32Array(width * height * 4);
   const body = new Float32Array(width * height * 4);
   const on = new Uint8Array(cw * ch);
+  const onFine = new Uint8Array(cw * fine * ch * fine);
   for (const k of burning) on[(((k / g.nx) | 0) - j0) * cw + (k % g.nx) - i0] = 1;
 
   let tallest = 0;
@@ -97,6 +100,7 @@ export function flameField(fire: FireField, from: number, to: number, maxSide = 
   for (const k of burning) {
     const ci = (k % g.nx) - i0;
     const cj = ((k / g.nx) | 0) - j0;
+    for (let b = 0; b < fine; b++) onFine.fill(1, (cj * fine + b) * cw * fine + ci * fine, (cj * fine + b) * cw * fine + ci * fine + fine);
     if (fire.flameHeight[k]! > tallest) tallest = fire.flameHeight[k]!;
     heat += heatOf(fire.intensity[k]!);
     for (let b = 0; b < per; b++) {
@@ -146,7 +150,7 @@ export function flameField(fire: FireField, from: number, to: number, maxSide = 
   return {
     cells: burning.length,
     place: [g.x0 + (i0 - 0.5) * h, g.y0 + (j0 - 0.5) * h, cw * h, ch * h],
-    width, height, time, body, free: freeSpace(on, cw, ch, h), freeW: cw, freeH: ch, zero: to, tallest, heat: heat / burning.length,
+    width, height, time, body, free: freeSpace(onFine, cw * fine, ch * fine, h / fine), freeW: cw * fine, freeH: ch * fine, zero: to, tallest, heat: heat / burning.length,
   };
 }
 

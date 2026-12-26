@@ -15,15 +15,17 @@ export interface DetailLevel {
 }
 
 export const DETAIL: readonly DetailLevel[] = [
-  { scale: 0.5, maxPixels: 640_000, steps: 110, smokeSteps: 40 },
-  { scale: 0.4, maxPixels: 420_000, steps: 84, smokeSteps: 32 },
-  { scale: 0.33, maxPixels: 260_000, steps: 64, smokeSteps: 24 },
-  { scale: 0.25, maxPixels: 150_000, steps: 48, smokeSteps: 18 },
+  { scale: 0.5, maxPixels: 640_000, steps: 150, smokeSteps: 40 },
+  { scale: 0.4, maxPixels: 420_000, steps: 110, smokeSteps: 32 },
+  { scale: 0.33, maxPixels: 260_000, steps: 80, smokeSteps: 24 },
+  { scale: 0.25, maxPixels: 150_000, steps: 56, smokeSteps: 18 },
 ];
 
 /** Today's map draws a running fire at 30 pictures per second at most (SceneView.frame), so a full 30 is never measured. */
 export const SLOW_FPS = 28;
 const DOWN_AFTER_S = 1;
+/** After a change nothing is judged for this long: the frames still carry the old level and the work of the change itself. */
+const SETTLE_S = 1;
 const UP_AFTER_S = 20;
 /** Room to go up: the graphics card needs less than this for one frame. */
 const ROOM_MS = 12;
@@ -35,6 +37,7 @@ export class DetailControl {
   private roomFor = 0;
   private best = 0;
   private mean = 0;
+  private settle = 0;
   /** The lowest level is still too slow. */
   tooSlow = false;
   /** How many times the detail went down. */
@@ -58,6 +61,10 @@ export class DetailControl {
   /** One drawn frame: the time since the frame before (ms) and, when it is known, the time on the graphics card (ms). True when the level changed. */
   sample(ms: number, gpuMs: number | null): boolean {
     if (!(ms > 0) || ms > PAUSE_MS) return false;
+    if (this.settle > 0) {
+      this.settle -= ms / 1000;
+      return false;
+    }
     this.mean = this.mean > 0 ? this.mean + (ms - this.mean) * 0.1 : ms;
     if (this.fixed !== null) return false;
     const s = ms / 1000;
@@ -78,11 +85,14 @@ export class DetailControl {
       this.best = this.level;
       this.drops++;
       this.mean = 0;
+      this.settle = SETTLE_S;
       return true;
     }
     this.tooSlow &&= this.fps < SLOW_FPS;
     if (this.roomFor >= UP_AFTER_S && this.level > this.best) {
       this.roomFor = 0;
+      this.mean = 0;
+      this.settle = SETTLE_S;
       this.level--;
       return true;
     }
@@ -92,7 +102,7 @@ export class DetailControl {
   /** Another scenario or window size: what was too slow before says nothing now. */
   forget(): void {
     this.best = 0;
-    this.slowFor = this.roomFor = this.mean = 0;
+    this.slowFor = this.roomFor = this.mean = this.settle = 0;
     this.tooSlow = false;
   }
 }

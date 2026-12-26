@@ -55,6 +55,18 @@ describe('DetailControl', () => {
     expect(c.index).toBe(1);
   });
 
+  /** What:  the frames right after a step down are not judged.
+   *  Why:   one slow moment would take the detail down by several levels at once.
+   *  ELI18: The drawing became simpler. The program waits a moment before it judges the speed again. */
+  it('DetailControl goes down one level only when the slow frames end soon after the step', () => {
+    // Arrange
+    const c = new DetailControl();
+    // Act
+    run(c, 1.9, 50);
+    // Assert
+    expect(c.drops).toBe(1);
+  });
+
   /** What:  a pause between two frames is not measured.
    *  Why:   coming back from another window would lower the detail without a reason.
    *  ELI18: The window was hidden for a while. This is a pause and not a slow picture. */
