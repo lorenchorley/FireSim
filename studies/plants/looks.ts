@@ -1,0 +1,76 @@
+/** From the facts of species.json to the colours of a drawing. What a fact does not say gets a neutral value here, and only here. */
+import type { Look } from './viewer';
+
+type Pair = [number | null, number | null];
+export interface Facts {
+  id: string; name: string; latin: string; kind: string; areas: string[] | null; where: string;
+  height: { usual: Pair; most: number | null }; crownWidth: Pair | null;
+  trunk: { diameter: Pair | null; stems: number | Pair; form: string } | null;
+  bark: { type: string; new: string | null; old: string | null; rough: string | null; roughTo: number | string | Pair | null; ribbons: boolean | null; text: string } | null;
+  crown: { shape: string; open: number | null; firstBranch: number | null } | null;
+  leaves: { top: string | null; under: string | null; new: string | null; hanging: boolean | null; arrangement: string } | null;
+  flowers: { what: string; colour: string | null; months: string } | null;
+  fire: { embers: string; embersWhy: string; after: string; return: string; after1year: string; after1yearFrom?: string };
+  tell: string; sources: string[]; estimated?: string[]; notFound?: Record<string, string>; ownEstimate?: { crownWidth?: Pair; trunkDiameter?: Pair };
+} // prettier-ignore
+export interface Reserve { name: string; latin: string; kind: string; areas: string[]; text: string; sources: string[] } // prettier-ignore
+
+const parts = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const hexOf = (c: number[]): string => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const times = (hex: string, f: number): string => hexOf(parts(hex).map((v) => v * f));
+const blend = (a: string, b: string, t: number): string => hexOf(parts(a).map((v, i) => v * (1 - t) + parts(b)[i]! * t));
+
+/** What the drawing needs and the facts do not hold as a number: how strong marks and relief are, how far up the wood is black. */
+const EXTRA: Record<string, Partial<Look>> = {
+  T1: { black: 0.2, mark: '#d8c48e', marks: [0, 0.5] },
+  T2: { black: 0.72 },
+  T3: { black: 0.72, relief: [0.05, 0.004] },
+  T4: { black: 0.4, mark: '#5b3a22', marks: [0.95, 0.95] },
+  T5: { black: 0.6, mark: '#a4502c', marks: [0.4, 0.4], relief: [0.012, 0.012] },
+  T6: { black: 1, roughB: '#8d6450', mark: '#5e1f16', marks: [0.55, 0.55] },
+  T7: { black: 1, relief: [0.05, 0.004] },
+  T8: { black: 0.3 },
+  T9: { black: 0.25, mark: '#dda77c', marks: [0, 0.6] },
+  T10: { black: 0.16, mark: '#d9a184', marks: [0.5, 0.5] },
+  T11: { black: 0.7, mark: '#e9ece4', marks: [0.8, 0.8] },
+  T13: { black: 1, relief: [0.07, 0.07], mark: '#5e1f16', marks: [0.5, 0.5] },
+  T15: { black: 1, relief: [0.05, 0.05] },
+  T16: { black: 1, relief: [0.04, 0.04], dead: '#6b4a33' },
+  T17: { black: 1, relief: [0.03, 0.03], dead: '#b39a63' },
+  T18: { black: 1, marks: [0, 0] },
+  T19: { black: 1, mark: '#d8a48c', marks: [0.5, 0.5] },
+};
+
+export function lookOf(f: Facts): Look {
+  const b = f.bark;
+  const l = f.leaves;
+  const rough = b?.rough ?? b?.old ?? '#6f655b';
+  const top = l?.top ?? '#4f6f3a';
+  const fresh = l?.new ?? blend(top, '#a8b070', 0.35);
+  const flower = f.flowers?.colour ?? '#efe6c4';
+  return {
+    roughA: rough, roughB: b?.rough && b.new && /string|furrow|iron|fissur|wart|fern|packed/.test(b.type) ? b.new : times(rough, 1.3),
+    smoothA: b?.new ?? '#cfc6b4', smoothB: b?.old ?? '#a79f92', mark: '#8d8a78', marks: [0, 0.1], relief: [0.03, 0.004],
+    top, under: l?.under ?? top, fresh, young: blend(fresh, '#a8573f', 0.5), flower, flowerB: times(flower, 0.55), dead: '#a58a5c', black: 1, ...EXTRA[f.id],
+  }; // prettier-ignore
+}
+
+export const span = (p: Pair, u: string): string => (p[0] == null || p[0] === p[1] ? `${p[1]} ${u}` : p[1] == null ? `${p[0]} ${u}` : `${p[0]} to ${p[1]} ${u}`);
+
+export function heightText(f: Facts): string {
+  const h = f.height;
+  const low = f.notFound?.height?.includes('my estimate') ? `; ${h.usual[0]} m is estimated` : '';
+  const spear = f.id === 'T17' ? ' (the trunk alone; leaves and spear stand above it)' : '';
+  return `${span(h.usual, 'm')}${spear}${h.most && h.most !== h.usual[1] ? `, at most ${h.most} m` : ''}${low}`;
+}
+/** Width of the crown: from a source, or the estimate that the model was built with. */
+export function widthText(f: Facts): string {
+  if (f.crownWidth && f.crownWidth[0] != null) return span(f.crownWidth, 'm');
+  const own = f.ownEstimate?.crownWidth;
+  return own ? `${span(own, 'm')}, estimated` : f.id === 'T16' ? '4 to 7 m, estimated' : 'not known';
+}
+/** Embers for which no source on the species was found. */
+const NO_SOURCE = ['T11', 'T14', 'T15', 'T16', 'T17', 'T18', 'T20'];
+export const embersText = (f: Facts): string => `${f.fire.embers}${NO_SOURCE.includes(f.id) ? ' (estimated)' : ''}`;
+export const honest = (f: Facts): string =>
+  `${NO_SOURCE.includes(f.id) ? 'Embers: estimated, no source on this species. ' : ''}The look after one year is ${f.fire.after1yearFrom?.startsWith('read (') ? 'read in a study' : 'mostly deduced from how the plant comes back'}.`;
