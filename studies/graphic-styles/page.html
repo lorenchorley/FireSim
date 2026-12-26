@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Twenty looks for the fire</title>
+<title>/*TITLE*/</title>
 <style>
 :root {
   color-scheme: light dark;
@@ -59,6 +59,12 @@ dialog { border: 0; padding: 0; background: var(--card); color: var(--ink); widt
 dialog::backdrop { background: var(--shade); }
 dialog .view { cursor: default; max-height: 66dvh; width: min(100%, calc(66dvh * 16 / 9)); margin: 0 auto; }
 dialog .body { padding: 1rem; } dialog h2 { margin: 0; }
+.second dialog .view { max-height: 54dvh; width: min(100%, calc(54dvh * 16 / 9)); } .second .note { margin: 0; }
+.picks { margin: 1rem 0 0; display: grid; gap: .8rem 1.4rem; } .picks .view { cursor: default; border-radius: .6rem; } .picks h2 { margin: 0 0 .3rem; }
+@media (min-width: 56rem) { .picks { grid-template-columns: 2.4fr 1fr; align-items: end; } }
+.lines { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); } .lines li { display: grid; grid-template-columns: 8rem 1fr minmax(10rem, 14rem); gap: .8rem; align-items: center; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+.lines img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .35rem; display: block; } .lines p { margin: .1rem 0 0; font-size: .92rem; } .lines fieldset { grid-template-columns: 1fr 1fr; flex: none; }
+@media (max-width: 40rem) { .lines li { grid-template-columns: 6rem 1fr; } .lines fieldset { grid-column: 1 / -1; } }
 textarea { width: 100%; min-height: 12rem; font: .9rem/1.45 ui-monospace, Consolas, monospace; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: .4rem; padding: .6rem; }
 .note { min-height: 1.5rem; }
 footer { padding-top: 1.5rem; padding-bottom: 3rem; }
@@ -67,10 +73,10 @@ footer { padding-top: 1.5rem; padding-bottom: 3rem; }
 </head>
 <body>
 <header class="wrap">
-  <h1>Twenty looks for the fire</h1>
+  <h1>/*TITLE*/</h1>
   <p class="truth">Sketches. The fire here is drawn, not simulated.</p>
-  <p>Mark each one Keep, Maybe or No. Only what you keep will be built. Press a picture to make it large. “Today” shows the present look in the same view.</p>
-  <p class="soft">Every sketch changes one thing and leaves the rest as it looks today. Realism goes from 1 (cartoon) to 5 (as real as possible). The cost is a first estimate, not a measurement.</p>
+  <p>/*INTRO*/</p>
+  <p class="soft">/*SOFT*/</p>
 </header>
 <div class="bar"><div class="wrap">
   <span class="tally" id="tally"></span>
@@ -90,17 +96,18 @@ footer { padding-top: 1.5rem; padding-bottom: 3rem; }
     <div class="row"><h2 id="bigName"></h2></div>
     <p id="bigText"></p><p class="facts" id="bigFacts"></p>
     <div class="row" id="bigRow"></div>
-    <div class="row"><button class="btn" id="bigToday" type="button" autofocus aria-pressed="false">Today’s look</button><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next</button><button class="btn" id="shut" type="button">Close</button></div>
-    <p class="soft">Keys: T today’s look, arrows for the next one, K keep, M maybe, N no, Esc close.</p>
+    <div class="row"><button class="btn" id="bigToday" type="button" autofocus aria-pressed="false">/*COMPARE*/</button><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next</button><button class="btn" id="shut" type="button">Close</button></div>
+    <p class="soft">/*KEYS*/, arrows for the next one, K keep, M maybe, N no, Esc close.</p>
   </div>
 </dialog>
 <script type="application/json" id="data">/*DATA*/</script>
 <script>
 'use strict';
-const D = JSON.parse(document.getElementById('data').textContent);
+/*NOISE*/const D = JSON.parse(document.getElementById('data').textContent);
 const $ = (id) => document.getElementById(id), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const KEY = 'graphic-styles-choices', WORD = { keep: 'Keep', maybe: 'Maybe', no: 'No' };
+const KEY = D.store, WORD = { keep: 'Keep', maybe: 'Maybe', no: 'No' };
 let choices = {}; try { choices = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* no storage: the choices last as long as the page */ }
+const same = (k) => !D.shaders[k] && k.startsWith(D.base + '-') ? D.base : k;
 const byId = Object.fromEntries(D.sketches.map((s) => [s.id, s]));
 const jpg = (key) => D.stills[key] ? 'data:image/jpeg;base64,' + D.stills[key] : '';
 const note = (t, ...more) => $('note').replaceChildren(t, ...more);
@@ -115,9 +122,9 @@ function paint() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(choices)); } catch { /* see above */ } paint(); }
 let group = 0;
-function picker(s) {
+function picker(s, words = ['keep', 'maybe', 'no']) {
   const name = `c${group++}`, f = el('fieldset', {}, el('legend', { textContent: `Your choice for ${s.name}` }));
-  for (const v of ['keep', 'maybe', 'no']) {
+  for (const v of words) {
     const i = el('input', { type: 'radio', name, value: v }); i.dataset.id = s.id;
     i.addEventListener('change', () => { choices[s.id] = v; save(); });
     i.addEventListener('click', () => { if (i.was) { delete choices[s.id]; save(); } }); // a second press takes the choice away
@@ -127,11 +134,12 @@ function picker(s) {
   return f;
 }
 function asText() {
-  const lines = ['My choices for the look of the fire'];
+  const lines = [D.copyTitle];
   for (const v of ['keep', 'maybe', 'no', undefined]) {
     const l = D.sketches.filter((s) => choices[s.id] === v || (!v && !WORD[choices[s.id]]));
     if (l.length) lines.push('', `${v ? WORD[v] : 'Not chosen yet'}:`, ...l.map((s) => `- ${s.id} ${s.name}`));
   }
+  if (D.open?.length) lines.push('', 'Still open from the first page:', ...D.open.map((s) => `- ${s.id} ${s.name}: ${WORD[choices[s.id]] || 'not chosen yet'}`));
   return lines.join('\n');
 }
 $('copy').addEventListener('click', async () => {
@@ -143,21 +151,21 @@ $('copy').addEventListener('click', async () => {
 // ---- cards
 const views = []; // every place that can move: { box, canvas, img, key, big, seen }
 function makeView(tag, key, today) {
-  const img = el('img', { alt: '', src: jpg(key), decoding: 'async' }), canvas = el('canvas', { width: 320, height: 180 }), label = el('span', { className: 'tag', textContent: 'Today', hidden: true });
+  const img = el('img', { alt: '', src: jpg(key), decoding: 'async' }), canvas = el('canvas', { width: 320, height: 180 }), label = el('span', { className: 'tag', textContent: D.compare, hidden: true });
   const box = el(tag, { className: 'view' }, img, canvas, label), v = { box, img, canvas, label, key, own: key, today, seen: false, drawn: '', when: 0 };
   v.show = (today) => { v.key = today ? v.today : v.own; label.hidden = !today; img.src = jpg(v.key); if (v.drawn !== v.key) box.classList.remove('live'); };
   views.push(v); return v;
 }
 const pips = (n) => '●'.repeat(n) + '○'.repeat(5 - n);
 function facts(s, into) {
-  into.replaceChildren(el('span', {}, el('span', { className: 'pips', ariaHidden: 'true', textContent: pips(s.realism) }), ` Realism ${s.realism} of 5`), el('span', { textContent: `Cost (estimate): ${s.computer} on a computer, ${s.phone} on a phone` }));
+  into.replaceChildren(el('span', {}, el('span', { className: 'pips', ariaHidden: 'true', textContent: pips(s.realism) }), ` Realism ${s.realism} of 5`), el('span', { textContent: `Cost (estimate): ${s.computer} on a computer, ${s.phone} on a phone` }), ...(s.simulated ? [el('span', { textContent: `The simulation has this today: ${s.simulated}` })] : []));
   return into;
 }
 const eye = new IntersectionObserver((l) => { for (const e of l) { const v = views.find((x) => x.box === e.target); if (v) v.seen = e.isIntersecting; } }, { threshold: 0.35 });
 function card(s) {
   const v = makeView('button', s.key, s.today); v.box.type = 'button'; v.box.setAttribute('aria-label', `${s.name}: make it large`); v.box.addEventListener('click', () => open(s.id)); eye.observe(v.box);
-  const today = el('button', { type: 'button', className: 'btn', textContent: 'Today', ariaPressed: 'false', title: 'Today’s look in the same view' });
-  today.setAttribute('aria-label', `Show today’s look in place of ${s.name}`);
+  const today = el('button', { type: 'button', className: 'btn', textContent: D.compare, ariaPressed: 'false', title: `${D.compareLong} in the same view` });
+  today.setAttribute('aria-label', `Show ${D.compareLong.toLowerCase()} in place of ${s.name}`);
   today.addEventListener('click', () => { const on = today.ariaPressed !== 'true'; today.ariaPressed = String(on); v.show(on); });
   const c = el('article', { className: 'card' }, v.box, el('div', { className: 'body' }, el('h3', {}, el('span', { className: 'num', textContent: s.id }), s.name), el('p', { textContent: s.text }), facts(s, el('div', { className: 'facts' })), el('div', { className: 'row' }, today, picker(s))));
   c.dataset.id = s.id; return c;
@@ -177,8 +185,10 @@ function styleCard(s) {
   return el('article', { className: 'card' }, v.box, el('div', { className: 'body' }, el('h3', { textContent: s.name }), el('p', { textContent: s.of.map((i) => byId[i].name).join(', ') + '.' }), el('p', { className: 'facts', textContent: s.how }), el('div', { className: 'row' }, go, see)));
 }
 const parts = $('parts');
-parts.append(el('h2', { textContent: 'Five ready-made styles' }), el('p', { className: 'soft', textContent: 'A style is a set of sketches. Start from one, then change single lines below.' }), el('div', { className: 'grid' }, ...D.styles.map(styleCard)));
+if (D.picks) { document.documentElement.classList.add('second'); const v = makeView('div', D.picks.key, D.picks.key); v.wide = true; v.img.alt = D.picks.text; eye.observe(v.box); parts.append(el('figure', { className: 'picks' }, v.box, el('figcaption', {}, el('h2', { textContent: D.picks.name }), el('p', { textContent: D.picks.text })))); }
+if (D.styles.length) parts.append(el('h2', { textContent: 'Five ready-made styles' }), el('p', { className: 'soft', textContent: 'A style is a set of sketches. Start from one, then change single lines below.' }), el('div', { className: 'grid' }, ...D.styles.map(styleCard)));
 for (const p of D.parts) parts.append(el('h2', { textContent: p }), el('div', { className: 'grid' }, ...D.sketches.filter((s) => s.part === p).map(card)));
+if (D.open?.length) parts.append(el('h2', { textContent: 'Still open from the first page' }), el('p', { className: 'soft', textContent: 'You marked these four Maybe. The pictures are the old ones.' }), el('ul', { className: 'lines' }, ...D.open.map((s) => el('li', {}, el('img', { alt: '', src: jpg(s.key) }), el('div', {}, el('h3', {}, el('span', { className: 'num', textContent: s.id }), s.name), el('p', { className: 'soft', textContent: s.text })), picker(s, ['keep', 'no'])))));
 
 // ---- one sketch, large
 const big = $('big'); let at = null, ring = D.sketches.map((s) => s.id), bigV = null;
@@ -208,6 +218,7 @@ const programs = {}, start = performance.now(), cost = {}; let scale = 1, bigSca
 function setup() {
   sheet = document.createElement('canvas'); gl = sheet.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) { note('This browser cannot draw the moving sketches (no WebGL 2). You see still pictures.'); return false; }
+  if (D.noise) noiseTexture(gl);
   par = gl.getExtension('KHR_parallel_shader_compile');
   sheet.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; for (const v of views) v.box.classList.remove('live'); note('The graphics card stopped the moving sketches. You see still pictures. Load the page again to restart them.'); });
   return true;
@@ -215,7 +226,7 @@ function setup() {
 function begin(key) {
   const make = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = gl.createProgram();
   gl.attachShader(p, make(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}'));
-  gl.attachShader(p, make(gl.FRAGMENT_SHADER, D.head + D.scene + '\n' + D.shaders[key].src + D.tail)); gl.linkProgram(p);
+  gl.attachShader(p, make(gl.FRAGMENT_SHADER, D.head + (D.scene && D.scene + '\n') + D.shaders[key].src + D.tail)); gl.linkProgram(p);
   return { key, p, t: performance.now() };
 }
 function finish(b) {
@@ -226,7 +237,6 @@ function ready() {
   const all = Object.keys(D.shaders).length, n = Object.keys(programs).length;
   $('ready').textContent = n < all ? `Getting the moving pictures ready: ${n} of ${all}. The first time this can take a few minutes, and the page may stop for some seconds. Until then you see still pictures.` : '';
 }
-const same = (k) => !D.shaders[k] && k.startsWith('today-') ? 'today' : k;
 function middle(v) { const r = v.box.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2) + 0.2 * Math.abs(r.left + r.width / 2 - innerWidth / 2); }
 function frame(now) {
   if (!moving || lost || document.hidden) { running = false; return; }
@@ -246,11 +256,11 @@ function frame(now) {
   // A graphics card driver may need half a minute for one sketch: what is on the screen first, then all the others, several at once.
   if (now - start > 1500 && building.length < (par ? 3 : 1)) { const free = (k) => !programs[k] && !building.some((b) => b.key === k), k = list.map((v) => same(v.key)).find(free) ?? Object.keys(D.shaders).find(free); if (k) { building.push(begin(k)); ready(); } }
   list = list.filter((v) => programs[same(v.key)]?.p).sort((a, b) => a.when - b.when); const v = list[0]; if (!v || now - v.when < 30) return;
-  const pr = programs[same(v.key)], k = v.big ? bigScale : scale, w = Math.round((v.big ? 800 : 320) * k), h = Math.round(w * 9 / 16);
+  const pr = programs[same(v.key)], k = v.big || v.wide ? bigScale : scale, w = Math.round((v.big ? 800 : v.wide ? 640 : 320) * k), h = Math.round(w * 9 / 16);
   if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h; }
   if (v.canvas.width !== w) { v.canvas.width = w; v.canvas.height = h; }
-  gl.viewport(0, 0, w, h); gl.useProgram(pr.p); gl.uniform2f(pr.res, w, h); gl.uniform1f(pr.time, ((now - start) / 1000 + 5) % 3600); gl.uniform1i(pr.view, D.views[D.shaders[v.key]?.view || v.key.slice(6)]);
-  gl.drawArrays(gl.TRIANGLES, 0, 3); job = { sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t: now, big: v.big, first: !pr.used }; pr.used = true; gl.flush();
+  gl.viewport(0, 0, w, h); gl.useProgram(pr.p); gl.uniform2f(pr.res, w, h); gl.uniform1f(pr.time, ((now - start) / 1000 + 5) % 3600); gl.uniform1i(pr.view, D.views[D.shaders[v.key]?.view || v.key.slice(D.base.length + 1)]);
+  gl.drawArrays(gl.TRIANGLES, 0, 3); job = { sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t: now, big: v.big || v.wide, first: !pr.used }; pr.used = true; gl.flush();
   v.canvas.getContext('2d').drawImage(sheet, 0, 0); v.when = now; v.drawn = v.key; v.box.classList.add('live');
 }
 function wake() { if (moving && !running && !lost && (gl || setup())) { running = true; requestAnimationFrame(frame); } }
