@@ -318,7 +318,7 @@ Katoomba, 6 km, Standard detail (30 m), Normal, preset weather, one hour of fire
 - The switches act on a running fire within 1.5 s: flames, trees, calm picture, lowering, Plain, Everything, My own. The clock went on. The choice was there again after a restart. No process stayed.
 - 20 m cells with Everything (shaders kept from the run before): first picture 3.4 s, longest pause 500 ms, 30 pictures a second wide and near, peak 449 / 1,139 / 1,551 MiB. Near the front the map lowered its detail
   by one step by itself.
-- **Open:** the looks take 260 to 355 MiB more than the plain map. The memory look of Setup (`OwnDetail.RUN_BYTES`) was fitted to the plain map and does not count them.
+- The looks take 260 to 355 MiB more than the plain map. The memory look of Setup counts the largest, 355 MiB, as soon as the map will draw one look (`OwnDetail.LOOKS_BYTES`). Free memory asked for over 6 km, plain / with looks: 1.2 / 1.5 GB with 30 m cells, 1.4 / 1.8 GB with 20 m, 2.6 / 2.9 GB with 10 m.
 
 A page that is too busy to answer kept the map: in the container, where the processor draws the 3-D map, the call that ends the map waited for more than the 60 s that a browser
 connection allows, the two references were not given back, and the page held 40 MiB of ground, light and mesh. Now 3 (`Fs.Map/SceneView.cs`).

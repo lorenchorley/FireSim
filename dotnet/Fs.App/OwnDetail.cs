@@ -24,6 +24,9 @@ public static class OwnDetail
     public const double RUN_BYTES = 540 * MIB;
     public const double CELL_BYTES = 4630;
 
+    /// <summary>What the looks of the 3-D map add: the largest difference measured between "Everything" and the plain map (1,419 and 1,064 MiB with 30 m cells over 6 km).</summary>
+    public const double LOOKS_BYTES = 355 * MIB;
+
     /// <summary>What must stay free for Windows and the other programs.</summary>
     public const double SPARE_BYTES = 512 * MIB;
 
@@ -31,26 +34,26 @@ public static class OwnDetail
     private static double CellOf(DetailChoice c) => DesktopDetail.LevelCellM(c) ?? ScenarioParams.FireCellM;
     private static string CellWords(DetailChoice c) => c == DetailChoice.Standard ? "the standard detail" : Inv($"{CellOf(c)}{NB}m");
 
-    /// <summary>The memory (bytes) that must be free before a run of this level starts.</summary>
-    public static double MemoryNeeded(DetailChoice level, double extentKm)
+    /// <summary>The memory (bytes) that must be free before a run of this level starts. <paramref name="looks"/>: the 3-D map draws at least one look.</summary>
+    public static double MemoryNeeded(DetailChoice level, double extentKm, bool looks)
     {
         var n = extentKm * 1000 / CellOf(level);
-        return RUN_BYTES + CELL_BYTES * n * n + SPARE_BYTES;
+        return RUN_BYTES + CELL_BYTES * n * n + (looks ? LOOKS_BYTES : 0) + SPARE_BYTES;
     }
 
     /// <summary>Null when the run fits in the memory that is free, or when the computer does not say how much that is.</summary>
-    public static MemoryRefusal? MemoryRefusalOf(DetailChoice level, double extentKm, double? free)
+    public static MemoryRefusal? MemoryRefusalOf(DetailChoice level, double extentKm, bool looks, double? free)
     {
-        if (level == DetailChoice.Standard || free is not { } has || MemoryNeeded(level, extentKm) is var need && need <= has) return null;
-        var instead = level == DetailChoice.Finest && MemoryNeeded(DetailChoice.Finer, extentKm) <= has ? DetailChoice.Finer : DetailChoice.Standard;
+        if (level == DetailChoice.Standard || free is not { } has || MemoryNeeded(level, extentKm, looks) is var need && need <= has) return null;
+        var instead = level == DetailChoice.Finest && MemoryNeeded(DetailChoice.Finer, extentKm, looks) <= has ? DetailChoice.Finer : DetailChoice.Standard;
         return new MemoryRefusal(
             Inv($"Not enough free memory for {CellWords(level)} cells over {extentKm}{NB}km: the run needs about {need / GIB:0.0}{NB}GB and this computer has {has / GIB:0.0}{NB}GB free. Close other programs, choose a smaller area, or go on with {CellWords(instead)}."),
             instead, $"Go on with {CellWords(instead)}");
     }
 
     /// <summary>The word before a run of the standard detail in a computer that is nearly full. It refuses nothing: there is no coarser grid to offer.</summary>
-    public static string? NearlyFull(DetailChoice level, double extentKm, double? free) =>
-        level == DetailChoice.Standard && free is { } has && MemoryNeeded(level, extentKm) is var need && need > has
+    public static string? NearlyFull(DetailChoice level, double extentKm, bool looks, double? free) =>
+        level == DetailChoice.Standard && free is { } has && MemoryNeeded(level, extentKm, looks) is var need && need > has
             ? Inv($"This computer has only {has / GIB:0.0}{NB}GB of free memory and the run needs about {need / GIB:0.0}{NB}GB: it can become slow. Close other programs first.")
             : null;
 
