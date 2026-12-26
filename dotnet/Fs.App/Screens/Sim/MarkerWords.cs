@@ -47,7 +47,7 @@ public static class MarkerWords
         switch (m.Kind)
         {
             case "you":
-                return new(m.Kind, new("user"), "You are here", "Your phone's position", more);
+                return new(m.Kind, new("user"), "You are here", $"Your {ThisDevice.Noun}'s position", more);
             case "ignition":
             {
                 var ig = m.Ignition!;

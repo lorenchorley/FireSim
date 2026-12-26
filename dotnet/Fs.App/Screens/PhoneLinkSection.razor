@@ -1,0 +1,89 @@
+@* Settings, "Phone link": only in a program that can serve a phone (IPhoneLink). New in .NET: before, a command line did it. *@
+@implements IDisposable
+@inject IServiceProvider Provided
+@inject IClipboard Clipboard
+
+@if (_link is { } link)
+{
+    var s = link.State;
+    <CardSection Title="Phone link" Icon="smartphone" Id="settings-phone" TestId="phone-link">
+        <p class="hint">A phone on the same network opens FireSim from this computer, and this computer calculates. While the switch is on, this program listens on the network: other devices there can open its page, but only one that has the code can use the simulation. The connection is not encrypted: use it only on a network that you trust. The switch is off each time the program starts.</p>
+        <div class="list card-list">
+            <Toggle @key="@($"on-{s.On}-{_turn}")" Label="Let a phone connect" Description="Windows will then ask, once, if its firewall may let FireSim use the network. A phone can connect only if you allow it."
+                    Value="s.On" ValueChanged="Switch" TestId="phone-link-switch" />
+            <Toggle @key="@($"app-{s.AppAllowed}-{_turn}")" Label="Also the FireSim app of a phone" Description="Any app on a phone that knows the code can then connect, not only the page from this computer."
+                    Value="_app" ValueChanged="SwitchApp" TestId="phone-link-app" />
+        </div>
+        <div aria-live="polite" data-testid="phone-link-state">
+            @if (s.Busy)
+            {
+                <p class="hint">One moment…</p>
+            }
+            else if (s.Problem is { } problem)
+            {
+                <div class="callout callout-warn" data-testid="phone-link-problem"><Icon Name="warning" /><div><p>@problem</p></div></div>
+            }
+            else if (s.On)
+            {
+                <p class="card-text">Open one of these addresses in the phone’s browser:</p>
+                <ul class="list card-list no-lead">
+                    @foreach (var a in s.PageAddresses)
+                    {
+                        <li @key="a"><ListRow Title="@a" Sub="Tap to copy" TestId="phone-link-address" OnClick="() => Copy(a)" /></li>
+                    }
+                </ul>
+                @if (s.PageAddresses.Count == 0)
+                {
+                    <p class="card-text">This computer has no network address now. Connect it to a network, then switch the link off and on.</p>
+                }
+                @if (s.AppAllowed && s.HostAddresses.Count > 0)
+                {
+                    <p class="card-text" data-testid="phone-link-typed">In the FireSim app, choose Desktop, then type the address @string.Join(" or ", s.HostAddresses) and the code <strong>@s.Code</strong>.</p>
+                }
+            }
+        </div>
+        @if (_said is not null) {<p class="hint" role="status">@_said</p>}
+    </CardSection>
+}
+
+@code {
+    private IPhoneLink? _link;
+    private bool _app;
+    private int _turn;
+    private string? _said;
+
+    protected override void OnInitialized()
+    {
+        _link = (IPhoneLink?)Provided.GetService(typeof(IPhoneLink));
+        if (_link is null) return;
+        _app = _link.State.AppAllowed;
+        _link.Changed += Show;
+    }
+
+    private void Show() => _ = InvokeAsync(() =>
+    {
+        _turn++; // the switch shows what is, also when it could not be turned on
+        StateHasChanged();
+    });
+
+    private Task Switch(bool on)
+    {
+        _said = null;
+        return on ? _link!.TurnOn(_app) : _link!.TurnOff();
+    }
+
+    private async Task SwitchApp(bool allow)
+    {
+        _app = allow;
+        if (!_link!.State.On) return;
+        await _link.TurnOff(); // who may connect is fixed when the link starts
+        await _link.TurnOn(allow);
+    }
+
+    private async Task Copy(string address) => _said = await Clipboard.CopyText(address) ? "Address copied. It holds the code: give it only to people who may use this computer." : "Could not copy the address.";
+
+    public void Dispose()
+    {
+        if (_link is not null) _link.Changed -= Show;
+    }
+}

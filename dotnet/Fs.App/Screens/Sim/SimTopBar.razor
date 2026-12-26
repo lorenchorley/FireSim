@@ -57,7 +57,7 @@
         <hr class="divider" />
         <ul class="list drawer-list" role="menu" aria-label="App">
             @Row("settings", "Settings", null, "menu-settings", Ctx.Host.OpenSettings)
-            @Row("speed", "Simulation debug statistics", "Speed, memory and what this phone can do", "menu-debug-stats", Ctx.Host.OpenDebugStats)
+            @Row("speed", "Simulation debug statistics", $"Speed, memory and what this {ThisDevice.Noun} can do", "menu-debug-stats", Ctx.Host.OpenDebugStats)
             @Row("plus", "New scenario", "Leave this simulation and set up another", "menu-new", () => _ = OnExit.InvokeAsync())
         </ul>
     </div>

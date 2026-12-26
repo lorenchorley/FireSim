@@ -14,7 +14,11 @@ internal sealed class ClientSocket : ISocketLike
     readonly Channel<Func<Task>> _out = Channel.CreateUnbounded<Func<Task>>(new UnboundedChannelOptions { SingleReader = true });
     volatile int _state; // 0 connecting, 1 open, 2 closing, 3 closed
 
-    public ClientSocket(string url) => _url = new Uri(url);
+    public ClientSocket(string url)
+    {
+        _url = new Uri(url);
+        if (RemoteSimController.Origin is { } origin) _ws.Options.SetRequestHeader("Origin", origin);
+    }
 
     public int ReadyState => _state;
     public Action? OnOpen { get; set; }

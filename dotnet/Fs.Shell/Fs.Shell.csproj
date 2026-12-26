@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The Android application: the screens of Fs.App in a MAUI Blazor web view, the engine in the same process, the demo
+       data in the package. It takes the place of the Capacitor application: same id, a higher versionCode, the same
+       permissions and icons (read from android/). Build: see README.md. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <OutputType>Exe</OutputType>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Fs.Shell</RootNamespace>
+    <AssemblyName>Fs.Shell</AssemblyName>
+    <EnableDefaultCssItems>false</EnableDefaultCssItems>
+    <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+
+    <ApplicationTitle>FireSim</ApplicationTitle>
+    <ApplicationId>au.firesim.app</ApplicationId>
+    <!-- The version of package.json, and a versionCode above the Capacitor application's (android/app/build.gradle). -->
+    <ApplicationDisplayVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../package.json')), '"version":\s*"([0-9.]+)"').Groups[1].Value)</ApplicationDisplayVersion>
+    <_CapacitorCode>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../android/app/build.gradle')), 'versionCode\s+(\d+)').Groups[1].Value)</_CapacitorCode>
+    <ApplicationVersion>$([MSBuild]::Add($(_CapacitorCode), 100))</ApplicationVersion>
+
+    <!-- Only assemblies that say they can be trimmed are trimmed: the Fs.* assemblies stay whole, for the codec and the
+         cache find their types by reflection. A trimmed build turns reflection in System.Text.Json off unless told not to.
+         Fs.Shell.TrimCheck runs the same settings and reads back what it wrote. -->
+    <TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- Android makes cultures of its own at the start; invariant globalization refuses that unless this is off. -->
+    <PredefinedCulturesOnly>false</PredefinedCulturesOnly>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fs.App\Fs.App.csproj" />
+  </ItemGroup>
+
+  <!-- The demo areas and historic days: one copy, read by the engine (BundledFiles) and served to the web view. -->
+  <ItemGroup>
+    <MauiAsset Include="..\..\public\**\*" LogicalName="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Icons and the network rule of the Capacitor application, used where they are. -->
+  <PropertyGroup>
+    <_CapacitorRes>..\..\android\app\src\main\res\</_CapacitorRes>
+  </PropertyGroup>
+  <ItemGroup>
+    <AndroidResource Include="$(_CapacitorRes)**\*" Link="Resources\%(RecursiveDir)%(Filename)%(Extension)"
+                     Exclude="$(_CapacitorRes)**\splash.png;$(_CapacitorRes)layout\*;$(_CapacitorRes)values\strings.xml;$(_CapacitorRes)values\styles.xml;$(_CapacitorRes)xml\file_paths.xml" />
+  </ItemGroup>
+
+</Project>
