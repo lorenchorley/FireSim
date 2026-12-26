@@ -6,8 +6,6 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 |---|---|
 | Host | On a fine grid (10 m cells over 6 km, `conformance/link.mjs`) the C# host peaks at about 1,070 MiB where Node peaks at 760 to 770: find out why, or show that the collector gives it back under pressure. At 30 m cells it uses less than Node |
 | Screens | Delete the stand-ins `Core/Units.cs`, `Core/Grids.cs`, `WeatherSeries.cs`, `MockWindDirection` once no lane uses them (the demo engine, the simulation screen, the air views and the desktop link still do); move `ScenarioRequest` and `BuildProgress` to `Fs.Scenario` (`LocalEngine.cs` translates them until then) |
-| Shells | Call `Assets.SetNodePublicDir` with the folder of the bundled data and `Cache.SetCacheFolder` before the first build (`Fs.Web/Program.cs` and `Fs.Desktop/Program.cs` do; Android). The aerial photos ship with `Fs.Map` |
-| Shells | Android: register `NativeShortLinkTransport` as `IShortLinkTransport` (the Windows program does): without it Setup says that a short link needs the application |
 | Cards, both applications | A card that comes back more severe is lost when both arrive in one picture, which happens when the engine runs fast: `fresh` in `OnSnapshot` (`Session.cs`, as in `src/ui/session.ts`) looks for the milder card among those already kept, not among those of the same picture. Seen: "Tall understorey", info at 240 s and watch at 300 s, the watch card missing in at least 3 runs of 16 (cause read in the code, no unit test). To be corrected in C# (decided on 2026-12-26); the frozen TypeScript application keeps it |
 | Mock | Port `mockDatasets.ts` (`Mock/MockDatasets.cs`) once the data-set statistics and the memory model are in C#; then the demo engine has an inventory and `/dev/u4` needs no recorded one |
 | Desktop | `ModelInfo` holds a copy of `modelCardWords` of `desktopDetail.ts`; `DebugStats` takes the desktop's words as text |
@@ -26,3 +24,4 @@ Each lane works alone, so some parts end at an interface with nothing behind it 
 | Solver tests | Without `FS_FIRE_REC`, `FS_SIM_REC` and `FIX` the run comparisons are inconclusive, not failed: a gate must set them |
 | Solver tests | The replay of the explanations needs `FS_EXPLAIN_REC` (how to record: `dotnet/ts-export/explain`) |
 | Desktop link | Each shell registers its `DesktopShell`. Port `desktop-real` and `host-browser` (e2e) once the host runs the real engine. The owner's phone check of the link comes before any change of its behaviour |
+| Android (`Fs.Shell`) | Never run on a phone or an emulator: Back, the location question, the bars, the screen kept lit, the desktop link over Wi-Fi and the start time are untried. A release needs the owner's signing key |
