@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G13 [ember storm]**, **J8 [embers along the ground]**, **J10 [embers over the edge]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]**, **J6 [copper light]**, **G10 [inside the smoke]**, **H8 [sunbeams through smoke]**, **J3 [the range at night]**, **G15 [trees that burn]** and **H3 [flames that fit the plants]** can be drawn, and with G4 and G9 also **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
+State: what can be drawn has `built: true` in [`looks.ts`](bridge/looks/looks.ts), and the same in `MapLooks.cs`. The others are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -99,7 +99,15 @@ Second measurement at commit c2a4527c with H1, H4 and H6, minute 8, 1024 x 576. 
 | Above the front | not noted | not noted | 24.2 / 16.7 | 12.5 / 5.3 |
 | Wide | not noted | not noted | 9.7 / 1.6 | 8.9 / 0.9 |
 
-**After it** the walk was changed to cost less near the front, and may cost more in the wide view. That is not measured yet.
+Third measurement at commit f8a02567, after the walk was changed to cost less, minute 8, 1280 x 720, detail 0. Median time of a frame (ms), and the walk along the rays where it was noted. *Measure* itself changed between the two, so only the times on the card can be compared: near, the walk went from 21.5 to 6.9 ms.
+
+| View | Today | G4 and H1 | G9, H6, H7 and J7 | All seven | All seven, detail 2 |
+|---|---|---|---|---|---|
+| Near | 15.3 | 15.1 | 13.6 | 19.3, walk 6.9 | 14.2 |
+| Above the front | not noted | not noted | not noted | 22.4, walk 10.9 | 19.8 |
+| Wide | not noted | not noted | not noted | 15.3 | 15.5 |
+
+J1, J2, J4 and J5 came after it and are not measured yet.
 
 ## What is simulated and what is decoration
 
@@ -112,6 +120,10 @@ Second measurement at commit c2a4527c with H1, H4 and H6, minute 8, 1024 x 576. 
 | **H1, crown fire:** where there are trees and the simulated flame is as high as they are, or half as high in the crown phase of the model. The height is the simulated one and is not raised | How closed the wall is there, how deep, and how uneven its tips |
 | Lean: today's rule, from the wind | How deep the high part of the front is: about as deep as it is tall. Behind it flames are low and in patches |
 | | Far away, flames are drawn larger than they are, by today's rule, so that the front stays visible |
+| | Over the last half cell towards a side that the fire does not cross now, tongues are lower and torn. The simulation knows no place smaller than a cell: without this the flames would end in a straight wall on its border |
+| **J1, head, flanks and rear:** which parts burn low and which high, and how fast each part moves: height, spread rate and time of arrival of each cell | With J1, low flames are enlarged less from far away than high ones, and the high part of a slow front is less deep. The parts then differ as much as the simulation says |
+| **J4, two fronts meet:** each flame leans with the simulated wind near the ground at its own place. In the standard and high detail the fire itself draws in air, so flames on two sides of a gap can lean towards each other. The fast detail has the same wind nearly everywhere: there it shows little | Nothing is added where they join: higher flames there come from the simulation or not at all |
+| **J2, fire in a gully:** where the model holds the flame to the slope (its layer `attach`), the flame leans up the slope. The shape of the ground alone does nothing | How far it leans when it is held fully: 1.1 m along the slope for each metre of height (`HELD` in `volume/flameLean.ts`) |
 | | Round the eye 3 to 16 m stay almost clear of flame, more for higher flames: a person in the fire then sees folds and gaps. In a real fire the view would be one bright surface |
 
 **G9, smoke with volume**
@@ -122,12 +134,13 @@ Second measurement at commit c2a4527c with H1, H4 and H6, minute 8, 1024 x 576. 
 | Its height over the ground, and the shade on the ground from the real sun | The drift of the billows with the mean wind |
 | **H6, smoke that shows the fuel:** black over the hottest flames, grey from grass, white from damp fuel. The simulated intensity, fuel type and fuel moisture of the places that burn now say which; the way back along the simulated wind says whose smoke it is | The simulation moves one kind of smoke only: its colour is worked out here. How black, grey and white it is, and that it pales as it cools |
 | **H4, flames behind dark smoke:** dark smoke holds back blue and green more than red, so fire behind it is deep red. Only where the model has smoke | Near the flames the smoke of a cell is gathered into billows with gaps, three times as thick. They stand on the flames and lean with them. Their movement, and the red light in them |
-| **H7, smoke in the valley, and J7, smoke under a lid:** smoke lies in flat sheets where the simulated air around it stands still: slower than 2 to 5 m/s, rising or sinking slower than 0.3 to 1.2 m/s, and not warm from the fire. H7 is the part near the ground, J7 the part from about 200 m up. A column of warm rising air stays a column. Where the smoke is and how high comes from the model alone | The sheets themselves, their even upper side and how slowly they move |
+| **H7, smoke in the valley, and J7, smoke under a lid:** smoke lies in flat sheets where the simulated air around it stands still: slower than 2 to 5 m/s, rising or sinking slower than 0.3 to 1.2 m/s, and not warm from the fire. H7 is the part near the ground, J7 the part from about 200 m up. A column of warm rising air stays a column. Where the smoke is and how high comes from the model alone | The sheets themselves, their even upper side and how slowly they move. **The limits of speed and warmth were chosen by eye and have no source.** On the recorded calm evening H7 shows clearly and J7 adds little: the smoke stays below about 300 m there. A lid high above the ground was not seen yet |
+| **J5, the long plume:** the smoke at the edge of the model, its height and its amount, and the direction of the mean wind | Beyond the edge of the model that smoke is drawn on along the wind, for up to 9 km in wind of 12 m/s or more, nothing below 6 m/s, and thinner on the way. **The simulation knows nothing there** |
 | | Smoke nearer than 700 m to the eye is drawn thinner, down to a small part of it at the eye. Drawn as it is, a person inside it would not see the fire |
 
 How thick the smoke looks comes from the model's own smoke, with a physical estimate written in `volume/smokeField.ts` (`LOSS_PER_UNIT`). The fast detail has no smoke in its air. There the same estimated column as today is drawn, and `LookStats().Volume` says `estimated`.
 
-H1 needs G4, H6, H7 and J7 need G9, and H4 needs both: alone they draw nothing. They are parts of the same walk, so each alone costs nothing in a measurement.
+H1, J1, J2 and J4 need G4, H6, H7, J5 and J7 need G9, and H4 needs both: alone they draw nothing. They are parts of the same walk, so each alone costs nothing in a measurement.
 
 Not drawn on purpose: trees ahead of the front that catch fire like torches, as in the sketch of H1. The simulation does not say that they burn.
 
@@ -270,6 +283,8 @@ G19 is the one look that lights today's materials. It writes its light into the 
 | Kind, height and cover of the plants, years since the last fire: today's placement, from the map of fuels | The place of each single plant, its shape, its colours |
 | When a plant starts to burn: the arrival of the fire in the cell under it. A plant in a cell that has not burnt stays green, also beside the front | Inside a cell the arrival is spread along the simulated direction and rate of spread |
 | How many crowns are gone, brown or green: `crowns` of `ground/burnField.ts`, from flame height, intensity and tree height, the same as J12 on the ground. Trees that stay green are brown up to the scorch height | Which single tree is which. How long a crown burns (75 s), how long the wood glows (7 minutes), which leaves go first |
+| | The border between brown and black forest is ragged: each tree takes the state of its cell or of a burnt one beside it, as often as the ground mixes them |
+| | Brown crowns are red brown, straw or grey brown, and some have lost up to 45 % of their leaves |
 | How high the bark turns black: the simulated flame height | At least 0.6 m. Shrubs and grass that the fire reaches burn whole, as today |
 
 A fire with flames as tall as the trees leaves a bare black tree with its branches, not a dead place. Trees in the way of the eye are left out one by one; no tree is drawn as a pattern of dots. Only the style *natural* is replaced: the other styles of today's trees show values, and stay as they are.
@@ -286,7 +301,53 @@ G15 and H3 draw plants and nothing on the ground: burnt ground, soot and light o
 
 **How it is drawn.** All plants are in five small pictures (`land/plantStore.ts`); a new snapshot changes only the one of the fire. The nearest 170 have a close mesh, the next 1,600 a simple one, the others are pictures of the close mesh that the graphics card makes when the look is first used (`land/plantPictures.ts`). At most 2,600 flames, the nearest first.
 
-**Cost.** Not measured on a graphics card yet. The limit for all looks of the land together is 5 ms more than today's trees and ground, at 0.78 million pixels on the owner's computer.
+All of it is made in pieces of about 6 ms for each frame, and today's trees stand until it is ready.
+
+**Cost.** Measured on the owner's computer (Intel Arc 140T, 1024 x 576, minute 24, near, detail 0) at commit edd07cbd: the scene takes 14.1 ms on the graphics card with G15, 9.0 with H3 alone. The whole frame takes 19.6 ms with G15 and 11.8 with today's trees. Inside the forest and in the wide view the difference is 0 to 6 ms, with much noise. The limit for all looks of the land together is 5 ms more than today's trees and ground, at 0.78 million pixels.
+
+**G17, real ground and rock**
+
+| From the simulation and its maps | Decoration |
+|---|---|
+| Forest floor, grass or damp ground: the kind of vegetation in the map of fuels. How yellow the grass is: its curing | Leaves, twigs, tufts, sand and moss, and how much of each a kind of vegetation has |
+| Rock where the ground is steep or the rock mask says so. Its beds lie level because the height is that of the terrain | The thickness, hardness and colour of the beds, cracks, stains and lichen. They are not a map of the real cliff |
+| Flat ground far away (a pixel covers more than 2.2 m) is the photo alone, as today. Nearer, the photo still says where the ground is pale or dark | Steep rock has the computed beds at every distance, in place of the photo that is stretched there |
+
+Everything is computed: there is no photo of a real cliff in it, because none with a free licence is in the repository. The shape of the ground is not changed, only its colour and the way it takes light.
+
+**H16, fire at the cliff**
+
+| From the simulation | Decoration |
+|---|---|
+| Soot and light only on steep rock above a burnt cell at most two cells away (`land/realGround.ts`). The edge is soft and fades out over up to two more cells | How high the soot goes: 2.2 times the simulated flame height. Its streaks |
+| When the light comes: the arrival of the fire. How strong and how high: the flame height | It fades within three minutes after the arrival. Its slow movement |
+| | The sparks against the wall. They are not the simulated embers |
+
+With a coloured layer or the plain ground on, both leave the ground as today (rule 3).
+
+**How it is drawn.** `land/realGroundGlsl.ts` adds its text to the text of `ground/groundGlsl.ts`: one material, one object (`GroundLook`), one switch for each look. Not measured on a graphics card yet.
+
+**G6, hot air** (`looks/camera/hotAirLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where the air is hot: only over cells that have flames, strongest at the front | The movement of the air, and how far it moves the picture |
+| How high it reaches: a little more than three times the flame height. It leans with the wind like the flames | Real hot air moves the view about as little; far away it cannot be seen, and it is not drawn larger there |
+
+It moves places, it never changes a colour. What stands before the hot air stays still. When the computer asks for less motion, it is off: it is nothing but movement.
+
+**G20, film camera** (`looks/camera/filmLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Nothing. It works on the finished picture | Exposure: brighter at night, darker when flames fill the picture. It changes by a third of a stop per second at most |
+| | Glare round what is brighter than the screen, darker corners, a little grain |
+
+- **Coloured layers (rule 3):** while a heat map, the difference of two runs, the curtain of a section, coded trees or land use is shown, the camera changes nothing (`coloursShown` in `cameraInside.ts`).
+- **Coloured lines** (wind streaks, wind arrows, particles of the air) are drawn after the camera while it is on, as embers and names are. Their colours stay those of the key, but smoke does not hide them.
+- **Less motion:** the exposure stays where it was when the camera was switched on.
+
+**Cost of the two.** Measured on the owner's computer (Intel Arc 140T) at 1024 x 576, commit 1521b285: G20 adds 0.8 ms to the joining, G6 0.3 to 0.8 ms to the smaller pictures. Together 1.1 to 1.9 ms in every view and detail; the limit is 3 ms at 0.78 million pixels. Both are on from *Balanced*.
 
 ## How to add a look
 
