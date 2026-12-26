@@ -114,7 +114,7 @@ public sealed class ScenePanelMap : IPanelMap, IDisposable
 
     public void Dispose() => _view.SliceChanged -= OnSlice;
 
-    private IJSObjectReference Map => _view.JsMap;
+    private IJSObjectReference Map => _view.Handle;
 
     public ValueTask<PanelFacts> Facts() => Map.InvokeAsync<PanelFacts>("panelFacts");
     public ValueTask SetLayers(LayerChange patch) => _view.SetLayers(Json(patch));
