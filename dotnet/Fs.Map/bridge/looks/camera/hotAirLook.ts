@@ -61,8 +61,8 @@ void main() {
   if (hot < 0.002) { result = vec4(0.0); return; }
   float amount = 1.0 - exp(-1.4 * hot);
   where /= hot;
-  // About two points of a picture that is 720 high when the fire is 100 m away, less when it is farther.
-  vec2 shift = bend / hot * amount * vec2(0.8, 1.0) * 0.020 / (1.0 + where / 220.0);
+  // About three points of a picture that is 720 high when the fire is 100 m away, less when it is farther.
+  vec2 shift = bend / hot * amount * vec2(0.8, 1.0) * 0.032 / (1.0 + where / 220.0);
   result = vec4(shift * vec2(uFullSize.y / uFullSize.x, 1.0), where, amount);
 }
 `;
