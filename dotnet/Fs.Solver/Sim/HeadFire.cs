@@ -4,7 +4,7 @@ using Fs.Solver.Fire.Spread;
 
 namespace Fs.Solver.Sim;
 
-/// <summary>Which speed the Head fire figure may show for a part of the edge that no longer burns.</summary>
+/// <summary>Which speed the Head fire figure shows once no cell burns. While one burns, both rules give the same.</summary>
 public enum HeadFireRule
 {
     /// <summary>The speed with which the edge can go on now, at most the speed with which it came. None when it cannot go on.</summary>

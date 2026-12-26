@@ -91,6 +91,31 @@ public sealed class HeadFireStopTests
     }
 
     /// <summary>
+    /// What:  in every picture of a real landscape with a burning cell, the head fire has the speed and direction of the old rule.
+    /// Why:   a first version of the rule also lowered the speed of fires that still moved. Too low a speed is the unsafe error.
+    /// ELI18: The new rule is only for a fire that has stopped. It must not change the speed of a fire that burns.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Sim")]
+    public void Stats_BurningFire_ShowsTheSpeedOfTheOldRule()
+    {
+        // Arrange
+        ScenarioData sc = DemoScenarios.WithIgnitions(
+            DemoScenarios.Demo(startCivil: (2025, 12, 20, 14), extent: 3000, tier: TierRequest.Fast, duration: 3600),
+            [Scenarios.PointIgnition("escarpment", -800, 300, 0, 60)], o => { o.SnapshotInterval = 60; o.Seed = 11; });
+
+        // Act
+        List<SimSnapshot> now = Pictures(sc, 1800, HeadFireRule.Moving, null), old = Pictures(sc, 1800, HeadFireRule.AsInTypeScript, null);
+
+        // Assert
+        SimStats[] burning = [.. now.Select(s => s.Stats).Where(s => s.BurningCells > 0)];
+        Assert.IsGreaterThan(20, burning.Length);
+        Assert.AreEqual(
+            string.Join(' ', old.Select(s => s.Stats).Where(s => s.BurningCells > 0).Select(s => $"{s.Time}:{s.HeadRos}/{s.HeadDir}")),
+            string.Join(' ', burning.Select(s => $"{s.Time}:{s.HeadRos}/{s.HeadDir}")));
+    }
+
+    /// <summary>
     /// What:  the two rules give the same pictures, except for the statistics.
     /// Why:   to read the speed would change the fire.
     /// ELI18: The rule changes one number on the screen. It does not change the fire.
