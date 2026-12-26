@@ -46,6 +46,7 @@ public sealed class ScenarioStudy
     {
         // Arrange
         StudyOut.Folder();
+        StudyOut.Only(scenario);
         string folder = WholeRun.Folder(scenario);
         List<string> lines = ["scenario,rule,turn,wall_s"];
         Burn(folder, null, null);
@@ -81,12 +82,14 @@ public sealed class ScenarioStudy
     {
         // Arrange
         StudyOut.Folder();
+        StudyOut.Only(scenario);
         string folder = WholeRun.Folder(scenario);
         List<string> lines = ["scenario,parameter,area_ha,head_kmh,spot_fires,cells_burnt,cells_only_in_one,cells_with_another_time,middle_difference_s,largest_difference_s,same_picture,same_after_going_back,parts_changed_by_going_back"];
+        string[] rules = ["today", "fault-wind", "fault-checkpoint", "ground", "rule", "closing", "front", "rule-front"];
         Result off = Burn(folder, null, null);
 
         // Act
-        foreach (string rule in new[] { "today", "fault-wind", "fault-checkpoint", "ground", "rule", "closing", "front", "rule-front" })
+        foreach (string rule in rules)
         {
             Action<SpreadParams>? change = GrassFireStudy.Rules[rule];
             Result on = rule == "today" ? off : Burn(folder, change, null), back = Burn(folder, change, 900);
@@ -105,6 +108,6 @@ public sealed class ScenarioStudy
 
         // Assert
         StudyOut.Write($"scenario-{scenario}.csv", lines);
-        Assert.HasCount(6, lines);
+        Assert.HasCount(rules.Length + 1, lines);
     }
 }
