@@ -2,8 +2,8 @@
  * The REAL C# desktop host in a REAL browser (e2e/host-browser.spec.ts), on 127.0.0.1: what the owner's flags let a page do, and
  * the one-use link of --open.
  *
- * Not carried over: the pages on an attacker's name that is pointed at this computer (DNS rebinding, five cases): attack cases.
- * The one positive case of that group, a name given with --allow-host, is here.
+ * Not carried over: the pages on an attacker's name that is pointed at this computer (DNS rebinding, four of that group's five cases): attack cases.
+ * The fifth, the positive one (a name given with --allow-host), is here.
  *
  * The browser flags are those of the TypeScript spec: the test serves the page's document itself, which Chromium then classes as
  * public and keeps from a loopback address; and no proxy, so the names below reach this computer.
