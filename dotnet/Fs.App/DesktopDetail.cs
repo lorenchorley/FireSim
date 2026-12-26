@@ -74,9 +74,16 @@ public static partial class DesktopDetail
     /// <summary>The sentence under the chips for the chosen level.</summary>
     public static string DetailHint(DetailChoice c)
     {
-        if (DesktopDetailChoice.Level(c) is not { } l) return "The usual detail of the app: 30 m fire cells (20 m with Detailed, up to 6 km).";
-        return Inv($"Fire cells of {CellOf(l)} m at any area, up to {Thousands(LevelEmbers(l))} embers. {DetailCost(l)} (one study, one computer). The High 3-D air is allowed and stays your choice in Settings.");
+        var hint = LevelHint(c);
+        return DesktopDetailChoice.Level(c) is null ? hint : $"{hint} {HIGH_ALLOWED}";
     }
+
+    public const string HIGH_ALLOWED = "The High 3-D air is allowed and stays your choice in Settings.";
+
+    /// <summary>What a level is and what it costs.</summary>
+    public static string LevelHint(DetailChoice c) =>
+        DesktopDetailChoice.Level(c) is not { } l ? "The usual detail of the app: 30 m fire cells (20 m with Detailed, up to 6 km)."
+        : Inv($"Fire cells of {CellOf(l)} m at any area, up to {Thousands(LevelEmbers(l))} embers. {DetailCost(l)} (one study, one computer).");
 
     /// <summary>Where the person is told what the setting is for: it is offered only with a desktop engine.</summary>
     public const string DETAIL_WHERE = "Only the desktop computer runs the finer grids; this device does not.";

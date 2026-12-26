@@ -37,7 +37,8 @@ public static class FireRules
             result.Add(Cand(ctx.Key("spotting", ctx.HeadK), ctx.HeadX, ctx.HeadY, Util.Ge(d, Params.Spotting.AheadM), InsightSeverity.Watch,
                 WithEstimate(ctx, new Values { ["d"] = d })));
         }
-        // Bark variant: burning cells with BH ≥ 3, U10 ≥ 30 km/h, M ≤ 7.
+        // Bark variant: front cells with BH ≥ 3, U10 ≥ 30 km/h, M ≤ 7. Not in the TypeScript: none when nothing burns.
+        if (ctx.NothingBurns) return MergeByKey(result);
         TileTopK acc = ctx.Acc;
         acc.Reset(ctx.KFor(Params.Spotting.MinCells));
         for (int a = 0; a < ctx.NFront; a += ctx.FStride)

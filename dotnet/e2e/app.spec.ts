@@ -10,17 +10,16 @@
  *
  * On the .NET screens: the same steps. The ground points of a mark and the snapshot are read from
  * window.__firesim (the hook's session state holds less), the pictures go to FS_SHOTS or test-results, and the parts that
- * need the Layers panel run only once it is in the screen (they are named in the annotations until then).
+ * need the Layers panel run only once it is in the screen (they are named in the annotations until then). The end of the
+ * TypeScript spec (the edits and the spot fire in the past, the far jumps) is in app-edits.spec.ts and app-jumps.spec.ts: in one
+ * test it does not fit in the time a browser with software drawing is given.
  */
-import type { Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
-import { mkdirSync } from 'node:fs';
 import {
   acceptNotice,
   animationsDone,
   armPopupWatch,
   composeSideBySide,
-  expectStillPlaying,
   jumpWithPopover,
   openMenu,
   pickTool,
@@ -30,64 +29,13 @@ import {
   session,
   setDock,
   setSpeed,
-  settledAt,
-  tapTimeline,
   viewMenuAction,
-  waitForSeekEnd,
   watchPopups,
   zoomView,
-  type SessionView,
 } from '../../e2e/helpers';
+import { ESCARPMENT, SHOTS, flyTo, pause, playUntil, shot } from './app-kit';
 
-const SHOTS = process.env.FS_SHOTS ?? 'test-results/app-shots';
-mkdirSync(SHOTS, { recursive: true });
-
-/** The escarpment ignition of the headless validation (src/sim/validation.test.ts): 688 m, 23° slope. */
-const ESCARPMENT: [number, number] = [-2170, 900];
-
-/**
- * Play until the view time reaches `t` (s). Play is pressed once (when it is not already playing); after that the run must
- * keep going by itself - no card, however dangerous, may stop it - so a stop before `t` fails the test.
- */
-async function playUntil(page: Page, t: number, duration: number, timeoutMs = 150_000): Promise<SessionView> {
-  if (!(await session(page)).playing) {
-    await page.getByTestId('play').click();
-    await expect.poll(async () => (await session(page)).playing).toBe(true); // (the hook follows the click by a round trip)
-  }
-  const end = Date.now() + timeoutMs;
-  for (;;) {
-    const s = await expectStillPlaying(page, duration);
-    // Here the clock and the fire's snapshot reach the page in two messages, and the snapshot can trail the clock (up to 60 s of
-    // fire time seen; 0 in the TypeScript application). Take the sample when both have reached the time, in one reading.
-    if (s.viewTime >= t) {
-      const shown = await page.evaluate(() => {
-        const snap = (window as unknown as { __firesim: { session: { state: { get(): { snapshot: { time: number; stats: { burntAreaHa: number } } | null } } } } }).__firesim.session.state.get().snapshot;
-        return snap ? { time: snap.time, area: snap.stats.burntAreaHa } : null;
-      });
-      if (shown && shown.time >= t) return { ...s, area: shown.area };
-    }
-    if (Date.now() > end) throw new Error(`timed out at view time ${s.viewTime} s (head ${s.headTime} s)`);
-    await page.waitForTimeout(500);
-  }
-}
-
-async function pause(page: Page): Promise<void> {
-  if ((await session(page)).playing) await page.getByTestId('play').click();
-  await expect.poll(async () => (await session(page)).playing).toBe(false);
-}
-
-async function shot(page: Page, name: string): Promise<void> {
-  // Let the camera flight, the sheet and the panel animations settle.
-  await page.waitForTimeout(1600);
-  await page.screenshot({ path: `${SHOTS}/${name}.png` });
-}
-
-async function flyTo(page: Page, x: number, y: number, distance: number): Promise<void> {
-  await page.evaluate(([px, py, d]) => (window as unknown as { __firesim: { view: { flyTo(x: number, y: number, d: number): void } } }).__firesim.view.flyTo(px, py, d), [x, y, distance] as const);
-  await settledAt(page, x, y);
-}
-
-test('real engine end to end: build → escarpment fire → play → insights → why here → overlays → rewind → edits', async ({ page }) => {
+test('real engine end to end: build → escarpment fire → play → insights → why here → overlays → rewind', async ({ page }) => {
   test.setTimeout(900_000); // 600 s before the cliff drawing: software rendering of it takes CPU from the worker, and Auto picks the 3-D air here
   const errors: string[] = [];
   const fallbacks: string[] = [];
@@ -331,66 +279,6 @@ test('real engine end to end: build → escarpment fire → play → insights �
   expect(await page.evaluate(() => (window as unknown as { __firesim: { session: { state: { get(): { snapshot: { time: number } } } } } }).__firesim.session.state.get().snapshot.time)).toBe(3600);
   expect(rewound.area).toBeLessThanOrEqual(at1h.area + 0.01);
   await expect(page.getByTestId('live')).toHaveCount(0); // there is no Live button: Play carries on from anywhere
-
-  // ── A fuel brush edit (a fresh bulldozer line: no fuel) ahead of the fire, in the past → the worker rewinds ──
-  await pickTool(page, 'fuel');
-  await page.getByTestId('fuel-nofuel').click();
-  await flyTo(page, ESCARPMENT[0] + 900, ESCARPMENT[1] - 500, 2500);
-  await page.getByTestId('use-crosshair').click();
-  await page.getByTestId('apply-fuel').click();
-  await expect(page.getByTestId('fuel-panel')).toContainText('Your fuel changes');
-  await page.getByTestId('fuel-panel').getByRole('button', { name: 'Close tool' }).click();
-  await expect.poll(async () => (await session(page)).fuelEdits).toBe(1);
-
-  // ── A spot fire ahead of the main fire ──
-  await pickTool(page, 'fire');
-  await page.getByTestId('fire-origin').getByRole('radio', { name: 'Spot fire' }).check({ force: true });
-  await flyTo(page, ESCARPMENT[0] + 1500, ESCARPMENT[1] - 1200, 2500);
-  await page.getByTestId('use-crosshair').click();
-  await page.getByTestId('confirm-fire').click();
-  await expect(page.getByTestId('fire-panel')).toContainText('Spot fire ahead');
-  await page.getByTestId('fire-panel').getByRole('button', { name: 'Close tool' }).click();
-  await expect.poll(async () => (await session(page)).ignitions).toEqual(['observed', 'spot']);
-
-  // ── Play on from the edit: the re-run passes the old head and the fire keeps growing ──
-  const after = await playUntil(page, 7800, D);
-  expect(after.area).toBeGreaterThan(rewound.area);
-  await pause(page);
-
-  // ── Undo the spot fire (a wrong mark): the worker re-runs from its time without it ──
-  await pickTool(page, 'fire');
-  await page.getByTestId('fire-panel').getByTestId('remove-ignition').last().click();
-  await expect(page.getByTestId('fire-panel')).not.toContainText('Spot fire ahead');
-  await expect.poll(async () => (await session(page)).ignitions).toEqual(['observed']);
-  await page.getByTestId('fire-panel').getByRole('button', { name: 'Close tool' }).click();
-  await expect.poll(async () => (await session(page)).headTime, { timeout: 60_000 }).toBeGreaterThanOrEqual(7800);
-
-  // ── A jump far beyond the computed range: one tap on the timeline; its progress shows on the track (for the README) ──
-  const head0 = (await session(page)).headTime;
-  await pickViewMode(page, 'top');
-  await viewMenuAction(page, 'fly-fire');
-  await tapTimeline(page, D * 0.92);
-  await expect(page.getByTestId('seek-status')).toBeVisible();
-  await expect.poll(async () => (await session(page)).seekProgress, { timeout: 90_000 }).toBeGreaterThan(0.3);
-  await shot(page, '10-timeline-jump');
-  expect((await session(page)).seekTarget).not.toBeNull();
-  expect((await session(page)).playing).toBe(false); // the clock waits while the jump computes
-  // Cancel it part-way: the view stays where the computation had got to, and the session is still fully usable.
-  await page.getByTestId('seek-cancel').click();
-  await expect.poll(async () => (await session(page)).seekTarget).toBeNull();
-  const stopped = await session(page);
-  expect(stopped.seekTarget).toBeNull();
-  expect(stopped.playing).toBe(false);
-  expect(stopped.viewTime).toBeGreaterThan(head0);
-  expect(stopped.viewTime).toBeLessThan(D * 0.92);
-  // Then an exact jump: 16:00 (4 h), typed. It lands precisely there.
-  await jumpWithPopover(page, 4 * 3600);
-  await expect.poll(async () => (await session(page)).seekTarget !== null || (await session(page)).viewTime === 4 * 3600, { timeout: 10_000 }).toBe(true);
-  const exact = await waitForSeekEnd(page, 150_000);
-  expect(exact.viewTime).toBe(4 * 3600);
-  expect(exact.playing).toBe(false);
-  expect(exact.area).toBeGreaterThan(after.area);
-  await expect(page.getByTestId('clock')).toHaveText(/16:00/);
 
   // Nothing popped up over the simulation in all of this, and no card stopped playback.
   expect(await popups(page)).toEqual([]);
