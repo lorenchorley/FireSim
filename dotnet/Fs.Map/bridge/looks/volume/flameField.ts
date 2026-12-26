@@ -12,6 +12,8 @@ const MAX_LIFE = 1800;
 export const FADE_OUT = 1.35;
 /** Flames of a burnt cell are drawn as long as the model or this rule says, and stand high only this long at one place (s): decoration. */
 const HIGH_FOR_S = 45;
+/** So deep (in cells) flames get lower and tear towards an edge that the fire does not cross now: its sides and its rear. */
+const EDGE = 0.45;
 /** Free cells around the burning ones. */
 const MARGIN = 2;
 
@@ -22,7 +24,7 @@ export interface FlameField {
   place: [number, number, number, number];
   width: number;
   height: number;
-  /** For each texel: arrival (s after `zero`), how long the high flame stands (s), life (s), 1 in a burning cell. */
+  /** For each texel: arrival (s after `zero`), how long the high flame stands (s), life (s), and 0 outside to 1 inside the burning cells (EDGE). */
   time: Float32Array<ArrayBuffer>;
   /** For each texel: flame height (m), heat 0 to 1, spread rate (m/s), 1 where the fire runs through the crowns. */
   body: Float32Array<ArrayBuffer>;
@@ -150,13 +152,27 @@ export function flameField(fire: FireField, from: number, to: number, fuel: Fuel
             w += f;
           }
         }
+        // How far the next cell without flames is. Where the front has not reached the edge yet, the time of arrival ends the flames.
+        let edge = 1;
+        const az = (fire.spreadDir[k]! * Math.PI) / 180;
+        const speed = Math.max(fire.ros[k]!, 1e-3);
+        for (let dj = -1; dj <= 1; dj++) {
+          for (let di = -1; di <= 1; di++) {
+            if (on[(cj + dj) * cw + ci + di]) continue;
+            const ex = di === 0 ? 0 : 0.5 - di * px;
+            const ey = dj === 0 ? 0 : 0.5 - dj * py;
+            const run = 0.5 * (di * Math.sin(az) + dj * Math.cos(az));
+            const short = run > 0 ? run - ((to - fire.arrivalTime[k]!) * speed) / h : 0;
+            edge = Math.min(edge, (Math.hypot(ex, ey) + Math.max(0, short)) / EDGE);
+          }
+        }
         const o = ((cj * per + b) * width + ci * per + a) * 4;
         const life = flameLife(fire, k, to);
         const r = ros / w;
         time[o] = arrival / w - to;
         time[o + 1] = clamp(Math.max(HIGH_FOR_S, (0.6 * h) / per / r), 0, 0.8 * life);
         time[o + 2] = life;
-        time[o + 3] = 1;
+        time[o + 3] = Math.max(edge, 0.02);
         body[o] = tall / w;
         body[o + 1] = hot / w;
         body[o + 2] = r;

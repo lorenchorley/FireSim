@@ -25,7 +25,7 @@ export const LOSS_PER_UNIT = 36;
 /** The amount of smoke that counts as thick (model units). */
 export const REFERENCE = DARKNESS / LOSS_PER_UNIT;
 /** Air this much warmer than its surroundings (K) carries smoke as dark as it was made. */
-const WARM = 25;
+const WARM = 10;
 /** Less than this part of the reference is no smoke (the model spreads traces everywhere). */
 export const TRACE = 0.012;
 
