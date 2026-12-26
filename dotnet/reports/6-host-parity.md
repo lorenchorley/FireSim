@@ -203,6 +203,38 @@ The times of the runs differ more from turn to turn than between before and now,
 At 10 Mbit/s the synthetic run with the hold did
 not end within the 80 s it was given on either host (its scenario alone is 30 MiB), so there is no figure for that link.
 
+### The same inside the application, without a host
+
+`conformance/app.mjs`: the engine, the history and the encoded picture for the map as the Windows and Android programs use them, 900 s of fire
+shown at 180×, 4 threads, simulations one after the other in one process. "Web view" also makes the text message in which a web view gets the
+bytes, with the code of its package. The page's own memory is not counted. Before and now in turns, one run each in a loaded container, MiB:
+
+| Case | Held, after a forced collection | Allocated per picture shown | Peak before, simulation 1 / 2 / 3 | Peak now | 3 s after leaving, before | Now |
+|---|---|---|---|---|---|---|
+| Katoomba 30 m, fast | 103 | 6 to 8 | 246 / 477 / 470 | 228 / 255 / 262 | 239 / 442 / 439 | 84 / 100 / 101 |
+| Katoomba 30 m, standard | 101 to 115 | 6 to 8 | 286 / 468 / 501 | 238 / 249 / 252 | 260 / 393 / 384 | 84 / 99 / 102 |
+| the same, web view | 105 to 108 | 18 to 19 (fast tier) | 449 / 550 | 282 / 296 | 389 / 504 | 95 / 105 |
+| synthetic 10 m, fast | 623 to 659 | 36 to 51 | 1,634 / 2,387 / 2,179 | 760 / 823 / 827 | 1,448 / 1,524 / 1,514 | 153 / 159 / 160 |
+| the same, web view | 630 to 683 | 118 to 135 | 2,357 / 2,877 | 906 / 1,013 | 1,951 / 2,484 | 178 / 182 |
+
+The collection does not show: the longest pause was 8 to 21 ms now and 9 to 98 ms before, and the longest time that the thread of the screens did
+not answer was 20 to 230 ms now and 20 to 1,667 ms before; it grows with the size of the picture on both sides. The full collection after a simulation comes one
+second after the screen has gone. In the real screens (`e2e/memory.spec.ts`, three simulations of Katoomba left through the menu) the program ran at 389 to 423 MiB and went
+back to 185 to 236 (two runs); before, it ran at 408 to 485 and stayed at 407 to 475 (two runs).
+
+For Android (`Fs.Shell` runs on CoreCLR, so the same collector), **not tried on a phone**: Katoomba standard with the web view's message, 4 simulations each, peak:
+
+| Settings | Peak |
+|---|---|
+| none | 289 to 319 MiB |
+| not concurrent | 270 to 298 MiB |
+| conserve memory 5 | 280 to 317 MiB |
+| both | 258 to 288 MiB |
+
+Keep the defaults first. If a phone closes the application, set `ConcurrentGarbageCollection` to false and `System.GC.ConserveMemory` to 5 (a `RuntimeHostConfigurationOption`)
+together: about 30 MiB less, but each collection then stops the program, for longer on a phone than here. Do not set a hard limit of the heap: the
+simulation would end with an error where the system might still have had room.
+
 ## Not tested
 
 - Floods, many connections or messages, memory exhaustion: out of scope, no program was written for them.
