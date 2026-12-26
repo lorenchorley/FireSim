@@ -9,7 +9,10 @@ var builder = WebApplication.CreateBuilder(args);
 var port = builder.Configuration.GetValue("port", 4180);
 builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
 builder.WebHost.UseStaticWebAssets(); // the files of Fs.App and Fs.Map, also outside the Development environment
-builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+// Test host only, never shipped: in the test browser the 3-D picture is drawn by software, and the page can stand still for
+// 80 to 90 s. With the 30 s of SignalR the connection was dropped and the console said so. App.razor gives the page the same 3 min.
+builder.Services.AddRazorComponents().AddInteractiveServerComponents()
+    .AddHubOptions(o => o.ClientTimeoutInterval = TimeSpan.FromMinutes(3));
 builder.Services.AddFireSimApp();
 var data = Path.GetFullPath(builder.Configuration["public"] ?? Path.Combine(builder.Environment.ContentRootPath, "..", "..", "public"));
 Assets.SetNodePublicDir(data);
