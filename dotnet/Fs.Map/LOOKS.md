@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]** and **J9 [small fires join]** can be drawn. H1, H4 and H6 are part of G4 and G9. The others of the plan are in the list as not built, so *Settings* does not show them.
+State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]** and **J9 [small fires join]** can be drawn, and with G4 and G9 also **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -73,7 +73,10 @@ Which quality gives what, the start value and the limits of light, medium and he
 
 - The smaller picture has half the side of the map (at most 640,000 pixels). When the map stays below 30 pictures per second for one second, and the graphics card is the reason, the detail goes one level down: a smaller picture and fewer, longer steps. There are four levels (`stepDown.ts`). When the last one is still too slow, `LookStats().TooSlow` says so.
 - The first four seconds after opening, and one second after each change, are not judged. After 15 seconds with room the finer level is tried again. Each time that it proves too slow, the wait doubles.
-- From far away (500 to 1500 m from the flames) the smaller picture and the number of smoke steps shrink further.
+- From far away (500 to 1500 m from the flames) the side of the smaller picture shrinks by a tenth.
+- The smoke over the front (H4) is read once for several steps of the flames. A ray ends behind flames or smoke that let less than 4 % through.
+- A new snapshot is worked in over three frames: flames first, then the smoke, then its light. `dataMs` is the longest of the three.
+- *Measure* draws only its own frames. The map's own frames, thirty a second, used to come in between, and each measured frame waited for them as well: figures over 33 ms measured before this were about twice too high.
 - Today's map draws a running fire at 30 pictures per second at most, so the limit in the code is 28.
 - Noise is read from a small 3-D picture made once, a few milliseconds at a time. It is made between the frames, so a slow map does not wait longer for it. No shader computes noise.
 - No shader reads a texture with an automatic level inside a loop. On Windows that makes the preparation long.
@@ -86,7 +89,17 @@ Measured on the owner's computer (Intel Arc 140T, Windows, D3D11) at commit de9d
 | Above the front | 6 / 9 | 12 / 21, card 6.4 | 12 / 17, card 7.2 | 16 / 19, card 11.7 |
 | Wide | 10 / 21 | 20 / 44, card 11.9 | 20 / 27, card 11.0 | 27 / 47, card 14.2 |
 
-Ready 360 ms after the first opening. In use: 29 to 30 pictures per second at detail 1. **H1, H4 and H6 came after this measurement.**
+Ready 360 ms after the first opening. In use: 29 to 30 pictures per second at detail 1.
+
+Second measurement at commit c2a4527c with H1, H4 and H6, minute 8, 1024 x 576. Time on the graphics card in all / of it the walk along the rays (ms):
+
+| View | G4 | G9 | Both | Both, detail 2 |
+|---|---|---|---|---|
+| Near | 19.2 / 7.8 | 16.5 / 3.9 | 32.3 / 21.5 | 17.8 / 7.0 |
+| Above the front | not noted | not noted | 24.2 / 16.7 | 12.5 / 5.3 |
+| Wide | not noted | not noted | 9.7 / 1.6 | 8.9 / 0.9 |
+
+**After it** the walk was changed to cost less near the front, and may cost more in the wide view. That is not measured yet.
 
 ## What is simulated and what is decoration
 
@@ -99,6 +112,7 @@ Ready 360 ms after the first opening. In use: 29 to 30 pictures per second at de
 | **H1, crown fire:** where there are trees and the simulated flame is as high as they are, or half as high in the crown phase of the model. The height is the simulated one and is not raised | How closed the wall is there, how deep, and how uneven its tips |
 | Lean: today's rule, from the wind | How deep the high part of the front is: about as deep as it is tall. Behind it flames are low and in patches |
 | | Far away, flames are drawn larger than they are, by today's rule, so that the front stays visible |
+| | Round the eye 3 to 16 m stay almost clear of flame, more for higher flames: a person in the fire then sees folds and gaps. In a real fire the view would be one bright surface |
 
 **G9, smoke with volume**
 
@@ -107,12 +121,13 @@ Ready 360 ms after the first opening. In use: 29 to 30 pictures per second at de
 | Where smoke is and how much, from the air of the standard and high detail | Billows inside a cell of the air (100 m or more). They only take smoke away, never add any |
 | Its height over the ground, and the shade on the ground from the real sun | The drift of the billows with the mean wind |
 | **H6, smoke that shows the fuel:** black over the hottest flames, grey from grass, white from damp fuel. The simulated intensity, fuel type and fuel moisture of the places that burn now say which; the way back along the simulated wind says whose smoke it is | The simulation moves one kind of smoke only: its colour is worked out here. How black, grey and white it is, and that it pales as it cools |
-| **H4, flames behind dark smoke:** dark smoke holds back blue and green more than red, so fire behind it is deep red. Only where the model has smoke | Near the flames the smoke of a cell is gathered into billows with gaps, three times as thick. Their movement, and the red light in them |
+| **H4, flames behind dark smoke:** dark smoke holds back blue and green more than red, so fire behind it is deep red. Only where the model has smoke | Near the flames the smoke of a cell is gathered into billows with gaps, three times as thick. They stand on the flames and lean with them. Their movement, and the red light in them |
+| **H7, smoke in the valley, and J7, smoke under a lid:** smoke lies in flat sheets where the simulated air around it stands still: slower than 2 to 5 m/s, rising or sinking slower than 0.3 to 1.2 m/s, and not warm from the fire. H7 is the part near the ground, J7 the part from about 200 m up. A column of warm rising air stays a column. Where the smoke is and how high comes from the model alone | The sheets themselves, their even upper side and how slowly they move |
 | | Smoke nearer than 700 m to the eye is drawn thinner, down to a small part of it at the eye. Drawn as it is, a person inside it would not see the fire |
 
 How thick the smoke looks comes from the model's own smoke, with a physical estimate written in `volume/smokeField.ts` (`LOSS_PER_UNIT`). The fast detail has no smoke in its air. There the same estimated column as today is drawn, and `LookStats().Volume` says `estimated`.
 
-H1, H4 and H6 have no switch of their own: they are the right use of simulated values in the same walk, and part of G4 and G9.
+H1 needs G4, H6, H7 and J7 need G9, and H4 needs both: alone they draw nothing. They are parts of the same walk, so each alone costs nothing in a measurement.
 
 Not drawn on purpose: trees ahead of the front that catch fire like torches, as in the sketch of H1. The simulation does not say that they burn.
 

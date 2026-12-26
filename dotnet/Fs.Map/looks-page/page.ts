@@ -114,7 +114,7 @@ async function main(): Promise<void> {
   };
 
   const names = map.looks();
-  const chosen = new Set((params.get('looks') ?? 'g4,g9').split(',').filter(Boolean));
+  const chosen = new Set((params.get('looks') ?? 'g4,g9,h1,h4,h6,h7,j7,g12,h11,j9').split(',').filter(Boolean));
   for (const l of names.filter((n) => n.built)) {
     const label = document.createElement('label');
     const box = document.createElement('input');
@@ -160,6 +160,8 @@ async function main(): Promise<void> {
 
   const f = (v: number | null | undefined): string => (v === null || v === undefined ? '-' : v.toFixed(1));
   let measuring = false;
+  // Today, flames, smoke, both without and with the smoke over the front (H4), everything of the page.
+  const MEASURED: any[] = [[], ['g4', 'h1'], ['g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'h4', 'g9', 'h6', 'h7', 'j7'], names.filter((n) => n.built && !['h5', 'g3', 'g2', 'h10', 'g8'].includes(n.id)).map((n) => n.id)];
   setInterval(() => {
     if (measuring) return;
     const s = map.lookStats();
@@ -177,9 +179,8 @@ async function main(): Promise<void> {
       for (const kind of ['near', 'inside', 'wide']) {
         look(kind);
         for (const detail of [0, 2]) {
-          map.setLookDetail(detail);
           say(`Measuring ${kind}, detail ${detail} ...`);
-          for (const c of await map.measureLooks(Number(params.get('frames') ?? 40))) out.push({ view: kind, detail, ...c });
+          for (const c of await map.measureLooks(Number(params.get('frames') ?? 40), MEASURED, detail)) out.push({ view: kind, detail, ...c });
         }
       }
     } finally {

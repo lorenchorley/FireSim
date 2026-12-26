@@ -1,5 +1,6 @@
 /**
- * G4 [flames with volume] and G9 [smoke with volume]: one reduced picture for both, made by one walk along each ray (marchGlsl.ts).
+ * G4 [flames with volume] and G9 [smoke with volume], and what belongs to them: H1 [crown fire] to G4, H4 [flames behind dark smoke]
+ * to both, H6 [smoke that shows the fuel], H7 [smoke in the valley] and J7 [smoke under a lid] to G9. One reduced picture for all, made by one walk along each ray (marchGlsl.ts).
  * The numbers come from the simulation through the shared fields (../fields.ts). What is decoration is listed in LOOKS.md.
  */
 import * as THREE from 'three';
@@ -13,10 +14,11 @@ import { FULL_SCREEN_VERT } from '../viewGlsl';
 import { MARCH_FRAG, OVER_GLSL } from './marchGlsl';
 
 export class VolumeLook implements Look {
-  readonly ids: readonly LookId[] = ['g4', 'g9'];
+  readonly ids: readonly LookId[] = ['g4', 'g9', 'h1', 'h4', 'h6', 'h7', 'j7'];
   readonly compose: ComposePiece;
   private flamesOn = false;
   private smokeOn = false;
+  private kindsOn = false;
   private compiling: 'no' | 'yes' | 'done' = 'no';
   private readonly target: THREE.WebGLRenderTarget;
   private readonly material: THREE.RawShaderMaterial;
@@ -29,7 +31,7 @@ export class VolumeLook implements Look {
     this.target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
     const v = (value: unknown): THREE.IUniform => ({ value });
     this.u = {
-      uFlamesOn: v(false), uSmokeOn: v(false), uSteps: v(100), uStride: v(1), uSmokeSteps: v(40), uFullSize: v(new THREE.Vector2(1, 1)), uLowSize: v(new THREE.Vector2(1, 1)),
+      uFlamesOn: v(false), uSmokeOn: v(false), uSteps: v(100), uStride: v(1), uSmokeSteps: v(40), uCrowns: v(0), uVeilOn: v(false), uStill: v(new THREE.Vector2()), uFullSize: v(new THREE.Vector2(1, 1)), uLowSize: v(new THREE.Vector2(1, 1)),
     }; // prettier-ignore
     this.material = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULL_SCREEN_VERT, fragmentShader: MARCH_FRAG, uniforms: { ...view, ...this.u }, depthTest: false, depthWrite: false });
     this.compose = {
@@ -43,11 +45,16 @@ export class VolumeLook implements Look {
   setOn(on: ReadonlySet<LookId>): void {
     this.flamesOn = on.has('g4');
     this.smokeOn = on.has('g9');
+    this.kindsOn = on.has('h6');
+    this.u.uCrowns!.value = on.has('h1') ? 1 : 0;
+    this.u.uVeilOn!.value = on.has('h4');
+    (this.u.uStill!.value as THREE.Vector2).set(on.has('h7') ? 1 : 0, on.has('j7') ? 1 : 0);
   }
 
   needs(): readonly FieldName[] {
     // The smoke glows near the flames, also when the flames themselves are today's.
-    return this.smokeOn ? ['flames', 'smoke'] : ['flames'];
+    if (!this.smokeOn) return this.flamesOn ? ['flames'] : [];
+    return this.kindsOn ? ['flames', 'smoke', 'smokeKinds'] : ['flames', 'smoke'];
   }
 
   replaces(on: ReadonlySet<LookId>): readonly TodayPart[] {

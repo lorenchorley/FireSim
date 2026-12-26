@@ -18,7 +18,7 @@ for (const job of jobs) {
   await page.goto(`${pathToFileURL(page0).href}#bar=0&${hash}`);
   await page.waitForFunction(() => window.__looksPage, null, { timeout: 120_000 }).catch(async () => console.log(name, 'not ready:', await page.textContent('#facts')));
   const looks = new URLSearchParams(hash).get('looks');
-  if (looks !== '') await page.waitForFunction(() => window.__looksPage?.map.lookStats()?.drawn.length > 0, null, { timeout: 120_000 }).catch(() => (bad++, console.log(name, 'the look was never drawn')));
+  if (looks !== '') await page.waitForFunction(() => { const s = window.__looksPage?.map.lookStats(); return s && s.drawn.length > 0 && s.drawn.length === s.on.length; }, null, { timeout: 120_000 }).catch(() => (bad++, console.log(name, 'the look was never drawn')));
   await page.waitForTimeout(1000 * Number(process.env.WAIT ?? 3));
   await page.evaluate(() => window.__looksPage?.view.renderNow());
   await page.screenshot({ path: `${out}/${name}.png`, timeout: 120_000 });

@@ -87,7 +87,7 @@ export class LookFields {
     this.pieces = [() => this.groundAndFlames(inside, snap, needs)];
     if (needs.has('smoke')) {
       let f: SmokeField | null = null;
-      this.pieces.push(() => (f = this.smokeOf(inside, snap)), () => this.setSmoke(inside, f));
+      this.pieces.push(() => (f = this.smokeOf(inside, snap, needs.has('smokeKinds'))), () => this.setSmoke(inside, f));
     } else this.smoke = null;
     this.next();
   }
@@ -144,9 +144,9 @@ export class LookFields {
     (this.u.uFlamePlace!.value as THREE.Vector4).set(...f.place);
   }
 
-  private smokeOf(inside: SceneInside, snap: SimSnapshot): SmokeField | null {
+  private smokeOf(inside: SceneInside, snap: SimSnapshot, kinds: boolean): SmokeField | null {
     const air = snap.atmosphere;
-    const sources = air && airHas(air, 'smoke') ? smokeSources(snap.fire, inside.fuel, snap.moisture, air, snap.time) : null;
+    const sources = kinds && air && airHas(air, 'smoke') ? smokeSources(snap.fire, inside.fuel, snap.moisture, air, snap.time) : null;
     let f = air ? smokeFromAir(air, inside.atmBase, sources && smokeTones(air, sources, TRACE * REFERENCE)) : null;
     if (!f && inside.hf && inside.sampler) {
       const c = fireCentroid(snap.fire, snap.time);

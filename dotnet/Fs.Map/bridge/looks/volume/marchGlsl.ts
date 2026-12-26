@@ -21,6 +21,9 @@ ${FLAME_READ}
 ${SMOKE_READ}
 uniform bool uFlamesOn;
 uniform bool uSmokeOn;
+uniform float uCrowns;           // H1
+uniform bool uVeilOn;            // H4
+uniform vec2 uStill;             // H7 near the ground, J7 higher up
 uniform int uSteps;
 uniform float uStride;           // longer steps where there are fewer of them, so that each level of detail reaches as far
 uniform float uSmokeSteps;
@@ -47,6 +50,7 @@ float flame(vec3 p, float ground, float t, out float heat, out float tall, out f
   float h = p.z - groundAt(q);
   vec2 uv = (q - uFlamePlace.xy) / uFlamePlace.zw;
   vec4 a = textureLod(uFlameTime, uv, 0.0), b = textureLod(uFlameBody, uv, 0.0);
+  b.w *= uCrowns;
   tall = max(max(b.x, 0.5), t * uLeastAngle * (0.3 + 0.7 * b.y));
   float since = uTime - uFlameZero - a.x;
   float here = smoothstep(0.5, 0.75, a.w) * smoothstep(0.0, 20.0, since) * (1.0 - smoothstep(a.z * 0.55, a.z * 1.35, since));
@@ -80,7 +84,7 @@ float smoke(vec3 p, float t, out vec4 s, out float above) {
   float before = s.r * s.r, now = s.g * s.g;
   float amount = mix(before, now, uSmokeMix) * ${f(MOST)};
   if (amount < 0.002) return 0.0;
-  float still = smokeStill;
+  float still = smokeStill * mix(uStill.x, uStill.y, smoothstep(120.0, 320.0, above));
   vec3 q = p - uDrift;
   float n = textureLod(uNoise, q / 1150.0, 0.0).g * 0.62 + textureLod(uNoise, (q - uDrift * 0.35).yzx / 290.0, 0.0).g * 0.38;
   float close = 1.0 - smoothstep(300.0, 1400.0, t);
@@ -92,7 +96,7 @@ float smoke(vec3 p, float t, out vec4 s, out float above) {
   }
   float shape = 1.0 - exp(-1.7 * amount);
   // Thin smoke is a veil: billows cut out of it would hang in the sky one by one.
-  float body = smoothstep(0.0, mix(0.42, 0.26, still), shape * 1.08 - (1.0 - n) * mix(0.86, 0.50, still) * smoothstep(0.05, 0.60, shape));
+  float body = smoothstep(0.0, mix(0.42, 0.26, still), shape * 1.08 - (1.0 - n) * mix(0.86, 0.60, still) * smoothstep(0.05, 0.60, shape));
   return body * (0.35 + 0.65 * shape) * max(1.0, amount) + 0.05 * amount;
 }
 
@@ -112,17 +116,23 @@ float frontSmoke(vec3 p, float up, float t, out vec4 s, out float fine) {
   fine = 0.0;
   s = smokeRead(p, above);
   float amount = mix(s.r * s.r, s.g * s.g, uSmokeMix) * ${f(MOST)};
-  // It stands on the fire: straight below, along the lean of the flames, there are flames. Higher up it is wider.
-  float foot = freeAround(p.xy - uLean * 0.85 * up * uTallest);
-  float place = (1.0 - smoothstep(0.0, 0.10 + 0.15 * up, foot / uTallest)) * (1.0 - smoothstep(1.0, 1.6, up)) * smoothstep(8.0, 45.0, t);
+  if (amount < 0.01) return 0.0;
+  // It stands on the fire: straight below, along the lean of the flames, there are high flames now or were a moment ago. It reaches
+  // up to five times as high as they do and gets thinner on the way.
+  vec2 foot = p.xy - uLean * 0.85 * up * uTallest, uv = (foot - uFlamePlace.xy) / uFlamePlace.zw;
+  vec4 a = textureLod(uFlameTime, uv, 0.0);
+  float tall = textureLod(uFlameBody, uv, 0.0).x, since = uTime - uFlameZero - a.x, high = up * uTallest / max(tall, 1.0);
+  float place = smoothstep(0.5, 2.5, tall) * smoothstep(-10.0, 10.0, since) * (1.0 - smoothstep(1.5, 5.0, since / max(a.y, 1.0)));
+  place *= (1.0 - smoothstep(1.5, 5.0, high)) * (1.0 - smoothstep(1.0, 1.6, up)) * smoothstep(8.0, 45.0, t);
   if (amount * place < 0.01) return 0.0;
   float size = clamp(uTallest * 0.9, 9.0, 45.0);
-  vec3 q = p - vec3(uDrift.xy * 0.5, uClock * 5.0);
+  // Drawn out along the way that it rises, so that it hangs together from the flames up.
+  vec3 q = vec3(foot - uDrift.xy * 0.15, (p.z - uClock * 5.0) * 0.55);
   float n = textureLod(uNoise, q / (size * 3.4), 0.0).g;
   fine = textureLod(uNoise, q.yzx / (size * 1.2) + 0.37, 0.0).g;
   // Thin smoke has soft gaps, thick smoke has edges.
   float thick = smoothstep(0.1, 1.0, amount);
-  float body = smoothstep(mix(0.30, 0.50, thick), mix(0.90, 0.78, thick), n * 0.72 + fine * 0.28 + 0.12 * smoothstep(0.2, 1.0, up) - 0.20 * exp(-up * 5.0));
+  float body = smoothstep(mix(0.28, 0.42, thick), mix(0.90, 0.76, thick), n * 0.72 + fine * 0.28 + 0.12 * smoothstep(0.2, 1.0, high) - 0.20 * exp(-high * 5.0));
   return body * place * min(amount, 2.5) * ${f(GATHERED)};
 }
 
@@ -164,6 +174,7 @@ void main() {
 
   // The part where flames can be: under the highest flame over the highest ground is not known here, so the walk itself finds it.
   float lean = length(uLean) * 0.85;
+  bool veils = uSmokeOn && uVeilOn;
   // The smoke over the front has large billows: one reading serves for several steps of the flames.
   vec4 veil = vec4(0.0);
   float veilThick = 0.0, veilFine = 0.0, veilNext = 0.0, veilStep = max(0.22 * uTallest, 1.5) * uStride;
@@ -181,7 +192,7 @@ void main() {
     float jump = 1.0e9;
     if (uFlamesOn) {
       float highest = max(uTallest, t * uLeastAngle) * 1.6;
-      float side = freeAround(p.xy), reach = lean * highest + (uSmokeOn ? 0.2 * uTallest : 0.0), gap = side - reach;
+      float side = freeAround(p.xy), reach = lean * highest + (veils ? 0.2 * uTallest : 0.0), gap = side - reach;
       float ground = 0.0;
       if (gap <= 0.0) {
         ground = groundAt(p.xy);
@@ -191,7 +202,7 @@ void main() {
       else {
         float heat, tall, leap;
         float g = flame(p, ground, t, heat, tall, leap) * smoothstep(0.15, 1.0, t / clearing);
-        if (uSmokeOn && t >= veilNext) {
+        if (veils && t >= veilNext) {
           veilThick = frontSmoke(p, max(p.z - ground, 0.0) / uTallest, t, veil, veilFine) * ${f(DARKNESS)};
           veilNext = t + veilStep + 0.004 * t;
         }
