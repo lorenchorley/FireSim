@@ -35,7 +35,7 @@ float throughSmoke(vec3 p, out vec3 tint) {
   for (int i = 0; i < 14; i++) {
     float part = (float(i) + 0.5) / 14.0;
     vec4 s = smokeRead(mix(uCameraPlace, p, part), above);
-    float d = smokeThick(smokeAmount(s), SMOKE_PLAIN) * smokeNearEye(part * len);
+    float d = smokeThick(smokeAmount(s), SMOKE_PLAIN, smokeLies(above)) * smokeNearEye(part * len);
     sum += d;
     back += d * holdsBack(s.b);
   }
