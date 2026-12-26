@@ -36,10 +36,11 @@ async function main(): Promise<void> {
   const map = createMap(el('map'), { kind: '3d', quality: (params.get('quality') as 'low' | null) ?? 'high', assetBase: base, debug: true, looks: [] }, null);
   const init = decodeValue(await open(packed.init)) as any;
   const scenario = init.scenario ?? init;
-  if (params.get('night')) scenario.startTime += 12 * 3600e3;
   await map.setScenario(encodeValue({ scenario, demoSiteId: packed.photo?.site }));
   map.setLayers({ insightMarkers: false, isochroneMinutes: 0, wind: 'off', embers: params.get('embers') !== '0', vegetation: params.get('trees') !== '0' } as any);
   const view = (window as any).__firesim.view as SceneView;
+  // The recorded runs start at noon.
+  if (params.get('night')) view.setStartTime(scenario.startTime + 12 * 3600e3);
   const snaps = await Promise.all(packed.snaps.map(async (s) => {
     const m = decodeValue(await open(s.data)) as any;
     return { t: s.t, snap: m.snapshot ?? m };

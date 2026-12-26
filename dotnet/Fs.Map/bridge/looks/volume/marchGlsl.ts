@@ -49,6 +49,7 @@ uniform vec3 uBoxLow;
 uniform vec3 uBoxHigh;           // the box of the smoke; heights above sea level
 uniform vec3 uDrift;             // the way that the billows have moved (m)
 uniform int uSteps;
+uniform float uStride;           // longer steps where there are fewer of them, so that each level of detail reaches as far
 uniform float uSmokeSteps;
 uniform vec2 uFullSize;
 uniform vec2 uLowSize;
@@ -60,8 +61,9 @@ float groundAt(vec2 p) { return textureLod(uGround, (p - uGroundPlace.xy) / uGro
 float freeAround(vec2 p) {
   vec2 half2 = uFlamePlace.zw * 0.5;
   vec2 away = max(abs(p - uFlamePlace.xy - half2) - half2, 0.0);
-  float out2 = length(away);
-  return out2 > 0.0 ? out2 + 1.0 : textureLod(uFree, (p - uFlamePlace.xy) / uFlamePlace.zw, 0.0).r;
+  float out2 = length(away), edge = textureLod(uFree, (p - uFlamePlace.xy) / uFlamePlace.zw, 0.0).r;
+  // Outside the picture the nearest flame is at least as far as the picture, and as what its edge says less the way to it.
+  return out2 > 0.0 ? max(out2 + 1.0, edge - out2) : edge;
 }
 
 /** Light of hot soot: 0 is dull red (about 900 K), 1 is yellow white (about 1500 K). */
@@ -165,7 +167,7 @@ void main() {
   float lean = length(uLean) * 0.85;
   float t = uFlamesOn ? 0.0 : s0, end = min(dist, max(uFlamesOn ? 3.0e4 : 0.0, s1)), start = jitter;
   if (!uFlamesOn && !smoky) end = -1.0;
-  for (int i = 0; i < uSteps; i++) {
+  for (int i = 0; i < uSteps + int(uSmokeSteps); i++) {
     if (t >= end || through < 0.02) break;
     vec3 p = ro + rd * t;
     float jump = 1.0e9;
@@ -177,9 +179,9 @@ void main() {
       else {
         float heat, tall, leap;
         float g = flame(p, t, heat, tall, leap);
-        float dt = (g > 0.0 ? 0.055 * tall : leap) * (i == 0 ? jitter : 1.0) + 0.0011 * t + 0.02;
+        float dt = (g > 0.0 ? 0.055 * tall : leap) * uStride * (i == 0 ? jitter : 1.0) + 0.0011 * t + 0.02;
         // Shorter steps just before the ground: low flames are thin there.
-        dt = min(min(dt, max((end - t) * 0.6, 0.03 * tall)), max(next - t, 0.05));
+        dt = min(min(dt, max((end - t) * 0.6, 0.03 * tall * uStride)), max(next - t, 0.05));
         if (g > 0.0) {
           float stop = 1.0 - exp(-g * dt * 5.5 / tall);
           light += through * stop * glow(heat) * 1.25;
