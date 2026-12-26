@@ -102,7 +102,7 @@ node build-looks-page.mjs RUN_FOLDER OUT.html [TIMES]      one file with a recor
 node looks-page/shoot.mjs OUT.html FOLDER NAME=HASH ...    pictures in the container
 ```
 
-The page has a switch for each look, three views, the recorded times, and *Measure*. It writes the figures on the page.
+The page has a switch for each look, three views, the recorded times, and *Measure*. It writes the figures on the page. `OUT.html#size=1280x720&measure=1` measures at once, with that many pixels.
 
 ## Who can do what side by side
 
