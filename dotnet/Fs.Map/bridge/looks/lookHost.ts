@@ -10,6 +10,7 @@ import { composeMaterial } from './composePass';
 import { GpuTimer } from './gpuTimer';
 import type { Look, LookFrame, TodayPart } from './lookTypes';
 import { cleanLooks, type LookId } from './looks';
+import { prepareShaders } from './prepare';
 import { DetailControl } from './stepDown';
 import { VolumeLook } from './volume/volumeLook';
 
@@ -229,7 +230,7 @@ export class LookHost {
       this.composeNext = next;
       const scene = new THREE.Scene();
       scene.add(new THREE.Mesh(this.quad.geometry, next.material));
-      void this.inside.renderer.compileAsync(scene, camera).then(() => (next.ready = true));
+      void prepareShaders(this.inside.renderer, scene, camera).then(() => (next.ready = true));
     }
     if (!this.composeNext.ready) {
       this.again(16);

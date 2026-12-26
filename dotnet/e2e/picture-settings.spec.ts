@@ -39,6 +39,9 @@ const told = (page: Page): Promise<{ looks: string[]; maxFps: number | null; sha
     return { looks: w.__firesimLooks?.chosen ?? [], maxFps, sharpness, calm, flames, smoke };
   });
 
+// The software drawing of the test machine holds the page for so long at full size that the connection to the host drops.
+const FEW_PIXELS = { deviceScaleFactor: 1 };
+
 test.describe('Graphics on a computer', () => {
   test.use({ viewport: COMPUTER });
 
@@ -73,6 +76,11 @@ test.describe('Graphics on a computer', () => {
     await expect(page.getByTestId('style-flames')).toContainText('Cost: not measured yet');
     await expect(page.getByTestId('measure-looks')).toBeDisabled();
   });
+
+});
+
+test.describe('Graphics and the open map', () => {
+  test.use({ ...FEW_PIXELS, viewport: { width: 900, height: 600 } });
 
   test('the open map gets the list, and the measurement shows a cost for each look', async ({ page }) => {
     test.setTimeout(900_000);
@@ -114,6 +122,11 @@ test.describe('Performance on a phone', () => {
     await expect(radio(page, 'phone-quality', 'My own')).toBeChecked();
     await expect(radio(page, 'phone-fps', '15')).toBeChecked();
   });
+
+});
+
+test.describe('Performance and the open map', () => {
+  test.use({ ...FEW_PIXELS, viewport: PHONE });
 
   test('the open map gets Save battery at once, and the test of the phone proposes a quality', async ({ page }) => {
     test.setTimeout(600_000);

@@ -9,6 +9,7 @@ import type { FireField, SimSnapshot } from '../../../../../src/core/types';
 import type { SceneInside } from '../../air/sceneInside';
 import type { ComposePiece, Look, LookFrame, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
+import { prepareShaders } from '../prepare';
 import { FULL_SCREEN_VERT } from '../viewGlsl';
 import { flameField } from './flameField';
 import { MARCH_FRAG, OVER_GLSL } from './marchGlsl';
@@ -97,7 +98,7 @@ export class VolumeLook implements Look {
       const scene = new THREE.Scene();
       scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material));
       // The browser prepares the program beside the drawing; asking for the result before it is done would stop the picture.
-      void renderer.compileAsync(scene, camera).then(() => (this.compiling = 'done'));
+      void prepareShaders(renderer, scene, camera).then(() => (this.compiling = 'done'));
       this.makeNoise();
     }
     if (!this.noiseReady || this.compiling !== 'done') return false;
