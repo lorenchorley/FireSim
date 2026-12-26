@@ -144,10 +144,10 @@ public static class SpreadMath
     public static EllipseSpeedsOut CreateEllipseSpeedsOut() => new() { Lb = 1, LbB = 1, Cb = 1, H = 1 };
 
     /// <summary>The head, back and flank speeds of spec §7.4.</summary>
-    public static EllipseSpeedsOut EllipseSpeeds(double rHyb, double gain, double build, double rw, double r0, double thetaEDeg, double thetaSideDeg, double lb, double capMh, EllipseSpeedsOut @out)
+    public static EllipseSpeedsOut EllipseSpeeds(double rHyb, double gain, double build, double rw, double r0, double thetaEDeg, double thetaSideDeg, double lb, double capMh, EllipseSpeedsOut @out, bool roundWhenYoung = true)
     {
         double l = lb > 1 ? lb : 1;
-        double lbB = 1 + (l - 1) * build;
+        double lbB = roundWhenYoung ? 1 + (l - 1) * build : l;
         double cc = Math.Sqrt(1 - 1 / (lbB * lbB));
         double cb = (1 - cc) / (1 + cc);
         double f = (1 + cb) / 2;
@@ -233,6 +233,72 @@ public static class SpreadMath
         BP ??= SpreadParams.Default.Build;
         double b0 = Math.Min(BP.LineMaxB0, Math.Max(0, lengthM) / BP.LineRefLengthM);
         return b0 > 0 ? tIgn + (60 * FsMath.Log(1 - b0)) / BP.AlphaPerMin : tIgn;
+    }
+
+    // The start of a fire by width and fuel (decision D44; not in the TypeScript, see BuildParams.ByWidthAndFuel)
+
+    /// <summary>Share of full speed at the growth number <paramref name="g"/>.</summary>
+    public static double ShareOf(double g, BuildParams? BP = null)
+    {
+        BP ??= SpreadParams.Default.Build;
+        double b = 1 - FsMath.Exp(-g);
+        return b > BP.MinBuild ? b : BP.MinBuild;
+    }
+
+    /// <summary>Growth rate (1/min) of the growth number. <paramref name="fam"/> is a family of <see cref="FuelCache"/>, the wind U10 in km/h, moisture in %, load in t/ha.</summary>
+    public static double GrowthRate(int fam, double u10Kmh, double wrf, double mPct, double fineTha, bool eruptive = false, BuildParams? BP = null)
+    {
+        BP ??= SpreadParams.Default.Build;
+        double k;
+        if (fam == FuelCache.FamGrass) k = BP.GrassRate;
+        else if (fam == FuelCache.FamHeath) k = BP.HeathRate;
+        else if (fam == FuelCache.FamPine) k = BP.PineRate;
+        else
+        {
+            double low = mPct > BP.ForestDampPct ? BP.ForestDamp : fineTha > BP.ForestHeavyTha ? BP.ForestDryHeavy : BP.ForestDryLight;
+            double w = (u10Kmh / 3.6 / (wrf > 1 ? wrf : 1) - BP.ForestLowWindMs) / (BP.ForestHighWindMs - BP.ForestLowWindMs);
+            k = low + (BP.ForestWindy - low) * (w < 0 ? 0 : w > 1 ? 1 : w);
+        }
+        return eruptive ? k * BP.EruptiveAlphaFactor : k;
+    }
+
+    /// <summary>Growth number at the ignition, from the greatest width (m) of what was lit; 0 for a point.</summary>
+    public static double HeadStart(int fam, double widthM, double u10Kmh, double ratePerMin, BuildParams? BP = null)
+    {
+        BP ??= SpreadParams.Default.Build;
+        if (!(widthM > 0)) return 0;
+        double gMax = -FsMath.Log(1 - BP.LineMaxB0);
+        double g;
+        if (fam == FuelCache.FamGrass)
+        {
+            double u2 = Math.Min(BP.U2MaxMs, u10Kmh / 3.6 / BP.U10PerU2);
+            g = -FsMath.Log(1 - FsMath.Exp(-(BP.GrassC0 + BP.GrassC1 * u2) / widthM));
+        }
+        else if (fam == FuelCache.FamHeath) g = -FsMath.Log(1 - 1 / (1 + BP.HeathA * FsMath.Exp(-BP.HeathB * widthM * widthM)));
+        else g = ratePerMin * BP.WidthAgeMin * widthM / BP.WidthAgeM;
+        return g < gMax ? g : gMax;
+    }
+
+    // Distance on the map of a distance along the ground (not in the TypeScript, see SpreadParams.RatesAlongGround)
+
+    /// <summary>
+    /// Metres on the map for one metre along the ground, in the map direction (<paramref name="ex"/>, <paramref name="ey"/>) (unit vector) on
+    /// ground that rises by (<paramref name="gx"/>, <paramref name="gy"/>) metres for each metre east and north.
+    /// </summary>
+    public static double MapShare(double gx, double gy, double ex, double ey)
+    {
+        double rise = gx * ex + gy * ey;
+        return 1 / Math.Sqrt(1 + rise * rise);
+    }
+
+    /// <summary>
+    /// Metres along the ground for one metre on the map between two positions of a straight front, whose normal on the map is
+    /// (<paramref name="nx"/>, <paramref name="ny"/>).
+    /// </summary>
+    public static double GroundShare(double gx, double gy, double nx, double ny)
+    {
+        double along = gy * nx - gx * ny;
+        return Math.Sqrt((1 + gx * gx + gy * gy) / (1 + along * along));
     }
 
     // §7.9 VLS score and lee separation
