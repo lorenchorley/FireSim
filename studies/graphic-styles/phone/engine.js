@@ -36,7 +36,7 @@ export async function makeEngine(canvas, data, looks, joined) {
     views[name] = { day: texture(W, H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, day, gl.LINEAR), night: texture(W, H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, night, gl.LINEAR), depth: texture(W, H, gl.R16F, gl.RED, gl.FLOAT, depth, gl.NEAREST), arrival: texture(W, H, gl.R16F, gl.RED, gl.FLOAT, age, gl.LINEAR), kind: texture(W, H, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, kind, gl.NEAREST), camera: cameraOf(v, W, H), places: new Float32Array(v.places.flat()), trees: new Float32Array(v.trees.flat()) };
   }
   const base = {
-    width: W, height: H, noise: texture(256, 256, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, noise256(), gl.LINEAR, gl.REPEAT), colour: null, depth: null, kind: null, arrival: null,
+    width: W, height: H, noise: texture(256, 256, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, noise256(), gl.LINEAR, gl.REPEAT), colour: null, day: null, depth: null, kind: null, arrival: null,
     camera: (view) => views[view].camera, flames: (view) => views[view].places, trees: (view) => views[view].trees,
     project(view, x, y, z) { const m = views[view].camera.matrix, w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [0.5 + 0.5 * (m[0] * x + m[4] * y + m[8] * z + m[12]) / w, 0.5 + 0.5 * (m[1] * x + m[5] * y + m[9] * z + m[13]) / w, w]; },
     front(view, arrival = 0) { // about 40 places where the front is now
@@ -59,11 +59,11 @@ export async function makeEngine(canvas, data, looks, joined) {
   const look = (id) => { if (!ready[id] && !broken[id]) try { ready[id] = byId[id].make(gl, base); } catch (e) { broken[id] = String(e.message || e); console.error(id, broken[id]); } return ready[id]; };
   const join = (ids) => { const k = ids.join('+'); if (!ready[k] && !broken[k]) try { ready[k] = joined.make(gl, base, ids); } catch (e) { broken[k] = String(e.message || e); console.error(k, broken[k]); } return ready[k]; };
   // What is drawn, in order: [looks of one step, the thing that draws]
-  const steps = (on) => { const ids = ORDER.filter((id) => on[id] && byId[id]), land = joined ? ids.filter((id) => joined.ids.includes(id)) : [], out = []; for (const id of ids) { if (land.length > 1 && land.includes(id)) { if (id === land[0]) out.push([land, join(land)]); } else out.push([[id], look(id)]); } return out.filter((s) => s[1]); };
+  const steps = (on) => { const ids = (on.P19 ? ['P19', 'P20'] : ORDER).filter((id) => on[id] && byId[id]), land = joined ? ids.filter((id) => joined.ids.includes(id)) : [], out = []; for (const id of ids) { if (land.length > 1 && land.includes(id)) { if (id === land[0]) out.push([land, join(land)]); } else out.push([[id], look(id)]); } return out.filter((s) => s[1]); };
   const clean = (t) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.viewport(0, 0, t.w, t.h); gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(none); };
   // scene: { view, night, time, on: { P1: 2, ... }, scale: 1 for 360 x 640, wind, still }
   function prepare(scene) {
-    const w = Math.round(W * (scene.scale ?? 1)), h = Math.round(H * (scene.scale ?? 1)), v = views[scene.view], night = scene.night ? 1 : 0; Object.assign(base, { colour: night ? v.night : v.day, depth: v.depth, kind: v.kind, arrival: v.arrival });
+    const w = Math.round(W * (scene.scale ?? 1)), h = Math.round(H * (scene.scale ?? 1)), v = views[scene.view], night = scene.night ? 1 : 0; Object.assign(base, { colour: night ? v.night : v.day, day: v.day, depth: v.depth, kind: v.kind, arrival: v.arrival });
     return { time: scene.time, width: w, height: h, view: scene.view, night, wind: scene.wind ?? (scene.view === 'far' ? [5, -2] : [5, 0]), arrival: arrivalAt(scene.time), scale: scene.scale ?? 1, on: scene.on, quality: 2, picture: null };
   }
   function run(list, state, from) { // from: the target that holds the land; returns the target that holds the picture
@@ -75,15 +75,15 @@ export async function makeEngine(canvas, data, looks, joined) {
       const state = prepare(scene), t = target(0, state.width, state.height), w = scene.outWidth ?? state.width, h = scene.outHeight ?? state.height, list = steps(scene.on); if (canvas.width !== w) canvas.width = w; if (canvas.height !== h) canvas.height = h;
       gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.viewport(0, 0, t.w, t.h); copy(base.colour); const end = run(list, state, t); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); copy(end.tex);
     },
-    // Milliseconds of the graphics card for the looks alone, without the land: the middle one of several pictures.
+    // Milliseconds of the graphics card for the looks alone, without the land: the mean of several pictures spread over the loop, without the slowest one.
     async measure(scene, pictures = 9) {
       const list = steps(scene.on), got = [], b = new Uint8Array(4), wait = () => new Promise((r) => setTimeout(r, 4)); if (!list.length) return { ms: 0, by: 'nothing drawn' };
-      const once = (i) => { const state = prepare({ ...scene, time: scene.time + i * 0.35 }), t = target(0, state.width, state.height); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.viewport(0, 0, t.w, t.h); copy(base.colour); return () => run(list, state, t); };
+      const once = (i) => { const state = prepare({ ...scene, time: scene.time + i * LOOP / 9 }), t = target(0, state.width, state.height); gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.viewport(0, 0, t.w, t.h); copy(base.colour); return () => run(list, state, t); };
       const flush = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, targets[0].fbo); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); };
-      once(0)(); flush();                                                                                    // warm up
+      for (const i of [0, 4]) once(i)(); flush();                                                                                    // warm up
       if (timer) {
         for (let i = 0; i < pictures; i++) { const go = once(i), q = gl.createQuery(); gl.beginQuery(timer.TIME_ELAPSED_EXT, q); go(); gl.endQuery(timer.TIME_ELAPSED_EXT); gl.flush(); const end = performance.now() + 1500; while (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE) && performance.now() < end) await wait(); if (gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE) && !gl.getParameter(timer.GPU_DISJOINT_EXT)) got.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(q); }
-        if (got.length >= 3 && got.some((x) => x > 0)) { got.sort((x, y) => x - y); return { ms: got[got.length >> 1], by: 'timer' }; } got.length = 0;
+        if (got.length >= 3 && got.some((x) => x > 0)) { got.sort((x, y) => x - y); got.pop(); return { ms: got.reduce((a, x) => a + x, 0) / got.length, by: 'timer' }; } got.length = 0;
       }
       // No timer: the same picture many times, then wait until all are done; the land alone is measured the same way and taken off.
       const many = async (n, withLooks) => { const t0 = performance.now(); for (let i = 0; i < n; i++) { const go = once(i % 9); if (withLooks) go(); } flush(); const t = performance.now() - t0; await wait(); return t; };

@@ -16,7 +16,16 @@
    "text": "Flames from small prepared pictures that move and lean with the wind.",
    "from": "G4, H5",
    "ms": null,
-   "simulated": ""
+   "simulated": "yes. The place of the front, the flame height and the wind are computed. The shape of the flames is drawn.",
+   "msSimple": null,
+   "show": {
+    "view": "near",
+    "night": 0,
+    "with": [
+     "P4"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P2",
@@ -26,7 +35,17 @@
    "text": "The same flames, higher and darker at the tips, where the fire burns the crowns.",
    "from": "H1, H3",
    "ms": null,
-   "simulated": ""
+   "simulated": "yes, for each patch of forest: a strong fire goes up into the crowns and burns higher. Trees do not burn one by one.",
+   "msSimple": null,
+   "show": {
+    "view": "near",
+    "night": 0,
+    "with": [
+     "P1",
+     "P4"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P3",
@@ -36,7 +55,16 @@
    "text": "From far away the fire is a bright, uneven line with a glow, and no single flames.",
    "from": "J1, J3, J18",
    "ms": null,
-   "simulated": ""
+   "simulated": "yes. Where the front is and how strongly it burns there is computed. The glow is drawn.",
+   "msSimple": null,
+   "show": {
+    "view": "far",
+    "night": 0,
+    "with": [
+     "P4"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P4",
@@ -46,7 +74,16 @@
    "text": "Behind the flames the ground glows and fades slowly to black.",
    "from": "G16",
    "ms": null,
-   "simulated": ""
+   "simulated": "partly. It knows when each place burnt. How long it glows is drawn.",
+   "msSimple": null,
+   "show": {
+    "view": "near",
+    "night": 0,
+    "with": [
+     "P1"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P5",
@@ -56,7 +93,17 @@
    "text": "About a hundred soft puffs with a bright side and a dark side.",
    "from": "G8, G9, H10",
    "ms": null,
-   "simulated": ""
+   "simulated": "partly. In the 3-D modes the smoke moves with the computed air. The fast mode has no smoke. The puffs are drawn.",
+   "msSimple": null,
+   "show": {
+    "view": "near",
+    "night": 0,
+    "with": [
+     "P1",
+     "P4"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P6",
@@ -66,7 +113,17 @@
    "text": "In strong wind the puffs form one long plume over the ridges.",
    "from": "J5",
    "ms": null,
-   "simulated": ""
+   "simulated": "partly. In the 3-D modes the wind carries the smoke, but only inside the computed area. Beyond it the smoke is drawn.",
+   "msSimple": null,
+   "show": {
+    "view": "far",
+    "night": 0,
+    "with": [
+     "P3",
+     "P4"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P7",
@@ -76,7 +133,18 @@
    "text": "Dark smoke over thick bush, pale smoke over grass.",
    "from": "H6",
    "ms": null,
-   "simulated": ""
+   "simulated": "partly. It knows which vegetation burns where. It has only one kind of smoke, without a colour.",
+   "msSimple": null,
+   "show": {
+    "view": "far",
+    "night": 0,
+    "with": [
+     "P3",
+     "P4",
+     "P5"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P8",
@@ -86,7 +154,17 @@
    "text": "One flat sheet of smoke that lies in the low ground.",
    "from": "H7, J7",
    "ms": null,
-   "simulated": ""
+   "simulated": "partly. In the 3-D modes cold air flows into the valleys and takes smoke with it, but only on a coarse grid.",
+   "msSimple": null,
+   "show": {
+    "view": "far",
+    "night": 0,
+    "with": [
+     "P3",
+     "P4"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P9",
@@ -96,7 +174,17 @@
    "text": "Bright points with a short tail, that cool from yellow to red.",
    "from": "G12, G13",
    "ms": null,
-   "simulated": ""
+   "simulated": "yes. Embers fly in the computed wind and cool. Only some of them are shown.",
+   "msSimple": null,
+   "show": {
+    "view": "near",
+    "night": 0,
+    "with": [
+     "P1",
+     "P4"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P10",
@@ -106,7 +194,18 @@
    "text": "The few embers that land and light something are larger and leave a small glow.",
    "from": "H11, J9",
    "ms": null,
-   "simulated": ""
+   "simulated": "yes. Embers land, wait and can start new fires ahead of the front.",
+   "msSimple": null,
+   "show": {
+    "view": "near",
+    "night": 0,
+    "with": [
+     "P1",
+     "P4",
+     "P9"
+    ],
+    "at": 5
+   }
   },
   {
    "id": "P11",
@@ -116,7 +215,17 @@
    "text": "The ground and the smoke near the front take a warm light.",
    "from": "G5",
    "ms": null,
-   "simulated": ""
+   "simulated": "partly. The place and the strength of the fire are computed. The light is drawn.",
+   "msSimple": null,
+   "show": {
+    "view": "near",
+    "night": 1,
+    "with": [
+     "P1",
+     "P4"
+    ],
+    "at": 3
+   }
   },
   {
    "id": "P12",
@@ -126,7 +235,18 @@
    "text": "The colours of the whole picture change when smoke covers the sun.",
    "from": "H9, J6",
    "ms": null,
-   "simulated": ""
+   "simulated": "partly. The sun and, in the 3-D modes, the smoke are computed. The smoke does not make the day darker. The colours are drawn.",
+   "msSimple": null,
+   "show": {
+    "view": "far",
+    "night": 0,
+    "with": [
+     "P3",
+     "P4",
+     "P5"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P13",
@@ -136,7 +256,18 @@
    "text": "A dark land, a red light under the smoke, and the lines of fire.",
    "from": "J3",
    "ms": null,
-   "simulated": ""
+   "simulated": "partly. The place and the strength of the fire are computed. The red light is drawn.",
+   "msSimple": null,
+   "show": {
+    "view": "far",
+    "night": 1,
+    "with": [
+     "P3",
+     "P4",
+     "P5"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P14",
@@ -146,7 +277,18 @@
    "text": "The high cloud as one prepared picture that grows and turns.",
    "from": "H19, G19",
    "ms": null,
-   "simulated": ""
+   "simulated": "partly. It estimates how high the smoke rises and at what height a cloud can form. The cloud itself is not computed.",
+   "msSimple": null,
+   "show": {
+    "view": "far",
+    "night": 0,
+    "with": [
+     "P3",
+     "P4",
+     "P5"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P15",
@@ -156,7 +298,16 @@
    "text": "Not burnt, burning, glowing, burnt: seen at a glance.",
    "from": "G16, J12",
    "ms": null,
-   "simulated": ""
+   "simulated": "yes. It knows for each place whether it burns, when it burnt and what is left. The glow and the ash are drawn.",
+   "msSimple": null,
+   "show": {
+    "view": "near",
+    "night": 0,
+    "with": [
+     "P1"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P16",
@@ -166,7 +317,17 @@
    "text": "Every tree changes colour when the fire has passed; no single leaves.",
    "from": "G15, H17",
    "ms": null,
-   "simulated": ""
+   "simulated": "partly. It knows how strongly each place burnt. The colour of the trees would be drawn from that.",
+   "msSimple": null,
+   "show": {
+    "view": "near",
+    "night": 0,
+    "with": [
+     "P1",
+     "P15"
+    ],
+    "at": 17
+   }
   },
   {
    "id": "P17",
@@ -176,7 +337,14 @@
    "text": "Light waves run through the grass and the trees sway a little.",
    "from": "H18",
    "ms": null,
-   "simulated": ""
+   "simulated": "partly. The wind at each place is computed. The single waves are drawn.",
+   "msSimple": null,
+   "show": {
+    "view": "near",
+    "night": 0,
+    "with": [],
+    "at": 11
+   }
   },
   {
    "id": "P18",
@@ -186,7 +354,16 @@
    "text": "Simple lines of rain, darker ground, a few puffs of steam.",
    "from": "J13",
    "ms": null,
-   "simulated": ""
+   "simulated": "partly. Rain makes the fuel wetter, so the fire slows. Steam is not computed.",
+   "msSimple": null,
+   "show": {
+    "view": "near",
+    "night": 0,
+    "with": [
+     "P4"
+    ],
+    "at": 11
+   }
   },
   {
    "id": "P19",
@@ -196,7 +373,14 @@
    "text": "The picture of a heat camera; it costs less than the normal picture.",
    "from": "H20, J19",
    "ms": null,
-   "simulated": ""
+   "simulated": "partly. It knows how strongly each place burns and since when. The temperature of the ground is not computed.",
+   "msSimple": null,
+   "show": {
+    "view": "near",
+    "night": 0,
+    "with": [],
+    "at": 11
+   }
   },
   {
    "id": "P20",
@@ -206,7 +390,16 @@
    "text": "Thin clear lines: the front now, and where it was.",
    "from": "J20",
    "ms": null,
-   "simulated": ""
+   "simulated": "yes. The front now and its earlier lines are computed.",
+   "msSimple": null,
+   "show": {
+    "view": "far",
+    "night": 0,
+    "with": [
+     "P4"
+    ],
+    "at": 11
+   }
   }
  ]
 }

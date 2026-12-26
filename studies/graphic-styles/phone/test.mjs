@@ -2,7 +2,8 @@
 //   node phone/test.mjs                 writes phone-test.html: choose looks, view, day or night, quality
 //   node phone/test.mjs P1 P5 ...       also takes pictures in shots/ (far, near; TIMES=3,9 NIGHT=1 Q=1 SCALE=0.5 VIEWS=far, WITH=P5,P1 looks that are always on too)
 //   node phone/test.mjs all:P1,P5,P9    one picture with all of these
-import { mkdirSync, writeFileSync } from 'node:fs';
+//   node phone/test.mjs cards           the twenty as the page shows them (list-phone.json), shots/card-P1.png ...
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -26,6 +27,9 @@ if (ids.length) {
   const { chromium } = createRequire(env.PLAYWRIGHT_FROM ? pathToFileURL(env.PLAYWRIGHT_FROM) : import.meta.url)('@playwright/test'), dir = join(here, 'shots'); mkdirSync(dir, { recursive: true });
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), page = await browser.newPage(); page.on('pageerror', (e) => { console.log('ERROR', e.message); process.exitCode = 1; });
   await page.goto(`${pathToFileURL(join(here, 'phone-test.html'))}#shots`); const known = await page.evaluate(() => start), q = Number(env.Q ?? 2), more = Object.fromEntries((env.WITH ?? '').split(',').filter(Boolean).map((k) => [k, q]));
+  const twice = (scene) => page.evaluate(async ([scene]) => { engine.draw(scene); await PHONE.smokeReady; await new Promise((r) => setTimeout(r, 120)); engine.draw(scene); return document.getElementById('c').toDataURL('image/png'); }, [scene]);
+  if (ids[0] === 'cards') { for (const s of JSON.parse(readFileSync(join(here, 'list-phone.json'), 'utf8')).sketches) writeFileSync(join(dir, `card-${s.id.replace(/^P(\d)$/, 'P0$1')}.png`), Buffer.from((await twice({ view: s.show.view, night: s.show.night, time: s.show.at, on: Object.fromEntries([...s.show.with, s.id].map((k) => [k, q])) })).split(',')[1], 'base64')); ids.length = 0; }
+  if (ids.length) await twice({ view: 'near', night: 0, time: 5, on: Object.fromEntries(known.map((k) => [k, 2])) });      // the prepared pictures are read now
   for (const arg of ids.includes('each') ? known : ids) for (const view of (env.VIEWS ?? 'far,near').split(',')) for (const time of (env.TIMES ?? '3,11').split(',').map(Number)) {
     const set = arg.startsWith('all:') ? arg.slice(4).split(',') : arg === 'none' ? [] : [arg], on = { ...more, ...Object.fromEntries(set.map((k) => [k, q])) }, missing = Object.keys(on).filter((k) => !known.includes(k)); if (missing.length) { console.log(`${missing} not found`); process.exitCode = 1; continue; }
     const r = await page.evaluate(([scene]) => { engine.draw(scene); const g = engine.gl.getError(); return { url: document.getElementById('c').toDataURL('image/png'), broken: engine.broken, g }; }, [{ view, night: Number(env.NIGHT ?? 0), time, on, scale: Number(env.SCALE ?? 1) }]);

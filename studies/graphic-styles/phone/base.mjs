@@ -26,7 +26,7 @@ uniform int uPass; uniform float uDark; uniform vec4 uGrid;
 // 3 and 4: the places. 5 and 6: the trees. kind: 0 sky, 1 grass, 2 rock, 3 trunk, 4 leaves
 const PLACE = 'vec2 c = floor(p), j = vec2(hash1(c + 0.7), hash1(c + 5.3)), xz = uGrid.xy + (c + 0.1 + 0.8 * j) * uGrid.zw;';
 const NEAR = (c) => `${CAM(c, 'camera')}
-float since(vec2 xz) { return abs(xz.y + 14.0) > 40.0 ? -800.0 : burnt(xz) + 8.0; }
+float since(vec2 xz) { return abs(xz.y + 14.0) > 40.0 ? -800.0 : burnt(xz) + 12.0; }
 float power(float z) { return (3.0 + 4.6 * noise2(vec2(z * 0.33, 3.0)) + 1.4 * noise2(vec2(z * 1.3, 7.0))) * frontMask(z); }
 void mainImage(out vec4 o, in vec2 p) {
   if (uPass > 4) { vec2 b, c = floor(p) - 20.0; float H; o = vec4(0); if (treeAt(c, b, H)) o = uPass == 5 ? vec4(b.x, ground(b), b.y, H) : vec4(since(b), hash1(c + 0.5), 0, 0); return; }
