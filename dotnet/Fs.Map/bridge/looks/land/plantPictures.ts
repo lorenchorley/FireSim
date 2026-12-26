@@ -29,7 +29,7 @@ export class PlantPictures {
 
   constructor(private readonly kinds: readonly PictureKind[], leaf: THREE.Texture) {
     this.tiles = new THREE.Vector2(SIDES * ANGLES.length, kinds.length);
-    this.target = new THREE.WebGLRenderTarget(WIDTH * this.tiles.x, HEIGHT * this.tiles.y, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, samples: 4 });
+    this.target = new THREE.WebGLRenderTarget(WIDTH * this.tiles.x, HEIGHT * this.tiles.y, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, samples: 4 });
     this.target.texture.anisotropy = 4;
     const make = (uWood: boolean): THREE.ShaderMaterial =>
       new THREE.ShaderMaterial({ vertexShader: PICTURE_VERT, fragmentShader: PICTURE_FRAG, uniforms: { uLeaf: { value: leaf }, uWood: { value: uWood }, uSize: { value: new THREE.Vector2(1, 1) } }, side: THREE.DoubleSide, toneMapped: false });
@@ -61,6 +61,8 @@ export class PlantPictures {
     for (const m of [this.leaves, this.wood]) (m.uniforms.uSize!.value as THREE.Vector2).set(aspect, 1);
     renderer.autoClear = false;
     renderer.setClearColor(0, 0);
+    // The smaller levels are made once, with the last picture.
+    const last = k === this.kinds.length - 1;
     this.target.scissorTest = true;
     this.tilesOf(k).forEach((t, row) => {
       for (let side = 0; side < SIDES; side++) {
@@ -81,6 +83,7 @@ export class PlantPictures {
         renderer.clear();
         for (const m of [this.leaves, this.wood]) {
           mesh.material = m;
+          this.target.texture.generateMipmaps = last && row === ANGLES.length - 1 && side === SIDES - 1 && m === this.wood;
           renderer.render(this.scene, c);
         }
       }

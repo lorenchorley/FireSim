@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G13 [ember storm]**, **J8 [embers along the ground]**, **J10 [embers over the edge]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]**, **J6 [copper light]**, **G15 [trees that burn]** and **H3 [flames that fit the plants]** can be drawn, and with G4 and G9 also **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
+State: **G4 [flames with volume]**, **G6 [hot air]**, **G9 [smoke with volume]**, **G12 [glowing embers]**, **G20 [film camera]**, **H11 [embers that fly far]**, **J9 [small fires join]**, **G13 [ember storm]**, **J8 [embers along the ground]**, **J10 [embers over the edge]**, **G16 [burnt ground]**, **J12 [what the fire left]**, **G19 [real sky, sun and haze]**, **H9 [dark day under smoke]**, **J6 [copper light]**, **G15 [trees that burn]**, **H3 [flames that fit the plants]**, **G17 [real ground and rock]** and **H16 [fire at the cliff]** can be drawn, and with G4 and G9 also **H1 [crown fire]**, **H4 [flames behind dark smoke]**, **H6 [smoke that shows the fuel]**, **H7 [smoke in the valley]** and **J7 [smoke under a lid]**. The others of the plan are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -250,6 +250,8 @@ G19 is the one look that lights today's materials. It writes its light into the 
 | Kind, height and cover of the plants, years since the last fire: today's placement, from the map of fuels | The place of each single plant, its shape, its colours |
 | When a plant starts to burn: the arrival of the fire in the cell under it. A plant in a cell that has not burnt stays green, also beside the front | Inside a cell the arrival is spread along the simulated direction and rate of spread |
 | How many crowns are gone, brown or green: `crowns` of `ground/burnField.ts`, from flame height, intensity and tree height, the same as J12 on the ground. Trees that stay green are brown up to the scorch height | Which single tree is which. How long a crown burns (75 s), how long the wood glows (7 minutes), which leaves go first |
+| | The border between brown and black forest is ragged: each tree takes the state of its cell or of a burnt one beside it, as often as the ground mixes them |
+| | Brown crowns are red brown, straw or grey brown, and some have lost up to 45 % of their leaves |
 | How high the bark turns black: the simulated flame height | At least 0.6 m. Shrubs and grass that the fire reaches burn whole, as today |
 
 A fire with flames as tall as the trees leaves a bare black tree with its branches, not a dead place. Trees in the way of the eye are left out one by one; no tree is drawn as a pattern of dots. Only the style *natural* is replaced: the other styles of today's trees show values, and stay as they are.
@@ -266,7 +268,53 @@ G15 and H3 draw plants and nothing on the ground: burnt ground, soot and light o
 
 **How it is drawn.** All plants are in five small pictures (`land/plantStore.ts`); a new snapshot changes only the one of the fire. The nearest 170 have a close mesh, the next 1,600 a simple one, the others are pictures of the close mesh that the graphics card makes when the look is first used (`land/plantPictures.ts`). At most 2,600 flames, the nearest first.
 
-**Cost.** Not measured on a graphics card yet. The limit for all looks of the land together is 5 ms more than today's trees and ground, at 0.78 million pixels on the owner's computer.
+All of it is made in pieces of about 6 ms for each frame, and today's trees stand until it is ready.
+
+**Cost.** Measured on the owner's computer (Intel Arc 140T, 1024 x 576, minute 24, near, detail 0) at commit edd07cbd: the scene takes 14.1 ms on the graphics card with G15, 9.0 with H3 alone. The whole frame takes 19.6 ms with G15 and 11.8 with today's trees. Inside the forest and in the wide view the difference is 0 to 6 ms, with much noise. The limit for all looks of the land together is 5 ms more than today's trees and ground, at 0.78 million pixels.
+
+**G17, real ground and rock**
+
+| From the simulation and its maps | Decoration |
+|---|---|
+| Forest floor, grass or damp ground: the kind of vegetation in the map of fuels. How yellow the grass is: its curing | Leaves, twigs, tufts, sand and moss, and how much of each a kind of vegetation has |
+| Rock where the ground is steep or the rock mask says so. Its beds lie level because the height is that of the terrain | The thickness, hardness and colour of the beds, cracks, stains and lichen. They are not a map of the real cliff |
+| Flat ground far away (a pixel covers more than 2.2 m) is the photo alone, as today. Nearer, the photo still says where the ground is pale or dark | Steep rock has the computed beds at every distance, in place of the photo that is stretched there |
+
+Everything is computed: there is no photo of a real cliff in it, because none with a free licence is in the repository. The shape of the ground is not changed, only its colour and the way it takes light.
+
+**H16, fire at the cliff**
+
+| From the simulation | Decoration |
+|---|---|
+| Soot and light only on steep rock above a burnt cell at most two cells away (`land/realGround.ts`). The edge is soft and fades out over up to two more cells | How high the soot goes: 2.2 times the simulated flame height. Its streaks |
+| When the light comes: the arrival of the fire. How strong and how high: the flame height | It fades within three minutes after the arrival. Its slow movement |
+| | The sparks against the wall. They are not the simulated embers |
+
+With a coloured layer or the plain ground on, both leave the ground as today (rule 3).
+
+**How it is drawn.** `land/realGroundGlsl.ts` adds its text to the text of `ground/groundGlsl.ts`: one material, one object (`GroundLook`), one switch for each look. Not measured on a graphics card yet.
+
+**G6, hot air** (`looks/camera/hotAirLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where the air is hot: only over cells that have flames, strongest at the front | The movement of the air, and how far it moves the picture |
+| How high it reaches: a little more than three times the flame height. It leans with the wind like the flames | Real hot air moves the view about as little; far away it cannot be seen, and it is not drawn larger there |
+
+It moves places, it never changes a colour. What stands before the hot air stays still. When the computer asks for less motion, it is off: it is nothing but movement.
+
+**G20, film camera** (`looks/camera/filmLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Nothing. It works on the finished picture | Exposure: brighter at night, darker when flames fill the picture. It changes by a third of a stop per second at most |
+| | Glare round what is brighter than the screen, darker corners, a little grain |
+
+- **Coloured layers (rule 3):** while a heat map, the difference of two runs, the curtain of a section, coded trees or land use is shown, the camera changes nothing (`coloursShown` in `cameraInside.ts`).
+- **Coloured lines** (wind streaks, wind arrows, particles of the air) are drawn after the camera while it is on, as embers and names are. Their colours stay those of the key, but smoke does not hide them.
+- **Less motion:** the exposure stays where it was when the camera was switched on.
+
+**Cost of the two.** Measured on the owner's computer (Intel Arc 140T) at 1024 x 576, commit 1521b285: G20 adds 0.8 ms to the joining, G6 0.3 to 0.8 ms to the smaller pictures. Together 1.1 to 1.9 ms in every view and detail; the limit is 3 ms at 0.78 million pixels. Both are on from *Balanced*.
 
 ## How to add a look
 

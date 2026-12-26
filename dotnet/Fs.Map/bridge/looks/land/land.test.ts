@@ -59,14 +59,14 @@ describe('plantFire', () => {
     expect(fingerprint(fire)).toBe(before);
   });
 
-  /** What:  of many trees in one cell, the part without a crown is the part that the burnt ground shows.
+  /** What:  of many trees in one cell, the part without a crown is the part that the burnt ground shows, where the cells around burnt alike.
    *  Why:   from near the forest would be black and from above brown, or the other way round.
    *  ELI18: The ground and the trees tell the same story. If 40 of 100 crowns are gone on the ground, then 40 of 100 trees have no crown. */
-  it('plantFire takes as many crowns as the burnt ground shows when many trees stand in one cell (J12)', () => {
+  it('plantFire takes as many crowns as the burnt ground shows when the cells around burnt alike (J12)', () => {
     // Arrange
     const fire = lineFire({ reached: 14 });
     const k = 10 * fire.grid.nx + 10;
-    fire.flameHeight[k] = 11;
+    for (const j of [9, 10, 11]) for (const i of [9, 10, 11]) fire.flameHeight[j * fire.grid.nx + i] = 11;
     const cells = Array.from({ length: 200 }, (): [number, number] => [10, 10]);
     const out = new Float32Array(cells.length * FIRE_VALUES);
     // Act

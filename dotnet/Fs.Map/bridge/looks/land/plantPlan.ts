@@ -44,6 +44,10 @@ export function planPlants(p: PlanInput, limits: PlanLimits): number[][][] {
   }
   const [c, c2] = capByKey(close, key, () => 1, limits.close);
   const [s, s2] = capByKey(simple.concat(c2), key, () => 1, limits.simple);
+  // The nearest first: what stands behind them is then hidden before it costs time.
+  const near = (a: number, b: number): number => key[a]! - key[b]!;
+  c.sort(near);
+  s.sort(near);
   const out: number[][][] = p.far.map(() => [[], [], []]);
   for (const i of c) out[p.kinds[i]!]![0]!.push(i);
   for (const i of s) out[p.kinds[i]!]![1]!.push(i);

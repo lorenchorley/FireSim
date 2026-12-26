@@ -1,5 +1,6 @@
 /**
- * G16 [burnt ground] and J12 [what the fire left]: one object, because both change the same ground. Today's ground keeps its mesh,
+ * G16 [burnt ground], J12 [what the fire left], and G17 [real ground and rock] with H16 [fire at the cliff] of land/realGround.ts:
+ * one object, because all change the same ground. Today's ground keeps its mesh,
  * its uniforms and its whole text; the material is changed for one with the text of groundGlsl.ts while a look is on, and put
  * back when it goes off. What is simulated and what is decoration is listed in LOOKS.md.
  */
@@ -8,6 +9,8 @@ import type { SimSnapshot } from '../../../../../src/core/types';
 import type { SceneInside } from '../../air/sceneInside';
 import type { Look, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
+import { RealGround } from '../land/realGround';
+import { realGroundText } from '../land/realGroundGlsl';
 import { prepareShaders } from '../prepare';
 import { burnField } from './burnField';
 import { burntGroundText } from './groundGlsl';
@@ -15,7 +18,7 @@ import { fuelOf, groundOf, type GroundInside } from './groundInside';
 import { threadPlaces, Threads } from './threads';
 
 export class GroundLook implements Look {
-  readonly ids: readonly LookId[] = ['g16', 'j12'];
+  readonly ids: readonly LookId[] = ['g16', 'j12', 'g17', 'h16'];
   private on: ReadonlySet<LookId> = new Set();
   /** Today's ground that the material below was made for: a new scenario has a new one. */
   private ground: GroundInside | null = null;
@@ -30,13 +33,14 @@ export class GroundLook implements Look {
   private aux: THREE.DataTexture;
   /** Today's bytes for the trees, while ours stand in for them. */
   private auxToday: unknown = null;
+  private readonly real = new RealGround();
   private readonly threads: Threads;
   private burnt = 0;
 
   constructor(private readonly inside: SceneInside, view: Record<string, THREE.IUniform>) {
     this.burn = bytes(new Uint8Array(4), 1, 1);
     this.aux = bytes(new Uint8Array(4), 1, 1);
-    this.u = { uBurn: { value: this.burn }, uBurntOn: { value: 0 }, uLeftOn: { value: 0 }, uMove: view.uClock! };
+    this.u = { uBurn: { value: this.burn }, uBurntOn: { value: 0 }, uLeftOn: { value: 0 }, uMove: view.uClock!, ...this.real.u };
     this.threads = new Threads(view.uClock!);
   }
 
@@ -44,6 +48,7 @@ export class GroundLook implements Look {
     this.on = on;
     this.u.uBurntOn!.value = on.has('g16') ? 1 : 0;
     this.u.uLeftOn!.value = on.has('j12') ? 1 : 0;
+    this.real.setOn(on);
     if (!this.ids.some((id) => on.has(id))) this.putBack();
   }
 
@@ -74,7 +79,7 @@ export class GroundLook implements Look {
       this.seen = null;
       const today = now.material;
       const material = new THREE.ShaderMaterial({
-        vertexShader: today.vertexShader, fragmentShader: burntGroundText(today.fragmentShader), defines: { ...today.defines }, uniforms: { ...now.uniforms, ...this.u }, toneMapped: false,
+        vertexShader: today.vertexShader, fragmentShader: realGroundText(burntGroundText(today.fragmentShader)), defines: { ...today.defines }, uniforms: { ...now.uniforms, ...this.u }, toneMapped: false,
       }); // prettier-ignore
       this.material = material;
       this.threads.share(now.uniforms);
@@ -91,7 +96,10 @@ export class GroundLook implements Look {
       this.auxBack();
       this.fill(snap);
     }
-    if (this.seen) this.putIn();
+    if (this.seen) {
+      this.real.fill(this.inside, this.seen);
+      this.putIn();
+    }
     return true;
   }
 
@@ -150,7 +158,7 @@ export class GroundLook implements Look {
   }
 
   get moving(): boolean {
-    return this.on.has('g16') && this.burnt > 0;
+    return (this.on.has('g16') || this.on.has('h16')) && this.burnt > 0;
   }
 
   dispose(): void {
@@ -159,6 +167,7 @@ export class GroundLook implements Look {
     this.burn.dispose();
     this.aux.dispose();
     this.threads.dispose();
+    this.real.dispose();
   }
 }
 
