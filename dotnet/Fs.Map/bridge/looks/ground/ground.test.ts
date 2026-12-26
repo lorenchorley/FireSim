@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BurnState, type FuelMap, type SimSnapshot } from '../../../../../src/core/types';
 import { TerrainLayer } from '../../../../../src/render/terrainLayer';
 import type { SceneInside } from '../../air/sceneInside';
@@ -28,7 +28,7 @@ function todaysGround(): TerrainLayer {
 
 function look() {
   const ground = todaysGround();
-  const today = { material: ground.mesh.material, aux: ground.uniforms.uFireAux!.value as unknown };
+  const today = { material: ground.mesh.material as THREE.ShaderMaterial, aux: ground.uniforms.uFireAux!.value as unknown };
   const fire = lineFire();
   const snap = { time: NOW, fire } as unknown as SimSnapshot;
   const inside = { terrainLayer: ground, scene: new THREE.Scene(), hf: { heightAt: () => 0 }, sampler: null, fuel: forest(fire), snap } as unknown as SceneInside;
@@ -252,5 +252,20 @@ describe('GroundLook', () => {
     await v.show('g16', 'j12');
     // Assert
     expect(fingerprint(v.snap)).toBe(before);
+  });
+
+  /** What:  a ground that the look does not know keeps the material of today.
+   *  Why:   a change in src/render would stop the whole map in place of this one look.
+   *  ELI18: The look cannot find its place in the ground. The map must still show the old ground. */
+  it('GroundLook leaves the ground of today when the shader is another one', async () => {
+    // Arrange
+    const v = look();
+    v.today.material.fragmentShader = 'void main() {}';
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    // Act
+    await v.show('g16');
+    // Assert
+    expect(v.ground.mesh.material).toBe(v.today.material);
+    said.mockRestore();
   });
 });

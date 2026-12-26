@@ -20,6 +20,8 @@ export class GroundLook implements Look {
   private ground: GroundInside | null = null;
   private material: THREE.ShaderMaterial | null = null;
   private ready = false;
+  /** The ground could not be changed: today's stays, and the message is written once. */
+  private broken: unknown = null;
   /** The snapshot that the pictures below hold. */
   private seen: SimSnapshot | null = null;
   private readonly u: Record<string, THREE.IUniform>;
@@ -49,6 +51,18 @@ export class GroundLook implements Look {
   }
 
   prepare(renderer: THREE.WebGLRenderer, camera: THREE.Camera): boolean {
+    if (this.broken !== null && this.broken === this.inside.terrainLayer) return false;
+    try {
+      return this.make(renderer, camera);
+    } catch (e) {
+      this.broken = this.inside.terrainLayer;
+      this.putBack();
+      console.error(e);
+      return false;
+    }
+  }
+
+  private make(renderer: THREE.WebGLRenderer, camera: THREE.Camera): boolean {
     const now = groundOf(this.inside);
     if (!now) return false;
     if (this.ground?.mesh !== now.mesh) {

@@ -47,16 +47,16 @@ void main() {
   float shown = max(big, near * step(rank, 0.55 * left));
   if (shown < 0.01) { gl_Position = vec4(0.0, 0.0, -2.0, 1.0); return; }
   float seed = fract(rank * 971.3);
-  float tall = mix(mix(7.0, 20.0, seed), mix(60.0, 130.0, seed), big);
+  float tall = mix(mix(7.0, 20.0, seed), mix(50.0, 110.0, seed), big);
   float h = position.y * tall;
   float speed = length(uWind);
-  vec2 lean = uWind * min(1.4, 0.16 * speed) / max(speed, 0.1);
+  vec2 lean = uWind * min(0.7, 0.10 * speed) / max(speed, 0.1);
   float s = seed * 40.0, curl = (sin(h * 0.33 - uMove * 0.7 + s) + 0.5 * sin(h * 0.81 - uMove * 1.1 + 2.0 * s)) * 0.035 * h * (big > 0.5 ? 0.35 : 1.0);
   vec2 side0 = vec2(-uWind.y, uWind.x) / max(speed, 0.1);
   vec3 at = foot + vec3(lean.x * h, h, -lean.y * h) + vec3(side0.x, 0.0, -side0.y) * curl;
   vec3 look = cameraPosition - at, side = normalize(cross(vec3(lean.x, 1.0, -lean.y), look));
-  float wide = mix(0.10, 0.9, big) + mix(0.10, 0.075, big) * h, least = 0.9 * uPixelMetres * dist;
-  vPart = shown * mix(0.55, 0.8, big) * min(1.0, wide / least) * (big > 0.5 ? 1.0 : near);
+  float wide = mix(0.10, 1.2, big) + mix(0.10, 0.13, big) * h, least = 0.9 * uPixelMetres * dist;
+  vPart = shown * mix(0.55, 0.5 * (1.0 - smoothstep(1800.0, 4500.0, dist)), big) * min(1.0, wide / least) * (big > 0.5 ? 1.0 : near);
   at += side * position.x * max(wide, least) * 2.0;
   vAt = vec2(position.x, position.y); vSeed = s; vDist = dist;
   gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
