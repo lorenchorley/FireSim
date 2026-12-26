@@ -117,7 +117,8 @@ test.describe('Graphics and the open map', () => {
     await page.getByTestId('menu-settings').click();
     await radio(page, 'style-flames', 'Volume').check();
     await page.getByTestId('calm-picture').click();
-    await expect.poll(() => told(page)).toMatchObject({ looks: ['g4'], calm: true });
+    await expect.poll(() => told(page).then((t) => [t.looks.includes('g4'), t.looks.includes('g9'), t.calm]), { message: 'the flames with their parts, not the smoke' }).toEqual([true, false, true]);
+    const chosen = (await told(page)).looks;
 
     await page.getByTestId('measure-looks').click();
     await page.setViewportSize({ width: 480, height: 320 }); // a small map: each look is drawn many times
@@ -125,7 +126,7 @@ test.describe('Graphics and the open map', () => {
     await expect(page.getByTestId('style-flames').locator('.segmented-sub').first()).toHaveText(/^Cost: (light|medium|heavy)$/);
     await expect(page.getByTestId('look-small')).toContainText(/Cost of all together: (light|medium|heavy)\./);
     await expect(page.getByTestId('look-h1')).toContainText(/Cost: (light|medium|heavy)\./);
-    expect((await told(page)).looks, 'the choice is back after measuring').toEqual(['g4']);
+    expect((await told(page)).looks, 'the choice is back after measuring').toEqual(chosen);
     await page.setViewportSize({ width: 900, height: 1400 });
     if (shots) await page.getByTestId('graphics').screenshot({ path: `${shots}/graphics-measured.png` });
   });
