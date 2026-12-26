@@ -47,7 +47,7 @@ void main() {
 `;
 
 /** Darkest and lightest exposure (stops), the change per second that is never passed, and how fast it follows (s). */
-export const EXPOSURE = { least: -0.85, most: 0.4, perSecond: 0.35, follow: 2.5 } as const;
+export const EXPOSURE = { least: -0.6, most: 0.4, perSecond: 0.35, follow: 2.5 } as const;
 
 /** One point: the exposure in stops. It goes toward what the picture asks for, never faster than EXPOSURE.perSecond. */
 export const ADAPT_FRAG = /* glsl */ `${HEAD}
@@ -79,14 +79,15 @@ float g20Hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p,
 vec3 g20Finish(vec3 c, vec2 uv) {
   // Off (a coloured layer is shown): what the screen can show stays as it is, to the last step.
   if (!uG20On) return c / max(1.0, max(c.r, max(c.g, c.b)));
-  c += textureLod(uG20Glare, uv, 0.0).rgb * 0.55;
+  c += textureLod(uG20Glare, uv, 0.0).rgb * 0.8;
   c *= exp2(textureLod(uG20Exposure, vec2(0.5), 0.0).r);
   vec2 p = uv * 2.0 - 1.0;
   c *= 1.0 - 0.13 * dot(p, p);
-  // Film: straight up to the middle, then a soft end. Very bright flames go to a pale yellow instead of a flat patch.
+  // Film: a little more contrast round the middle, then a soft end. Very bright flames go to a pale yellow instead of a flat patch.
+  c = 0.2 * pow(max(c, 0.0) / 0.2, vec3(1.14));
   float light = dot(c, vec3(0.3, 0.6, 0.1));
   c = mix(c, vec3(light) * vec3(1.10, 1.0, 0.72), 0.45 * smoothstep(1.0, 5.0, light));
-  c = min(c, vec3(0.55)) + 0.48 * (1.0 - exp(-max(c - 0.55, 0.0) / 0.48));
+  c = min(c, vec3(0.62)) + 0.42 * (1.0 - exp(-max(c - 0.62, 0.0) / 0.42));
   float grain = g20Hash(vec3(gl_FragCoord.xy, uG20Tick)) - 0.5;
   return max(c * (1.0 + 0.060 * grain) + 0.0012 * grain, 0.0);
 }
