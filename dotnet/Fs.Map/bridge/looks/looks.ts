@@ -74,11 +74,11 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'j20', name: 'Real picture with training lines', built: false },
 ];
 
-/** The known, built looks of a list, each once, in the order of LOOKS; of two styles of one thing, the first. Anything else (an old preference) is left out. */
-export function cleanLooks(ids: readonly unknown[] | null | undefined): LookId[] {
+/** The known, built looks of a list, each once, in the order of the list; of two styles of one thing, the first. Anything else (an old preference) is left out. */
+export function cleanLooks(ids: readonly unknown[] | null | undefined, list: readonly LookEntry[] = LOOKS): LookId[] {
   if (!Array.isArray(ids)) return [];
   const styles = new Set<string>();
-  return LOOKS.filter((l) => {
+  return list.filter((l) => {
     if (!l.built || !ids.includes(l.id) || (l.style && styles.has(l.style))) return false;
     if (l.style) styles.add(l.style);
     return true;

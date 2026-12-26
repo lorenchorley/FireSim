@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: **G4 [flames with volume]** and **G9 [smoke with volume]** can be drawn. The ten others have a switch that is marked as not built.
+State: **G4 [flames with volume]** and **G9 [smoke with volume]** can be drawn. The others of the plan are in the list as not built, so *Settings* does not show them.
 
 ## The seam
 
@@ -24,14 +24,36 @@ Data comes from the snapshot that the view shows, at the time that the view show
 
 | Where | What |
 |---|---|
-| `bridge/looks/looks.ts`, `MapLooks.cs` | The list. A test compares the two |
+| `MapLooks.cs`, `bridge/looks/looks.ts` | The list of all looks of the plan. A test compares the two (id, name, built, style) |
 | `SceneView.SetLooks(ids)` | Switches these on and all others off, at any time |
-| `MapOptions.Looks` | What the map starts with. The simulation screen gives it the preference `firesim.looks`, a list such as `["g4","g9"]` |
-| `MapLooks.With(ids, id, on)` | The new list after one press, for the place in *Settings* |
+| `MapOptions.Looks` | What the map starts with. The simulation screen gives it what *Settings* says (`PictureStart` in `Fs.App/PictureControl.cs`) |
+| `SceneView.SetPicture(MapPicture)`, `MapOptions.Picture` | How it is drawn: detail at the start, whether it is lowered by itself, calm picture, pictures per second, sharpness (`bridge/looks/picture.ts`) |
+| `PictureControl.ShowView(id, on)` | For a look that is another way to see the map (heat camera, helicopter): opened on the map, not in *Settings* |
 | `SceneView.LookStats()` | What is drawn now, pictures per second, time on the graphics card, level of detail |
-| `SceneView.MeasureLooks()` | The cost of each look alone and of all together |
+| `SceneView.MeasureLooks(...)` | The cost of each look alone and of all together, or of the sets that are given |
 
-All looks are off until the person switches one on. *Settings* has no row for them yet: it needs one box for each entry of `MapLooks.All` with `Built`, `Prefs.SetPref(MapLooks.PreferenceKey, ...)`, and `SetLooks` when a map is open.
+*Settings* shows a look as soon as `Built` is true. Nothing has to be added there. What a row of `MapLooks.cs` says:
+
+| Column | Meaning |
+|---|---|
+| `Group` | The heading in *Settings*: fire, smoke, embers, land, sky, camera |
+| `Control` | `Switch`: a costly look with its own switch. `Small`: one of the *Small extras*. `Style`: one way to draw the flames or the smoke. `View`: opened on the map. `Phone`: a light look of a phone |
+| `From` | The lightest quality that has it: `Light`, `Balanced`, `Everything`, or `OnlyByHand` |
+| `Style` | `flames` or `smoke`. Of two looks with the same style only the first of the list is drawn |
+
+Which quality gives what, the start value and the limits of light, medium and heavy are in `Fs.App/GraphicsModel.cs`. On a computer that is not measured, the map starts with *Balanced*.
+
+### How the settings of today and the new ones fit together
+
+- **On a computer** *Settings* has *Graphics*. The older *Picture quality* is in it as *Detail of the land*, with the same saved value.
+- **On a phone** *Settings* has *Performance*. There *Land and trees* takes the place of *Picture quality* (full is high, simple is medium or low, off is low without trees). A value saved before still holds until the person chooses a quality or the land.
+- *Performance of the simulation* (Saver, Balanced, Detail) stays under *Simulation* on both: it is the detail of the engine. On a phone where nothing was chosen yet, Saver also means *Save battery*.
+- The older list `firesim.looks` is still read, as *My own*, until something is chosen in *Graphics*. It is not written any more.
+- Which section shows depends on the kind of device, not on the size of the window. `?device=computer` or `?device=phone` chooses it for a test.
+
+### The light looks of a phone
+
+`PhoneLooks.All` in `Fs.App/PhonePicture.cs` is empty today. To add one: a row there (id, part, the level it belongs to, built), and a row with `LookControl.Phone` in `MapLooks.cs` and `looks.ts`. The level is then offered in *Settings* and the map gets the id. Today *Full* is offered for the land only, and *Light and sky* does not show.
 
 ## Speed
 
@@ -77,7 +99,7 @@ How thick the smoke looks comes from the model's own smoke, with a physical esti
 
 1. Write `bridge/looks/<id>/<name>Look.ts`: a class with the interface `Look` of `lookTypes.ts`.
 2. Give it a `compose` piece, a `march`, or objects of its own in the scene. An object with `renderOrder` 9 or more lies over the smoke. Start every name in your shader text with the look's id.
-3. Add it to `looks` in the constructor of `lookHost.ts`, and set `built` in `looks.ts` and `MapLooks.cs`. These three lines are the only shared ones.
+3. Add it to `looks` in the constructor of `lookHost.ts`, and set `built` to true in its rows of `looks.ts` and `MapLooks.cs`. These three lines are the only shared ones.
 4. Tests: the snapshot has the same bytes before and after (rule 1, `fingerprint` in `testRun.ts`), and nothing is shown that the simulation does not have (rule 2).
 5. Write its two columns above, look at pictures, and measure.
 
