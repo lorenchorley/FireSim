@@ -35,16 +35,19 @@ float freeAround(vec2 p) {
 /** Reading the smoke picture: also used by the shade on the ground. */
 export const SMOKE_READ = /* glsl */ `
 uniform sampler3D uSmoke;        // smoke before, smoke now, colour (0 black, 0.5 grey, 1 white), sunlight
-uniform sampler2D uSmokeGround;
+uniform sampler2D uSmokeGround;  // ground of the air model (m), how still the air is that carries the smoke
 uniform vec4 uSmokePlace;        // west edge, south edge, width, height
 uniform float uSmokeTop;
 uniform float uSmokeMix;         // 0: the snapshot before, 1: this one
 uniform vec3 uBoxLow;
 uniform vec3 uBoxHigh;           // the box of the smoke; heights above sea level
 uniform vec3 uDrift;             // the way that the billows have moved (m)
+float smokeStill;                // of the last smokeRead: 0 moving air, 1 still
 vec4 smokeRead(vec3 p, out float above) {
   vec2 uv = (p.xy - uSmokePlace.xy) / uSmokePlace.zw;
-  above = p.z - textureLod(uSmokeGround, uv, 0.0).r;
+  vec2 column = textureLod(uSmokeGround, uv, 0.0).rg;
+  above = p.z - column.r;
+  smokeStill = column.g;
   return textureLod(uSmoke, vec3(uv, sqrt(max(above, 0.0) / uSmokeTop)), 0.0);
 }
 `;

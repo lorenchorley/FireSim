@@ -90,8 +90,8 @@ export class EmberLook implements Look {
     this.u.uPart!.value = span > 0 ? Math.min(1, Math.max(0, (inside.displayTime - inside.timeFrom) / span)) : 1;
     const embers = layers.embers !== false;
     this.u.uLandings!.value = this.on.has('h11') && embers;
-    // With the light from the fire on (G5) the small fires are lamps there: no second light.
-    this.u.uLights!.value = this.on.has('j9') && !this.on.has('g5') && layers.flames !== false;
+    // While the light from the fire is drawn (G5) the small fires are lamps there: no second light.
+    this.u.uLights!.value = this.on.has('j9') && !frame.drawn.has('g5') && layers.flames !== false;
     this.embers.show(this.on.has('g12') && embers);
     this.flying.show(this.on.has('h11') && embers);
     this.marks.show(this.u.uLandings!.value === true || this.u.uLights!.value === true);

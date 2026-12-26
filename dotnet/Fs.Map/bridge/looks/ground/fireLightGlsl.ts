@@ -51,11 +51,14 @@ void main() {
     float seen = light < 0.004 ? 1.0 : flFree(eye, eye + side + u * clamp(0.0, t0 + 0.2 * len, t1 - 0.2 * len));
     all += light * seen;
     way += seen * B.w * (side / h2 * (t1 * r1 - t0 * r0) + u * (r0 - r1));
+    // The lit smoke over the front gives a part of it back from above, also behind a ridge.
+    all += light * 0.22;
+    way.z += light * 0.14;
   }
   // The rim of the picture is dark, so that its edge is not seen; very near the flames the light stops growing.
   vec2 rim = min(vUv, 1.0 - vUv) * uLightPlace.zw;
   // An eye that is used to the dark sees weak light well: far from the flames the light is raised (decoration).
-  float seenLight = 1.7 * pow(all, 0.72);
+  float seenLight = 2.4 * pow(all, 0.72);
   float kept = seenLight / (1.0 + seenLight / 6.0) * smoothstep(0.0, 400.0, min(rim.x, rim.y));
   result = vec4(sqrt(kept), way / max(all, 1.0e-5));
 }

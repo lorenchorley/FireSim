@@ -45,10 +45,10 @@ public static class MapLooks
         new("h5", "Real flames, light version", false, LookGroup.Fire, LookControl.Style, LookFrom.Light, "Close to flames with volume, for less work.", Flames),
         new("g3", "Layered flames", false, LookGroup.Fire, LookControl.Style, LookFrom.OnlyByHand, "Thin sheets of flame, one behind the other.", Flames),
         new("g2", "Painted flames", false, LookGroup.Fire, LookControl.Style, LookFrom.OnlyByHand, "Flames made of brush strokes.", Flames),
-        new("h1", "Crown fire", false, LookGroup.Fire, LookControl.Switch, LookFrom.Everything, "A wall of flame where the fire burns the tops of the trees."),
+        new("h1", "Crown fire", true, LookGroup.Fire, LookControl.Switch, LookFrom.Everything, "A wall of flame where the fire burns the tops of the trees."),
         new("h2", "Fire whirl", false, LookGroup.Fire, LookControl.Switch, LookFrom.Everything, "A turning column of flame and ash."),
         new("h3", "Flames that fit the plants", false, LookGroup.Fire, LookControl.Small, LookFrom.Light, "Low in grass, thick in shrubs, thin along bark."),
-        new("h4", "Flames behind dark smoke", false, LookGroup.Fire, LookControl.Small, LookFrom.Light, "Deep red shows through gaps in the smoke."),
+        new("h4", "Flames behind dark smoke", true, LookGroup.Fire, LookControl.Small, LookFrom.Light, "Deep red shows through gaps in the smoke."),
         new("j1", "Head, flanks and rear", false, LookGroup.Fire, LookControl.Small, LookFrom.Light, "High flames at the head, low ones along the sides and at the rear."),
         new("j2", "Fire in a gully", false, LookGroup.Fire, LookControl.Small, LookFrom.Light, "The fire is drawn up a narrow gully."),
         new("j4", "Two fronts meet", false, LookGroup.Fire, LookControl.Small, LookFrom.Light, "Two lines of fire lean towards each other and rise."),
@@ -57,10 +57,10 @@ public static class MapLooks
         new("h10", "Real smoke, light version", false, LookGroup.Smoke, LookControl.Style, LookFrom.Light, "Close to smoke with volume, for less work.", Smoke),
         new("g8", "Soft smoke column", false, LookGroup.Smoke, LookControl.Style, LookFrom.OnlyByHand, "Many soft puffs with a bright and a dark side.", Smoke),
         new("g10", "Inside the smoke", false, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "Haze and an orange sun when you stand in the smoke."),
-        new("h6", "Smoke that shows the fuel", false, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "White, grey or black, from what burns."),
-        new("h7", "Smoke in the valley", false, LookGroup.Smoke, LookControl.Switch, LookFrom.Everything, "In the evening the smoke sinks into the low ground."),
+        new("h6", "Smoke that shows the fuel", true, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "White, grey or black, from what burns."),
+        new("h7", "Smoke in the valley", true, LookGroup.Smoke, LookControl.Switch, LookFrom.Everything, "In the evening the smoke sinks into the low ground."),
         new("j5", "The long plume", false, LookGroup.Smoke, LookControl.Switch, LookFrom.Everything, "Strong wind bends the smoke flat over the ridges."),
-        new("j7", "Smoke under a lid", false, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "In still air the smoke spreads flat at one height."),
+        new("j7", "Smoke under a lid", true, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "In still air the smoke spreads flat at one height."),
         // Embers
         new("g12", "Glowing embers", true, LookGroup.Embers, LookControl.Small, LookFrom.Light, "Each ember glows, leaves a trail and gets darker."),
         new("g13", "Ember storm", false, LookGroup.Embers, LookControl.Switch, LookFrom.Everything, "Close up: burning bark, leaves and twigs in the wind."),
@@ -84,12 +84,12 @@ public static class MapLooks
         new("j15", "Green creeks", false, LookGroup.Land, LookControl.Small, LookFrom.Light, "Damp gullies with ferns and dark trees."),
         // Light and sky
         new("g5", "Light from the fire", true, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "The fire lights the ground, the trees and the smoke."),
-        new("g19", "Real sky and storm cloud", false, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "Day, dusk and night with true light, and the cloud of a large fire."),
+        new("g19", "Real sky, sun and haze", true, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "Sky and light from the date, the time and the weather of the run."),
         new("h8", "Sunbeams through smoke", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "Beams of light and shadows in the smoke."),
-        new("h9", "Day turned to night", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "It gets dark under thick smoke."),
+        new("h9", "Day turned to night", true, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "It gets dark under thick smoke."),
         new("h19", "Storm made by the fire", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "The cloud over the fire grows and darkens."),
         new("j3", "The range at night", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "Lines of fire over dark ridges, seen from far away."),
-        new("j6", "Copper light", false, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Smoke before the sun turns the day copper."),
+        new("j6", "Copper light", true, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Smoke before the sun turns the day copper."),
         new("j16", "Cliff country at sunset", false, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Orange rock walls and blue ridges."),
         new("j17", "The wind change", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "A line of dust and cloud arrives with the new wind."),
         // Camera
@@ -121,7 +121,7 @@ public sealed record LookStats(
     string? Unavailable, string[] On, string[] Drawn, double? Fps, double? SceneMs, double? MarchMs, double? ComposeMs, int Detail, int Drops, bool TooSlow, JsonElement? Volume = null);
 
 /// <summary>The measured cost of one frame (ms) with these looks on; no look: today's drawing.</summary>
-public sealed record LookCost(string[] Looks, double FrameMs, double P95Ms, double? GpuMs, double? SceneMs = null, double? MarchMs = null, double? ComposeMs = null);
+public sealed record LookCost(string[] Looks, double FrameMs, double P95Ms, double? GpuMs, double? SceneMs = null, double? MarchMs = null, double? ComposeMs = null, double? CpuMs = null);
 
 /// <summary>How the map draws (bridge/looks/picture.ts). It changes the picture only.</summary>
 public sealed record MapPicture

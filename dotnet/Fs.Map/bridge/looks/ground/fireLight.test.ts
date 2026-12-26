@@ -146,13 +146,14 @@ describe('EmberLook', () => {
   /** What:  the small fires of J9 give no light of their own when the light from the fire is on.
    *  Why:   the ground around a small fire would be lit twice.
    *  ELI18: The fire already lights the ground. A second light would be too much. */
-  it('EmberLook leaves out the light of small fires when the light from the fire is on (J9, G5)', () => {
+  it('EmberLook leaves out the light of small fires when the light from the fire is drawn (J9, G5)', () => {
     // Arrange
     const it = new EmberLook({});
-    it.setOn(new Set<LookId>(['j9', 'g5']));
+    const on = new Set<LookId>(['j9', 'g5']);
+    it.setOn(on);
     const inside = { snap: null, layers: {}, u: {}, timeFrom: 0, timeTo: 0 };
     // Act
-    it.march({ inside, camera: new THREE.PerspectiveCamera(), fields: {} } as unknown as LookFrame);
+    it.march({ inside, camera: new THREE.PerspectiveCamera(), fields: {}, drawn: on } as unknown as LookFrame);
     // Assert
     expect((it as unknown as { u: { uLights: THREE.IUniform } }).u.uLights.value).toBe(false);
   });

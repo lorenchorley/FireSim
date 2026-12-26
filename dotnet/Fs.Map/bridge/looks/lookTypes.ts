@@ -23,7 +23,7 @@ import type { LookId } from './looks';
 export type TodayPart = 'flames' | 'smoke' | 'embers' | 'sky' | 'trees' | 'ground';
 
 /** Values of the simulation that a look reads in its shaders (fields.ts). The height of the ground is always there. */
-export type FieldName = 'flames' | 'smoke';
+export type FieldName = 'flames' | 'smoke' | 'smokeKinds';
 
 export interface LookFrame {
   readonly inside: SceneInside;
@@ -40,6 +40,8 @@ export interface LookFrame {
   readonly view: Record<string, THREE.IUniform>;
   readonly fields: LookFields;
   readonly detail: DetailLevel;
+  /** The switches that are really drawn in this frame: one that is on can still be in preparation, or broken. */
+  readonly drawn: ReadonlySet<LookId>;
   /** Draw one full-screen material into a target (null: the screen). */
   pass(material: THREE.Material, target: THREE.WebGLRenderTarget | null): void;
 }
