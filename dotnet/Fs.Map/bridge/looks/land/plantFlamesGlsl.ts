@@ -27,7 +27,7 @@ void main() {
     high = min(fire.y, 1.9 * H + 0.6) * (0.75 + 0.35 * r2); wide = max(0.62 * W, 0.42 * high); age -= 6.0 * r3;
   } else if (kind < 2.5) {
     // Up the bark: as high as the bark turns black.
-    float black = fire.z > 2.5 ? 0.8 * H : max(H * (fire.z > 1.5 ? 0.62 : 0.30), min(fire.y, H));
+    float black = clamp(fire.y, 0.6, 0.85 * H);
     high = black * smoothstep(0.0, 16.0, age) * (0.72 + 0.4 * r2); wide = clamp(0.085 * W + 0.05 * high, 0.35, 1.5);
   } else {
     float a = aFlame.z * 2.39996 + r1, out2 = 0.40 * sqrt((aFlame.z + 0.5) / 9.0) + 0.06 * r2;
@@ -35,7 +35,7 @@ void main() {
     at = vec3(cos(a) * out2 * W, up * H, sin(a) * out2 * W);
     age -= 5.0 + 34.0 * (up - 0.42) / 0.38;                 // from below upwards
     last = 48.0;
-    high = max(min(max(fire.y, 1.15 * H) - at.y, 0.62 * H), 1.5) * (0.65 + 0.5 * r2); wide = 0.45 * high * (0.8 + 0.5 * r1) + 0.06 * W;
+    high = max(min(max(fire.y, 1.05 * H) - at.y, 0.62 * H), 1.5) * (0.65 + 0.5 * r2); wide = 0.45 * high * (0.8 + 0.5 * r1) + 0.06 * W;
   }
   float strong = smoothstep(0.0, 6.0, age) * (1.0 - smoothstep(0.62 * last, last, age));
   vec3 foot = vec3(place.x, place.z * uVex, -place.y) + at, toCam = cameraPosition - foot;

@@ -1,17 +1,32 @@
 /**
  * What the simulated fire does to each placed plant, from the cell of ground under it: when the fire came there, how high its flames
- * were, and whether it was a crown fire. A plant stands where today's placement puts it (decoration); its state is only what is
+ * were, and what it left of the crown (gone, brown or green), by the rule of the burnt ground (ground/burnField.ts): from above and
+ * from afar both show the same share of black, brown and green. A plant stands where today's placement puts it (decoration); its state is only what is
  * computed here. Pure: reads the fire field, writes nothing to it.
  */
-import { BurnState, type FireField } from '../../../../../src/core/types';
+import { BurnState, type FireField, type FuelMap } from '../../../../../src/core/types';
+import { crowns, scorchHeight } from '../ground/burnField';
 
 /** No fire has come here. */
 export const NEVER = 1e9;
-/** Values for each plant: arrival (s), flame height (m), Vesta phase 0 to 3, intensity (kW/m). */
+/** What is left of the crown. */
+export const Crown = { Green: 1, Brown: 2, Gone: 3 } as const;
+/** Values for each plant: arrival (s), flame height (m), Crown (0: no fire), height (m) up to which the heat kills leaves. */
 export const FIRE_VALUES = 4;
 
-/** Fills `out` (FIRE_VALUES for each plant) for plants at `places` (`stride` numbers each, east and north first). Returns how many plants the fire has reached. */
-export function plantFire(fire: FireField | null, places: Float32Array, count: number, stride: number, out: Float32Array): number {
+/** What the plants are: `stride` numbers for each in both lists. */
+export interface PlantPlaces {
+  count: number;
+  stride: number;
+  /** East, north, ground, height. */
+  places: Float32Array;
+  /** Width, two numbers of chance from 0 to 1, kind. */
+  shapes: Float32Array;
+}
+
+/** Fills `out` (FIRE_VALUES for each plant). Returns how many plants the fire has reached. */
+export function plantFire(fire: FireField | null, fuel: FuelMap | null, plants: PlantPlaces, out: Float32Array): number {
+  const { count, stride, places, shapes } = plants;
   let reached = 0;
   if (!fire) {
     for (let i = 0; i < count; i++) out.set([NEVER, 0, 0, 0], i * FIRE_VALUES);
@@ -19,6 +34,7 @@ export function plantFire(fire: FireField | null, places: Float32Array, count: n
   }
   const g = fire.grid;
   const h = g.cellSize;
+  const known = fuel !== null && fuel.grid.nx === g.nx && fuel.grid.ny === g.ny;
   for (let i = 0; i < count; i++) {
     const o = i * FIRE_VALUES;
     out[o] = NEVER;
@@ -33,8 +49,12 @@ export function plantFire(fire: FireField | null, places: Float32Array, count: n
     if (!burnt(fire, k)) continue;
     out[o] = arrivalAt(fire, k, u - ci, v - cj);
     out[o + 1] = fire.flameHeight[k]!;
-    out[o + 2] = fire.phase[k]!;
-    out[o + 3] = fire.intensity[k]!;
+    // The height of the trees in this cell, as the ground takes it; which single tree is gone, brown or green is chance.
+    const tall = known && fuel.canopyHeight[k]! > 2 ? fuel.canopyHeight[k]! : places[i * stride + 3]!;
+    const c = crowns(fire.intensity[k]!, fire.flameHeight[k]!, tall);
+    const chance = shapes[i * stride + 1]!;
+    out[o + 2] = chance < c.gone ? Crown.Gone : chance < c.gone + c.brown ? Crown.Brown : Crown.Green;
+    out[o + 3] = scorchHeight(fire.intensity[k]!);
     reached++;
   }
   return reached;

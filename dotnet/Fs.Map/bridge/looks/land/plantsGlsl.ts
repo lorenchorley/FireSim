@@ -20,26 +20,26 @@ uniform highp sampler2D uPlantPlace;   // east, north, ground, height
 uniform highp sampler2D uPlantShape;   // width, two numbers of chance, kind
 uniform highp sampler2D uPlantColour;  // colour of the leaves, bark class
 uniform highp sampler2D uPlantFacts;   // cover, years since the last fire, slope east, slope north
-uniform highp sampler2D uPlantFire;    // arrival, flame height, phase, intensity
+uniform highp sampler2D uPlantFire;    // arrival, flame height, crown (1 green, 2 brown, 3 gone), height of dead leaves
 ivec2 plantAt(float i) { int n = int(i + 0.5); return ivec2(n % ${STORE_WIDTH}, n / ${STORE_WIDTH}); }
 `;
 
-/** What the fire has done to a plant. The simulation gives: arrival, flame height, phase. Today's trees read the same three. */
+/** What the fire has done to a plant, from the four values of plantFire.ts. */
 export const PLANT_STATE = /* glsl */ `
 ${TIMES}
 struct Burn {
   float age;      // seconds since the fire came; negative before
-  float crown;    // 1: the simulated fire is a crown fire, the leaves burn away
+  float crown;    // 1: the flames were as tall as the trees, the leaves burn away
   float charred;  // metres of the trunk that are black in the end
-  float scorch;   // part of the leaves that turns brown
+  float scorch;   // the leaves turn brown up to this part of the height
 };
 Burn burnOf(vec4 fire, float H, float low, float time) {
   Burn b;
   b.age = fire.x < 1.0e8 ? time - fire.x : -1.0e6;
   b.crown = step(2.5, fire.z);
-  // As today: a crown fire blackens the whole tree, phase 2 up to 0.62 of it, phase 1 up to 0.3; never less than the flames were high.
-  b.charred = b.crown > 0.5 ? H * 1.2 : max(H * (fire.z > 1.5 ? 0.62 : 0.30), min(fire.y, H));
-  b.scorch = fire.z > 1.5 ? 1.0 : 0.5;
+  // The bark is black as high as the flames were.
+  b.charred = b.crown > 0.5 ? H * 1.2 : clamp(fire.y, 0.6, H);
+  b.scorch = fire.z > 1.5 ? 1.3 : clamp(fire.w / H, 0.0, 0.75);
   if (low > 0.5) { b.crown = 1.0; b.charred = H * 1.2; }   // a shrub that the fire reaches burns whole, as today
   return b;
 }
@@ -200,8 +200,7 @@ vec3 leafColour(vec3 green, vec4 burn, float order, float up01, float grain, out
   }
   // Heat without flames in the crown: brown from below.
   float heat = smoothstep(8.0, 60.0, burn.x);
-  float top = burn.w > 0.9 ? 1.3 : 0.62;
-  return mix(green, brown, heat * (1.0 - smoothstep(top - 0.12, top + 0.10, up01 + 0.16 * (grain - 0.5))));
+  return mix(green, brown, heat * (1.0 - smoothstep(burn.w - 0.12, burn.w + 0.10, up01 + 0.16 * (grain - 0.5))));
 }
 `;
 

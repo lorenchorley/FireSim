@@ -1,6 +1,6 @@
 /**
  * H3 [flames that fit the plants]: low quick flames in grass, thicker ones in shrubs, thin ones that climb the bark, and flames in the
- * crown of a tree when the simulated fire is a crown fire. They stand only at plants that the simulated fire has reached
+ * crown of a tree where the simulated flames are as tall as the trees. They stand only at plants that the simulated fire has reached
  * (plantFire.ts), and are never higher than it says. Pictures of flames are not used: the shape comes from the shared noise.
  */
 import * as THREE from 'three';
@@ -10,7 +10,7 @@ import { prepareShaders } from '../prepare';
 import type { LookFields } from '../fields';
 import type { LookId } from '../looks';
 import { VegGroup } from '../../../../../src/render/vegetationPlacement';
-import { NEVER } from './plantFire';
+import { Crown, NEVER } from './plantFire';
 import { lightOf } from './landInside';
 import { isLow, type PlantStore } from './plantStore';
 import { FLAMES_FRAG, FLAMES_VERT } from './plantFlamesGlsl';
@@ -46,7 +46,7 @@ export function flamesOf(store: Pick<PlantStore, 'count' | 'places' | 'kinds' | 
     else if (isLow(group)) put(FlameKind.Shrub, px > 60 ? 3 : 1);
     else {
       put(FlameKind.Bark, px > 60 ? 2 : 1);
-      if (store.fire[i * 4 + 2]! >= 3) put(FlameKind.Crown, px > 150 ? 9 : px > 40 ? 5 : 2);
+      if (store.fire[i * 4 + 2]! >= Crown.Gone) put(FlameKind.Crown, px > 150 ? 9 : px > 40 ? 5 : 2);
     }
     if (out.length >= most * 4) break;
   }

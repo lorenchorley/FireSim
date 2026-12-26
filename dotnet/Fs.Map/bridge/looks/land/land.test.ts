@@ -1,15 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { VegGroup, VEG_GROUP_COUNT } from '../../../../../src/render/vegetationPlacement';
+import { crowns } from '../ground/burnField';
 import { fingerprint, lineFire } from '../testRun';
-import { FIRE_VALUES, NEVER, plantFire } from './plantFire';
+import { Crown, FIRE_VALUES, NEVER, plantFire, type PlantPlaces } from './plantFire';
 import { flamesOf, FlameKind } from './plantFlames';
 import { planPlants } from './plantPlan';
 import { PlantPart, plantMesh } from './treeMaker';
 
-/** Plants in the middle of these cells of a fire, 12 m high. */
-function plantsAt(fire: ReturnType<typeof lineFire>, cells: [number, number][]): Float32Array {
+/** Plants in the middle of these cells of a fire, 12 m high, with numbers of chance from 0 to 1. */
+function plantsAt(fire: ReturnType<typeof lineFire>, cells: [number, number][]): PlantPlaces {
   const g = fire.grid;
-  return Float32Array.from(cells.flatMap(([i, j]) => [g.x0 + i * g.cellSize, g.y0 + j * g.cellSize, 600, 12]));
+  return {
+    count: cells.length,
+    stride: 4,
+    places: Float32Array.from(cells.flatMap(([i, j]) => [g.x0 + i * g.cellSize, g.y0 + j * g.cellSize, 600, 12])),
+    shapes: Float32Array.from(cells.flatMap((_, k) => [6, (k + 0.5) / cells.length, 0.5, 0])),
+  };
 }
 
 describe('plantFire', () => {
@@ -21,7 +27,7 @@ describe('plantFire', () => {
     const fire = lineFire({ reached: 14 });
     const out = new Float32Array(FIRE_VALUES);
     // Act
-    plantFire(fire, plantsAt(fire, [[15, 10]]), 1, 4, out);
+    plantFire(fire, null, plantsAt(fire, [[15, 10]]), out);
     // Assert
     expect(out[0]).toBe(NEVER);
   });
@@ -34,7 +40,7 @@ describe('plantFire', () => {
     const fire = lineFire({ reached: 14 });
     const out = new Float32Array(FIRE_VALUES);
     // Act
-    plantFire(fire, plantsAt(fire, [[10, 10]]), 1, 4, out);
+    plantFire(fire, null, plantsAt(fire, [[10, 10]]), out);
     // Assert
     expect(out[0]).toBeCloseTo(fire.arrivalTime[10 * fire.grid.nx + 10]!, 0);
   });
@@ -48,14 +54,31 @@ describe('plantFire', () => {
     const cells = Array.from({ length: 400 }, (_, k): [number, number] => [k % 24, Math.floor(k / 24)]);
     const before = fingerprint(fire);
     // Act
-    plantFire(fire, plantsAt(fire, cells), cells.length, 4, new Float32Array(cells.length * FIRE_VALUES));
+    plantFire(fire, null, plantsAt(fire, cells), new Float32Array(cells.length * FIRE_VALUES));
     // Assert
     expect(fingerprint(fire)).toBe(before);
+  });
+
+  /** What:  of many trees in one cell, the part without a crown is the part that the burnt ground shows.
+   *  Why:   from near the forest would be black and from above brown, or the other way round.
+   *  ELI18: The ground and the trees tell the same story. If 40 of 100 crowns are gone on the ground, then 40 of 100 trees have no crown. */
+  it('plantFire takes as many crowns as the burnt ground shows when many trees stand in one cell (J12)', () => {
+    // Arrange
+    const fire = lineFire({ reached: 14 });
+    const k = 10 * fire.grid.nx + 10;
+    fire.flameHeight[k] = 11;
+    const cells = Array.from({ length: 200 }, (): [number, number] => [10, 10]);
+    const out = new Float32Array(cells.length * FIRE_VALUES);
+    // Act
+    plantFire(fire, null, plantsAt(fire, cells), out);
+    // Assert
+    const gone = cells.filter((_, i) => out[i * FIRE_VALUES + 2] === Crown.Gone).length / cells.length;
+    expect(gone).toBeCloseTo(crowns(fire.intensity[k]!, 11, 12).gone, 1);
   });
 });
 
 describe('flamesOf', () => {
-  const store = (kind: VegGroup, arrival: number, phase: number): Parameters<typeof flamesOf>[0] => ({ count: 1, places: Float32Array.from([0, 0, 0, 12]), kinds: Uint8Array.from([kind]), fire: Float32Array.from([arrival, 6, phase, 4000]) });
+  const store = (kind: VegGroup, arrival: number, crown: number): Parameters<typeof flamesOf>[0] => ({ count: 1, places: Float32Array.from([0, 0, 0, 12]), kinds: Uint8Array.from([kind]), fire: Float32Array.from([arrival, 6, crown, 20]) });
   const kinds = (list: number[]): Set<number> => new Set(list.filter((_, k) => k % 4 === 1));
 
   /** What:  a plant that the fire reaches after the shown time has no flame.
@@ -70,24 +93,24 @@ describe('flamesOf', () => {
     expect(list).toEqual([]);
   });
 
-  /** What:  a tree in a fire that stays on the ground has no flames in its crown.
+  /** What:  a tree that keeps its crown has no flames in it.
    *  Why:   the picture would show a crown fire that the simulation does not have.
    *  ELI18: Some fires burn only near the ground. Then the top of the tree must not burn. */
-  it('flamesOf leaves the crown without flames when the simulated fire is not a crown fire (rule 2)', () => {
+  it('flamesOf leaves the crown without flames when the flames stay below it (rule 2)', () => {
     // Arrange
-    const s = store(VegGroup.Stringybark, 1000, 2);
+    const s = store(VegGroup.Stringybark, 1000, Crown.Brown);
     // Act
     const list = flamesOf(s, 1000, 1060, [0, 50, 5], 900, 100);
     // Assert
     expect(kinds(list)).toEqual(new Set([FlameKind.Bark]));
   });
 
-  /** What:  a tree in a simulated crown fire has flames at its bark and in its crown.
+  /** What:  a tree whose crown burns away has flames at its bark and in its crown.
    *  Why:   the strongest fires would look like weak ones.
    *  ELI18: A strong fire goes up into the top of the tree. The picture shows it. */
-  it('flamesOf puts flames in the crown when the simulated fire is a crown fire (H3)', () => {
+  it('flamesOf puts flames in the crown when the simulated flames are as tall as the trees (H3)', () => {
     // Arrange
-    const s = store(VegGroup.Stringybark, 1000, 3);
+    const s = store(VegGroup.Stringybark, 1000, Crown.Gone);
     // Act
     const list = flamesOf(s, 1000, 1060, [0, 50, 5], 900, 100);
     // Assert

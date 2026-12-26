@@ -3,9 +3,10 @@
  * today's (src/render/vegetationPlacement.ts) and is not changed. A new snapshot rewrites one picture only, the one of the fire.
  */
 import * as THREE from 'three';
-import type { FireField } from '../../../../../src/core/types';
+import type { FireField, FuelMap } from '../../../../../src/core/types';
 import type { SceneInside } from '../../air/sceneInside';
 import { VegGroup, VEG_GROUP_COUNT, type VegInstances } from '../../../../../src/render/vegetationPlacement';
+import { fuelOf } from '../ground/groundInside';
 import { FIRE_VALUES, NEVER, plantFire } from './plantFire';
 import { STORE_WIDTH } from './plantsGlsl';
 
@@ -31,6 +32,7 @@ export class PlantStore {
   private textures: THREE.DataTexture[] = [];
   private from: { layer: unknown; serial: number } | null = null;
   private fireOf: FireField | null | undefined;
+  private fuelOf: FuelMap | null = null;
 
   constructor() {
     for (const k of ['uPlantPlace', 'uPlantShape', 'uPlantColour', 'uPlantFacts', 'uPlantFire']) this.u[k] = { value: null };
@@ -49,10 +51,12 @@ export class PlantStore {
       this.fill(sets);
     }
     const fire = inside.snap?.fire ?? null;
-    if (this.fireOf !== fire && this.count > 0) {
+    const fuel = fuelOf(inside);
+    if ((this.fireOf !== fire || this.fuelOf !== fuel) && this.count > 0) {
+      this.fuelOf = fuel;
       const t0 = performance.now();
       this.fireOf = fire;
-      this.reached = plantFire(fire, this.places, this.count, 4, this.fire);
+      this.reached = plantFire(fire, fuel, { count: this.count, stride: 4, places: this.places, shapes: this.shapes }, this.fire);
       this.latest = -1e9;
       for (let i = 0; i < this.count; i++) if (this.fire[i * FIRE_VALUES]! < NEVER) this.latest = Math.max(this.latest, this.fire[i * FIRE_VALUES]!);
       this.textures[4]!.needsUpdate = true;
