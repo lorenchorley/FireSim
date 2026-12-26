@@ -410,7 +410,8 @@ public sealed partial class Simulation
 
         // fire
         _fire = new FireSpreadModel(terrain, _fuel, _features, so, _rngs.Fire);
-        if (_threads > 1) _fire.LevelSet.Exec = KernelExec.ParVec(_threads);
+        // The level set runs serial and scalar whatever the thread count: with the band of the fire the vector and
+        // chunked forms of its kernels were slower than the plain one (their bits are the same). The air uses the threads.
         _fire.SetTime(0);
         Mark("fireInit");
 

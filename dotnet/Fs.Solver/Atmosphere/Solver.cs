@@ -303,7 +303,7 @@ public sealed class EllipticSolver
                 {
                     int iu = IU < c.Nx ? tx.Start[IU] : f.Nx;
                     double s = 0;
-                    for (int j = ty.Start[J]; j < ty.Start[J] + ty.Width[J]; j++) s += f.Cx[(k * f.Ny + j) * fnx1 + iu];
+                    for (int j = ty.Start[J]; j < ty.Start[J] + ty.Width[J]; j++) s += FsConv.D(f.Cx[(k * f.Ny + j) * fnx1 + iu]);
                     double d;
                     if (IU == 0) d = tx.Width[0];
                     else if (IU == c.Nx) d = tx.Width[c.Nx - 1];
@@ -317,7 +317,7 @@ public sealed class EllipticSolver
                 for (int I = 0; I < c.Nx; I++)
                 {
                     double s = 0;
-                    for (int i = tx.Start[I]; i < tx.Start[I] + tx.Width[I]; i++) s += f.Cy[(k * (f.Ny + 1) + jv) * f.Nx + i];
+                    for (int i = tx.Start[I]; i < tx.Start[I] + tx.Width[I]; i++) s += FsConv.D(f.Cy[(k * (f.Ny + 1) + jv) * f.Nx + i]);
                     double d;
                     if (JV == 0) d = ty.Width[0];
                     else if (JV == c.Ny) d = ty.Width[c.Ny - 1];
@@ -335,7 +335,7 @@ public sealed class EllipticSolver
                     double s = 0;
                     for (int j = ty.Start[J]; j < ty.Start[J] + ty.Width[J]; j++)
                     {
-                        for (int i = tx.Start[I]; i < tx.Start[I] + tx.Width[I]; i++) s += f.Cz[m * f.Plane + j * f.Nx + i];
+                        for (int i = tx.Start[I]; i < tx.Start[I] + tx.Width[I]; i++) s += FsConv.D(f.Cz[m * f.Plane + j * f.Nx + i]);
                     }
                     c.Cz[m * c.Plane + J * c.Nx + I] = (float)s;
                 }
@@ -359,7 +359,7 @@ public sealed class EllipticSolver
                     int c = j * nx + i;
                     int fu = (k * ny + j) * nx1 + i;
                     int fv = (k * (ny + 1) + j) * nx + i;
-                    L.Diag[k * plane + c] = (float)((double)cx[fu] + cx[fu + 1] + cy[fv] + cy[fv + nx] + cz[k * plane + c] + cz[(k + 1) * plane + c]);
+                    L.Diag[k * plane + c] = (float)(FsConv.D(cx[fu]) + FsConv.D(cx[fu + 1]) + FsConv.D(cy[fv]) + FsConv.D(cy[fv + nx]) + FsConv.D(cz[k * plane + c]) + FsConv.D(cz[(k + 1) * plane + c]));
                 }
             }
         }
@@ -371,7 +371,7 @@ public sealed class EllipticSolver
                 int idx = k * plane + c;
                 double low = k > 0 ? cz[k * plane + c] : 0;
                 double up = k < nz - 1 ? cz[(k + 1) * plane + c] : 0;
-                double den = L.Diag[idx] - low * cPrev;
+                double den = FsConv.D(L.Diag[idx]) - low * cPrev;
                 double inv = den > 0 ? 1 / den : 0;
                 a.TInv[idx] = (float)inv;
                 cPrev = up * inv;
@@ -419,10 +419,10 @@ public sealed class EllipticSolver
         var (gu, gv, gw) = Gradient(phi);
         double sh = scale * Rh;
         double sv = scale * Rv;
-        for (int f = 0; f < u.Length; f++) u[f] = (float)(u[f] + sh * gu[f]);
-        for (int f = 0; f < v.Length; f++) v[f] = (float)(v[f] + sh * gv[f]);
+        for (int f = 0; f < u.Length; f++) u[f] = (float)(FsConv.D(u[f]) + sh * gu[f]);
+        for (int f = 0; f < v.Length; f++) v[f] = (float)(FsConv.D(v[f]) + sh * gv[f]);
         int plane = G.Plane;
-        for (int f = plane; f < w.Length; f++) w[f] = (float)(w[f] + sv * gw[f]);
+        for (int f = plane; f < w.Length; f++) w[f] = (float)(FsConv.D(w[f]) + sv * gw[f]);
     }
 
     // ───────────── multigrid on A7 ─────────────
@@ -499,8 +499,8 @@ public sealed class EllipticSolver
                 for (int I = 0; I < cnx; I++)
                 {
                     double v = row[I];
-                    cb[J0 + I] = (float)(cb[J0 + I] + b0 * v);
-                    cb[J1 + I] = (float)(cb[J1 + I] + b1 * v);
+                    cb[J0 + I] = (float)(FsConv.D(cb[J0 + I]) + b0 * v);
+                    cb[J1 + I] = (float)(FsConv.D(cb[J1 + I]) + b1 * v);
                 }
             }
         }
@@ -705,8 +705,8 @@ public sealed class EllipticSolver
     static void RemoveMean(float[] a)
     {
         double s = 0;
-        for (int q = 0; q < a.Length; q++) s += a[q];
+        for (int q = 0; q < a.Length; q++) s += FsConv.D(a[q]);
         double m = s / a.Length;
-        for (int q = 0; q < a.Length; q++) a[q] = (float)(a[q] - m);
+        for (int q = 0; q < a.Length; q++) a[q] = (float)(FsConv.D(a[q]) - m);
     }
 }

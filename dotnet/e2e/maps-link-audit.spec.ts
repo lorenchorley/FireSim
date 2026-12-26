@@ -4,6 +4,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, animationsDone, armPopupWatch, popups, watchPopups } from '../../e2e/helpers';
+import { APP, answerShortLinks, storedKeys, type ShortLinkAnswer } from './doors';
 
 const SHOTS = process.env.FS_SHOTS ?? 'test-results/shots';
 
@@ -11,7 +12,7 @@ const PLACE = (lat: number, lon: number, name = 'Place'): string => `https://www
 const GARDEN = PLACE(-33.5447, 150.4097, 'Mount+Tomah+Botanic+Garden');
 const GARDEN_LATLON = '33.5447° S, 150.4097° E';
 
-async function open(page: Page, query = 'mock=1&theme=light'): Promise<void> {
+async function open(page: Page, query = `${APP}&theme=light`): Promise<void> {
   await page.goto(`/?${query}`);
   await acceptNotice(page);
   await expect(page.getByTestId('manual-coords')).toBeVisible();
@@ -114,14 +115,54 @@ test('a name in a right-to-left script and a very long name: the row stays insid
   expect(m.wide).toEqual([]);
 });
 
-// Not run: needs a scripted IShortLinkTransport in the test host (dotnet/Fs.Web); the lookup itself is covered by Fs.App.Tests/MapsShortLinkTests.cs.
-test.fixme('a short link answer that arrives late does not take the choice back from a demo site picked meanwhile', () => {});
+test('a short link answer that arrives late does not take the choice back from a demo site picked meanwhile', async ({ page }) => {
+  const SHORT = 'https://maps.app.goo.gl/Late123';
+  const query = await answerShortLinks(page, [{ match: SHORT, location: GARDEN, delayMs: 800 }]);
+  await open(page, query);
+  await pasteInto(page, SHORT);
+  await expect(page.getByTestId('manual-looking')).toBeVisible();
+  await page.getByTestId('site-grose').click();
+  await expect(page.getByTestId('site-grose')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('manual-latlon')).toHaveText(GARDEN_LATLON, { timeout: 8000 });
+  await expect(page.getByTestId('site-grose')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('manual-fix')).not.toContainText('Selected');
+  await expect(page.getByTestId('manual-use')).toBeVisible();
+  await expect(page.locator('.footer-summary')).not.toContainText('Coordinates');
+  await page.getByTestId('manual-use').click();
+  await expect(page.getByTestId('manual-fix')).toContainText('Selected');
+});
 
-// Not run: needs a scripted IShortLinkTransport in the test host (dotnet/Fs.Web); the lookup itself is covered by Fs.App.Tests/MapsShortLinkTests.cs.
-test.fixme('two pastes in a row: the second place wins, and the first answer (late) is ignored', () => {});
+test('two pastes in a row: the second place wins, and the first answer (late) is ignored', async ({ page }) => {
+  const A = 'https://maps.app.goo.gl/AAAA1111';
+  const B = 'https://maps.app.goo.gl/BBBB2222';
+  const routes: ShortLinkAnswer[] = [
+    { match: A, location: PLACE(-33.1, 150.1, 'Place+A'), delayMs: 1500 },
+    { match: B, location: PLACE(-33.2, 150.2, 'Place+B'), delayMs: 100 },
+  ];
+  const query = await answerShortLinks(page, routes);
+  await open(page, query);
+  await pasteInto(page, A);
+  await pasteInto(page, B);
+  await expect(page.getByTestId('manual-latlon')).toHaveText('33.2000° S, 150.2000° E');
+  await expect(page.getByTestId('manual-name')).toHaveText('Place B');
+  await page.waitForTimeout(2000);
+  await expect(page.getByTestId('manual-latlon')).toHaveText('33.2000° S, 150.2000° E');
+  await expect(page.getByTestId('manual-name')).toHaveText('Place B');
+  await expect(page.locator('.footer-summary')).toContainText('Place B');
+});
 
-// Not run: needs a scripted IShortLinkTransport in the test host (dotnet/Fs.Web); the lookup itself is covered by Fs.App.Tests/MapsShortLinkTests.cs.
-test.fixme('Clear while a lookup runs: nothing comes back later', () => {});
+test('Clear while a lookup runs: nothing comes back later', async ({ page }) => {
+  const SHORT = 'https://maps.app.goo.gl/Clr123';
+  const query = await answerShortLinks(page, [{ match: SHORT, location: GARDEN, delayMs: 700 }]);
+  await open(page, query);
+  await pasteInto(page, SHORT);
+  await expect(page.getByTestId('manual-looking')).toBeVisible();
+  await page.getByTestId('manual-clear').click();
+  await page.waitForTimeout(1200);
+  await expect(page.getByTestId('manual-fix')).toHaveCount(0);
+  await expect(page.getByTestId('manual-looking')).toHaveCount(0);
+  await expect(page.getByTestId('site-katoomba')).toHaveAttribute('aria-checked', 'true');
+});
 
 test('IME composition and typing character by character end in the right place', async ({ page }) => {
   await open(page);
@@ -241,8 +282,26 @@ test('typing a pair key by key: the result row is rebuilt at most once per valid
   expect(r.mut).toBeLessThan(60);
 });
 
-// Not run: needs the simulation menu and the Data sets screen (not ported yet).
-test.fixme('a pasted place is built: its name is the scenario name in the run, and nothing stored holds the link', () => {});
+test('a pasted place is built: its name is the scenario name in the run, and nothing stored holds the link', async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page, `${APP}&theme=light`);
+  await page.getByTestId('extent').getByRole('radio', { name: '3 km' }).check({ force: true });
+  const link = `${GARDEN}?entry=ttu&g_ep=UNIQUEEPTOKEN`;
+  await pasteInto(page, `حديقة تومة\n${link}`);
+  await expect(page.getByTestId('manual-latlon')).toHaveText(GARDEN_LATLON);
+  await page.getByTestId('build').click();
+  await expect(page.getByTestId('sim')).toBeVisible({ timeout: 120_000 });
+  await page.getByTestId('menu').click();
+  await expect(page.locator('.drawer-sub')).toHaveText('حديقة تومة');
+  await expect(page.locator('.drawer-sub')).toHaveAttribute('dir', 'auto');
+  await page.screenshot({ path: `${SHOTS}/u2-audit-sim-menu-name.png`, scale: 'css' });
+  await page.getByTestId('menu-datasets').click();
+  await expect(page.getByTestId('datasets-screen')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/u2-audit-datasets-for-pasted.png`, scale: 'css' });
+  // The page keeps the settings, the host keeps the downloads.
+  const dump = await page.evaluate(() => [localStorage, sessionStorage].flatMap((s) => Object.entries(s).map(([k, v]) => `${k}=${v}`)).join('\n'));
+  expect(`${dump}\n${(await storedKeys(page)).join('\n')}`).not.toMatch(/google\.com|goo\.gl|UNIQUEEPTOKEN|0x6b1292f3c1e5d9e1/i);
+});
 
 test('a real keyboard paste (Ctrl+V) of Google share text, over what was there: the name is the first line', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -284,8 +343,19 @@ test('a real keyboard paste (Ctrl+V) of Google share text, over what was there: 
   await expect(page.getByTestId('manual-latlon')).toHaveText('33.7000° S, 150.3000° E');
 });
 
-// Not run: needs a scripted IShortLinkTransport in the test host (dotnet/Fs.Web); the lookup itself is covered by Fs.App.Tests/MapsShortLinkTests.cs.
-test.fixme('Android: Back on Setup while a short link is looked up leaves nothing open; no pop-up, no new page', () => {});
+test('Android: Back on Setup while a short link is looked up leaves nothing open; no pop-up, no new page', async ({ page, context }) => {
+  const SHORT = 'https://maps.app.goo.gl/Back123';
+  const query = await answerShortLinks(page, [{ match: SHORT, location: GARDEN, delayMs: 600 }]);
+  await watchPopups(page);
+  await open(page, query);
+  await armPopupWatch(page);
+  await pasteInto(page, SHORT);
+  await expect(page.getByTestId('manual-looking')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('manual-latlon')).toHaveText(GARDEN_LATLON, { timeout: 8000 });
+  expect(await popups(page)).toEqual([]);
+  expect(context.pages()).toHaveLength(1);
+});
 
 test('a huge paste (1 MB of text, and a 1 MB link) leaves the screen responsive', async ({ page }) => {
   await open(page);

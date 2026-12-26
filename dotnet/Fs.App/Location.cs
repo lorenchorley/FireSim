@@ -28,9 +28,9 @@ public interface IClipboardReader : IClipboard
 /// <summary>What reading the clipboard gave: the text, or why not ("empty", "blocked") with what to say.</summary>
 public sealed record ClipboardRead(bool Ok, string Text = "", string Reason = "", string Message = "");
 
-public sealed record PlaceDescription(bool InNsw, SetupDemoSite? NearDemo, double NearDemoDistance, bool SouthHint);
+public sealed record PlaceDescription(bool InNsw, DemoSite? NearDemo, double NearDemoDistance, bool SouthHint);
 
-public sealed record FixDescription(bool InNsw, bool Poor, SetupDemoSite? NearDemo, double NearDemoDistance);
+public sealed record FixDescription(bool InNsw, bool Poor, DemoSite? NearDemo, double NearDemoDistance);
 
 public static class Location
 {
@@ -64,11 +64,11 @@ public static class Location
     /// </summary>
     public static PlaceDescription DescribePlace(LatLon p)
     {
-        SetupDemoSite? nearDemo = null;
+        DemoSite? nearDemo = null;
         var best = double.PositiveInfinity;
-        foreach (var s in DemoSiteList.DEMO_SITES)
+        foreach (var s in DemoSites.All)
         {
-            var d = Haversine(p, s.Centre);
+            var d = Geo.Haversine(p, s.Centre);
             if (d < best)
             {
                 best = d;
@@ -76,7 +76,7 @@ public static class Location
             }
         }
 
-        var covers = best < DemoSiteList.DEMO_EXTENT_M / 2 - 1500;
+        var covers = best < DemoSites.DemoExtentM / 2 - 1500;
         var inNsw = Nsw.IsInNsw(p);
         return new(inNsw, covers ? nearDemo : null, best, !inNsw && p.Lat > 0 && Nsw.IsInNsw(new LatLon { Lat = -p.Lat, Lon = p.Lon }));
     }
@@ -109,15 +109,5 @@ public static class Location
         {
             return BLOCKED;
         }
-    }
-
-    // src/core/geo.ts haversine. Fs.Solver.Core.Geo is not ported yet: then call it and delete this.
-    internal static double Haversine(LatLon a, LatLon b)
-    {
-        const double EarthRadius = 6371008.8;
-        var dLat = (b.Lat - a.Lat) * Deg;
-        var dLon = (b.Lon - a.Lon) * Deg;
-        var s = Math.Pow(Math.Sin(dLat / 2), 2) + Math.Cos(a.Lat * Deg) * Math.Cos(b.Lat * Deg) * Math.Pow(Math.Sin(dLon / 2), 2);
-        return 2 * EarthRadius * Math.Asin(Math.Min(1, Math.Sqrt(s)));
     }
 }

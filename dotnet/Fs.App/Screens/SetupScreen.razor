@@ -98,7 +98,7 @@
             </div>
             <h3 class="section-header setup-sub"><span>Demo sites</span><span class="section-note">Work offline</span></h3>
             <div class="site-scroll" role="radiogroup" aria-label="Demo sites" @ref="_sites">
-                @foreach (var site in DemoSiteList.DEMO_SITES)
+                @foreach (var site in DemoSites.All)
                 {
                     var on = _s.Where == WhereMode.Demo && site.Id == _s.DemoSiteId;
                     <button type="button" class="@Css("site-card", on ? "selected" : null)" data-site="@site.Id" data-testid="site-@site.Id" role="radio" aria-checked="@(on ? "true" : "false")" @onclick="() => PickSite(site.Id)" @key="site.Id">
@@ -243,7 +243,7 @@
                 <p class="hint">Archived forecasts and reanalysis for that day (needs the network).</p>
                 break;
             case WeatherChoice.Preset:
-                var lon = _s.Where == WhereMode.Demo ? DemoSiteList.DEMO_SITES.FirstOrDefault(x => x.Id == _s.DemoSiteId)?.Lon ?? 150.3 : _s.Gps?.Position.Lon ?? 150.3;
+                var lon = _s.Where == WhereMode.Demo ? DemoSites.All.FirstOrDefault(x => x.Id == _s.DemoSiteId)?.Centre.Lon ?? 150.3 : _s.Gps?.Position.Lon ?? 150.3;
                 <div class="list choice-list" role="radiogroup" aria-label="Weather presets">
                     @foreach (var preset in Content.WEATHER_PRESETS)
                     {

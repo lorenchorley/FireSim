@@ -33,14 +33,18 @@ import {
   approxElevation,
   beltRh,
   buildRequest,
+  chooseReplay,
+  dayOfPlace,
   detailCell,
   detailChoices,
   windHint,
   durationChoices,
+  NO_DAY_HERE,
   persistable,
   planRow,
   planSummary,
   presetStart,
+  replayFitsPlace,
   resolveCentre,
   restoreSetup,
   validateSetup,
@@ -173,7 +177,7 @@ export function createSetupScreen(opts: SetupScreenOptions): SetupScreen {
   });
   const save = (): void => void setPref(PREF_KEYS.setup, persistable(store.get()));
   const update = (p: Partial<SetupState>): void => {
-    store.set(p);
+    store.set((s) => ({ ...p, ...dayOfPlace({ ...s, ...p }) }));
     save();
   };
   const tier = (): string => performanceProfile(settingsStore.get().performance).tier;
@@ -421,6 +425,7 @@ export function createSetupScreen(opts: SetupScreenOptions): SetupScreen {
     try {
       const fix = await getLocation();
       update({ gps: { position: fix.position, accuracy: fix.accuracy }, where: 'gps' });
+      renderWeatherPanel(); // a historic day belongs to a demo area: the list says so for one's own place
     } catch (e) {
       const msg = e instanceof LocationError ? e.message : 'Location unavailable. Pick a demo site or enter coordinates.';
       setChildren(gpsResult, h('p', { class: 'callout callout-warn' }, [icon('warning'), h('span', null, msg)]));
@@ -482,7 +487,7 @@ export function createSetupScreen(opts: SetupScreenOptions): SetupScreen {
           ]),
           d.poor ? h('p', { class: 'hint' }, 'GPS is uncertain here. Check your position on the map before marking a fire.') : null,
           !d.inNsw ? h('p', { class: 'hint' }, 'Fuel, fire-history and vegetation data are NSW-only; results elsewhere use estimates.') : null,
-          s.where !== 'gps' ? button({ label: 'Use this location', variant: 'tonal', size: 'sm', onClick: () => (update({ where: 'gps' }), renderWhere(), schedulePlan()) }) : null,
+          s.where !== 'gps' ? button({ label: 'Use this location', variant: 'tonal', size: 'sm', onClick: () => (update({ where: 'gps' }), renderWhere(), renderWeatherPanel(), schedulePlan()) }) : null,
         ]),
       ]);
     }
@@ -666,15 +671,15 @@ export function createSetupScreen(opts: SetupScreenOptions): SetupScreen {
         break;
       case 'replay': {
         const siteId = s.where === 'demo' ? s.demoSiteId : null;
+        const fits = replayFitsPlace(s);
         const list = [...REPLAYS].sort((a, b) => Number(b.siteId === siteId) - Number(a.siteId === siteId));
         content = [
           choiceRows(
             list,
-            s.replayId,
+            fits ? s.replayId : '',
             (r) => [h('span', { class: 'choice-head' }, [h('span', { class: 'list-title' }, r.name), r.siteId === siteId ? chip({ label: 'This site', tone: 'info' }) : null]), h('span', { class: 'list-sub' }, r.description)],
             (id) => {
-              const r = REPLAYS.find((x) => x.id === id)!;
-              update({ replayId: id, ...(s.where === 'demo' ? { demoSiteId: r.siteId } : {}) });
+              update(chooseReplay(id));
               renderWhere();
               renderWeatherPanel();
               schedulePlan();
@@ -682,6 +687,7 @@ export function createSetupScreen(opts: SetupScreenOptions): SetupScreen {
             'Historic fire days',
             'replay',
           ),
+          fits ? null : h('p', { class: 'error-line', dataset: { testid: 'no-day-here' } }, [icon('warning'), NO_DAY_HERE]),
           h('p', { class: 'hint' }, 'A historic day also selects its demo site; the weather is the recorded hourly data of that day.'),
         ];
         break;
