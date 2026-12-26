@@ -15,6 +15,7 @@ public sealed partial class FireSpreadModel
     {
         FireField f = _field;
         LevelSetCore ls = _ls;
+        if (_followsFront) KeepRate(k, r, ignition);
         // The front moves on the map; the rate, and all that is worked out from it, is given along the ground.
         if (_p.RatesAlongGround) r = Math.Min(r * SpreadMath.GroundShare(FsConv.D(_gX[k]), FsConv.D(_gY[k]), nX, nY), Math.Max(r, _p.LevelSet.RosMaxMs));
         f.ArrivalTime[k] = (float)tA;
@@ -233,6 +234,11 @@ public sealed partial class FireSpreadModel
     /// <summary>Heat release over [t0, t1] (exact integral / Δt), burn state, heat list pruning, fire power.</summary>
     private void UpdateHeat(double t0, double t1)
     {
+        if (_followsFront)
+        {
+            UpdateHeatWithFront(t0, t1);
+            return;
+        }
         HeatParams HP = _p.Heat;
         FireField f = _field;
         double dt = t1 - t0;

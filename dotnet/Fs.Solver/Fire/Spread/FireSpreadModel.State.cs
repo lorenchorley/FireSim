@@ -173,6 +173,7 @@ public sealed partial class FireSpreadModel
                 Prepared = _prepared,
             },
             Growth = _byWidth ? OpenGrowth() : null,
+            Entered = _followsFront ? _entered.AsSpan(0, _enteredCount).ToArray() : null,
         };
     }
 
@@ -231,6 +232,11 @@ public sealed partial class FireSpreadModel
         _masksOn = sc.MasksOn;
         _prepared = sc.Prepared;
         if (_byWidth) RestoreGrowth(s.Growth);
+        if (_followsFront)
+        {
+            _enteredCount = s.Entered!.Length;
+            s.Entered.CopyTo(_entered, 0);
+        }
         _env = null;
         _crestSector = -1;
     }

@@ -196,6 +196,12 @@ public sealed class HeatParams
     public double CutoffTau { get; set; } = 7;
     public double BurningTau { get; set; } = 3;
     public double MinTauS { get; set; } = 1;
+
+    /// <summary>
+    /// A cell gives its heat over the time in which the front crosses it. Off, as in the TypeScript: all of it from the moment at which the front reaches its
+    /// centre, so the heat of a slow fire on large cells comes in pulses. The heat of a cell over all time is the same.
+    /// </summary>
+    public bool FollowsFront { get; set; }
 }
 
 public sealed class NcParams
