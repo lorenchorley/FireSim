@@ -7,9 +7,11 @@
  *   learn whether a desktop host serves it: the only request that is not a file of the app, at most one, and it never leaves the origin.)
  * Pictures go to test-results/tomah/ (looked at by hand; not README pictures).
  *
- * On the .NET screens: the same checks. Only the imports changed.
+ * On the .NET screens: the same checks. The .NET host reads the bundle itself and does not serve it to the page, so the
+ * bundle's own height range is read from the file.
  */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, pickTool, pickViewMode, session, setSpeed, settledAt } from '../../e2e/helpers';
 import { DEMO_SITES } from '../../src/data/demoSites';
@@ -68,12 +70,12 @@ test('Mount Tomah: the card on the Setup screen, the build from the bundle, the 
   await page.waitForFunction(() => { const f = (window as unknown as { __firesim?: { view?: unknown; scenario?: unknown; session?: unknown } }).__firesim; return !!(f?.view && f.scenario && f.session); }, undefined, { timeout: 60_000 });
 
   // ── The terrain is the bundled 5 m model: heights against the bundle's own range (the default 6 km domain is the middle of the 9 km square), Mount Tomah about 1,000 m ──
-  const info = await page.evaluate(async () => {
+  const bundle = JSON.parse(readFileSync(join(import.meta.dirname, '../../public/demo/tomah/dem5m.json'), 'utf8')) as { minElevation: number; maxElevation: number };
+  const info = await page.evaluate((dem) => {
     const fs = (window as unknown as { __firesim: Handle }).__firesim;
-    const dem = (await (await fetch('/demo/tomah/dem5m.json')).json()) as { minElevation: number; maxElevation: number };
     const t = fs.scenario.terrain;
     return { name: fs.scenario.name, source: t.source, min: t.minElevation, max: t.maxElevation, demMin: dem.minElevation, demMax: dem.maxElevation, nx: t.grid.nx, roads: fs.scenario.context?.roads.map((r) => r.name ?? '') ?? [], homes: (fs.scenario.context?.homes.length ?? 0) / 2 };
-  });
+  }, bundle);
   expect(info.name).toMatch(/Mount Tomah/);
   expect(info.source).toMatch(/NSW_5M_Elevation/);
   expect(info.source).toMatch(/bundled demo 'tomah'/);
