@@ -1,5 +1,6 @@
 // What each parameter changes on the recorded scenarios: the same whole run with the parameter off and on.
 using Fs.Explain;
+using Fs.Scenario;
 using Fs.Solver.Core;
 using Fs.Solver.Fire.Spread;
 using Fs.Solver.Sim;

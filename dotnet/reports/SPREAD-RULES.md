@@ -173,7 +173,24 @@ With the corrections the error falls with the cells: order 0.8 to 1.0 with no sl
 
 **Cause 1: burnt cells do not follow the front.** Once a cell has burnt, its depth behind the front grows at the speed that the front had when it passed, whatever happens next. This was put into the TypeScript because the head of a narrow fire was too slow. On a flank it pushes the front outwards. Without this shortcut the flanks no longer run outwards, but the head is 10 to 18 % too slow (30 m). With slopes of second order as well, the head is right too. `LevelSet.SecondOrder` does both.
 
-**Cause 2: one fire counted as two.** The app makes a fire faster where two fronts meet at a sharp angle. It compares only the directions of two pieces of front. The two sides of the tip of one narrow fire are also nearly opposite, so the tip got up to 1.97 times its speed. When the ignition is not in the middle of a row, the head was up to 21 % too far after 90 minutes. `Junction.OnlyClosing` also asks that the two pieces come closer to each other. Two fires that really meet keep their extra speed (tested).
+**Cause 2: one fire counted as two.** The app makes a fire faster where two fronts meet at a sharp angle. It compares only the directions of two pieces of front. The two sides of the tip of one narrow fire are also nearly opposite, so the tip got up to 1.97 times its speed. When the ignition is not in the middle of a row, the head was up to 21 % too far after 90 minutes. `Junction.OnlyClosing` also asks that the two pieces come closer to each other. Two fires that really meet keep their extra speed (tested). This rule works only when the air model does not move the wind towards the fire by itself, that is on the detail levels standard and high. On the level fast it is off, so `OnlyClosing` changes nothing there.
+
+**Strong wind.** The same test with 40 km/h, wind along the grid and at 40 degrees to it, no slow start. Such fires are long and narrow. Errors of area / width / head:
+
+| Fuel, cells, time | Wind | Today | Corrected |
+|---|---|---|---|
+| Forest, 30 m, 60 min | along | +17 / +16 / +14 % | -1 / +2 / -2 % |
+| | 40 degrees | +29 / +40 / -7 % | 0 / +3 / -5 % |
+| Forest, 15 m, 90 min | 40 degrees | **+58 / +100 / -4 %** | 0 / +1 / -2 % |
+| Grass, 30 m, 30 min | along | +11 / +10 / +5 % | 0 / +1 / -2 % |
+| | 40 degrees | +60 / +99 / -4 % | +1 / +2 / -3 % |
+| Grass, 15 m, 30 min | 40 degrees | **+89 / +151 / -3 %** | +1 / +1 / -2 % |
+
+Today's fire is far too wide there, and more so with smaller cells. With a slow start the picture is the same: +23 % today and -4 % corrected for grass after 30 minutes with the old one (30 m, 40 degrees). In the first 10 to 20 minutes the corrected head is up to 12 % behind, and today's up to 13 %.
+
+**The head speed of the Warrumbungle fire.** At the end of the recorded run of 4 hours the head speed shown falls from 2.31 to 0.50 km/h with the corrections. This is not a slower fire and not a fault. The fire reaches the edge of its map of 6 km after 80 minutes, and at the end 72 to 80 % of all that can burn has burnt. The number shown is the fastest single cell of the last 15 minutes, and it jumps: 1.39 against 4.71 km/h at 220 minutes, the other way round. In the last 10 minutes both fires burn as many cells: 152 and 153.
+
+What is real is the smaller area before the edge is reached: 423 against 623 ha after 60 minutes (-32 %). The wind there blows at 40 degrees to the grid with 38 km/h, the case of the table above. On flat ground the same two schemes differ by -18 % (forest, 60 minutes) and -22 % (grass, 30 minutes).
 
 **What the corrections change elsewhere.**
 
