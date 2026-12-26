@@ -17,6 +17,12 @@ public sealed class LevelSetSpreadParams
     public int SweepIterations { get; set; } = 2;
     public double IgnitionRadiusCells { get; set; } = 0.75;
     public double NormalEps { get; set; } = 0.000001;
+
+    /// <summary>
+    /// The front moves with slopes of second order in the cell size, so that its speed depends less on the direction of the grid. Not in the
+    /// TypeScript, which uses the first order. The vector form of the kernel is not used then.
+    /// </summary>
+    public bool SecondOrder { get; set; }
 }
 
 public sealed class HybridParams

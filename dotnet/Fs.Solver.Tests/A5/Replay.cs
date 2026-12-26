@@ -199,7 +199,7 @@ public static class Replay
     static readonly Dictionary<string, object> SwitchesAddedLater = new()
     {
         ["BuildParams.ByWidthAndFuel"] = false, ["BuildParams.RoundWhenYoung"] = true, ["SpreadParams.NoFireWindWhereNoSpread"] = false,
-        ["SpreadParams.KeepFarDistances"] = false, ["SpreadParams.RatesAlongGround"] = false,
+        ["SpreadParams.KeepFarDistances"] = false, ["SpreadParams.RatesAlongGround"] = false, ["LevelSetSpreadParams.SecondOrder"] = false,
     };
 
     // Constants that are read only when BuildParams.ByWidthAndFuel is on.
