@@ -58,6 +58,8 @@ public sealed class CliffMaker(IDepthNetwork? network, IPhotoReader? reader = nu
         var start = Start(q, facts, photo);
         var sky = Skyline.Find(photo);
         var pose = await Task.Run(() => PoseSolver.Solve(q.Terrain, sky, points, start, photo.Width, photo.Height, near, stop), stop);
+        // Before anything is sent or drawn: detail on a wrong wall is worse than no detail.
+        if (pose.Refused) throw new CliffException("Nothing was drawn: the camera of this photo could not be found. " + pose.Why);
         if (!pose.Sure)
         {
             if (!q.AcceptUnsureCamera) throw new CliffException("The place and direction of the photo could not be found well enough. " + pose.Why);
