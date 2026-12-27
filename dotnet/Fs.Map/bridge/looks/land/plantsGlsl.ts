@@ -4,6 +4,7 @@
  */
 import { FOG, NOISE, TONEMAP } from '../../../../../src/render/glsl';
 import { LEAF_TILES } from '../../../../../src/render/treeTextures';
+import { ROOM_SHADER } from './plantPlan';
 
 /** Width of the pictures that hold the plants. */
 export const STORE_WIDTH = 256;
@@ -65,11 +66,14 @@ uniform vec3 uSwayAmp;
 const LEFT_OUT = /* glsl */ `
 float shown(vec3 base, float H, float W, vec3 toCam, float dist, float chance) {
   vec4 cv = viewMatrix * vec4(base + vec3(0.0, 0.5 * H, 0.0), 1.0);
-  float depth = -cv.z, rad = 0.75 * max(H, W);
-  if (depth < -rad || abs(cv.x) > depth / projectionMatrix[0][0] + rad * 1.5 || abs(cv.y) > depth / projectionMatrix[1][1] + rad * 1.5) return 0.0;
+  float depth = -cv.z, rad = float(${ROOM_SHADER[0]}) * max(H, W);
+  if (depth < -rad || abs(cv.x) > depth / projectionMatrix[0][0] + rad * float(${ROOM_SHADER[1]}) || abs(cv.y) > depth / projectionMatrix[1][1] + rad * float(${ROOM_SHADER[1]})) return 0.0;
   float down = max(clamp(toCam.y / max(dist, 1e-3), -1.0, 1.0), viewMatrix[1][2]);
   float all = 1.0 - smoothstep(uTopFade.x, uTopFade.y, down);
   float nearR = uNearFade * clamp(H / 15.0, 0.2, 1.0);
+#ifdef UNDERGROWTH
+  nearR = min(nearR, 1.5);   // it is never in the way of the eye
+#endif
   if (nearR > 0.0) all = min(all, smoothstep(0.45 * nearR, nearR, dist));
   return smoothstep(0.0, 0.12, all * 1.12 - chance);
 }
@@ -118,6 +122,11 @@ void main() {
   vec3 base = vec3(place.x, place.z * uVex, -place.y), toCam = cameraPosition - base;
   float dist = length(toCam);
   float all = shown(base, H, W, toCam, dist, chance.y);
+#ifdef UNDERGROWTH
+  // Small plants end one by one before the net of points that they stand on ends (undergrowth.ts). Fewer stand farther away: those are wider.
+  all *= 1.0 - smoothstep(0.75, 1.0, dist / max(texelFetch(uPlantFacts, id, 0).z * 510.0 - 3.0, 1.0) + 0.25 * chance.y);
+  W *= 1.0 + 2.0 * smoothstep(12.0, 75.0, dist);
+#endif
   if (all <= 0.0) { gl_Position = vec4(0.0, 0.0, -2.0, 1.0); return; }
   vec4 colour = texelFetch(uPlantColour, id, 0), facts = texelFetch(uPlantFacts, id, 0);
   Burn b = burnOf(texelFetch(uPlantFire, id, 0), H, uLow, uTime);
