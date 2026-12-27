@@ -120,7 +120,26 @@ Fourth measurement at commit 400d5b3c, on a quiet computer, all looks together, 
 | Near | 7 to 7.5 | 21.4 | 18.2 | 6.2 | 9.3 | 2.7 |
 | Above the front | 9 to 11 | 41.6 | 37.7 | 11.4 | 21.8 | 4.5 |
 
-The limit above the front is 12 ms for the walk and 2 ms for the joining at detail 0. After the change it is not measured on the card yet. Without a card (software drawing, 480 x 270, minute 24, above the front, the eleven looks of fire and smoke, both versions in one run) the whole frame went from 498 to 374 ms at detail 0 and from 246 to 147 ms at detail 2; the plain map takes 120 to 141 and 81 to 96 ms there.
+The limit above the front is 12 ms for the walk and 2 ms for the joining at detail 0, and 6 ms for the walk at detail 2.
+
+Fifth measurement, old and new in turns on a nearly quiet computer: commit 8bf18d95 against cdde76c4, where the smoke has a picture of its own. All looks, minute 24, 1280 x 720, two readings each (ms):
+
+| View | Whole frame, old | new | Walk, old | new | Joining, old | new |
+|---|---|---|---|---|---|---|
+| Near, detail 0 | 25.3 / 21.7 | 15.5 / 15.8 | 7.7 / 8.1 | 4.8 / 4.8 | 2.5 / 2.4 | 2.1 / 2.1 |
+| Above the front, detail 0 | 23.6 / 23.1 | 22.5 / 16.3 | 8.5 / 8.5 | 5.5 / 4.7 | 2.2 / 2.2 | 2.3 / 2.0 |
+| Above the front, detail 2 | 18.6 / 20.9 | 13.3 / 15.0 | 3.2 / 3.2 | 1.8 / 2.2 | 2.4 / 2.4 | 2.2 / 2.3 |
+
+## When hardly any flame is seen
+
+A real run of one hour (Katoomba 6 km, cells of 30 m, weather of 33 degrees and wind of 35 km/h), looked at from 106 m over the ground:
+
+- The flames are low: 56 cells burn, half of them with flames under 1.6 m and a front about 1.2 m deep that moves 2 cm a second.
+- Trees hide them. Without trees the flames cover 8,749 pixels of 400,000 and hang together. With today's trees it is 3,923, with the trees of the looks 1,959. This is right: such a fire burns under a closed roof of leaves.
+- The smoke takes about half of the contrast of the flames that are left.
+- No column rises in this run. The simulated smoke lies in the lowest 230 m, with 9 % of the light lost in 100 m near the ground (the middle value; 72 % at the thickest place).
+
+So flames alone cannot show this front from above. K1 draws it as a line.
 
 ## What is simulated and what is decoration
 
@@ -132,7 +151,7 @@ The limit above the front is 12 ms for the walk and 2 ms for the joining at deta
 | Flame height, spread rate, time of arrival, intensity (it makes the flame a little hotter) | Colour from an assumed temperature: 900 K at the tips to 1500 K at the foot |
 | **H1, crown fire:** where there are trees and the simulated flame is as high as they are, or half as high in the crown phase of the model. The height is the simulated one and is not raised | How closed the wall is there, how deep, and how uneven its tips |
 | Lean: today's rule, from the wind | How deep the high part of the front is: about as deep as it is tall. Behind it flames are low and in patches |
-| | Far away, flames are drawn larger than they are, by today's rule, so that the front stays visible |
+| | Far away, flames are drawn larger than they are, by today's rule, so that the front stays visible. The more a flame is enlarged, the more even its band is: deeper, and without gaps between tongues. It still stands only in cells that burn |
 | | Over the last half cell towards a side that the fire does not cross now, tongues are lower and torn. The simulation knows no place smaller than a cell: without this the flames would end in a straight wall on its border |
 | **J1, head, flanks and rear:** which parts burn low and which high, and how fast each part moves: height, spread rate and time of arrival of each cell | With J1, low flames are enlarged less from far away than high ones, and the high part of a slow front is less deep. The parts then differ as much as the simulation says |
 | **J4, two fronts meet:** each flame leans with the simulated wind near the ground at its own place. In the standard and high detail the fire itself draws in air, so flames on two sides of a gap can lean towards each other. The fast detail has the same wind nearly everywhere: there it shows little | Nothing is added where they join: higher flames there come from the simulation or not at all |
@@ -306,7 +325,7 @@ With G9 on, H9 takes the place of the shade that G9 puts on the ground (`uSmokeS
 | From the simulation | Decoration |
 |---|---|
 | The shadow of ridges and cliffs in the smoke, from the ground and the place of the sun | The gaps between beams where the smoke lets part of the sunlight through. The air of the model has cells of 100 m and knows no gaps |
-| How much sunlight comes through the smoke to each place: no gaps where all or none comes | Smoke looks brighter towards the sun than without the look |
+| How much sunlight comes through the smoke to each place: no gaps where all or none comes | The beams are never brighter than the smoke without the look: only the smoke between them is darker, down to 35 % of its sunlight. Brighter smoke hid the flames behind it |
 
 Trees throw no beams: single trees are not in the simulation.
 
