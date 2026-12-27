@@ -170,6 +170,24 @@ describe('speciesMesh one year after a fire', () => {
   });
 });
 
+describe('the simple mesh', () => {
+  /** What:  the simple mesh of a woody plant has leaves in the lower part of its crown too.
+   *  Why:   with few leaf pieces they would all go to the first branches: a tuft on top and bare limbs below, for every tree far away.
+   *  ELI18: The simple model has few leaves. They must be on all branches, not only on the top ones. */
+  it.each(['T1', 'T4', 'T6', 'T8', 'T12', 'T14', 'T19', 'T20'])('speciesMesh spreads the leaves of %s over the whole crown when the mesh is simple', (id) => {
+    // Arrange
+    const lowest = (detail: 0 | 1): number => {
+      const m = speciesMesh(id, { detail });
+      const y = m.pos.filter((_, i) => i % 3 === 1).filter((_, i) => m.mat[i * 4] === PlantPart.Leaf).sort((a, b) => a - b);
+      return y[Math.floor(y.length * 0.1)]!;
+    };
+    // Act
+    const [close, simple] = [lowest(0), lowest(1)];
+    // Assert
+    expect(simple).toBeLessThan(close + 0.12);
+  });
+});
+
 describe('wideOf', () => {
   /** What:  the wood of a tree has the same width in metres before a fire and one year after it.
    *  Why:   the box of a tree with seedlings is wider: with the old width the dead tree would be drawn too thin.

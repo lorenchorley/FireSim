@@ -2035,7 +2035,7 @@ function Re(e, t, n) {
 	if (r === 0 || t.length === 0) return;
 	let i = e.rl, a = Math.sqrt(n.area / r / n.tall) / 2, [o, s] = t.reduce(([e, t], n) => [Math.min(e, n.at[1]), Math.max(t, n.at[1])], [9, -9]);
 	for (let c = 0; c < r; c++) {
-		let l = c % t.length, u = t[l], d = Math.floor(c / t.length), f = Math.ceil(r / t.length), p = 1 - 2 * (d + .5) / f, m = Math.sqrt(Math.max(0, 1 - p * p)), h = l * 1.7 + d * P + i() * .9, g = [
+		let l = r < t.length ? Math.floor((c + .5) * t.length / r) : c % t.length, u = t[l], d = Math.floor(c / t.length), f = Math.ceil(r / t.length), p = 1 - 2 * (d + .5) / f, m = Math.sqrt(Math.max(0, 1 - p * p)), h = l * 1.7 + d * P + i() * .9, g = [
 			Math.cos(h) * m,
 			p,
 			Math.sin(h) * m
@@ -2561,23 +2561,41 @@ function Xe(e, t) {
 		], _, r ? 3 : 1, .06, .4, i), y = Math.min(Pe(s, h / .96) * .6, t.trunk * .32);
 		n.wood(v, Ne(y, 8e-4, v.length), 3, .5);
 		let b = A(D(_, g));
-		for (let e of r ? [
-			1,
-			.72,
-			.42
-		] : [.9]) c.push({
-			at: B(v, e),
-			r: Math.max(.02, o * .36),
-			dir: b
-		});
-		if (r) for (let e of [.55, .8]) {
-			let t = p + (i() - .5) * 2.2, r = B(v, e);
-			n.wood([r, E(r, [
-				Math.cos(t) * o * .35,
-				o * (.15 + .3 * i()),
-				Math.sin(t) * o * .35
-			])], [y * .35, 6e-4], 3, 1);
+		if (r) {
+			for (let e of [
+				1,
+				.72,
+				.42
+			]) c.push({
+				at: B(v, e),
+				r: Math.max(.02, o * .36),
+				dir: b
+			});
+			for (let e of [.55, .8]) {
+				let t = p + (i() - .5) * 2.2, r = B(v, e);
+				n.wood([r, E(r, [
+					Math.cos(t) * o * .35,
+					o * (.15 + .3 * i()),
+					Math.sin(t) * o * .35
+				])], [y * .35, 6e-4], 3, 1);
+			}
 		}
+	}
+	for (let e = 0; !r && e < 22; e++) {
+		let n = ((e + .5) / 22) ** 1.15, r = f(n), i = [
+			Math.cos(u + e * P),
+			.5,
+			Math.sin(u + e * P)
+		], a = M(t.clear, .97, n);
+		c.push({
+			at: E(B(s.line, a / .96), [
+				i[0] * r * .55,
+				0,
+				i[2] * r * .55
+			]),
+			r: Math.max(.03, r * .6),
+			dir: A(i)
+		});
 	}
 	t.cones && r && je[e.state] && Je(e, t.cones, n.limbs.filter((e) => e.thin === .5).map((e) => B(e.line, .7))), je[e.state] && Re(e, c, {
 		tile: t.tile,

@@ -202,7 +202,8 @@ function leaves(j: Job, clumps: Clump[], o: { tile: SpeciesTile; flat: number; m
   const mean = Math.sqrt(o.area / n / o.tall) / 2;
   const [low, high] = clumps.reduce(([a, b], c) => [Math.min(a, c.at[1]), Math.max(b, c.at[1])], [9, -9]);
   for (let q = 0; q < n; q++) {
-    const k = q % clumps.length;
+    // Fewer pieces than clumps (the simple mesh): every so many clumps get one, from the top of the crown to its lowest limb.
+    const k = n < clumps.length ? Math.floor(((q + 0.5) * clumps.length) / n) : q % clumps.length;
     const c = clumps[k]!;
     const s = Math.floor(q / clumps.length);
     const per = Math.ceil(n / clumps.length);
@@ -573,13 +574,21 @@ export function spire(j: Job, s: Spire): void {
     const thick = Math.min(radiusOn(trunk, y0 / 0.96) * 0.6, s.trunk * 0.32);
     b.wood(path, taper(thick, 0.0008, path.length), 3, 0.5);
     const out = unit(sub(tip, root));
-    for (const q of close ? [1, 0.72, 0.42] : [0.9]) clumps.push({ at: pointOn(path, q), r: Math.max(0.02, reach * 0.36), dir: out });
     if (!close) continue;
+    for (const q of [1, 0.72, 0.42]) clumps.push({ at: pointOn(path, q), r: Math.max(0.02, reach * 0.36), dir: out });
     for (const q of [0.55, 0.8]) {
       const e = a + (r() - 0.5) * 2.2;
       const p = pointOn(path, q);
       b.wood([p, add(p, [Math.cos(e) * reach * 0.35, reach * (0.15 + 0.3 * r()), Math.sin(e) * reach * 0.35])], [thick * 0.35, 0.0006], 3, 1);
     }
+  }
+  // The simple mesh has few branches: its leaves stand round the trunk from the lowest branch to the top.
+  for (let k = 0; !close && k < 22; k++) {
+    const t = Math.pow((k + 0.5) / 22, 1.15);
+    const reach = wideAt(t);
+    const out: V3 = [Math.cos(turn + k * GOLDEN), 0.5, Math.sin(turn + k * GOLDEN)];
+    const y = lerp(s.clear, 0.97, t);
+    clumps.push({ at: add(pointOn(trunk.line, y / 0.96), [out[0] * reach * 0.55, 0, out[2] * reach * 0.55]), r: Math.max(0.03, reach * 0.6), dir: unit(out) });
   }
   if (s.cones && close && LEAFY[j.state]) cones(j, s.cones, b.limbs.filter((l) => l.thin === 0.5).map((l) => pointOn(l.line, 0.7)));
   if (LEAFY[j.state]) leaves(j, clumps, { tile: s.tile, flat: 1.1, most: s.most, area: s.dense * area, tall: s.tall });
