@@ -661,6 +661,7 @@ async function exercise(page: Page, tier: 'diagnosed' | 'prognostic'): Promise<v
     await expect(page.getByTestId('slice-preset-me')).toBeDisabled();
     await expect(page.getByTestId('slice-controls')).toContainText('This run has no position for you');
     await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false'); // the screen answers after a round trip: the next step reads this state
     await choosePreset(page, 'along'); // the line for the rest of the flow: along the wind
     await expect.poll(async () => (await sliceOf(page))?.preset).toBe('along');
   });
@@ -1480,6 +1481,8 @@ async function recordFlow(page: Page, tier: 'diagnosed' | 'prognostic'): Promise
         await page.getByTestId(`slice-set-${end}`).click();
         await expect(page.getByTestId('slice-place')).toBeEnabled();
         await page.getByTestId('slice-place').click();
+        // The screen reads the cross after a round trip: the map moves again only when the end is placed.
+        await expect(page.getByTestId('slice-place')).toBeHidden();
       }
       await expect(canvasOf(page)).not.toHaveAttribute('data-seq', '', { timeout: 30_000 });
       const placed = (await sliceOf(page))!;

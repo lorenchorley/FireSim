@@ -248,7 +248,7 @@
         if (_disposed) return;
         var controller = Host.Services.Controllers.CreateController();
         _onDesktop = LinkSlot.Get() is { Run: not null, Host: not null };
-        _sessionView = new SessionView(view, Frames);
+        _sessionView = new SessionView(view, Frames, _layers.Get);
         _session = new SimSession(Scenario, controller, _sessionView, new TimerFrameClock(a => _ = InvokeAsync(a)),
             new SimSessionOptions { MaxBytes = budget, Post = a => _ = InvokeAsync(a), Hidden = () => _hidden });
         // The "Recent events" of the debug statistics: slow-run episodes, engine events, background and foreground.
