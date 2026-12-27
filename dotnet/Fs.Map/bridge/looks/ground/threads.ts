@@ -57,7 +57,10 @@ void main() {
   // Haze: a few wide veils close to the ground, only in weak wind, hours after the fire.
   // A number of its own: in a large fire only places with a low rank are kept (threadPlaces).
   vHaze = step(0.92, fract(rank * 211.7)) * uAfterOn * smoothstep(7200.0, 14400.0, age) * (1.0 - smoothstep(1.5, 4.5, speed));
-  if (vHaze > 0.0) { big = 1.0; vSteam = 0.0; shown = vHaze; }
+  // Steam also lies in banks over the hot ground.
+  float bank = vSteam * step(0.6, fract(rank * 313.3)) * min(1.0, 2.0 * steam);
+  vHaze = max(bank, vHaze);
+  if (vHaze > 0.0) { big = 1.0; vSteam = step(0.001, bank); shown = vHaze; }
   if (shown < 0.01) { gl_Position = vec4(0.0, 0.0, -2.0, 1.0); return; }
   float seed = fract(rank * 971.3);
   float tall = mix(mix(7.0, 20.0, seed), mix(50.0, 110.0, seed), big) * mix(1.0, 0.4, vSteam);
@@ -70,9 +73,9 @@ void main() {
   vec3 look = cameraPosition - at, side = normalize(cross(vec3(lean.x, 1.0, -lean.y), look));
   float wide = mix(0.10, 1.2, big) + mix(0.10, 0.13, big) * h, least = 0.9 * uPixelMetres * dist;
   wide *= 1.0 + 1.8 * vSteam;
-  if (vHaze > 0.0) wide = mix(35.0, 75.0, seed);
+  if (vHaze > 0.0) wide = mix(35.0, 75.0, seed) * mix(1.0, 0.4, vSteam);
   vPart = shown * mix(0.55, 0.62 * (1.0 - smoothstep(1800.0, 4500.0, dist)), big) * min(1.0, wide / least) * (big > 0.5 ? 1.0 : near) * (1.0 + 0.5 * vSteam);
-  if (vHaze > 0.0) vPart = 0.55 * vHaze * smoothstep(60.0, 180.0, dist) * (1.0 - smoothstep(1500.0, 3500.0, dist));
+  if (vHaze > 0.0) vPart = 0.55 * vHaze * smoothstep(mix(60.0, 12.0, vSteam), mix(180.0, 50.0, vSteam), dist) * (1.0 - smoothstep(1500.0, 3500.0, dist));
   at += side * position.x * max(wide, least) * 2.0;
   vAt = vec2(position.x, position.y); vSeed = s; vDist = dist;
   gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
