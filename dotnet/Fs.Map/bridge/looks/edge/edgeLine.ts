@@ -58,8 +58,10 @@ export class EdgeLine {
     }
     this.arrival = arrival;
     this.until = to;
-    if (this.arcOf.length !== arrival.length * 2) this.arcOf = new Int32Array(arrival.length * 2).fill(-1);
-    this.used = [];
+    if (this.arcOf.length !== arrival.length * 2) {
+      this.arcOf = new Int32Array(arrival.length * 2).fill(-1);
+      this.used = [];
+    }
     const { nx, ny } = fire.grid;
     for (let j = 0; j < ny - 1; j++) {
       for (let k = j * nx, end = k + nx - 1; k < end; k++) {

@@ -95,6 +95,20 @@ describe('EdgeLine', () => {
     expect([all.length > 100, Math.max(...moved) < 1 / 3]).toEqual([true, true]);
   });
 
+  /** What:  the line gives the whole edge again when it takes the next snapshot.
+   *  Why:   without it the line is there for the first snapshot only, and is gone as soon as the fire goes on.
+   *  ELI18: The app sends the fire again and again. The line must be there each time. */
+  it('EdgeLine gives the whole edge again when it takes the next snapshot of the same map', () => {
+    // Arrange
+    const fire = lineFire();
+    const line = lineOf(fire, NOW - 30);
+    // Act
+    line.take(fire, arrivalTexture(fire, NOW).data, NOW - 60, NOW);
+    line.at(NOW - 30);
+    // Assert
+    expect(arcs(line)).toEqual(arcs(lineOf(fire, NOW - 30)));
+  });
+
   /** What:  the front is active, and the rear, which burnt out long ago, is not.
    *  Why:   a trainee would see a burning edge where the fire is out, or miss the part that still moves.
    *  ELI18: The line is bright where the fire burns. It is dark where the fire is out. */
