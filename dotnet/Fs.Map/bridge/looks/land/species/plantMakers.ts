@@ -419,14 +419,14 @@ export function woody(j: Job, s: Woody): void {
       const go = unit(add(unit(sub(target, root)), mul(along, 0.9)));
       const path = curve(root, go, target, close ? 4 : 1, s.crooked * 1.2, 0.4, r);
       const thin = Math.max(radiusOn(limb, t) * (first ? 0.95 : 0.66), 0.0012);
-      const br = b.wood(path, taper(thin, thin * 0.3, path.length), 3, 0.55);
+      const br = b.wood(path, taper(thin, Math.max(thin * 0.3, 0.0008), path.length), 3, 0.55);
       const tip = path[path.length - 1]!;
       const out = unit(sub(tip, path[path.length - 2]!));
       tips.push({ at: tip, dir: out });
       for (let c = 0; c < s.clumps; c++) {
         const at = c === 0 ? tip : pointOn(path, 1 - c / s.clumps);
         const size = s.clumpR * (0.75 + 0.5 * r());
-        const off: V3 = c === 0 ? [0, 0, 0] : [(r() - 0.5) * size * 1.7, (r() - 0.2) * size * s.flat, (r() - 0.5) * size * 1.7];
+        const off: V3 = c === 0 ? [0, 0, 0] : [(r() - 0.5) * size * 1.15, (r() - 0.35) * size * s.flat, (r() - 0.5) * size * 1.15];
         const mid = add(at, off);
         clumps.push({ at: mid, r: size, dir: out });
         if (!close || c > 0) continue;
@@ -522,7 +522,7 @@ function flowers(j: Job, f: Flowers, tips: { at: V3; dir: V3 }[], clumps: Clump[
   const r = j.rl;
   // Candles stand upright on the outside of the leaves round the end of a branch.
   const reach = (clumps[0]?.r ?? 0) * (f.out ?? 0.9);
-  const places = f.head ? tips.map((t) => t.at) : tips.map((t) => add(t.at, mul(unit([t.at[0], 0.22, t.at[2]]), reach))).concat(clumps.map((c) => add(c.at, [(r() - 0.5) * c.r, c.r * 0.6, (r() - 0.5) * c.r])));
+  const places = f.head ? tips.map((t) => t.at) : tips.filter((t) => t.at[1] > 0.32).map((t) => add(t.at, mul(unit([t.at[0], 0.22, t.at[2]]), reach))).concat(clumps.map((c) => add(c.at, [(r() - 0.5) * c.r, c.r * 0.6, (r() - 0.5) * c.r])));
   // Those on the outside of the crown can be seen.
   places.sort((a, b) => Math.hypot(b[0], b[2]) + 0.9 * b[1] - Math.hypot(a[0], a[2]) - 0.9 * a[1]);
   // Far away the flowers take at most a third of what is left: the leaves need the rest.

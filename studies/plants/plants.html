@@ -2343,7 +2343,7 @@ function Ke(e, t) {
 		for (let e = 0; e < t.subs; e++) {
 			let a = e === 0, o = a ? 1 : M(.42, .85, (e - 1 + .6 * i()) / Math.max(1, t.subs - 1)), l = 1.75 / Math.sqrt(t.limbs), p = e % 2 ? 1 : -1, m = a ? f(j(s + .1, -1, .99), c, .99) : f(j(s + (i() - .5) * .75, -.95, .98), c + p * l * (.55 + .5 * i()), .78 + .22 * i()), h = B(v, o), g = A(D(B(v, Math.min(1, o + .08)), B(v, Math.min(1, o + .08) - .16))), _ = D(m, h), y = ye(_), x = (_[0] * g[0] + _[1] * g[1] + _[2] * g[2]) / (y || 1);
 			x < .5 && (m = E(h, O(A(E(O(_, 1 / (y || 1)), O(g, .75 - x * .7))), y * .85)));
-			let S = Me(h, A(E(A(D(m, h)), O(g, .9))), m, r ? 4 : 1, t.crooked * 1.2, .4, i), ee = Math.max(Pe(b, o) * (a ? .95 : .66), .0012), te = n.wood(S, Ne(ee, ee * .3, S.length), 3, .55), ne = S[S.length - 1], re = A(D(ne, S[S.length - 2]));
+			let S = Me(h, A(E(A(D(m, h)), O(g, .9))), m, r ? 4 : 1, t.crooked * 1.2, .4, i), ee = Math.max(Pe(b, o) * (a ? .95 : .66), .0012), te = n.wood(S, Ne(ee, Math.max(ee * .3, 8e-4), S.length), 3, .55), ne = S[S.length - 1], re = A(D(ne, S[S.length - 2]));
 			d.push({
 				at: ne,
 				dir: re
@@ -2354,9 +2354,9 @@ function Ke(e, t) {
 					0,
 					0
 				] : [
-					(i() - .5) * o * 1.7,
-					(i() - .2) * o * t.flat,
-					(i() - .5) * o * 1.7
+					(i() - .5) * o * 1.15,
+					(i() - .35) * o * t.flat,
+					(i() - .5) * o * 1.15
 				]);
 				if (u.push({
 					at: s,
@@ -2479,7 +2479,7 @@ function Je(e, t, n) {
 	}
 }
 function Ye(e, t, n, r) {
-	let i = e.rl, a = (r[0]?.r ?? 0) * (t.out ?? .9), o = t.head ? n.map((e) => e.at) : n.map((e) => E(e.at, O(A([
+	let i = e.rl, a = (r[0]?.r ?? 0) * (t.out ?? .9), o = t.head ? n.map((e) => e.at) : n.filter((e) => e.at[1] > .32).map((e) => E(e.at, O(A([
 		e.at[0],
 		.22,
 		e.at[2]
@@ -3578,7 +3578,7 @@ var V = {
 			most: 640,
 			flowers: {
 				tile: w.Candle,
-				out: 1.1,
+				out: .95,
 				count: 30,
 				long: .064,
 				wide: .0125

@@ -120,7 +120,7 @@ export const SPECIES: readonly SpeciesModel[] = [
   },
   {
     id: 'T20', group: VegGroup.Heath, metres: 3, wide: 2.8, seed: 2020, back: 'dead', later: { seeds: [420, 0.09, 2.4] }, bark: { rough: Bark.Cork, smooth: Bark.Cork, roughTo: 1, roughThin: 0.9 },
-    recipe: { ...GUM, trunk: 0.018, flare: 0.3, crooked: 0.13, clear: 0.04, top: 0.42, limbs: 9, rise: [-0.15, 1.1], limbThick: 0.7, subs: 3, twigs: 0, along: 4, crown: { y: 0.47, high: 0.47, wide: 0.45, low: -0.98 }, clumps: 3, clumpR: 0.15, flat: 0.9, tile: SpeciesTile.Heath, dense: 12, most: 640, flowers: { tile: SpeciesTile.Candle, out: 1.1, count: 30, long: 0.064, wide: 0.0125 } },
+    recipe: { ...GUM, trunk: 0.018, flare: 0.3, crooked: 0.13, clear: 0.04, top: 0.42, limbs: 9, rise: [-0.15, 1.1], limbThick: 0.7, subs: 3, twigs: 0, along: 4, crown: { y: 0.47, high: 0.47, wide: 0.45, low: -0.98 }, clumps: 3, clumpR: 0.15, flat: 0.9, tile: SpeciesTile.Heath, dense: 12, most: 640, flowers: { tile: SpeciesTile.Candle, out: 0.95, count: 30, long: 0.064, wide: 0.0125 } },
   },
 ]; // prettier-ignore
 

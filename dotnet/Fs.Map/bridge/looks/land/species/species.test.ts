@@ -4,7 +4,7 @@ import { PlantPart, plantMesh, type PlantMesh } from '../treeMaker';
 import { VegGroup } from '../../../../../../src/render/vegetationPlacement';
 import { BARK_COUNT, barkPicture, type Bark } from './barkSheet';
 import { leafSheet, SHEET_SIDE } from './leafSheet';
-import { formOf, limitOf, SPECIES, speciesMesh, TODAY, type PlantState } from './speciesModels';
+import { formOf, limitOf, SPECIES, speciesMesh, speciesOf, TODAY, wideOf, type PlantState } from './speciesModels';
 
 interface Facts { id: string; name: string; height: { usual: [number, number] }; crownWidth: [number | null, number | null] | null; ownEstimate?: { crownWidth?: [number, number] } } // prettier-ignore
 const facts = (JSON.parse(readFileSync(new URL('../../../../../../studies/plants/species.json', import.meta.url), 'utf8')) as { species: Facts[] }).species;
@@ -167,6 +167,34 @@ describe('speciesMesh one year after a fire', () => {
     const high = leavesAt(id, (y) => y > 0.05);
     // Assert
     expect(high).toBe(0);
+  });
+});
+
+describe('wideOf', () => {
+  /** What:  the wood of a tree has the same width in metres before a fire and one year after it.
+   *  Why:   the box of a tree with seedlings is wider: with the old width the dead tree would be drawn too thin.
+   *  ELI18: Young plants stand far from the old tree. The box is larger then. The old tree must keep its size. */
+  it('wideOf keeps the trunk of the Blue Mountains ash as thick as before when seedlings make its box wider', () => {
+    // Arrange
+    const s = speciesOf('T1');
+    const foot = (state: PlantState): number => Math.abs(speciesMesh('T1', { state }).pos[0]!) * wideOf(s, 0, state);
+    // Act
+    const [before, after] = [foot('green'), foot('later')];
+    // Assert
+    expect(after).toBeCloseTo(before, 6);
+  });
+
+  /** What:  the seedlings of the four species that come back from seed stand in patches, not in an even disc.
+   *  Why:   an even disc looks like a mat that somebody put under the tree.
+   *  ELI18: The ground is divided into equal pieces. Some pieces must have many young plants and some must have few. */
+  it.each(['T1', 'T12', 'T14', 'T20'])('speciesMesh puts the seedlings of %s in patches when one year has passed', (id) => {
+    // Arrange
+    const m = speciesMesh(id, { state: 'later' });
+    const sectors = new Array<number>(12).fill(0);
+    // Act
+    for (let i = 0; i < m.pos.length / 3; i++) if (m.mat[i * 4] === PlantPart.Leaf) sectors[Math.floor((Math.atan2(m.pos[i * 3 + 2]!, m.pos[i * 3]!) / (Math.PI * 2) + 0.5) * 11.999)]!++;
+    // Assert
+    expect(Math.max(...sectors)).toBeGreaterThan(1.8 * Math.min(...sectors));
   });
 });
 
