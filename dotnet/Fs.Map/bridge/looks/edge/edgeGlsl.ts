@@ -48,7 +48,7 @@ float liveAt(float t) { return t < 0.5 ? mix(aLive.x, aLive.y, t * 2.0) : mix(aL
 void main() {
   // An arc is laid on the ground in four parts, and in fewer where a cell is small in the picture.
   float size = uK1Cell * uK1Lens / max(distance(uCameraPlace, vec3(aFrom.zw, groundAt(aFrom.zw))), 1.0) / uK1Point;
-  float parts = size > 36.0 ? 4.0 : size > 12.0 ? 2.0 : 1.0;
+  float parts = size > 18.0 ? 4.0 : size > 8.0 ? 2.0 : 1.0;
   if (position.x >= parts) { gl_Position = NOTHING; return; }
   float ta = position.x / parts, tb = (position.x + 1.0) / parts;
   vec2 a = bent(ta), b = bent(tb);

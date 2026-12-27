@@ -84,8 +84,10 @@ const save = (name, png) => writeFileSync(`${out}/${name}.png`, Buffer.from(png.
   await page.close();
 }
 {
-  // J12 leaves ground and layers as they are and is on in both, so the same drawing is compared.
+  // J12 leaves ground and layers as they are and is on in both, so the same drawing is compared. Alone it would go straight to the
+  // screen, without the full-screen pass (`plain`), and a few values would then be rounded another way: both go through the pass here.
   const page = await open('looks=j12,k1&view=wide&overlay=slope&trees=0');
+  await page.evaluate(() => { window.__firesimLooks.looks.find((l) => l.ids.includes('j12')).plain = false; }); // prettier-ignore
   const draw = async (looks) => {
     await page.evaluate((ids) => window.__looksPage.map.setLooks(ids), looks);
     await page.waitForFunction((n) => window.__looksPage.map.lookStats().drawn.length === n, looks.length, { timeout: 60_000 });
