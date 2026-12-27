@@ -70,13 +70,14 @@ happens. The heat to warm the leaf is counted together with the heat to boil its
 | Heath, pine and grass: mass per area and water | 0.2, 0.25, 0.06 kg/m²; 1.0 | | chosen |
 | Widths of the leaves | 20, 5, 2, 5 mm (eucalypt, heath, pine, grass) | | chosen |
 | Height of the leaves | 0.7 of the trees, 0.5 of shrubs or grass | | chosen |
-| Time between two updates, longest part with one distance | 30 s, 15 s | | chosen (cost); a front of 1 m/s crosses a 30 m cell in 30 s |
+| Time between two updates; way of the front with one distance | 30 s; 10 m, at most 12 parts | | chosen (cost). A test compares with an update at each step: at most 0.10 apart on average |
 | Brown share = water lost | equal | | chosen |
 
 Steam: `LeafDrying.WaterLost(k)` gives kg/m² of water that the canopy of a cell has lost: canopy load × water × share. The
 steam between two pictures is the difference. It is the only steam that follows from the calculation.
 
 A cell that the front reaches between two updates gets the heat of the time before the front came, from its arrival time.
+A cell that an ember or the first ignition lights gets this heat too, although no front came to it.
 The leaf layer of a picture can be up to 30 s old.
 
 Not modelled: leaves that die at 60 °C and turn brown hours later, drying by the sun or by the dry air, and what the fire

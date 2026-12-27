@@ -158,8 +158,6 @@ public sealed class LeafDrying
         double[] phi = ls.Phi;
         int nx = _g.Nx, ny = _g.Ny;
         double cell = _g.CellSize;
-        int parts = FsConv.ToInt32(Math.Max(1, Math.Ceiling(dt / LeafParams.PartSeconds)));
-        double part = dt / parts;
         SetReach(hot, field, ls.Far);
         float[] heatNow = fire.HeatRelease();
         for (int q = 0; q < ls.BandCount; q++)
@@ -199,8 +197,15 @@ public sealed class LeafDrying
             double strength = PlumeStrength(e.Intensity);
             double ros = Math.Max(0, FsConv.D(field.Ros[src]));
             // The front came nearer in this time: the earlier parts saw it farther away.
-            double length = wait > 0 ? (dt - wait) / parts : part;
-            for (int p = 0; p < parts; p++) heat += length * DryingHeat(e with { Distance = d + ros * (p + 0.5) * length }, leaf, strength);
+            double time = dt - wait;
+            int parts = FsConv.ToInt32(Math.Min(LeafParams.MostParts, Math.Max(1, Math.Ceiling(ros * time / LeafParams.PartMetres))));
+            double length = time / parts;
+            for (int p = 0; p < parts; p++)
+            {
+                double from = d + ros * (p + 0.5) * length;
+                if (from > reach && env.AirT[k] <= LeafParams.ReachAir) break;
+                heat += length * DryingHeat(e with { Distance = from }, leaf, strength);
+            }
             if (heat > 0) Lost[k] = (float)Math.Min(1, FsConv.D(Lost[k]) + heat / FullHeat(leaf, e.AirC));
         }
     }
