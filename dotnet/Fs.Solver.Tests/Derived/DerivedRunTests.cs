@@ -110,6 +110,28 @@ public sealed class DerivedRunTests
     }
 
     /// <summary>
+    /// What:  updating the leaves every 30 s gives the share of an update at each step, to 0.10 on average over the cells that dried.
+    /// Why:   the longer time saves cost; without the heat just before the front it lost two in three of the dry cells.
+    /// ELI18: We look at the leaves less often to save time. The result must stay nearly the same.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Derived")]
+    public void LeafLayer_UpdateEvery30Seconds_AgreesWithEachStep()
+    {
+        // Arrange
+        Run each = Run.To(Fire(), End, new SimulationOptions { Tier = TierRequest.Fast, Derived = new DerivedOptions { LeafDrying = true, LeafUpdateSeconds = 0 } });
+        float[] a = Last(each, DerivedFields.LeafLayer);
+
+        // Act
+        float[] b = Last(On.Value, DerivedFields.LeafLayer);
+
+        // Assert
+        int[] dried = [.. Enumerable.Range(0, a.Length).Where(k => a[k] > 0 || b[k] > 0)];
+        double mean = dried.Average(k => Math.Abs(a[k] - (double)b[k]));
+        Assert.IsTrue(dried.Length > 100 && mean <= 0.10, $"mean difference {mean:F3} over {dried.Length} cells, dry {a.Count(v => v >= 1)} and {b.Count(v => v >= 1)}");
+    }
+
+    /// <summary>
     /// What:  going back to 15 minutes and running on gives the same ash and the same dry leaves, bit for bit.
     /// Why:   the replay after a rewind starts from a checkpoint; a field left out of it would stay in the future.
     /// ELI18: Go back in time and run again. You must see the same ash and the same leaves.

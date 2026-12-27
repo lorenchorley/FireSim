@@ -26,6 +26,7 @@ public sealed class LeafDrying
 
     readonly GridSpec _g;
     readonly FuelMap _fuel;
+    readonly double _every;
     /// <summary>The fuel of one cell. The arrays of the map hold NaN where the value of the fuel type counts, so they are never read directly.</summary>
     readonly CellFuelParams _cell = FuelMapExt.MakeCellFuelParams();
 
@@ -40,8 +41,9 @@ public sealed class LeafDrying
     /// <summary>Share of the leaf water that is gone (0 to 1), one float per cell. The brown share of the green is taken as the same number (chosen).</summary>
     public float[] Lost { get; }
 
-    public LeafDrying(FuelMap fuel)
+    public LeafDrying(FuelMap fuel, double updateSeconds = LeafParams.UpdateSeconds)
     {
+        _every = updateSeconds;
         _g = fuel.Grid;
         _fuel = fuel;
         Lost = new float[_g.Nx * _g.Ny];
@@ -145,7 +147,8 @@ public sealed class LeafDrying
     public void Step(double dt, FireSpreadModel fire, SpreadEnvironment env, HotCells hot)
     {
         Due += dt;
-        if (Due < LeafParams.UpdateSeconds - 1e-6 && hot.Count > 0) return;
+        if (Due < _every - 1e-6 && hot.Count > 0) return;
+        double now = env.Time + dt;
         dt = Due;
         Due = 0;
         if (hot.Count == 0) return;
@@ -163,7 +166,15 @@ public sealed class LeafDrying
         {
             int k = band[q];
             double d = phi[k];
-            if (!(d > 0)) continue;
+            double wait = 0;
+            if (!(d > 0))
+            {
+                // The front reached this cell since the last update: the leaves had the time before that, with the front very near.
+                double since = now - FsConv.D(field.ArrivalTime[k]);
+                if (!(since < dt)) continue;
+                wait = Math.Max(0, since);
+                d = 0;
+            }
             int i = k % nx, j = k / nx;
             double reach = _reach[j / _block * _blocksX + i / _block];
             if ((d > reach && (reach == 0 || env.AirT[k] <= LeafParams.ReachAir)) || Lost[k] >= 1) continue;
@@ -188,7 +199,8 @@ public sealed class LeafDrying
             double strength = PlumeStrength(e.Intensity);
             double ros = Math.Max(0, FsConv.D(field.Ros[src]));
             // The front came nearer in this time: the earlier parts saw it farther away.
-            for (int p = 0; p < parts; p++) heat += part * DryingHeat(e with { Distance = d + ros * (p + 0.5) * part }, leaf, strength);
+            double length = wait > 0 ? (dt - wait) / parts : part;
+            for (int p = 0; p < parts; p++) heat += length * DryingHeat(e with { Distance = d + ros * (p + 0.5) * length }, leaf, strength);
             if (heat > 0) Lost[k] = (float)Math.Min(1, FsConv.D(Lost[k]) + heat / FullHeat(leaf, e.AirC));
         }
     }

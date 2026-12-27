@@ -83,4 +83,6 @@ public sealed class DerivedOptions
 {
     public bool Ash { get; set; }
     public bool LeafDrying { get; set; }
+    /// <summary>Simulated time (s) between two updates of the leaves; 0: each step, which only a test needs.</summary>
+    public double LeafUpdateSeconds { get; set; } = LeafParams.UpdateSeconds;
 }

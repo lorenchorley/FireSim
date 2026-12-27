@@ -76,8 +76,11 @@ happens. The heat to warm the leaf is counted together with the heat to boil its
 Steam: `LeafDrying.WaterLost(k)` gives kg/m² of water that the canopy of a cell has lost: canopy load × water × share. The
 steam between two pictures is the difference. It is the only steam that follows from the calculation.
 
-Not modelled: leaves that die at 60 °C and turn brown hours later, drying by the sun or by the dry air, the drying of the
-last metres inside the 30 s in which the front reaches a cell. The leaf layer of a picture can be up to 30 s old.
+A cell that the front reaches between two updates gets the heat of the time before the front came, from its arrival time.
+The leaf layer of a picture can be up to 30 s old.
+
+Not modelled: leaves that die at 60 °C and turn brown hours later, drying by the sun or by the dry air, and what the fire
+does to the leaves after it has reached the cell.
 
 ## What a look must say
 

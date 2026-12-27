@@ -27,7 +27,7 @@ public sealed class DerivedFields
     DerivedFields(DerivedOptions o, Terrain terrain, FuelMap fuel, double seed)
     {
         if (o.Ash) Ash = new AshFall(terrain.Grid, terrain.Elevation, seed);
-        if (o.LeafDrying) Leaves = new LeafDrying(fuel);
+        if (o.LeafDrying) Leaves = new LeafDrying(fuel, o.LeafUpdateSeconds);
     }
 
     /// <summary>Null when nothing is asked for: the run then does no work and holds no memory for them.</summary>
