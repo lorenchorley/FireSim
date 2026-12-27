@@ -1,6 +1,7 @@
 /**
- * G16 [burnt ground], J12 [what the fire left], G5 [light from the fire], H17 [the morning after] and J13 [rain on the burnt ground], and G17 [real ground and rock] with H16 [fire at the cliff] of
- * land/realGround.ts: one object, because all change the same ground. Today's ground keeps its mesh,
+ * G16 [burnt ground], J12 [what the fire left], G5 [light from the fire], H17 [the morning after] and J13 [rain on the burnt ground],
+ * and G17 [real ground and rock] with H16 [fire at the cliff] of land/realGround.ts and the damp ground of J15 [green creeks]:
+ * one object, because all change the same ground. Today's ground keeps its mesh,
  * its uniforms and its whole text; the material is changed for one with the text of groundGlsl.ts while a look is on, and put
  * back when it goes off. What is simulated and what is decoration is listed in LOOKS.md.
  */
@@ -9,6 +10,7 @@ import type { SimSnapshot } from '../../../../../src/core/types';
 import type { SceneInside } from '../../air/sceneInside';
 import type { Look, LookFrame, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
+import type { DampMap } from '../land/country';
 import { RealGround } from '../land/realGround';
 import { realGroundText } from '../land/realGroundGlsl';
 import { prepareShaders } from '../prepare';
@@ -20,7 +22,7 @@ import { threadPlaces, Threads } from './threads';
 import { wetness } from './wetField';
 
 export class GroundLook implements Look {
-  readonly ids: readonly LookId[] = ['g16', 'j12', 'g5', 'h17', 'j13', 'g17', 'h16'];
+  readonly ids: readonly LookId[] = ['g16', 'j12', 'g5', 'h17', 'j13', 'g17', 'h16', 'j15'];
   /** It changes the ground and the trees themselves and adds threads of smoke: the picture is not needed. */
   readonly plain = true;
   private on: ReadonlySet<LookId> = new Set();
@@ -38,13 +40,14 @@ export class GroundLook implements Look {
   private aux: THREE.DataTexture;
   /** Today's bytes for the trees, while ours stand in for them. */
   private auxToday: unknown = null;
-  private readonly real = new RealGround();
+  private readonly real: RealGround;
   /** The snapshot whose wetness is in `uWet`: read only while J13 is on. */
   private wetOf: SimSnapshot | null = null;
   private readonly threads: Threads;
   private burnt = 0;
 
-  constructor(private readonly inside: SceneInside, view: Record<string, THREE.IUniform>) {
+  constructor(private readonly inside: SceneInside, view: Record<string, THREE.IUniform>, damp: DampMap) {
+    this.real = new RealGround(damp);
     this.burn = bytes(new Uint8Array(4), 1, 1);
     this.aux = bytes(new Uint8Array(4), 1, 1);
     this.u = { uBurn: { value: this.burn }, uBurntOn: { value: 0 }, uLeftOn: { value: 0 }, uMove: view.uClock!, uWet: { value: 0 }, ...this.real.u };

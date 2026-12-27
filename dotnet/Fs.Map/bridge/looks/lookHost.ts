@@ -21,6 +21,8 @@ import { PlantFlamesLook } from './land/plantFlames';
 import { PlantStore } from './land/plantStore';
 import { GroundFirst } from './land/groundFirst';
 import { TreesLook } from './land/treesLook';
+import { DampMap } from './land/country';
+import { UndergrowthLook } from './land/undergrowthLook';
 import { prepareShaders } from './prepare';
 import { DetailControl } from './stepDown';
 import { SkyLook } from './sky/skyLook';
@@ -91,6 +93,7 @@ export class LookHost {
   private readonly today: THREE.WebGLRenderer['render'];
   private readonly fields = new LookFields();
   private readonly plants = new PlantStore();
+  private readonly damp = new DampMap();
   private readonly groundFirst = new GroundFirst();
   private picture: THREE.WebGLRenderTarget | null = null;
   private joined: THREE.WebGLRenderTarget | null = null;
@@ -129,8 +132,9 @@ export class LookHost {
     }; // prettier-ignore
     this.volume = new VolumeLook(this.view, this.fields);
     this.add(this.volume);
-    this.add(new GroundLook(inside, this.view));
-    this.add(new TreesLook(inside, this.plants, tier));
+    this.add(new GroundLook(inside, this.view, this.damp));
+    this.add(new TreesLook(inside, this.plants, this.damp, tier));
+    this.add(new UndergrowthLook(inside, this.damp, tier));
     this.add(new PlantFlamesLook(inside, this.plants, this.view, this.fields, tier));
     this.add(new EmberLook(this.view));
     this.add(new FineLook(this.view));
