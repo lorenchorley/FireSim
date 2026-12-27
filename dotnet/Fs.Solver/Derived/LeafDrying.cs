@@ -37,6 +37,8 @@ public sealed class LeafDrying
     float[] _topIntensity = [], _topFlame = [];
     double[] _reach = [];
     int _block, _blocksX;
+    /// <summary>One bit per cell: a cell that gives heat is this one or touches it.</summary>
+    readonly uint[] _beside;
 
     /// <summary>Share of the leaf water that is gone (0 to 1), one float per cell. The brown share of the green is taken as the same number (chosen).</summary>
     public float[] Lost { get; }
@@ -47,6 +49,7 @@ public sealed class LeafDrying
         _g = fuel.Grid;
         _fuel = fuel;
         Lost = new float[_g.Nx * _g.Ny];
+        _beside = new uint[(Lost.Length >> 5) + 1];
     }
 
     /// <summary>The leaves of a fuel type; null where nothing grows.</summary>
@@ -187,6 +190,9 @@ public sealed class LeafDrying
             gy /= gn;
             int ci = Math.Clamp(FsConv.ToInt32(FsConv.Round(i - d / cell * gx)), 0, nx - 1);
             int cj = Math.Clamp(FsConv.ToInt32(FsConv.Round(j - d / cell * gy)), 0, ny - 1);
+            int nearest = cj * nx + ci;
+            // Most of a front no longer burns: one bit saves the search.
+            if ((_beside[nearest >> 5] >> (nearest & 31) & 1) == 0) continue;
             int src = Burning(field, heatNow, ci, cj);
             if (src < 0) continue;
             double flame = FsConv.D(field.FlameHeight[src]);
@@ -198,7 +204,7 @@ public sealed class LeafDrying
             double heat = 0;
             double strength = PlumeStrength(e.Intensity);
             // How fast the front came near: its speed at the nearest point. The strongest fire beside that point is often faster.
-            float near = field.Ros[cj * nx + ci];
+            float near = field.Ros[nearest];
             double ros = near > 0 ? FsConv.D(near) : Math.Max(0, FsConv.D(field.Ros[src]));
             // The front came nearer in this time: the earlier parts saw it farther away.
             double time = dt - wait;
@@ -232,11 +238,19 @@ public sealed class LeafDrying
         Array.Clear(_reach);
         Array.Clear(_topIntensity);
         Array.Clear(_topFlame);
+        Array.Clear(_beside);
         int rows = _reach.Length / _blocksX;
         foreach (int k in hot.Cells)
         {
             if (f.BurnState[k] != (byte)BurnState.Burning) continue;
-            int bx = k % _g.Nx / _block, by = k / _g.Nx / _block;
+            int ci = k % _g.Nx, cj = k / _g.Nx;
+            for (int j = Math.Max(0, cj - 1); j <= Math.Min(_g.Ny - 1, cj + 1); j++)
+                for (int i = Math.Max(0, ci - 1); i <= Math.Min(_g.Nx - 1, ci + 1); i++)
+                {
+                    int n = j * _g.Nx + i;
+                    _beside[n >> 5] |= 1u << (n & 31);
+                }
+            int bx = ci / _block, by = cj / _block;
             for (int y = Math.Max(0, by - 1); y <= Math.Min(rows - 1, by + 1); y++)
                 for (int x = Math.Max(0, bx - 1); x <= Math.Min(_blocksX - 1, bx + 1); x++)
                 {
