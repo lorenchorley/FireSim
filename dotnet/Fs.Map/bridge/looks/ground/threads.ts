@@ -64,7 +64,7 @@ void main() {
   if (shown < 0.01) { gl_Position = vec4(0.0, 0.0, -2.0, 1.0); return; }
   float seed = fract(rank * 971.3);
   float tall = mix(mix(7.0, 20.0, seed), mix(50.0, 110.0, seed), big) * mix(1.0, 0.4, vSteam);
-  if (vHaze > 0.0) tall = mix(7.0, 13.0, seed);
+  if (vHaze > 0.0) tall = mix(mix(20.0, 38.0, seed), mix(7.0, 13.0, seed), vSteam); // the haze must rise over the trees to be seen
   float h = position.y * tall;
   vec2 lean = uWind * min(0.7, 0.10 * speed) / max(speed, 0.1);
   float s = seed * 40.0, curl = (sin(h * 0.33 - uMove * 0.7 + s) + 0.5 * sin(h * 0.81 - uMove * 1.1 + 2.0 * s)) * 0.035 * h * (big > 0.5 ? 0.35 : 1.0);
