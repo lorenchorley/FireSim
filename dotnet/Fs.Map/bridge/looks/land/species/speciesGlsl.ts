@@ -102,7 +102,7 @@ vec3 leafOf(vec4 t, float below) {
   bool flower = vTile > ${SpeciesTile.Candle}.0 - 0.5;
   float one = vMore.y, other = fract(vMat.z * 37.0 + one * 7.0);
   // The paler side is the one that looks to the ground.
-  vec3 green = mix(uTop, uUnder, 0.8 * below);
+  vec3 green = mix(uTop, uUnder, 0.6 * below);
   green *= 0.82 + 0.36 * other;
   green = mix(green, green * vec3(1.16, 1.02, 0.68), 0.4 * one * one);
   vec3 c = mix(green, flower ? uFlower : uNew, t.g);
@@ -140,7 +140,7 @@ ${BARK}
 ${LEAF}
 void main() {
   vec3 view = normalize(uEye - vAt), n = normalize(vN), albedo;
-  float wrap = 0.05, through = 0.0, gloss = 0.0, cover = 1.0, open = vMat.y;
+  float below = 0.0, wrap = 0.05, through = 0.0, gloss = 0.0, cover = 1.0, open = vMat.y;
   if (vMat.x < 0.5) {
     if (dot(n, view) < 0.0 && !gl_FrontFacing) n = -n;
     vec3 bent;
@@ -158,7 +158,8 @@ void main() {
       wrap = 0.35;
     } else {
       vec3 flat0 = normalize(cross(dFdx(vAt), dFdy(vAt)));
-      albedo = leafOf(t, smoothstep(0.1, 0.6, -flat0.y * sign(dot(flat0, view))));
+      below = smoothstep(0.1, 0.6, -flat0.y * sign(dot(flat0, view)));
+      albedo = leafOf(t, below);
       bool flower = vTile > ${SpeciesTile.Candle}.0 - 0.5;
       wrap = 0.4;
       through = flower ? 0.1 : uState > 1.5 && uState < 2.5 ? 0.25 : 0.75;
@@ -169,6 +170,8 @@ void main() {
   float lit = sunlight(vShade, vMat.x < 0.5 ? 0.0016 : 0.0024);
   float ndl = dot(n, uSun);
   float day = clamp((ndl + wrap) / (1.0 + wrap), 0.0, 1.0);
+  // A side that looks to the ground gets no sun on it, only what comes through.
+  day *= 1.0 - 0.7 * below;
   float back = clamp((-ndl + 0.35) / 1.35, 0.0, 1.0) * through;
   float glare = pow(clamp(dot(-view, uSun), 0.0, 1.0), 5.0) * through;
   vec3 sky = mix(uGroundCol, uSkyCol, 0.5 + 0.5 * n.y);
