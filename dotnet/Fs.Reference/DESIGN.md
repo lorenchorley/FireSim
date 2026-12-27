@@ -331,3 +331,65 @@ W3 is the one that matters for a user: where the fire is. W1 and W2 say whether 
 **Limits known before the run.** Both programs spread the heat over the same depth of 50 m and use the same rule for what the head feels, so an error in these is not seen. A6 (section 9) says that the reference's strongest downward winds can be 6.5 % too weak. Whether the heath formula holds in a wind this weak is not asked here; both programs use the same one.
 
 **Result** (levels 1 and 2): [COMPARISON.md](COMPARISON.md), "Heath in a weak wind".
+
+## 12. Study: why the application draws in too much air in the heath case
+
+Written before its runs. Section 11 found that the wind towards the fire in `standard` is 0.377 m/s on all sides at 400 m, against 0.192 in the reference (`fast` 0.311, `high` 0.282). The question: **which part of the application's air model makes it?** No product code changes. The study works on a copy of the source in the container, in which the constants of the air model are read from the environment (`Fs.Reference.Cli/Study/air.sh`). With nothing set, the copy must give the numbers of section 11 to every shown digit; otherwise nothing else counts.
+
+**What differs, from reading both programs**
+
+| | Application, `standard` | Reference |
+|---|---|---|
+| Air | constant density except for buoyancy (Boussinesq), heating at most 60 K | compressible |
+| Cells of the air at the fire | 133 m, lowest level 30 m, time step 3 to 12 s | 100 and 50 m, lowest 60 and 30 m, step 2 and 1 s |
+| Mixing length across / up at 50 m | 33 m / 0.25 of the level (7.5 m and more) | 18 m, near the ground 0.4 of the height: 13 m, the same in all directions |
+| Limit of the mixing | 0.1 cell²/step | none (the step is made shorter) |
+| Ground drag | logarithmic, from fuel height; the part of the wind without fire is given back | logarithmic, roughness 0.1 m |
+| Sides, size | strip and weak pull towards the wind without fire, 6 km | strip, 5.6 km |
+| Advection | semi-Lagrangian, up to 3 cells a step | fluxes of 5th and 3rd order |
+| From 50 to 10 m | 0.80 | 0.74 |
+
+**One change at a time**, tier `standard`, 10 m fire cells, the case of section 11:
+- *Mixing*: constant 0.25 to 0.18, 0.10, 0 and 0.35; limit 0.1 to 0.05 and 0.2; the length of the reference (isotropic, Mason and Thomson 1992); heat mixed as fast as momentum instead of three times faster.
+- *Ground drag*: none, twice.
+- *Heat*: depth 50 m to 30 (the least the lowest level allows), 100 and 200 m.
+- *Pressure solve*: tolerance 1e-3 to 1e-6 with up to 30 more rounds; only one round.
+- *Sides and size*: strip off, pull off, domain 4.8 and 9 km with the same air cells.
+- *Levels near the ground*: lowest 15 and 60 m; *top*: 5 km.
+- *Air cells*: 100 m and 67 m. *Step*: at most 3 s.
+- *Limit of the heating*: 60 K to 1000 K.
+- `fast` has none of these. Its wind is the gradient of a potential, with the constant `PyroK` that the plan marks as not verified: 6e-4 to half and twice, and its smoothing over 300 s.
+- **The other way round**, in the reference at level 1: mixing constant 0.25 and no wall length, both, 0.10, no ground drag, heat depth 100 m. A cause must move both programs the same way.
+
+**Measured for each**: W1 and W2 of section 11 (mean of minutes 3 to 6); W3 (area and head at 6 minutes with and without the wind of the fire); the wind without a fire, from a run that is never lit, at 10 m over the place of the fire. The wind that the fire makes is given in two ways: as the application shows it, and as the run with fire less the run that was never lit, which is how the reference measures it.
+
+**Marks** (choices, not values from a source). The excess is `standard` less the reference, level 2: 0.185 m/s on all sides at 400 m, and 0.260 to the side at 300 m, where the reference is settled best.
+- S1: a change is **the cause** when it alone takes away at least half of the excess at both places; it **contributes** when it takes away at least a fifth at one of them; otherwise it is **not the cause**.
+- S2: the size of the domain, the pressure solve, the step and the limits are numerics. If one of them moves the inflow at one of the two places by more than 10 %, the application's own result is not settled there, and that is said whatever its sign.
+- S3: a proposal must keep W2; keep W3 within 10 %; move area and head at 6 minutes by less than the limits of section 11 (0.075 ha, 0.9 m); and move the wind without a fire by less than 2 %.
+- S4: a proposal needs a published source for its form **and** its number. The reference may confirm it but does not choose the number. If there is no source, the proposal says so and is not recommended.
+
+**Second round, chosen after 15 rows of the first were read** (as it is; constants 0, 0.18, 0.35; the reference's length; no drag; heat 30 and 100 m; solve; heat as momentum; limit of the heating; cells 100 m; step 3 s; limit 0.05 and 0.2). The marks stay as they are. So far the wind follows the limit of the mixing and the step, and a higher limit does what a shorter step does. The limit is 0.1 cell²/step, so the longer the step, the less the air may mix. The suspicion: with steps of up to 12 s the limit, not the turbulence, decides. The rows that can prove this wrong:
+- *step of 3 s with the limits held at the values of a 12 s step* (`CapH`, `CapV` = 0.25): if the wind stays as it is, the limit acts and not the step;
+- *no limit up* (that part is solved implicitly and is stable without one); *no limit across*, with that part of the step cut into pieces short enough to be stable (at most 0.2 cell² per piece; the bound for the scheme is 0.25); *neither*;
+- the share of the cells in the plume (more than 1 K warmer) whose mixing is cut by the limit, and the mean step.
+
+**Third round, chosen after the second was read** (without the limit across, W1 is met; the limit up, the pressure solve, the strip and the drag do nothing). Being near the reference is not enough: without the limit the plume in the application is also slower (3 m/s against 7) and ends lower. So two more questions, with a mark each:
+- S5: *is the result without the limits settled?* With the limits off, a step of 3 s, air cells of 100 m and of 67 m must each leave the inflow within 10 % at both places. If so, the limit was the numerical fault and the equations of the application give this wind by themselves; if not, the agreement with the reference at 133 m is luck, and that is said.
+- *The same turbulence in both programs*: the length of the reference with the limits off, in the application, at 133, 100 and 67 m. If the inflow then still differs by more than a third, something other than turbulence differs too.
+- The limit across at 0.25 instead of 0.1 (the bound of the scheme, one piece) is tried as the cheapest form.
+- The rest of the first list: domain (4.8 and 9.2 km, so that the cell stays 133 m), lowest level 15 and 60 m, top 5 km, cells 67 m, no pull, and `fast`.
+
+**Fourth round, chosen after the third was read.** S5 is not met: without the limits the inflow at 400 m is 0.166 m/s, but 0.243 with a step of 3 s. The agreement at 133 m is luck. But the air cells stand out: at 67 m `standard` gives 0.219 as it is and 0.174 with the length of the reference, against 0.192. The question is now whether 67 m is settled. Marks as in S5: cells of 50 m and a step of 3 s must each leave the inflow at 67 m within 10 % at both places, for the application as it is and with the length of the reference. The rest of the changes in the reference (constant 0.10, no wall length, heat depth 100 m) are run too.
+
+**Fifth round: the candidate for a proposal.** Cells of 67 m in `high`, which today has 100 m, by the same marks (W1, and S3 against `high` as it is). In the same job `standard` as it is and with 67 m, so that the times can be compared.
+
+The results of all five rounds are in [COMPARISON.md](COMPARISON.md).
+
+## 13. Study: what the pulses of heat do to the smoke and the wind
+
+Written before its runs. In a slow fire with large cells, a whole row of cells lights at once, and the heat into the air jumps (section 11: 91 to 1865 MW with cells of 30 m). Case heath-calm, `standard`, 12 minutes, cells of 30 and 10 m: today, and with the heat of each cell starting evenly over the time that the front needs to cross the cell (cell size over the speed at which the cell was reached). The amount of heat stays the same and comes on average half a crossing later. Only in the copy of the source.
+
+Minute by minute: heat, strongest wind up, amount of smoke in the air, its mean height, the height below which 95 % of it is, the wind of the fire to the side at 400 m. The run with 10 m cells and the even heat is taken as the truth, because its pulses are the smallest. Marks (choices), over minutes 3 to 12:
+- H1: the pulses matter for the smoke if the height of 95 % or the mean height with 30 m cells is on average more than 10 % away from the truth; for the wind, the same with the wind to the side.
+- H2: spreading the heat helps if it brings that mean distance down by at least half, and it must not move the burnt area at 12 minutes by more than 1 %.

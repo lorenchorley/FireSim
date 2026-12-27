@@ -2,6 +2,7 @@
 // The data folder holds: preferences.json, window.json, log.txt (this start only), cache (downloads), webview (files of WebView2).
 using Fs.App;
 using Fs.App.Contracts;
+using Fs.Cliffs.App;
 using Fs.Scenario.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -77,6 +78,7 @@ public static class Program
         services.AddSingleton<IPhoneLink>(link);
         services.AddSingleton<IOwnFinerGrids, WindowsMemory>();
         services.AddFireSimApp();
+        services.AddDesktopCliffs(options.DataFolder); // cliffs from a photo: only this shell has it
         window.ShowScreens(services.BuildServiceProvider(), settings.Get());
         Application.Run(window);
         Task.Run(link.TurnOff).Wait(6000); // tells the phones that this computer goes away

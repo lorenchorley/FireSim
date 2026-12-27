@@ -16,7 +16,20 @@ public sealed class LevelSetSpreadParams
     public double BurntExtensionMaxExtraCells { get; set; } = 2;
     public int SweepIterations { get; set; } = 2;
     public double IgnitionRadiusCells { get; set; } = 0.75;
+
+    /// <summary>
+    /// A drawn area starts with the size drawn, plus its own radius if it has one; an area that holds no cell centre is made larger only until it lights the
+    /// nearest cell. Off, as in the TypeScript: every area is made larger by <see cref="IgnitionRadiusCells"/> on all sides. Points and lines always are.
+    /// </summary>
+    public bool AreaAsDrawn { get; set; }
     public double NormalEps { get; set; } = 0.000001;
+
+    /// <summary>
+    /// The front moves with slopes of second order in the cell size, and burnt cells follow the same equation as the others: <see cref="BurntExtension"/> has
+    /// no effect then. Off, as in the TypeScript: a burnt cell keeps falling at the speed that it had when it burnt, which pushes the flanks outwards,
+    /// most when the wind blows across the grid, and more with smaller cells. The vector form of the kernel is not used when this is on.
+    /// </summary>
+    public bool SecondOrder { get; set; }
 }
 
 public sealed class HybridParams
@@ -141,6 +154,12 @@ public sealed class JunctionParams
     public double BoostFraction { get; set; } = 0.5;
     public double GeomCap { get; set; } = 6;
     public double TauS { get; set; } = 300;
+
+    /// <summary>
+    /// A junction needs two fronts that close on each other. Off, as in the TypeScript: the two sides of the tip of a narrow fire count too,
+    /// although they move apart, and the tip of a single fire is made faster.
+    /// </summary>
+    public bool OnlyClosing { get; set; }
 }
 
 public sealed class DebrisParams
@@ -177,6 +196,12 @@ public sealed class HeatParams
     public double CutoffTau { get; set; } = 7;
     public double BurningTau { get; set; } = 3;
     public double MinTauS { get; set; } = 1;
+
+    /// <summary>
+    /// A cell gives its heat over the time in which the front crosses it. Off, as in the TypeScript: all of it from the moment at which the front reaches its
+    /// centre, so the heat of a slow fire on large cells comes in pulses. The heat of a cell over all time is the same.
+    /// </summary>
+    public bool FollowsFront { get; set; }
 }
 
 public sealed class NcParams

@@ -41,6 +41,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fs.App\Fs.App.csproj" />
+    <ProjectReference Include="..\Fs.Cliffs.App\Fs.Cliffs.App.csproj" />
     <ProjectReference Include="..\Fs.Host\Fs.Host.csproj" />
   </ItemGroup>
 
