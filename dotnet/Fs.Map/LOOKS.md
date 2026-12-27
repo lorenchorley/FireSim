@@ -302,7 +302,7 @@ Trees throw no beams: single trees are not in the simulation.
 - **No line of dust and cloud.** The first idea of J17 was a line that crosses the map. The simulation has no such line: in `hot-nw-sw-change` the weather turns from 310 to 230 degrees within an hour (half of it two hours after the start), and it turns everywhere at once. Measured on 27 December 2026 on `katoomba6-fast-4h` (every five minutes) and `katoomba3-standard-4h` (air in three dimensions; six times). At two hours the middle of all places has turned by 53 % at 10 m, 663 m and 2,794 m alike in the first run, and by 50 %, 49 % and 50 % in the second. The spread between places is the shape of the land: it is there before the change as well, and it is widest near the ground.
 - **Not low first, then high.** For the same reason the smoke does not turn near the ground first.
 - **The smoke swings round, and the long side of the fire becomes its front:** both are simulated and drawn by G9 and G4. In `katoomba6-fast-4h` 59 % of the power of the new fire ran to the east at 1 h 45 min, and 67 % to the north at 2 h 10 min.
-- **At most 55 % is hidden** of what lies behind the dust. Coloured layers, zones and coded trees: no dust (rule 3).
+- **At most 32 % is hidden** of what lies behind the dust, 13 % at night: burnt ground must stay dark, because it can be a refuge. Coloured layers, zones and coded trees: no dust (rule 3).
 - The wind before comes from what was shown, or, after a jump in time, from the weather of the scenario. A change that a trainer adds is known only when the run was shown before it.
 
 While a coloured layer, the zones or coded trees are shown, G10 is off, and G19, H9 and J6 leave ground and trees as today draws them (rule 3). Only the sky and the smoke change.

@@ -35,15 +35,16 @@ vec3 dustGround(vec3 c, vec3 place, float dist) {
   vec2 d = textureLod(uDust, uv, 0.0).rg * vec2(uDustMix, 1.0 - uDustMix) * rim.x * rim.y;
   if (d.x + d.y <= 0.004) return c;
   float amount = 0.0;
-  if (d.x > 0.002) amount += d.x * (0.25 + 0.75 * dustStreaks(place.xy, uDustWind));
-  if (d.y > 0.002) amount += d.y * (0.25 + 0.75 * dustStreaks(place.xy, uDustWindOld));
+  if (d.x > 0.002) amount += d.x * (0.08 + 0.92 * dustStreaks(place.xy, uDustWind));
+  if (d.y > 0.002) amount += d.y * (0.08 + 0.92 * dustStreaks(place.xy, uDustWindOld));
   // The layer is thin: a look along the ground goes through much of it, a look from above through little. Trees stand out of it.
   float above = max(place.z - groundAt(place.xy), 0.0);
   float down = max((uCameraPlace.z - place.z) / max(dist, 1.0), 0.0);
   float way = min(dist, 22.0 / max(down, 0.06)) * exp(-above / 14.0);
-  // At most 55 % of what lies behind is hidden: flames, roads and people stay visible.
-  float part = 0.55 * (1.0 - exp(-amount * way * 0.022));
-  vec3 dust = vec3(0.50, 0.41, 0.31) * (uSunLight * 0.55 + uSkyLight) * uLightExposure;
+  // At most 32 % of what lies behind is hidden: burnt ground stays dark, because it can be a refuge; flames and roads stay visible.
+  // Without daylight dust is hardly seen.
+  float part = 0.32 * (1.0 - 0.6 * uNight) * (1.0 - exp(-amount * way * 0.022));
+  vec3 dust = vec3(0.38, 0.32, 0.26) * (uSunLight * 0.55 + uSkyLight) * uLightExposure;
   return mix(c, dust, part);
 }
 `;
