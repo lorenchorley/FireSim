@@ -65,7 +65,7 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'j3', name: 'The range at night', built: true },
   { id: 'j6', name: 'Copper light', built: true },
   { id: 'j16', name: 'Cliff country at sunset', built: false },
-  { id: 'j17', name: 'The wind change', built: false },
+  { id: 'j17', name: 'The wind change', built: true },
   { id: 'g6', name: 'Hot air', built: true },
   { id: 'g20', name: 'Film camera', built: true },
   { id: 'h20', name: 'Heat camera', built: false },

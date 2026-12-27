@@ -91,7 +91,7 @@ public static class MapLooks
         new("j3", "The range at night", true, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "The fire lights smoke and cloud from below in red."),
         new("j6", "Copper light", true, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Smoke before the sun turns the day copper."),
         new("j16", "Cliff country at sunset", false, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Orange rock walls and blue ridges."),
-        new("j17", "The wind change", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "A line of dust and cloud arrives with the new wind."),
+        new("j17", "The wind change", true, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "While the wind turns, dust and ash blow over open and burnt ground in the new direction."),
         // Camera
         new("g6", "Hot air", true, LookGroup.Camera, LookControl.Small, LookFrom.Light, "The view trembles above the flames."),
         new("g20", "Film camera", true, LookGroup.Camera, LookControl.Switch, LookFrom.Balanced, "Brightness that adapts to the flames, and glare."),
