@@ -6,7 +6,7 @@
  * cover=80 humidity=90 (other weather for the sky only: clouds and humidity in per cent)  view=under (on the ground, downwind of the fire)
  * views=near,wide (the views that are measured)  view=smoke (on the ground inside the smoke)
  * overlay=slope (a coloured layer of the map on the ground)
- * eye=EAST,NORTH,UP,AZIMUTH,DOWN (a free view: metres, metres over the ground, degrees)
+ * eye=EAST,NORTH,UP,AZIMUTH,DOWN (a free view: metres, metres over the ground, degrees)  view=level (the app's eye level, at this place, UP and DOWN are not used)
  */
 import { createMap } from '../bridge/bridge';
 import { cleanLooks, LOOKS, VIEWS } from '../bridge/looks/looks';
@@ -128,6 +128,12 @@ async function main(): Promise<void> {
     };
     const eye5 = params.get('eye')?.split(',').map(Number);
     if (kind === 'free' && eye5?.length === 5) return stand(eye5[0]!, eye5[1]!, eye5[2]!, eye5[3]!, eye5[4]!);
+    if (kind === 'level' && eye5?.length === 5) {
+      const a = (eye5[3]! * Math.PI) / 180;
+      rig.setMode('ground', { user: [eye5[0]!, eye5[1]!], lookAt: [eye5[0]! + 200 * Math.sin(a), eye5[1]! + 200 * Math.cos(a)] });
+      (view as any).vegetation?.setNearCull(24); // as SceneView.setViewMode
+      return;
+    }
     if (kind === 'smoke' && s.atmosphere) {
       // On the ground in the thickest smoke that lies at least 250 m from the flames, looking to the fire.
       const f = smokeFromAir(s.atmosphere, (view as any).atmBase);

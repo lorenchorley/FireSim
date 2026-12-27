@@ -14,7 +14,7 @@ public sealed class PictureControlTests
         public LookCost[]? Costs { get; set; }
         public Task SetLooks(string[] ids) { Looks.Add(string.Join(' ', ids)); return Task.CompletedTask; }
         public Task SetPicture(MapPicture picture) { Pictures.Add(picture); return Task.CompletedTask; }
-        public Task<LookCost[]> MeasureLooks(IReadOnlyList<string[]> sets, int detail, int maxMs) => Task.FromResult(Costs ?? [.. sets.Select((s, i) => new LookCost(s, 5 + i, 7 + i, null))]);
+        public Task<LookCost[]> MeasureLooks(IReadOnlyList<string[]> sets, int detail, int maxMs) => Task.FromResult(Costs ?? [.. sets.Select((s, i) => new LookCost(s, 5 + (i * 0.1), 7 + (i * 0.1), null))]);
         public Task<PictureCost[]> TestPicture(double[] sharpness, int ms) => Task.FromResult(sharpness.Select(s => new PictureCost(s, 10, 12)).ToArray());
         public Task StopMeasuring() => Task.CompletedTask;
         public Task<string?> GraphicsChip() => Task.FromResult<string?>("chip");
@@ -42,7 +42,7 @@ public sealed class PictureControlTests
         public FakeMap Map { get; } = new();
         public FakeWarmth Warmth { get; } = new();
         public HandClock Clock { get; } = new();
-        public List<string> Notices { get; } = [];
+        public List<PictureNotice> Notices { get; } = [];
         public List<StartLayers> Layers { get; } = [];
         public PictureControl Control { get; }
 
@@ -156,7 +156,7 @@ public sealed class PictureControlTests
         rig.Map.Lower("detail");
 
         // Assert
-        CollectionAssert.AreEqual(new[] { PictureControl.SLOWER }, rig.Notices);
+        CollectionAssert.AreEqual(new[] { new PictureNotice(PictureControl.SLOWER, false) }, rig.Notices);
     }
 
     /// <summary>
@@ -176,6 +176,66 @@ public sealed class PictureControlTests
 
         // Assert
         Assert.IsEmpty(rig.Notices);
+    }
+
+    /// <summary>
+    /// What:  a map that stays too slow offers the plain picture, also right after the start.
+    /// Why:   a weak computer would stay slow, and the person would not know what helps.
+    /// ELI18: The least detail is still too slow. The notice has a button for the plain picture.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    public void OnLowered_TooSlowRightAfterTheStart_OffersThePlainPicture()
+    {
+        // Arrange
+        var rig = new Rig(computer: true);
+
+        // Act
+        rig.Map.Lower("tooSlow");
+
+        // Assert
+        Assert.IsTrue(rig.Notices.Single().OfferPlain);
+    }
+
+    /// <summary>
+    /// What:  what the map lowered is known until the person changes how it draws.
+    /// Why:   Settings would not say it, or would still say it after the change that solved it.
+    /// ELI18: The map made its picture simpler. The person then chooses another quality. The old message goes away.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    [DataRow(false, "detail")]
+    [DataRow(true, "")]
+    public void LoweredByItself_AfterADrop_HoldsUntilTheNextChoice(bool chooses, string expected)
+    {
+        // Arrange
+        var rig = new Rig(computer: true);
+        rig.Map.Lower("detail");
+
+        // Act
+        if (chooses) rig.Control.UsePlain();
+
+        // Assert
+        Assert.AreEqual(expected, string.Join(' ', rig.Control.LoweredByItself));
+    }
+
+    /// <summary>
+    /// What:  the button of that notice switches all looks off.
+    /// Why:   the button would do nothing and the map would stay slow.
+    /// ELI18: The person presses the button. The map draws the plain picture.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    public void UsePlain_LooksOn_SwitchesThemOff()
+    {
+        // Arrange
+        var rig = new Rig(computer: true);
+
+        // Act
+        rig.Control.UsePlain();
+
+        // Assert
+        Assert.AreEqual("", rig.Map.Looks.Single());
     }
 
     /// <summary>

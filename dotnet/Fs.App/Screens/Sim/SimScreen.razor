@@ -86,7 +86,7 @@
             @if (_notice is not null)
             {
                 @* The map was slow, or the phone got warm: said once, and gone by itself. *@
-                <Snackbar @key="_noticeId" Text="@_notice" ActionLabel="Settings" OnAction="Host.OpenSettings" DurationMs="8000" OnDismiss="() => _notice = null" />
+                <Snackbar @key="_noticeId" Text="@_notice.Text" ActionLabel="@(_notice.OfferPlain ? "Use plain" : "Settings")" OnAction="NoticeAction" DurationMs="@(_notice.OfferPlain ? 20000 : 8000)" OnDismiss="() => _notice = null" />
             }
         </CascadingValue>
     }
@@ -140,7 +140,7 @@
     private (double X, double Y)? _user;
     private PictureControl? _picture;
     private Fs.Map.MapLook? _lookView;
-    private string? _notice;
+    private PictureNotice? _notice;
     private int _noticeId;
     private bool _hidden;
     private bool _disposed;
@@ -266,7 +266,7 @@
         if (view.Kind == "3d")
         {
             _picture = new PictureControl(Settings, Prefs, new ScenePictureMap(view), Warmth, Clock, computer, guess, start,
-                layers => _ctx.SetLayers(l => With(l, layers)), text => _ = InvokeAsync(() => Notice(text)));
+                layers => _ctx.SetLayers(l => With(l, layers)), notice => _ = InvokeAsync(() => Notice(notice)));
             OpenMap.Current = _picture;
         }
 
@@ -299,10 +299,16 @@
         return SettingsScreenModel.GuessPhone(await device.InvokeAsync<DeviceFacts>("deviceFacts")).Tier;
     }
 
-    private void Notice(string text)
+    private void NoticeAction()
+    {
+        if (_notice!.OfferPlain) _picture?.UsePlain();
+        else Host.OpenSettings();
+    }
+
+    private void Notice(PictureNotice notice)
     {
         if (_disposed) return;
-        _notice = text;
+        _notice = notice;
         _noticeId++;
         StateHasChanged();
     }
