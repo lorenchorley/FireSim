@@ -6,7 +6,11 @@ import { fingerprint, lineFire } from '../testRun';
 import { Crown, FIRE_VALUES, NEVER, plantFire, type PlantPlaces } from './plantFire';
 import { flamesOf, FlameKind } from './plantFlames';
 import { inPicture, planPlants, ROOM_LIST, ROOM_SHADER } from './plantPlan';
+import { PlantStore } from './plantStore';
 import { PlantPart, plantMesh } from './treeMaker';
+import { TreesLook } from './treesLook';
+import { DampMap } from './country';
+import type { SceneInside } from '../../air/sceneInside';
 
 /** Plants in the middle of these cells of a fire, 12 m high, with numbers of chance from 0 to 1. */
 function plantsAt(fire: ReturnType<typeof lineFire>, cells: [number, number][]): PlantPlaces {
@@ -208,6 +212,22 @@ describe('inPicture', () => {
     }
     // Assert
     expect([...new Set(missing)]).toEqual([]);
+  });
+});
+
+describe('TreesLook', () => {
+  /** What:  the look waits for plants only while the trees are shown.
+   *  Why:   with a coloured layer on, the map would draw picture after picture for nothing and empty the battery.
+   *  ELI18: The trees are hidden. The program must not wait for them. When they are shown, it must wait until they are ready. */
+  it.each([[false, true], [true, false]])('TreesLook says that it is ready without plants only when the trees are hidden (shown: %s, rule 5)', (visible, expected) => {
+    // Arrange
+    const vegetation = { group: { visible }, style: 'natural', crownSource: () => ({ serial: 1, sets: () => [] }) };
+    const look = new TreesLook({ vegetation, snap: null, fuel: null } as unknown as SceneInside, new PlantStore(), new DampMap());
+    look.setOn(new Set(['g15'] as const));
+    // Act
+    const ready = look.prepare(null as unknown as THREE.WebGLRenderer, new THREE.PerspectiveCamera());
+    // Assert
+    expect(ready).toBe(expected);
   });
 });
 

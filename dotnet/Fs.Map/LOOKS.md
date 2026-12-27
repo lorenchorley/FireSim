@@ -382,7 +382,7 @@ With J11 alone only the low plants come. The new shrubs need G15 as well, becaus
 
 The look does not stop or slow the fire: where a creek is damp enough, the simulation does that. It draws no water and no mist, because the simulation has neither. The map has no lines of creeks: a gully that the map of fuels does not know as wet forest stays as it is.
 
-With a coloured layer or the plain ground on, the ground stays as today (rule 3).
+With a coloured layer or the plain ground on, the ground stays as today, and the low plants of J11 and J15 are not drawn: they would hide the colours (rule 3).
 
 **G6, hot air** (`looks/camera/hotAirLook.ts`)
 

@@ -7,7 +7,7 @@ import type { SceneInside } from '../../air/sceneInside';
 import type { Look, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
 import { prepareShaders } from '../prepare';
-import { fuelOf } from '../ground/groundInside';
+import { fuelOf, groundOf } from '../ground/groundInside';
 import type { DampMap } from './country';
 import { PLANTS_FIRST } from './groundFirst';
 import { lightOf } from './landInside';
@@ -147,7 +147,7 @@ export class UndergrowthLook implements Look {
     if (this.group.parent !== inside.scene) inside.scene.add(this.group);
     const natural = inside.vegetation!.style === 'natural' && inside.vegetation!.group.visible;
     this.group.visible = false;
-    if (!natural) return;
+    if (!natural || this.layerShown) return;
     const fresh = this.grow();
     this.plants.state(inside);
     if (this.plants.count === 0) return;
@@ -157,6 +157,12 @@ export class UndergrowthLook implements Look {
 
   march(): void {
     this.group.visible = false;
+  }
+
+  /** A coloured layer or the plain ground is on: low plants would hide its colours (rule 3). */
+  private get layerShown(): boolean {
+    const u = groundOf(this.inside)?.uniforms;
+    return ((u?.uOverlayScale?.value as THREE.Vector4 | undefined)?.z ?? 0) >= 0.5 || ((u?.uPlainBase?.value as number | undefined) ?? 0) >= 0.5;
   }
 
   /** The plants of the place where the eye is now. True when they are new. */

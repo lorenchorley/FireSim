@@ -74,7 +74,8 @@ export class TreesLook implements Look {
 
   prepare(renderer: THREE.WebGLRenderer, camera: THREE.Camera): boolean {
     if (!this.on || !this.inside.vegetation) return false;
-    if (!this.store.update(this.inside)) return false;
+    // Trees that are hidden (a coloured layer is on) are nothing to wait for: the host would draw frame after frame.
+    if (!this.store.update(this.inside)) return !this.inside.vegetation.group.visible;
     this.camera = camera;
     const light = lightOf(this.inside);
     if (!light) return false;
