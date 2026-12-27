@@ -9,6 +9,7 @@ import type { SceneInside } from '../air/sceneInside';
 import { FilmLook } from './camera/filmLook';
 import { HotAirLook } from './camera/hotAirLook';
 import { composeMaterial } from './composePass';
+import { EdgeLook } from './edge/edgeLook';
 import { EmberLook } from './embers/emberLook';
 import { FineLook } from './embers/fineLook';
 import { LookFields } from './fields';
@@ -136,6 +137,8 @@ export class LookHost {
     this.add(new SkyLook(this.view, this.fields));
     this.add(new HotAirLook(this.view, this.fields));
     this.add(new FilmLook());
+    // Last: the line must show after the camera has set the brightness.
+    this.add(new EdgeLook(this.view));
     const triangle = new THREE.BufferGeometry();
     triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.quad = new THREE.Mesh(triangle);

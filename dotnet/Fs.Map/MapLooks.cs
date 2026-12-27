@@ -52,6 +52,7 @@ public static class MapLooks
         new("j1", "Head, flanks and rear", true, LookGroup.Fire, LookControl.Small, LookFrom.Light, "High flames at the head, low ones along the sides and at the rear."),
         new("j2", "Fire in a gully", true, LookGroup.Fire, LookControl.Small, LookFrom.Light, "The fire is drawn up a narrow gully."),
         new("j4", "Two fronts meet", true, LookGroup.Fire, LookControl.Small, LookFrom.Light, "Two lines of fire lean towards each other and rise."),
+        new("k1", "Show the fire edge through smoke", true, LookGroup.Fire, LookControl.Switch, LookFrom.Balanced, "A drawn line, not a flame: bright where the edge burns, dark where it is out."),
         // Smoke
         new("g9", "Smoke with volume", true, LookGroup.Smoke, LookControl.Style, LookFrom.Balanced, "Smoke in full depth, with sunlight inside it.", Smoke),
         new("h10", "Real smoke, light version", false, LookGroup.Smoke, LookControl.Style, LookFrom.Light, "Close to smoke with volume, for less work.", Smoke),
