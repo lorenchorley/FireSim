@@ -79,7 +79,7 @@ export const SPECIES: readonly SpeciesModel[] = [
   },
   {
     id: 'T10', group: VegGroup.SnowGum, metres: 5.5, wide: 6.6, seed: 1010, back: 'base', later: { foot: [150, 0.6, 0.55] }, bark: { rough: Bark.Streaked, smooth: Bark.Streaked, roughTo: 0, roughThin: 0 },
-    recipe: { ...GUM, bush: true, trunk: 0.043, flare: 1.6, crooked: 0.25, limbs: 5, rise: [0.65, 1.15], sides: 8, subs: 6, wind: 0.24, crown: { y: 0.62, high: 0.36, wide: 0.5, low: -0.1 }, clumps: 3, clumpR: 0.15, flat: 0.5, tile: SpeciesTile.GumBroad, dense: 6.4, most: 900 },
+    recipe: { ...GUM, bush: true, trunk: 0.043, flare: 1.6, crooked: 0.25, twigs: 0, limbs: 5, rise: [0.65, 1.15], sides: 7, subs: 6, wind: 0.24, crown: { y: 0.62, high: 0.36, wide: 0.5, low: -0.1 }, clumps: 3, clumpR: 0.15, flat: 0.5, tile: SpeciesTile.GumBroad, dense: 6.4, most: 900 },
   },
   {
     id: 'T11', group: VegGroup.Rainforest, metres: 20, wide: 9, seed: 1111, back: 'base', later: { stem: [70, 0.3], foot: [60, 0.35, 0.9], seeds: [260, 0.17, 5.6] }, bark: { rough: Bark.Ringed, smooth: Bark.Ringed, roughTo: 0, roughThin: 0 },

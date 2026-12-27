@@ -297,7 +297,7 @@ function seedlings(j: Job, count: number, half: number, wide: number, tile: Spec
     const d = wide * Math.sqrt(r());
     const [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
     const good = goodGround(x, z, wide, turn);
-    if (r() > 0.08 + Math.pow(good, 1.4)) continue;
+    if (r() > 0.14 + Math.pow(good, 1.4)) continue;
     q++;
     const h = half * (0.35 + 0.75 * good + 0.75 * r() * r() * r());
     const up = unit([(r() - 0.5) * 0.35, 1, (r() - 0.5) * 0.35]);
@@ -394,7 +394,7 @@ export function woody(j: Job, s: Woody): void {
     // The first limb goes on where the trunk ends.
     if (trunk && k === 0) dir = unit(sub(trunk.line[trunk.line.length - 1]!, trunk.line[trunk.line.length - 2]!));
     else if (trunk) dir = unit(add(dir, [0, 0.45, 0]));
-    const line = curve(from, dir, end, close ? (s.sides === 8 ? 10 : 8) : 2, s.crooked, 0.35, r);
+    const line = curve(from, dir, end, close ? (s.crooked > 0.24 && s.bush ? 10 : 8) : 2, s.crooked, 0.35, r);
     const radii = taper(thick, thick * 0.36, line.length);
     // A collar where the limb leaves the trunk.
     if (trunk && k > 0 && close) [radii[0], radii[1]] = [Math.min(thick * 1.3, s.trunk * 0.7), thick * 1.1];

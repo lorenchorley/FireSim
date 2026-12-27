@@ -21,7 +21,7 @@ The models are in `dotnet/Fs.Map/bridge/looks/land/species/`. They have the shap
 
 | File | What it is |
 | --- | --- |
-| `speciesModels.ts` | One recipe for each plant, its triangle limits, and `speciesMesh(id, { shape, detail, state })`. |
+| `speciesModels.ts` | One recipe for each plant, its triangle limits, and `speciesMesh(id, { shape, detail, state })`. One year after a fire the box is wider, because seedlings stand round the plant: draw the mesh with the width that `wideOf` gives. |
 | `plantMakers.ts` | The makers: tree or bush, spire, fern, grass tree. |
 | `plantBuilder.ts` | Wood, leaf cards and the final mesh. |
 | `leafSheet.ts`, `barkSheet.ts` | The computed leaf and bark pictures. |

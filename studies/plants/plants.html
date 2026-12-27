@@ -2185,7 +2185,7 @@ function He(e, t, n, r, i) {
 	let a = e.rl, o = a() * N, s = i === w.Cypress ? .5 : i === w.Sheoak ? .62 : .9, c = i === w.Sheoak ? -1 : 1;
 	for (let l = 0, u = 0; l < t && u < t * 30; u++) {
 		let t = a() * N, u = r * Math.sqrt(a()), [d, f] = [Math.cos(t) * u, Math.sin(t) * u], p = Ve(d, f, r, o);
-		if (a() > .08 + p ** 1.4) continue;
+		if (a() > .14 + p ** 1.4) continue;
 		l++;
 		let m = n * (.35 + .75 * p + .75 * a() * a() * a()), h = A([
 			(a() - .5) * .35,
@@ -2321,7 +2321,7 @@ function Ke(e, t) {
 			.45,
 			0
 		])));
-		let v = Me(m, _, p, r ? t.sides === 8 ? 10 : 8 : 2, t.crooked, .35, i), y = Ne(h, h * .36, v.length);
+		let v = Me(m, _, p, r ? t.crooked > .24 && t.bush ? 10 : 8 : 2, t.crooked, .35, i), y = Ne(h, h * .36, v.length);
 		l && e > 0 && r && ([y[0], y[1]] = [Math.min(h * 1.3, t.trunk * .7), h * 1.1]);
 		let b = n.wood(v, y, r ? t.sides ?? (t.bush ? 5 : 6) : 3, t.bush ? .2 : .25, l ? { root: .05 } : {});
 		t.subs === 0 && d.push({
@@ -3179,9 +3179,10 @@ var V = {
 			trunk: .043,
 			flare: 1.6,
 			crooked: .25,
+			twigs: 0,
 			limbs: 5,
 			rise: [.65, 1.15],
-			sides: 8,
+			sides: 7,
 			subs: 6,
 			wind: .24,
 			crown: {
@@ -4416,7 +4417,7 @@ void main() {
     open = mix(open, 1.0, 0.25) * mix(0.55, 1.0, smoothstep(0.0, 0.5, vAt.y - 0.0));
   } else {
     vec4 t = texture(uSheet, vUv, -0.7);
-    cover = clamp((t.a - 0.5) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0);
+    cover = clamp((t.a - 0.5) / max(fwidth(t.a) * 1.7, 0.02) + 0.5, 0.0, 1.0);
     if (cover < 0.06) discard;
     if (vMat.x > 1.5) {
       bool strip = abs(vTile - ${w.Strip}.0) < 0.5;

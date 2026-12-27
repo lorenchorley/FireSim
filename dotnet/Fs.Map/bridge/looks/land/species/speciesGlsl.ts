@@ -149,7 +149,7 @@ void main() {
     open = mix(open, 1.0, 0.25) * mix(0.55, 1.0, smoothstep(0.0, 0.5, vAt.y - 0.0));
   } else {
     vec4 t = texture(uSheet, vUv, -0.7);
-    cover = clamp((t.a - 0.5) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0);
+    cover = clamp((t.a - 0.5) / max(fwidth(t.a) * 1.7, 0.02) + 0.5, 0.0, 1.0);
     if (cover < 0.06) discard;
     if (vMat.x > 1.5) {
       bool strip = abs(vTile - ${SpeciesTile.Strip}.0) < 0.5;
