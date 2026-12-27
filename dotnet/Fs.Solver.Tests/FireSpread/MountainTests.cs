@@ -174,11 +174,11 @@ public sealed class MountainTests
 
     // ── Junctions ──
 
-    private static (Scenario S, FuelMap Fuel) Wedge(double extent, double length, double south, double duration, bool pyrogenic)
+    private static (Scenario S, FuelMap Fuel) Wedge(double extent, double length, double south, double duration, bool pyrogenic, Action<SpreadParams>? change = null)
     {
         var terrain = SpreadKit.SyntheticTerrain(extent, 10, (_, _) => 500);
         FuelMap fuel = SpreadKit.UniformFuel(terrain.Grid, FuelType.Heath);
-        Scenario s = SpreadKit.Make(terrain, fuel, new Air(Pyrogenic: pyrogenic));
+        Scenario s = SpreadKit.Make(terrain, fuel, new Air(Pyrogenic: pyrogenic), change);
         double sx = length * Math.Sin(15 * SpreadKit.Deg);
         double sy = length * Math.Cos(15 * SpreadKit.Deg);
         s.Model.Ignite(new Ignition
@@ -228,6 +228,46 @@ public sealed class MountainTests
 
         // Assert
         Assert.IsTrue(junction.All(j => j == 1));
+    }
+
+    /// <summary>
+    /// What:  the same wedge when only fronts that close on each other count.
+    /// Why:   the switch could remove the effect where it is right.
+    /// ELI18: Two fires that come together still go faster where they meet.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("FireSpread")]
+    public void MinuteTasks_WedgeWithOnlyClosing_KeepsTheJunctionBoost()
+    {
+        // Arrange
+        var (s, _) = Wedge(1400, 500, 300, 1200, false, p => p.Junction.OnlyClosing = true);
+
+        // Act
+        float[] junction = s.Model.Aux().Junction;
+
+        // Assert
+        Assert.IsGreaterThan(1.5f, junction.Max());
+    }
+
+    /// <summary>
+    /// What:  one narrow fire in the wind when only fronts that close on each other count.
+    /// Why:   the two sides of its tip move apart, but the old rule takes them for two fires that meet and makes the tip faster.
+    /// ELI18: One fire alone does not meet another fire. Its tip gets no extra speed.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("FireSpread")]
+    public void MinuteTasks_OneFireWithOnlyClosing_GivesNoJunctionBoost()
+    {
+        // Arrange
+        var terrain = SpreadKit.SyntheticTerrain(3600, 30, (_, _) => 500);
+        Scenario s = SpreadKit.Make(terrain, SpreadKit.UniformFuel(terrain.Grid, FuelType.DryForestShrubby), new Air(WindKmh: 25, WindFromDeg: 270), p => p.Junction.OnlyClosing = true);
+        s.Point(-1200, 12);
+
+        // Act
+        SpreadKit.Run(s, 5400, dtA: 12);
+
+        // Assert
+        Assert.IsTrue(s.Model.Aux().Junction.All(j => j == 1));
     }
 
     // ── Rolling debris ──
