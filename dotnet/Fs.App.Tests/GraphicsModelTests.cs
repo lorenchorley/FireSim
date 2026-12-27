@@ -155,25 +155,76 @@ public sealed class GraphicsModelTests
     }
 
     /// <summary>
-    /// What:  the start value from the measured time of a picture with all looks.
-    /// Why:   a slow computer would start with every look, or a fast one would never show them.
-    /// ELI18: A fast computer starts with everything. A slow one, or one that is not measured, starts in the middle.
+    /// What:  the start value from the measured time of a picture with all looks, and from the fire that was on the map.
+    /// Why:   a slow computer, or one that was measured with a small fire, would start with every look and be slow in a large fire.
+    /// ELI18: A computer that is fast with a large fire starts with everything. All others start in the middle.
     /// </summary>
     [TestMethod]
     [TestCategory("Looks")]
-    [DataRow(null, GraphicsQuality.Balanced)]
-    [DataRow(25.0, GraphicsQuality.Everything)]
-    [DataRow(25.1, GraphicsQuality.Balanced)]
-    public void Start_MeasuredTime_GivesTheQuality(double? everythingMs, GraphicsQuality expected)
+    [DataRow(null, null, GraphicsQuality.Balanced)]
+    [DataRow(25.0, 5.0, GraphicsQuality.Everything)]
+    [DataRow(25.1, 5.0, GraphicsQuality.Balanced)]
+    [DataRow(10.0, 4.9, GraphicsQuality.Balanced)]
+    [DataRow(10.0, null, GraphicsQuality.Balanced)]
+    public void Start_MeasuredTimeAndFire_GivesTheQuality(double? everythingMs, double? fireKm, GraphicsQuality expected)
     {
         // Arrange
-        var measured = everythingMs is null ? null : new LookMeasurement { EverythingMs = everythingMs };
+        var measured = everythingMs is null ? null : new LookMeasurement { EverythingMs = everythingMs, FireKm = fireKm };
 
         // Act
         var start = GraphicsModel.Start(measured);
 
         // Assert
         Assert.AreEqual(expected, start);
+    }
+
+    /// <summary>
+    /// What:  the line in Settings says what the fire of a measurement lacked.
+    /// Why:   the person would measure again and again with the same small fire and not know why nothing changes.
+    /// ELI18: The fire was too small to choose from. The program says how large it was and how large it must be.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    [DataRow(5.0, null)]
+    [DataRow(4.99, "the fire was too small, about 4.9 km of burning edge. It takes 5 km")]
+    [DataRow(0.04, "the fire was too small, less than 0.1 km of burning edge. It takes 5 km")]
+    [DataRow(0.0, "no fire was burning on the map. It takes 5 km")]
+    [DataRow(null, "it is not known how much fire was on the map. It takes 5 km")]
+    public void FireMissing_FireOfTheMeasurement_SaysWhatWasMissing(double? fireKm, string? expected)
+    {
+        // Arrange
+        var measured = new LookMeasurement { FireKm = fireKm };
+
+        // Act
+        var missing = measured.FireMissing();
+
+        // Assert
+        Assert.AreEqual(expected, missing);
+    }
+
+    /// <summary>
+    /// What:  the burning edge is the edge of the fire, but no more than its burning cells side by side.
+    /// Why:   a large fire that is nearly out would count as a large fire, and it has hardly a flame to draw.
+    /// ELI18: The edge of a fire can be long and already cold. Only the part that burns counts.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    [DataRow(3.0, 10_000, 3.0)]
+    [DataRow(30.0, 10, 0.1)]
+    [DataRow(30.0, 0, 0.0)]
+    public void BurningKm_EdgeAndBurningCells_IsTheShorter(double edgeKm, int burningCells, double expected)
+    {
+        // Arrange
+        var snapshot = Make.Snapshot(0);
+        snapshot.Fire.Grid = snapshot.Fire.Grid.Copy();
+        snapshot.Fire.Grid.CellSize = 10;
+        (snapshot.Stats.PerimeterKm, snapshot.Stats.BurningCells) = (edgeKm, burningCells);
+
+        // Act
+        var km = LookMeasurement.BurningKm(snapshot);
+
+        // Assert
+        Assert.AreEqual(expected, km, 1e-9);
     }
 
     /// <summary>
