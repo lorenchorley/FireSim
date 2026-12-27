@@ -36,7 +36,9 @@ void main() {
     if (t >= end) break;
     vec3 p = ro + rd * t;
     float h = p.z - groundAt(p.xy);
-    vec2 lean = uLeanOn ? textureLod(uLeanMap, (p.xy - uFlamePlace.xy) / uFlamePlace.zw, 0.0).rg : uLean, q = p.xy - lean * max(h, 0.0) * 0.85;
+    // The lean of the flames at this place, and what stands below along it.
+    if (uLeanOn) freeAround(p.xy); else lean = uLean;
+    vec2 q = p.xy - lean * max(h, 0.0) * 0.85;
     float gap = freeAround(q) / (1.0 + leanMost);
     if (gap <= 0.0) gap = (h - reach) * 0.6;
     if (gap > 0.0) { t += max(gap, 0.5 + 0.004 * t); continue; }

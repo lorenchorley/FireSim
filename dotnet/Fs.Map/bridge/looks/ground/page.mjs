@@ -37,6 +37,21 @@ const extra = () => {
         const a = (num(q, 'from', 180) * Math.PI) / 180;
         place([x + size * Math.sin(a), y + size * Math.cos(a), high(x, y) + 0.85 * size], [x, y, high(x, y)]);
       },
+      // Over ground that does not burn yet, looking back at the strongest part of the front (off, up: metres away and above it).
+      ahead(q) {
+        const f = view.snap.fire, off = num(q, 'off', 160), g = view.hf.grid;
+        const from = (c) => { const a = ((f.spreadDir[c.k] + num(q, 'turn', 35)) * Math.PI) / 180; return [c.x + off * Math.sin(a), c.y + off * Math.cos(a)]; };
+        // The view needs land on all sides, and the way to the front must be free.
+        const good = ([x, y], c) => x > g.x0 + 500 && y > g.y0 + 500 && x < g.x0 + g.nx * g.cellSize - 500 && y < g.y0 + g.ny * g.cellSize - 500 && Math.abs(high(x, y) - high(c.x, c.y)) < 0.4 * off;
+        const hot = cells().filter((c) => c.age < 90 && good(from(c), c)).sort((a, b) => b.i - a.i)[0] ?? cells()[0], eye = from(hot);
+        place([...eye, Math.max(high(...eye), high(hot.x, hot.y)) + num(q, 'up', 30)], [hot.x, hot.y, high(hot.x, hot.y) + 5]);
+      },
+      // Anywhere: eye=EAST,NORTH,UP,AZIMUTH,DOWN as on the looks page (metres, metres over the ground, degrees).
+      free(q) {
+        const [x, y, up, azimuth, down] = (q?.eye ?? params.get('eye') ?? '0,0,50,0,20').split(',').map(Number), a = (azimuth * Math.PI) / 180, d = (down * Math.PI) / 180;
+        const z = high(x, y) + up;
+        place([x, y, z], [x + 20 * Math.sin(a) * Math.cos(d), y + 20 * Math.cos(a) * Math.cos(d), z - 20 * Math.sin(d)]);
+      },
       // A person on ground that the fire passed some time ago (age, minutes), looking at the front.
       burnt(q) {
         const all = cells(), want = 60 * num(q, 'age', 12);
@@ -50,7 +65,7 @@ const extra = () => {
       },
     };
     const bar = document.getElementById('v-wide');
-    for (const [id, name] of [['burnt', 'On the burnt ground'], ['above', 'From above']]) {
+    for (const [id, name] of [['ahead', 'Before the front'], ['burnt', 'On the burnt ground'], ['above', 'From above']]) {
       const b = document.createElement('button');
       b.textContent = name;
       b.onclick = () => cams[id]();

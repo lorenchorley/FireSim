@@ -1,11 +1,11 @@
 /** H20 [heat camera] and J19 [heat lens]: the small picture of the heat, and the colours that show it. Heat goes from 0 (cold) to 1; it is not a temperature. */
 import { FLAME_READ, GROUND_READ, NOISE_READ } from '../fieldsGlsl';
-import { MARCH_FRAG } from '../volume/marchGlsl';
+import { FLAME_FRAG } from '../volume/marchGlsl';
 import { VIEW_GLSL } from '../viewGlsl';
 import { FIRE_READ } from './fireRead';
 
-/** The shape of the flames of G4, word for word: in the lens and beside it the same flame stands. camera.test.ts checks that it is found. */
-export const FLAME_SHAPE = MARCH_FRAG.slice(MARCH_FRAG.indexOf('/** Folds of the flame'), MARCH_FRAG.indexOf('/** Smoke at p'));
+/** The shape of the flames of G4, word for word: in the lens and beside it the same flame stands. views.test.ts checks that it is found. */
+export const FLAME_SHAPE = FLAME_FRAG.slice(FLAME_FRAG.indexOf('/** Folds of the flame'), FLAME_FRAG.indexOf('/** Smoke at p'));
 
 export const HEAT_FRAG = /* glsl */ `
 ${VIEW_GLSL}
@@ -19,7 +19,6 @@ uniform bool uFires;             // the simulation has flames now
 uniform float uCrowns;           // H1 and J1, as in the flames of G4
 uniform float uRanks;
 uniform vec3 uLens;              // place in the view, radius in heights of the view; radius 0: the whole view
-vec2 lean;                       // of the flames at this part of the ray (J2, J4)
 out vec4 result;
 ${FLAME_SHAPE}
 vec3 placeAt(vec2 uv, out float dist) { vec3 way = viewRay(uv, texelFetch(uDepth, ivec2(clamp(uv, vec2(0.0), vec2(0.9999)) * uFullSize), 0).r, dist); return uCameraPlace + way * dist; }
@@ -77,16 +76,14 @@ void main() {
   } else h = 0.05 + 0.09 * exp(-9.0 * max(rd.z, 0.0));
 
   if (uFires) {
-    lean = uLean;
-    float leanMost = uLeanMost * 0.85, t = 0.0, end = min(dist, 2.0e4), through = 1.0, sum = 0.0;
+    float t = 0.0, end = min(dist, 2.0e4), through = 1.0, sum = 0.0;
     float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    for (int i = 0; i < 80; i++) {
+    for (int i = 0; i < 100; i++) {
       if (t >= end || through < 0.04) break;
       vec3 q = ro + rd * t;
-      float highest = max(uTallest, t * uLeastAngle) * 1.6, gap = freeAround(q.xy) - leanMost * highest, ground = 0.0;
+      float highest = max(uTallest, t * uLeastAngle) * 1.6, gap = freeAround(q.xy) - (t * uLeastAngle > uTallest ? uLeanMost : leanNear) * 0.85 * highest, ground = 0.0;
       if (gap <= 0.0) {
         ground = groundAt(q.xy);
-        if (uLeanOn) lean = textureLod(uLeanMap, (q.xy - uFlamePlace.xy) / uFlamePlace.zw, 0.0).rg;
         gap = (q.z - ground - highest) * 0.6;
       }
       if (gap > 0.0) { t += max(gap, 0.5) * (0.85 + 0.15 * jitter); continue; }

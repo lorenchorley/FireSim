@@ -11,6 +11,7 @@ import { HeatLook } from './camera/heatLook';
 import { HotAirLook } from './camera/hotAirLook';
 import { LinesLook } from './camera/linesLook';
 import { composeMaterial } from './composePass';
+import { EdgeLook } from './edge/edgeLook';
 import { EmberLook } from './embers/emberLook';
 import { FineLook } from './embers/fineLook';
 import { LookFields } from './fields';
@@ -20,6 +21,7 @@ import type { FieldName, Look, LookFrame, TodayPart } from './lookTypes';
 import { cleanLooks, VIEWS, type LookId } from './looks';
 import { PlantFlamesLook } from './land/plantFlames';
 import { PlantStore } from './land/plantStore';
+import { GroundFirst } from './land/groundFirst';
 import { TreesLook } from './land/treesLook';
 import { prepareShaders } from './prepare';
 import { DetailControl } from './stepDown';
@@ -40,7 +42,8 @@ const SMOKE_NEAR = 0.06;
 interface Compose {
   readonly key: string;
   readonly looks: readonly Look[];
-  readonly material: THREE.RawShaderMaterial;
+  /** Null: every look is `plain`, the scene goes straight to the screen. */
+  readonly material: THREE.RawShaderMaterial | null;
   readonly finish: THREE.RawShaderMaterial | null;
   ready: boolean;
 }
@@ -90,6 +93,7 @@ export class LookHost {
   private readonly today: THREE.WebGLRenderer['render'];
   private readonly fields = new LookFields();
   private readonly plants = new PlantStore();
+  private readonly groundFirst = new GroundFirst();
   private picture: THREE.WebGLRenderTarget | null = null;
   private joined: THREE.WebGLRenderTarget | null = null;
   private readonly size = new THREE.Vector2();
@@ -135,8 +139,10 @@ export class LookHost {
     this.add(new SkyLook(this.view, this.fields));
     this.add(new HotAirLook(this.view, this.fields));
     this.add(new FilmLook());
-    // After the camera: the colours of these two have a key.
+    // After the camera has set the brightness: a drawn line must show, and the colours of the training lines and of the heat have a key.
+    this.add(new EdgeLook(this.view));
     this.add(new LinesLook());
+    // Last: an orange line on the picture of the heat would read as "hot".
     this.add(new HeatLook(inside, this.view, this.fields));
     const triangle = new THREE.BufferGeometry();
     triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
@@ -196,9 +202,9 @@ export class LookHost {
     if (camera.parent === null) camera.updateMatrixWorld();
 
     // A look is drawn when it is prepared; until then the frame is today's.
-    const wanted = this.looks.filter((l) => l.ids.some((id) => this.on.has(id)));
+    const wanted = this.looks.filter((l) => !l.broken && l.ids.some((id) => this.on.has(id)));
     const ready = wanted.filter((l) => l.prepare(r, camera));
-    if (ready.length < wanted.length) this.again(16);
+    if (ready.length < wanted.length && wanted.some((l) => !l.broken && !ready.includes(l))) this.again(16);
     const compose = ready.length > 0 ? this.composeFor(ready, camera) : null;
     this.drawn = compose?.looks ?? [];
     if (!compose) {
@@ -237,21 +243,24 @@ export class LookHost {
     const before = inside.scene.onBeforeRender;
     info.autoReset = false;
     info.reset();
+    this.groundFirst.before(inside, camera);
     this.layer();
     const hidden = this.hide(parts);
     try {
       camera.layers.mask = BEHIND;
-      r.setRenderTarget(picture);
+      r.setRenderTarget(compose.material ? picture : null);
       this.timer.time('scene', () => this.today.call(r, inside.scene, camera));
+      this.groundFirst.after();
       const frame: LookFrame = {
         inside, camera, clock: this.clock, dt: Math.min(0.1, ms / 1000), width: this.size.x, height: this.size.y, scene: { picture: picture.texture, depth: picture.depthTexture! },
-        view: this.view, fields: this.fields, detail: this.control.detail, pass: (material, target) => this.pass(material, target),
+        view: this.view, fields: this.fields, detail: this.control.detail, drawn: new Set(drawn.flatMap((l) => l.ids.filter((id) => this.on.has(id)))), pass: (material, target) => this.pass(material, target),
       }; // prettier-ignore
       this.timer.time('march', () => {
         const covered = drawn.some((l) => l.covers?.(inside));
         for (const l of drawn) if (!covered || l !== this.volume) l.march?.(frame);
       });
       this.timer.time('compose', () => {
+        if (!compose.material) return;
         if (!compose.finish) return this.pass(compose.material, null);
         const joined = this.joinedOf(this.size.x, this.size.y);
         this.pass(compose.material, joined);
@@ -262,9 +271,11 @@ export class LookHost {
       // Over it all: the parts that lie over the smoke. The air views step their particles at the start of a scene: only once.
       inside.scene.onBeforeRender = () => undefined;
       camera.layers.mask = FRONT;
+      r.setRenderTarget(null);
       r.autoClear = false;
       this.today.call(r, inside.scene, camera);
     } finally {
+      this.groundFirst.after();
       r.setRenderTarget(null);
       r.autoClear = autoClear;
       info.autoReset = autoReset;
@@ -293,6 +304,10 @@ export class LookHost {
   private composeFor(ready: readonly Look[], camera: THREE.Camera): Compose | null {
     const key = ready.map((l) => l.ids.join('+')).join(' ');
     if (this.compose?.key === key) return this.compose;
+    if (ready.every((l) => l.plain)) {
+      if (this.compose) this.drop(this.compose);
+      return (this.compose = { key, looks: ready, material: null, finish: null, ready: true });
+    }
     if (this.composeNext?.key !== key) {
       if (this.composeNext) this.drop(this.composeNext);
       const pieces = ready.flatMap((l) => l.compose ?? []);
@@ -300,7 +315,7 @@ export class LookHost {
       const next: Compose = { key, looks: ready, material: composeMaterial(pieces, this.view, develops ? 'join' : 'all'), finish: develops ? composeMaterial(pieces, this.view, 'finish') : null, ready: false };
       this.composeNext = next;
       const scene = new THREE.Scene();
-      scene.add(new THREE.Mesh(this.quad.geometry, next.material));
+      scene.add(new THREE.Mesh(this.quad.geometry, next.material!));
       if (next.finish) scene.add(new THREE.Mesh(this.quad.geometry, next.finish));
       void prepareShaders(this.inside.renderer, scene, camera).then(() => (next.ready = true));
     }
@@ -315,7 +330,7 @@ export class LookHost {
   }
 
   private drop(c: Compose): void {
-    c.material.dispose();
+    c.material?.dispose();
     c.finish?.dispose();
   }
 
@@ -450,7 +465,7 @@ export class LookHost {
         more.onStep?.(n, todo.length);
         const set = this.setLooks(asked);
         const until = performance.now() + 120_000;
-        while (!set.every((id) => this.drawn.some((l) => l.ids.includes(id)))) {
+        while (!set.every((id) => this.drawn.some((l) => l.ids.includes(id)) || this.looks.some((l) => l.broken && l.ids.includes(id)))) {
           if (this.disposed || more.stop?.()) return [];
           if (performance.now() > until) throw new Error(`The look ${set.join(', ')} was not ready after two minutes.`);
           draw();
@@ -492,6 +507,7 @@ export class LookHost {
     for (const l of this.looks) l.dispose();
     this.fields.dispose();
     this.plants.dispose();
+    this.groundFirst.dispose();
     if (this.compose) this.drop(this.compose);
     if (this.composeNext) this.drop(this.composeNext);
     this.joined?.dispose();

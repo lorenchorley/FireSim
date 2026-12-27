@@ -40,6 +40,8 @@ export interface LookFrame {
   readonly view: Record<string, THREE.IUniform>;
   readonly fields: LookFields;
   readonly detail: DetailLevel;
+  /** The switches that are really drawn in this frame: one that is on can still be in preparation, or broken. */
+  readonly drawn: ReadonlySet<LookId>;
   /** Draw one full-screen material into a target (null: the screen). */
   pass(material: THREE.Material, target: THREE.WebGLRenderTarget | null): void;
 }
@@ -89,6 +91,13 @@ export interface Look {
    * picture is linear and keeps what is brighter than the screen; bringing that to 0 to 1 is then the work of `finish`.
    */
   develop?(frame: LookFrame, joined: THREE.Texture): void;
+  /**
+   * True: it draws with objects of the scene and pictures of its own only, and never reads uPicture, uDepth or `scene` of the frame.
+   * When this holds for every look that is on, the scene goes straight to the screen, without the full-screen pass.
+   */
+  readonly plain?: boolean;
+  /** True: it can never be prepared on this map. The host then stops asking for frames for it. */
+  readonly broken?: boolean;
   /** Something of it moves by itself now: the view keeps drawing. */
   readonly moving: boolean;
   dispose(): void;

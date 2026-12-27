@@ -9,7 +9,7 @@ export type LookId =
   | 'g9' | 'h10' | 'g8' | 'g10' | 'h6' | 'h7' | 'j5' | 'j7' | 'g12' | 'g13' | 'h11'
   | 'h13' | 'j8' | 'j9' | 'j10' | 'g15' | 'g16' | 'g17' | 'g18' | 'h15' | 'h16' | 'h17'
   | 'h18' | 'j11' | 'j12' | 'j13' | 'j15' | 'g5' | 'g19' | 'h8' | 'h9' | 'h19' | 'j3'
-  | 'j6' | 'j16' | 'j17' | 'g6' | 'g20' | 'h20' | 'j18' | 'j19' | 'j20';
+  | 'j6' | 'j16' | 'j17' | 'g6' | 'g20' | 'h20' | 'j18' | 'j19' | 'j20' | 'k1';
 
 export interface LookEntry {
   readonly id: LookId;
@@ -30,6 +30,7 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'j1', name: 'Head, flanks and rear', built: true },
   { id: 'j2', name: 'Fire in a gully', built: true },
   { id: 'j4', name: 'Two fronts meet', built: true },
+  { id: 'k1', name: 'Show the fire edge through smoke', built: true },
   { id: 'g9', name: 'Smoke with volume', built: true, style: 'smoke' },
   { id: 'h10', name: 'Real smoke, light version', built: false, style: 'smoke' },
   { id: 'g8', name: 'Soft smoke column', built: false, style: 'smoke' },
@@ -57,7 +58,7 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'j12', name: 'What the fire left', built: true },
   { id: 'j13', name: 'Rain on the burnt ground', built: false },
   { id: 'j15', name: 'Green creeks', built: false },
-  { id: 'g5', name: 'Light from the fire', built: false },
+  { id: 'g5', name: 'Light from the fire', built: true },
   { id: 'g19', name: 'Real sky, sun and haze', built: true },
   { id: 'h8', name: 'Sunbeams through smoke', built: true },
   { id: 'h9', name: 'Day turned to night', built: true },

@@ -61,7 +61,7 @@ public sealed class OwnDetailTests
         // Arrange
         var free = freeGb * GIB;
         // Act
-        var refusal = OwnDetail.MemoryRefusalOf(level, 6, free);
+        var refusal = OwnDetail.MemoryRefusalOf(level, 6, false, free);
         // Assert
         Assert.AreEqual(refused, refusal is not null);
     }
@@ -80,7 +80,7 @@ public sealed class OwnDetailTests
         // Arrange
         var free = freeGb * GIB;
         // Act
-        var refusal = OwnDetail.MemoryRefusalOf(DetailChoice.Finest, 6, free);
+        var refusal = OwnDetail.MemoryRefusalOf(DetailChoice.Finest, 6, false, free);
         // Assert
         Assert.AreEqual(expected, refusal!.Instead);
     }
@@ -99,9 +99,28 @@ public sealed class OwnDetailTests
         // Arrange
         var free = freeGb * GIB;
         // Act
-        var word = OwnDetail.NearlyFull(DetailChoice.Standard, 6, free);
+        var word = OwnDetail.NearlyFull(DetailChoice.Standard, 6, false, free);
         // Assert
         Assert.AreEqual(warned, word is not null);
+    }
+
+    /// <summary>
+    /// What:  a run that fits without the looks of the map does not fit with them when the memory is just enough.
+    /// Why:   Setup would start a run that fills the computer, because the looks take memory that nobody counted.
+    /// ELI18: A nicer picture needs more memory. The program counts this memory before it starts.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Desktop")]
+    [DataRow(false, false)]
+    [DataRow(true, true)]
+    public void MemoryRefusalOf_MemoryJustEnoughForThePlainMap_RefusesOnlyWithLooks(bool looks, bool refused)
+    {
+        // Arrange
+        var free = OwnDetail.MemoryNeeded(DetailChoice.Finer, 6, looks: false);
+        // Act
+        var refusal = OwnDetail.MemoryRefusalOf(DetailChoice.Finer, 6, looks, free);
+        // Assert
+        Assert.AreEqual(refused, refusal is not null);
     }
 
     /// <summary>
@@ -116,7 +135,7 @@ public sealed class OwnDetailTests
         // Arrange
         double? free = null;
         // Act
-        var refusal = OwnDetail.MemoryRefusalOf(DetailChoice.Finest, 9, free);
+        var refusal = OwnDetail.MemoryRefusalOf(DetailChoice.Finest, 9, false, free);
         // Assert
         Assert.IsNull(refusal);
     }

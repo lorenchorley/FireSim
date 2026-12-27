@@ -242,15 +242,16 @@ void main() {
     float old = step(vMat.w, vYears.x) * (1.0 - black);
     vec3 soot = mix(vec3(0.014, 0.0125, 0.0115), vec3(0.055, 0.050, 0.047), f2 * f1 * 1.6);
     albedo = mix(albedo, soot, max(black * 0.97, old * 0.9));
-    float shoot = smoothstep(0.66, 0.8, fsNoise(vec2(bp.x * 9.0 + 3.0, bp.y * 2.3))) * vYears.y * old;
-    albedo = mix(albedo, vec3(0.16, 0.34, 0.06), shoot);
+    if (vYears.y * old > 0.0) albedo = mix(albedo, vec3(0.16, 0.34, 0.06), smoothstep(0.66, 0.8, fsNoise(vec2(bp.x * 9.0 + 3.0, bp.y * 2.3))) * vYears.y * old);
     // Wood that glows in its cracks and goes out.
     float hot = black * exp(-max(vBurn.x, 0.0) / (GLOW * 0.22)) * (vBurn.x > 0.0 ? 1.0 : 0.0);
+    if (hot > 0.004) {
     // Only here and there: a few spots, almost none on thin wood.
     float spot = smoothstep(0.60, 0.78, fsNoise(vPlace.xz * 1.7 + vPlace.y * 1.1)) * (1.0 - 0.85 * smoothstep(0.1, 0.5, vMat.z)) * smoothstep(3.0, 7.0, vYears.z);
     float crack = spot * smoothstep(0.55, 0.85, f1 * 0.6 + f2 * 0.5 + 0.06 * sin(uClock * 1.3 + vPlace.y * 2.0 + vYears.w * 30.0));
     // From afar an even dull red: single bright cracks would be a pattern of points.
     light = vec3(1.0, 0.22, 0.03) * hot * mix(crack * 1.3, 0.10, smoothstep(40.0, 160.0, vMore.y));
+    }
   } else {
     vec4 tx = texture2D(uLeaf, vUv);
     cover = sharp(tx.a);
@@ -260,7 +261,7 @@ void main() {
       wrap = 0.3;
     } else {
       float fire;
-      float order = vMat.z * 0.8 + tx.r * 0.2, grain = fsNoise(vPlace.xz * 1.9 + vPlace.y * 2.3);
+      float order = vMat.z * 0.8 + tx.r * 0.2, grain = vBurn.x > 0.0 ? fsNoise(vPlace.xz * 1.9 + vPlace.y * 2.3) : 0.5;
       albedo = leafColour(vTint * tx.rgb * 1.95, vBurn, order, vMat.w, grain, vYears.w, fire);
       cover *= step(lostOf(vBurn, vYears.w), order);
       if (vBurn.y > 0.5 && vBurn.x > 0.0) {
@@ -275,7 +276,8 @@ void main() {
     if (cover < 0.25) discard;
   }
   vec3 c = lit(albedo, n, vView, open, wrap, through, vMore.z);
-  vec3 ldr = fsDisplay(c) + fsTonemap(light * 1.9);
+  vec3 ldr = fsDisplay(c);
+  if (light.r > 0.0) ldr += fsTonemap(light * 1.9);
   gl_FragColor = vec4(fsFog(ldr, vMore.y), cover);
   #include <colorspace_fragment>
 }
@@ -362,7 +364,8 @@ void main() {
   float a = mix(clamp((cover - 0.34) / max(fwidth(cover), 0.12) + 0.5, 0.0, 1.0), smoothstep(0.08, 0.95, t.g), gone);
   if (a < 0.15) discard;
   vec3 c = lit(albedo, n, vView, 0.55 + 0.45 * t.r, 0.5, 0.4 * (1.0 - fire), vMore.z);
-  vec3 ldr = fsDisplay(c) + fsTonemap(vec3(1.0, 0.33, 0.05) * fire * (1.0 - gone) * (0.7 + 0.8 * t.r) * 1.7);
+  vec3 ldr = fsDisplay(c);
+  if (fire > 0.0) ldr += fsTonemap(vec3(1.0, 0.33, 0.05) * fire * (1.0 - gone) * (0.7 + 0.8 * t.r) * 1.7);
   gl_FragColor = vec4(fsFog(ldr, vMore.y), a);
   #include <colorspace_fragment>
 }

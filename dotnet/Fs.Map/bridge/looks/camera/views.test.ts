@@ -15,7 +15,7 @@ const LAYERS = { overlay: 'none', flames: true, vegetation: true, canopyStyle: '
 const on = (...ids: LookId[]): ReadonlySet<LookId> => new Set(ids);
 
 /** A frame without a graphics card, with the ground's own pictures of the fire. */
-function frameOf(more: { layers?: object; burnt?: boolean; lessMotion?: boolean } = {}) {
+function frameOf(more: { drawn?: LookId[]; layers?: object; burnt?: boolean; lessMotion?: boolean } = {}) {
   const fields = new LookFields();
   const fire = lineFire();
   const snap = { time: 3600, fire } as unknown as SimSnapshot;
@@ -32,7 +32,7 @@ function frameOf(more: { layers?: object; burnt?: boolean; lessMotion?: boolean 
   } as unknown as SceneInside; // prettier-ignore
   fields.data(inside, snap, new Set(['flames']));
   let passes = 0;
-  const frame = { inside, camera: new THREE.PerspectiveCamera(), clock: 1, dt: 0.05, width: 1280, height: 720, fields, view: fields.u, pass: () => void passes++ } as unknown as LookFrame;
+  const frame = { inside, camera: new THREE.PerspectiveCamera(), clock: 1, dt: 0.05, width: 1280, height: 720, fields, view: fields.u, drawn: on(...(more.drawn ?? [])), pass: () => void passes++ } as unknown as LookFrame;
   return { frame, inside, snap, fields, passes: () => passes, move: (e: object) => moves.forEach((f) => f(e)) };
 }
 
@@ -170,6 +170,19 @@ describe('LinesLook', () => {
     lines.march(v.frame);
     // Assert
     expect(lines.compose.uniforms.uJ20On!.value).toBe(false);
+  });
+
+  /** What:  the lines leave out the edge of now when the look K1 already draws it.
+   *  Why:   two orange lines side by side would look like two edges of the fire.
+   *  ELI18: Another look draws the edge of the fire. This look must not draw it a second time. */
+  it('LinesLook leaves the edge of now to K1 when K1 is drawn', () => {
+    // Arrange
+    const v = frameOf({ drawn: ['k1', 'j20'] });
+    const lines = new LinesLook();
+    // Act
+    lines.march(v.frame);
+    // Assert
+    expect(lines.compose.uniforms.uJ20Edge!.value).toBe(false);
   });
 
   /** What:  the time between two lines, for several times of a run.

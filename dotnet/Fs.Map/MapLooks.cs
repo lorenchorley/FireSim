@@ -52,11 +52,12 @@ public static class MapLooks
         new("j1", "Head, flanks and rear", true, LookGroup.Fire, LookControl.Small, LookFrom.Light, "High flames at the head, low ones along the sides and at the rear."),
         new("j2", "Fire in a gully", true, LookGroup.Fire, LookControl.Small, LookFrom.Light, "The fire is drawn up a narrow gully."),
         new("j4", "Two fronts meet", true, LookGroup.Fire, LookControl.Small, LookFrom.Light, "Two lines of fire lean towards each other and rise."),
+        new("k1", "Show the fire edge through smoke", true, LookGroup.Fire, LookControl.Switch, LookFrom.Balanced, "A drawn line, not a flame: bright where the edge burns, dark where it is out."),
         // Smoke
         new("g9", "Smoke with volume", true, LookGroup.Smoke, LookControl.Style, LookFrom.Balanced, "Smoke in full depth, with sunlight inside it.", Smoke),
         new("h10", "Real smoke, light version", false, LookGroup.Smoke, LookControl.Style, LookFrom.Light, "Close to smoke with volume, for less work.", Smoke),
         new("g8", "Soft smoke column", false, LookGroup.Smoke, LookControl.Style, LookFrom.OnlyByHand, "Many soft puffs with a bright and a dark side.", Smoke),
-        new("g10", "Inside the smoke", true, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "Haze and an orange sun when you stand in the smoke."),
+        new("g10", "Inside the smoke", true, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "Banks of smoke drift past when you stand in the smoke."),
         new("h6", "Smoke that shows the fuel", true, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "White, grey or black, from what burns."),
         new("h7", "Smoke in the valley", true, LookGroup.Smoke, LookControl.Switch, LookFrom.Everything, "In the evening the smoke sinks into the low ground."),
         new("j5", "The long plume", true, LookGroup.Smoke, LookControl.Switch, LookFrom.Everything, "Strong wind bends the smoke flat over the ridges."),
@@ -83,7 +84,7 @@ public static class MapLooks
         new("j13", "Rain on the burnt ground", false, LookGroup.Land, LookControl.Switch, LookFrom.Everything, "Steam rises, and the soil turns dark and shiny."),
         new("j15", "Green creeks", false, LookGroup.Land, LookControl.Small, LookFrom.Light, "Damp gullies with ferns and dark trees."),
         // Light and sky
-        new("g5", "Light from the fire", false, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "The fire lights the ground, the trees and the smoke."),
+        new("g5", "Light from the fire", true, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "The fire lights the ground, the trees and the smoke."),
         new("g19", "Real sky, sun and haze", true, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "Sky and light from the date, the time and the weather of the run."),
         new("h8", "Sunbeams through smoke", true, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "Beams of light and shadows of the land in the smoke. For smoke with volume."),
         new("h9", "Day turned to night", true, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "It gets dark under thick smoke."),
