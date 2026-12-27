@@ -172,14 +172,14 @@ const CALL = /* glsl */ `
         vec3 gbWay = normalize(cameraPosition - vec3(p.x, vZ * uVex, -p.y));
         if (uWet > 0.004) {
           float gbWet = uWet * smoothstep(0.0, 45.0, dt);
-          // Water fills the soil: it throws less light in all directions, and its smooth film mirrors the sky, the sun and the fire.
+          // Water fills the soil, and pale ash most of all: it throws less light in all directions, and its smooth film mirrors the sky, the sun and the fire.
           float gbNear = 1.0 - smoothstep(0.1, 0.9, gbPxm);
-          vec2 gbLump = gbNear > 0.0 ? gbNear * (vec2(gbNoise(p * 2.3), gbNoise(p * 2.3 + 19.0)) - 0.5) : vec2(0.0);
-          vec3 gbN = normalize(n + vec3(gbLump.x, 0.0, gbLump.y) * 0.5);
+          vec2 gbQ = mat2(0.8, 0.6, -0.6, 0.8) * p, gbLump = gbNear > 0.0 ? gbNear * (vec2(gbNoise(gbQ * 3.1), gbNoise(p * 7.3)) - 0.5) : vec2(0.0);
+          vec3 gbN = normalize(n + vec3(gbLump.x, 0.0, gbLump.y) * 0.24);
           float gbFilm = gbWet * (0.25 + 0.75 * smoothstep(0.42, 0.72, gbNoise(p * 0.7 + 3.0))) * (1.0 - 0.6 * smoothstep(0.5, 1.4, slope));
           float gbMirror = min(0.03 + 0.97 * pow(1.0 - max(dot(gbN, gbWay), 0.0), 5.0), 0.45);
           float gbGlint = pow(max(dot(gbN, normalize(uSunDir + gbWay)), 0.0), 70.0) * (1.0 - 0.92 * shadow) * step(0.0, uSunDir.y);
-          col = col * (1.0 - 0.45 * gbWet) + gbFilm * ((uSkyAmb * uAmbI / LIGHT_REF + 0.6 * glowLight) * gbMirror + 0.12 * uSunColour * uSunI / LIGHT_REF * gbGlint);
+          col = col * (1.0 - gbWet * (0.45 + 0.27 * smoothstep(0.06, 0.25, dot(col, vec3(1.0)) / max(dot(light + glowLight, vec3(1.0)), 0.02)))) + gbFilm * ((uSkyAmb * uAmbI / LIGHT_REF + 0.6 * glowLight) * gbMirror + 0.12 * uSunColour * uSunI / LIGHT_REF * gbGlint);
         }
         if (uLeftOn > 0.5) {
           float gbShare = max(smoothstep(0.7, 2.4, gbPxm), smoothstep(0.80, 0.97, gbWay.y)) * smoothstep(90.0, 700.0, dt);

@@ -49,11 +49,11 @@ void main() {
   left = max(left, uAfterOn * 0.6 * smoothstep(1800.0, 5400.0, age) * exp(-age / 150000.0) * fuel);
   // Rain on ground that is still hot: many short white plumes, more in stronger rain, fewer as the ground cools. Most places steam then and do not smoke.
   float steam = min(1.0, uRain / 6.0) * smoothstep(20.0, 90.0, age) * exp(-age / 2400.0) * fuel;
-  vSteam = step(fract(rank * 53.7), 1.4 * steam);
+  vSteam = step(fract(rank * 53.7), 2.0 * steam);
   left = mix(left, steam, vSteam);
   float near = 1.0 - smoothstep(140.0, 420.0, dist);
   float big = step(rank, mix(0.035, 0.12, vSteam) * left);
-  float shown = max(big, near * step(rank, mix(0.55, 0.9, vSteam) * left));
+  float shown = max(big, near * step(rank, mix(0.55, 2.0, vSteam) * left));
   // Haze: a few wide veils close to the ground, only in weak wind, hours after the fire.
   // A number of its own: in a large fire only places with a low rank are kept (threadPlaces).
   vHaze = step(0.92, fract(rank * 211.7)) * uAfterOn * smoothstep(7200.0, 14400.0, age) * (1.0 - smoothstep(1.5, 4.5, speed));
