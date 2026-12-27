@@ -1481,6 +1481,8 @@ async function recordFlow(page: Page, tier: 'diagnosed' | 'prognostic'): Promise
         await page.getByTestId(`slice-set-${end}`).click();
         await expect(page.getByTestId('slice-place')).toBeEnabled();
         await page.getByTestId('slice-place').click();
+        // The screen reads the cross after a round trip: the map moves again only when the end is placed.
+        await expect(page.getByTestId('slice-place')).toBeHidden();
       }
       await expect(canvasOf(page)).not.toHaveAttribute('data-seq', '', { timeout: 30_000 });
       const placed = (await sliceOf(page))!;
