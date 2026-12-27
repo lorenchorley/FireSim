@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The screen of "cliffs from photos" (CONTRACT.md section 7). Referenced by the desktop application only, never by the
+       phone's: it brings the depth network's runtime with it. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Fs.Cliffs.App</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fs.App\Fs.App.csproj" />
+    <ProjectReference Include="..\Fs.Cliffs\Fs.Cliffs.csproj" />
+  </ItemGroup>
+
+</Project>

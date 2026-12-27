@@ -15,6 +15,7 @@ import { iconGlyphUrl, Icon } from '../../../src/render/iconAtlas';
 import { driverColour } from '../../../src/ui/legends';
 import { heatPreview, heatPreviewData } from '../../../src/ui/screens/datasetViz';
 import { attachAir, type AirViewHandle } from './air/airView';
+import { attachCliff, type CliffHandle } from './cliff/cliffLayer';
 import { drawSection, type SectionFrame, type SectionLook } from './air/sectionDraw';
 import { showTargets } from '../../../src/ui/screens/datasetsModel';
 import { availabilityContext } from '../../../src/render/layerCatalog';
@@ -109,6 +110,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   };
   if (opts.picture) setPicture(opts.picture);
   if (opts.looks?.length) setLooks(opts.looks);
+  let cliff: CliffHandle | null = null;
   const expose = (): void => {
     if (!opts.debug) return;
     const w = window as unknown as { __firesim?: Record<string, unknown> };
@@ -171,7 +173,11 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     tapSnapshots: (tap: (snapshot: Any) => void) => void taps.push(tap),
     decode: (frame: Uint8Array) => decodeValue(frame) as Any,
 
-    setLayers: (partial: Partial<LayerState>) => view.setLayers(partial),
+    setLayers(partial: Partial<LayerState>): void {
+      // .NET says an end of a section line that is gone as null; in the layers of the view an end that is gone is undefined.
+      const cs = partial.crossSection;
+      view.setLayers(cs ? { ...partial, crossSection: { ...cs, ...(cs.a === null && { a: undefined }), ...(cs.b === null && { b: undefined }) } } : partial);
+    },
     /** frame: { ignitions, spots }. */
     setIgnitions(frame: Uint8Array): void {
       const m = decodeValue(frame) as Any;
@@ -274,12 +280,19 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     },
     /** The name of the graphics chip, as the browser gives it. */
     graphicsChip: () => (kind === '3d' ? chipName((view as unknown as { renderer: { getContext(): unknown } }).renderer.getContext() as WebGL2RenderingContext) : null),
+    /** The cliff surface from a photo (cliff/cliffLayer.ts), made on first use. */
+    cliffView(): CliffHandle {
+      cliff ??= attachCliff(view, kind === '3d', container);
+      if (opts.debug) (window as unknown as { __firesimCliff?: CliffHandle }).__firesimCliff = cliff;
+      return cliff;
+    },
 
     dispose(): void {
       if (disposed) return;
       disposed = true;
       picture?.dispose();
       looks?.dispose();
+      cliff?.dispose();
       first?.end();
       air?.dispose();
       offSlice?.();

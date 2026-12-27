@@ -66,7 +66,10 @@ async function katoombaTerrain(n: number, cell: number): Promise<Terrain | null>
   return t;
 }
 
-describe('performance (spec §13)', () => {
+describe('performance (spec §13)', { tags: ['speed'] }, () => {
+  /** What:  6 h of fire on the Katoomba grid: cells burnt, size of a checkpoint, and at most 45 s of fire work.
+   *  Why:   the fire step could become several times slower, or its checkpoint larger, unseen.
+   *  ELI18: The test runs a fire for 6 hours. It checks the fire, the size of the saved state and the time. */
   it('6 h on the 200 × 200 Katoomba grid within the fire budget', async () => {
     const terrain = await katoombaTerrain(200, 30);
     if (!terrain) return; // demo data not bundled
@@ -153,7 +156,7 @@ describe('performance (spec §13)', () => {
       );
     }
     expect(burnt).toBeGreaterThan(1000);
-    expect(total).toBeLessThan(45_000);
     expect(cpBytes).toBeLessThan(12e6);
+    expect(total).toBeLessThan(45_000); // the clock last: a slow machine must not hide the two results above
   }, 240_000);
 });

@@ -347,7 +347,10 @@ describe('landform classification', () => {
     expect(terrainDerived(t).thresholds.cliffSlopeDeg).toBe(20);
   });
 
-  it('builds a 200×200 grid in < 200 ms', () => {
+  /** What:  the best time of three to build a 200 x 200 terrain, against 200 ms.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test builds a terrain three times. The best time must stay below 200 ms. */
+  it('builds a 200×200 grid in < 200 ms', { tags: ['speed'] }, () => {
     const gg = testGrid(6000, 30);
     expect(gg.nx).toBe(200);
     const z = randomHills(gg, 7);

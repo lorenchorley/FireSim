@@ -694,6 +694,7 @@ export function create(root, map, dotnet) {
           debugForcePace: (level) => call('DebugForcePace', level),
           play: () => invoke('Play'),
           pause: () => invoke('Pause'),
+          scrub: (t) => invoke('Scrub', t),
           edit: (e) => invoke('EditWind', e.id, e.x, e.y, e.radius, e.speed, e.dir, e.time),
           setWindDirection: (id, dir) => invoke('SetWindDirection', id, dir),
           removeWindDirection: (id) => invoke('RemoveWindDirection', id),

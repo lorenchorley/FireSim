@@ -19,6 +19,8 @@ public sealed class SharedValues : INativeValues
     }
 
     public void Put(string key, string value) => _values.Edit()!.PutString(key, value)!.Apply();
+
+    public void Remove(string key) => _values.Edit()!.Remove(key)!.Apply();
 }
 
 public sealed class AndroidGps : IPhoneGps

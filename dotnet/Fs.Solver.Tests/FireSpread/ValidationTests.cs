@@ -79,7 +79,8 @@ public sealed class ValidationTests
         // Assert
         Assert.IsGreaterThan(n0 + 0.5 * rw * (1200.0 / 3600), n1);
         Assert.IsLessThan(0.1, Math.Abs((n2 - n1) / 1800 * 3600 / rw - 1));
-        Assert.AreEqual((byte)SpreadDriver.Wind, s.Model.Field.Driver[s.Cell(-900, n2 - 600 - 60)]);
+        Assert.AreEqual((byte)SpreadDriver.Wind, s.Model.Field.Driver[s.Cell(-900, n2 - 600 - 60)],
+            $"arrival at the point {s.TArr(-900, n2 - 600 - 60)} s, farthest north {n2} m, 120 m east of the point {s.TArr(-780, n2 - 600 - 60)} s");
     }
 
     /// <summary>

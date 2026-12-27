@@ -83,6 +83,7 @@ function timeIt(f: () => void, n: number, limit: number, rounds: number): { p50:
   return { ...best!, p95s };
 }
 
+// Not tagged `speed`: the allocation test below failed now and then (5859 bytes a call against 50) when these three did not run before it.
 describe('slice update cost', () => {
   for (const [name, n, cell, nz, kind] of [
     ['standard tier, 6 km (45 x 45 x 20, 133 m)', 45, 133, 20, 'prognostic'],
@@ -155,10 +156,16 @@ describe('slice update allocation', () => {
     return best;
   }
 
+  /** What:  one sampling of 5000 points into a slice that is used again allocates under 50 bytes.
+   *  Why:   a number boxed for each point would be 80 kB for each update, and the picture would stop for collections.
+   *  ELI18: The test counts the memory that one sampling uses. It must use almost none. */
   it('sampleSlice into a reused SliceData allocates nothing: bytes per call, with a lattice of 5000 points', () => {
+    // Arrange
     const out = sampleSlice(sampler, terrain, spec)!;
+    // Act
     const bytes = bytesPerCall(() => sampleSlice(sampler, terrain, spec, out), 41, 100, 50);
     log(`sampleSlice into a reused SliceData: ${bytes.toFixed(1)} bytes per call (a lattice of ${out.columns * out.rows} points and ${out.cells!.count} model columns)`);
+    // Assert
     // A boxed double per lattice point alone would be 16 bytes x 5000 = 80 kB per call. The windows' own heap reads add a few bytes.
     expect(bytes).toBeLessThan(50);
   });
@@ -172,6 +179,9 @@ describe('slice update allocation', () => {
     expect(bytes).toBeLessThan(16 * 1024);
   });
 
+  /** What:  one step of 600 streaks allocates nothing and one probe read one small object. The time is only logged.
+   *  Why:   memory allocated at each frame would make the panel stop for collections.
+   *  ELI18: The test counts the memory that each frame uses. A step must use none. */
   it('the panel’s per-frame work allocates nothing: 600 streaks stepped, and a probe read costs one small object', () => {
     const data = sampleSlice(sampler, terrain, spec)!;
     const flow = createFlow(600, 5);
@@ -193,6 +203,23 @@ describe('slice update allocation', () => {
     log(`stepFlow (600 particles): ${stepBytes.toFixed(1)} bytes per step, ${stepMs.toFixed(3)} ms per step; probe: ${probeBytes.toFixed(0)} bytes per read, ${(probeMs * 1000).toFixed(1)} us per read with its sentence ("${sentence}")`);
     expect(stepBytes).toBeLessThan(50);
     expect(probeBytes).toBeLessThan(600); // the reading and its position object
+  });
+
+  /** What:  the mean time of one step of 600 streaks, against 2 ms.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test moves 600 lines many times. One step must take less than 2 ms. */
+  it('one step of 600 streaks takes under 2 ms', { tags: ['speed'] }, () => {
+    // Arrange
+    const data = sampleSlice(sampler, terrain, spec)!;
+    const flow = createFlow(600, 5);
+    seedFlow(flow, data);
+    const opts = { exaggeration: 2, timeScale: 40, maxAgeS: 6 };
+    for (let i = 0; i < 2000; i++) stepFlow(flow, data, 1 / 24, opts); // warm-up
+    // Act
+    const t0 = performance.now();
+    for (let i = 0; i < 500; i++) stepFlow(flow, data, 1 / 24, opts);
+    const stepMs = (performance.now() - t0) / 500;
+    // Assert
     expect(stepMs).toBeLessThan(2);
   });
 

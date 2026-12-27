@@ -1227,8 +1227,9 @@ async function recordFlow(page: Page, tier: 'diagnosed' | 'prognostic'): Promise
     const before = (await sliceOf(page))!.line!;
     await keep.scrollIntoViewIfNeeded();
     await keep.click();
+    // The press is answered by the server: wait for the view to hold the kept line.
+    await expect.poll(() => page.evaluate(() => (window as unknown as Handle).__firesim.view.getLayers().crossSection.preset ?? null)).toBeNull();
     const cs = await page.evaluate(() => (window as unknown as Handle).__firesim.view.getLayers().crossSection);
-    expect(cs.preset ?? null).toBeNull();
     expect(cs.a, 'A is where the preset had it').toBeDefined();
     expect(dist(cs.a!, before.a)).toBeLessThan(0.2);
     expect(dist(cs.b!, before.b)).toBeLessThan(0.2);

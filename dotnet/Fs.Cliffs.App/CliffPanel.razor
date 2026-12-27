@@ -1,0 +1,502 @@
+@* "Cliffs from photos" (CONTRACT.md section 7), step by step: the photo, the places on the map, what was found, the reading by
+   the language model (asked each time), the surface with its quality marks, save and remove. Keep it in the page while the run
+   is on screen, open or not: it draws the surface kept beside the area. *@
+@implements IAsyncDisposable
+@inject IServiceProvider Provider
+@inject BackStack Back
+@inject IJSRuntime Js
+
+@if (Open && _shell is not null)
+{
+    <style>
+        .cliff-panel .panel-body { display: flex; flex-direction: column; gap: 14px; }
+        .cliff-panel h3 { font-size: 0.95rem; margin: 0 0 6px; }
+        .cliff-box { border: 1px solid var(--divider); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+        .cliff-box p { margin: 0; }
+        .cliff-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .cliff-photo { position: relative; line-height: 0; }
+        .cliff-photo img { width: 100%; height: auto; border-radius: 8px; }
+        .cliff-photo.picking img { cursor: crosshair; }
+        .cliff-dot { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; border: 2px solid #111; background: #fd0; pointer-events: none; }
+        .cliff-field { display: flex; flex-direction: column; gap: 2px; }
+        .cliff-field input { min-height: 40px; padding: 4px 8px; border: 1px solid var(--divider); border-radius: 8px; background: var(--surface); color: var(--text); }
+        .cliff-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+    </style>
+    <PanelShell Title="@CliffWords.Title" Icon="cube" TestId="cliff-panel" Class="cliff-panel" OnClose="Close">
+        <Body>
+            <div class="cliff-box" data-testid="cliff-truth">
+                <p><strong>@CliffWords.Likeness</strong></p>
+                <p class="hint">@CliffWords.Tests</p>
+                <p class="hint">@CliffWords.DrawingOnly</p>
+            </div>
+
+            @if (_session is not { } s)
+            {
+                <p data-testid="cliff-no-ground">This area has no 10 m ground, so there are no cliffs to draw on it.</p>
+            }
+            else
+            {
+                @if (s.Error is not null) {<p class="cliff-box" role="alert" data-testid="cliff-error">@s.Error</p>}
+
+                @if (s.Current is { } file)
+                {
+                    <div class="cliff-box" data-testid="cliff-surface">
+                        <h3>On the walls of this area</h3>
+                        <p data-testid="cliff-credit">@CliffWords.Mark(file.Header.Photo)[2]. Licence: @(file.Header.Photo.Licence == "unknown" ? "not given" : file.Header.Photo.Licence).</p>
+                        @if (s.Walls is { } walls) {<p data-testid="cliff-drawn">@CliffWords.Drawn(walls)</p>}
+                        <p class="hint">@CliffWords.Camera(file.Header.Camera)</p>
+                        <p class="hint">Read by a language model: @(file.Header.Reading).</p>
+                        @if (_mapNote is not null) {<p role="alert" data-testid="cliff-map-note">@_mapNote</p>}
+                        else
+                        {
+                            <Toggle Label="Show the detail from the photo" TestId="cliff-shown" Value="_shown" ValueChanged="SetShown" />
+                            <Toggle Label="Colour what the photo sees" TestId="cliff-by-sight" Value="_bySight" ValueChanged="SetBySight" />
+                            @if (_bySight)
+                            {
+                                <p class="cliff-row hint" data-testid="cliff-legend">
+                                    <span><span class="cliff-key" style="background:#e69f00"></span>walls that the photo's camera sees; the rest it says nothing about</span>
+                                </p>
+                            }
+                        }
+                        <div class="cliff-row">
+                            @if (s.Saved)
+                            {
+                                <span data-testid="cliff-saved">Saved beside this area.</span>
+                            }
+                            else
+                            {
+                                <Button Label="Save beside this area" Variant="primary" TestId="cliff-save" OnClick="s.Save" />
+                            }
+                            @if (_removing)
+                            {
+                                <span>Remove the detail@(s.Saved ? " and the saved file" : "")?</span>
+                                <Button Label="Remove" Variant="danger" TestId="cliff-remove-yes" OnClick="() => { _removing = false; s.Remove(); }" />
+                                <Button Label="Keep" Variant="ghost" OnClick="() => _removing = false" />
+                            }
+                            else
+                            {
+                                <Button Label="Remove" TestId="cliff-remove" OnClick="() => _removing = true" />
+                            }
+                        </div>
+                    </div>
+                }
+
+                <div class="cliff-box">
+                    <h3>1. The photo</h3>
+                    <p class="hint">A JPEG or PNG of a cliff of this area. It stays on this computer unless you say yes to the question of step 4.</p>
+                    <InputFile OnChange="Choose" accept="image/jpeg,image/png" data-testid="cliff-file" disabled="@s.Busy" />
+                    @if (_photoUrl is not null && s.Result is null)
+                    {
+                        <div class="@("cliff-photo" + (s.Picking == Picking.PhotoPoint ? " picking" : ""))">
+                            <img @ref="_image" src="@_photoUrl" alt="The chosen photo" data-testid="cliff-photo" @onclick="TapPhoto" />
+                            @foreach (var m in s.Points)
+                            {
+                                <span class="cliff-dot" style="@Dot(s, m.U, m.V)"></span>
+                            }
+                            @if (s.PendingPoint is { } p)
+                            {
+                                <span class="cliff-dot" style="@Dot(s, p.U, p.V)"></span>
+                            }
+                        </div>
+                    }
+                </div>
+
+                @if (s.Photo is not null)
+                {
+                    <div class="cliff-box">
+                        <h3>2. On the map</h3>
+                        <div class="cliff-row">
+                            <Button Label="Where it was taken" TestId="cliff-pick-eye" Disabled="s.Busy" Variant="@(s.Picking == Picking.Eye ? "primary" : "secondary")" OnClick="() => s.Pick(Picking.Eye)" />
+                            <Button Label="What it looks at" TestId="cliff-pick-look" Disabled="s.Busy" Variant="@(s.Picking == Picking.LookAt ? "primary" : "secondary")" OnClick="() => s.Pick(Picking.LookAt)" />
+                            <Button Label="Match a point" TestId="cliff-pick-point" Disabled="s.Busy" Variant="@(s.Picking is Picking.PhotoPoint or Picking.MapPoint ? "primary" : "secondary")" OnClick="() => s.Pick(Picking.PhotoPoint)" />
+                        </div>
+                        <p class="hint" aria-live="polite" data-testid="cliff-pick-help">@Help(s)</p>
+                        <p data-testid="cliff-places">
+                            Taken: @(s.Eye is not null ? Place(s.Eye.Value) : s.Facts.Place is { } own ? "as the photo says, " + Place(own) : "not shown yet").
+                            Looks at: @(s.LookAt is not null ? Place(s.LookAt.Value) : s.Facts.DirectionDeg is { } d ? $"the photo says {d:0}° from north" : "not shown yet").
+                        </p>
+                        @for (var i = 0; i < s.Points.Count; i++)
+                        {
+                            var at = i;
+                            <div class="cliff-row">Matched point @(at + 1) <Button Label="Take away" Size="sm" Variant="ghost" OnClick="() => s.RemovePoint(at)" /></div>
+                        }
+                    </div>
+
+                    <div class="cliff-box">
+                        <h3>3. Where the photo comes from</h3>
+                        <label class="cliff-field">Who took it, or where it is from
+                            <input data-testid="cliff-source" maxlength="300" value="@s.Source" @onchange="e => s.Source = Text(e)" />
+                        </label>
+                        <label class="cliff-field">Date taken (year-month-day)
+                            <input data-testid="cliff-date" maxlength="10" placeholder="2026-01-31" value="@s.TakenOn" @onchange="e => s.TakenOn = Text(e)" />
+                        </label>
+                        <label class="cliff-field">Licence
+                            <input data-testid="cliff-licence" maxlength="300" value="@s.Licence" @onchange="e => s.Licence = Text(e)" />
+                        </label>
+                        <label class="cliff-field">Width of view in degrees, if you know it (a phone's normal lens: about 70)
+                            <input data-testid="cliff-field-of-view" maxlength="5" inputmode="decimal" value="@s.Field" @onchange="e => s.Field = Text(e)" />
+                        </label>
+                    </div>
+
+                    <div class="cliff-box">
+                        <h3>4. Find the camera</h3>
+                        @if (s.Fetch is { } fetch)
+                        {
+                            <div role="alertdialog" aria-label="Download the depth model?" data-testid="cliff-fetch-question">
+                                <p>@CliffWords.Fetch(fetch)</p>
+                                <div class="cliff-row">
+                                    <Button Label="Download" Variant="primary" TestId="cliff-fetch-yes" OnClick="() => s.Answer(true)" />
+                                    <Button Label="Do not download" TestId="cliff-fetch-no" OnClick="() => s.Answer(false)" />
+                                </div>
+                            </div>
+                        }
+                        else if (s.Send is { } send)
+                        {
+                            <div role="alertdialog" aria-label="Send the photo?" data-testid="cliff-send-question">
+                                <p><strong>@CliffWords.Send(send)</strong></p>
+                                <div class="cliff-row">
+                                    <Button Label="Send this photo" Variant="primary" TestId="cliff-send-yes" OnClick="() => s.Answer(true)" />
+                                    <Button Label="Do not send" TestId="cliff-send-no" OnClick="() => s.Answer(false)" />
+                                </div>
+                            </div>
+                        }
+                        @if (s.Busy)
+                        {
+                            <div class="cliff-row" role="status" data-testid="cliff-progress">
+                                <progress></progress>
+                                <span>@s.Progress…</span>
+                                <Button Label="Stop" TestId="cliff-stop" OnClick="s.Stop" />
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="hint">This step uses fixed methods on this computer only.</p>
+                            <Toggle Label="Go on even if the camera is not sure" TestId="cliff-unsure" Value="s.AcceptUnsure" ValueChanged="v => s.AcceptUnsure = v" />
+                            @if (s.Missing is { } missing) {<p class="hint">@missing</p>}
+                            <Button Label="Find the camera" Variant="primary" TestId="cliff-run" Disabled="s.Missing is not null" OnClick="() => Start(false)" />
+                            @if (_offer is { } offer)
+                            {
+                                <p class="hint">Without the depth model the camera is found from the skyline and the matched points only.</p>
+                                <Button Label="@($"Get the depth model ({offer.Bytes / 1e6:0} MB)")" TestId="cliff-fetch" OnClick="Fetch" />
+                            }
+                        }
+                    </div>
+                }
+
+                @if (s.Result is { } found && WallLines.From(found.Pose.Camera, found.Reading) is null)
+                {
+                    <p class="cliff-box" role="status" data-testid="cliff-nothing">@CliffWords.Nothing</p>
+                }
+
+                @if (s.Result is { } made)
+                {
+                    <div class="cliff-box" data-testid="cliff-found">
+                        <h3>What was found</h3>
+                        <div class="cliff-photo"><img src="@_resultUrl" alt="The photo with the skyline found in it in red and the horizon of the terrain in blue" data-testid="cliff-found-photo" /></div>
+                        <p class="hint">Red: the skyline of the photo. Blue: the horizon of the 10 m ground seen from the camera. They should lie on each other.</p>
+                        <p data-testid="cliff-camera">@CliffWords.Camera(made.File.Header.Camera)</p>
+                        @foreach (var note in made.Notes)
+                        {
+                            <p role="note" class="cliff-warning">⚠ @note</p>
+                        }
+                        @if (_reader is not null && made.Reading is null && !s.Busy)
+                        {
+                            <p class="hint">Claude can point out ledges, overhangs, cracks, plants and water in the photo: that is what gets drawn on the walls. You are asked before the photo is sent.</p>
+                            <Button Label="Ask Claude about the photo" TestId="cliff-ask" OnClick="() => Start(true)" />
+                        }
+                        else if (_reader is null)
+                        {
+                            <p class="hint" data-testid="cliff-no-reader">The claude program was not found on this computer. Without a reading of the photo nothing is added to the walls.</p>
+                        }
+                    </div>
+                }
+            }
+        </Body>
+    </PanelShell>
+}
+
+@code {
+    [Parameter, EditorRequired] public ScenarioData Scenario { get; set; } = default!;
+    /// <summary>The map, after its scenario has been set.</summary>
+    [Parameter] public Fs.Map.SceneView? View { get; set; }
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>True while a tap on the map belongs to this panel.</summary>
+    [Parameter] public EventCallback<bool> OnPicking { get; set; }
+    /// <summary>For a test page; the application registers its own (CliffServices).</summary>
+    [Parameter] public ICliffShell? Shell { get; set; }
+
+    private ICliffShell? _shell;
+    private ScenarioData? _scenario;
+    private Fs.Map.SceneView? _view;
+    private Fs.Map.CliffView? _map;
+    private CliffSession? _session;
+    private Action? _popBack;
+    private ElementReference _image;
+    private IJSObjectReference? _module;
+    private IPhotoReader? _reader;
+    private DownloadQuestion? _offer;
+    private byte[]? _photoBytes, _resultBytes;
+    private string? _photoUrl, _resultUrl, _mapNote;
+    private double[] _marks = [];
+    private bool _shown = true, _bySight, _removing, _picking;
+
+    /// <summary>The session of the area on screen, for a test page.</summary>
+    public CliffSession? Session => _session;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _shell = Shell ?? Provider.GetService<ICliffShell>();
+        if (_shell is null) return;
+
+        if (!ReferenceEquals(Scenario, _scenario) || !ReferenceEquals(View, _view))
+        {
+            await LetGo();
+            (_scenario, _view, _mapNote, _shown, _bySight, _removing) = (Scenario, View, null, true, false, false);
+            (_reader, _offer) = (_shell.Reader(), await Task.Run(_shell.NetworkOffer));
+            if (CliffArea.Terrain(Scenario) is { } terrain)
+            {
+                _session = new CliffSession(terrain, _shell);
+                _session.Changed += OnChanged;
+                _session.SurfaceChanged += OnSurface;
+                if (View is not null)
+                {
+                    _map = await View.Cliffs();
+                    View.Tapped += OnTap;
+                    _session.LoadSaved();
+                }
+            }
+        }
+
+        if (Open && _popBack is null) _popBack = Back.Push(new BackLayer("cliffs", () => _ = InvokeAsync(Close), StepBack));
+        else if (!Open && _popBack is not null)
+        {
+            _popBack();
+            _popBack = null;
+            _session?.Pick(Picking.None);
+        }
+
+        await Sync();
+    }
+
+    private bool StepBack()
+    {
+        if (_session is not { } s) return false;
+        if (s.Send is not null || s.Fetch is not null) s.Answer(false);
+        else if (s.Picking != Picking.None) s.Pick(Picking.None);
+        else if (s.Busy) s.Stop();
+        else return false;
+        return true;
+    }
+
+    private async Task Close()
+    {
+        _session?.Pick(Picking.None);
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task Choose(InputFileChangeEventArgs e)
+    {
+        if (_session is null) return;
+        try
+        {
+            using var bytes = new MemoryStream();
+            await using var stream = e.File.OpenReadStream(Picture.MaxFileBytes);
+            await stream.CopyToAsync(bytes);
+            await _session.SetPhoto(bytes.ToArray());
+        }
+        catch (IOException)
+        {
+            await _session.SetPhoto([]); // larger than the limit, or gone: said as "not a photo"
+        }
+    }
+
+    private async Task TapPhoto(MouseEventArgs e)
+    {
+        if (_session is not { Picking: Picking.PhotoPoint } s) return;
+        try
+        {
+            _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Fs.Cliffs.App/CliffPanel.razor.js");
+            var size = await _module.InvokeAsync<double[]>("sizeOf", _image);
+            if (size[0] > 0 && size[1] > 0) s.TapPhoto(e.OffsetX / size[0], e.OffsetY / size[1]);
+        }
+        catch (Exception x) when (x is JSException or JSDisconnectedException)
+        {
+            // The page is going; the click is dropped.
+        }
+    }
+
+    private void Start(bool ask)
+    {
+        _removing = false;
+        _ = _session!.Run(ask);
+    }
+
+    private async Task Fetch()
+    {
+        await _session!.FetchNetwork();
+        _offer = await Task.Run(_shell!.NetworkOffer);
+    }
+
+    private void OnTap(Fs.Map.MapTap tap) => _ = InvokeAsync(() =>
+    {
+        if (Open && tap.Ground is { } g) _session?.TapMap(g[0], g[1]);
+    });
+
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        await Sync();
+        StateHasChanged();
+    });
+
+    /// <summary>The pictures, the places on the map and the word to the screen about taps.</summary>
+    private async Task Sync()
+    {
+        var s = _session;
+        if (!ReferenceEquals(s?.PhotoView, _photoBytes)) (_photoBytes, _photoUrl) = (s?.PhotoView, Url(s?.PhotoView));
+        if (!ReferenceEquals(s?.ResultView, _resultBytes)) (_resultBytes, _resultUrl) = (s?.ResultView, Url(s?.ResultView));
+
+        var picking = Open && s?.Picking is Picking.Eye or Picking.LookAt or Picking.MapPoint;
+        if (picking != _picking)
+        {
+            _picking = picking;
+            await OnPicking.InvokeAsync(picking);
+        }
+
+        var marks = Open && s is not null ? Places(s) : [];
+        if (_map is not null && !marks.SequenceEqual(_marks))
+        {
+            _marks = marks;
+            await _map.Marks(marks);
+        }
+    }
+
+    private static double[] Places(CliffSession s)
+    {
+        var frame = new LocalFrame(s.Terrain.Grid.Origin);
+        var o = new List<double>();
+        void Add(double x, double y, int kind) => o.AddRange([x, y, s.Terrain.Height(x, y), kind]);
+        if (s.Result?.Pose.Camera is { } c)
+        {
+            // The camera that was found, and a line along its view.
+            Add(c.Position.X, c.Position.Y, 0);
+            double a = c.YawDeg * Math.PI / 180;
+            var (x, y) = (c.Position.X + 400 * Math.Sin(a), c.Position.Y + 400 * Math.Cos(a));
+            if (s.Terrain.Grid.Contains(x, y)) Add(x, y, 1);
+        }
+        else
+        {
+            if (s.Eye is { } eye) { var (x, y) = frame.ToLocal(eye); Add(x, y, 0); }
+            if (s.LookAt is { } look) { var (x, y) = frame.ToLocal(look); Add(x, y, 1); }
+        }
+
+        foreach (var m in s.Points) Add(m.X, m.Y, 2);
+        return [.. o];
+    }
+
+    private void OnSurface() => _ = InvokeAsync(async () =>
+    {
+        await Draw();
+        StateHasChanged();
+    });
+
+    private async Task Draw()
+    {
+        if (_map is null || _view is null || _session is null) return;
+        _mapNote = null;
+        if (_session is not { Current: { } file, Walls: { } walls })
+        {
+            await _map.Remove();
+            return;
+        }
+
+        if (_view.Kind != "3d") _mapNote = "The 2-D map cannot show the walls.";
+        else if (await _view.RenderQuality() == "low") _mapNote = "The detail is not drawn at picture quality Low.";
+        if (_mapNote is not null) return;
+        try
+        {
+            var terrain = _session.Terrain;
+            var paint = await Task.Run(() => WallPaint.Make(terrain, walls));
+            await _map.Set(CliffArea.Paint(paint), CliffWords.Mark(file.Header.Photo));
+            await _map.BySight(_bySight);
+            await _map.Shown(_shown);
+        }
+        catch (JSException e)
+        {
+            _mapNote = "The map could not draw the detail.";
+            Console.Error.WriteLine(e.Message);
+        }
+    }
+
+    private async Task SetShown(bool on)
+    {
+        _shown = on;
+        if (_map is not null) await _map.Shown(on);
+    }
+
+    private async Task SetBySight(bool on)
+    {
+        _bySight = on;
+        if (_map is not null) await _map.BySight(on);
+    }
+
+    private static string? Url(byte[]? png) => png is null ? null : "data:image/png;base64," + Convert.ToBase64String(png);
+    private static string Text(ChangeEventArgs e) => e.Value?.ToString() ?? "";
+    private static string Dot(CliffSession s, double u, double v) =>
+        FormattableString.Invariant($"left:{100 * u / s.PhotoWidth:0.##}%;top:{100 * v / s.PhotoHeight:0.##}%");
+    private static string Place(GeoPoint p) => FormattableString.Invariant($"{p.Lat:0.00000}, {p.Lon:0.00000}");
+
+    private static string Help(CliffSession s) => s.Picking switch
+    {
+        Picking.Eye => "Tap the map where the camera stood.",
+        Picking.LookAt => "Tap the map at what is in the middle of the photo.",
+        Picking.PhotoPoint => "Click a clear point in the photo above: a corner of a cliff, a summit.",
+        Picking.MapPoint => "Now tap the same point on the map.",
+        _ => "Show where the photo was taken and what it looks at. Matched points make the camera more sure.",
+    };
+
+    private async Task LetGo()
+    {
+        if (_view is not null) _view.Tapped -= OnTap;
+        if (_session is not null)
+        {
+            _session.Changed -= OnChanged;
+            _session.SurfaceChanged -= OnSurface;
+            _session.Dispose();
+            _session = null;
+        }
+
+        if (_map is not null)
+        {
+            try
+            {
+                await _map.Remove();
+                await _map.Marks([]);
+            }
+            catch (Exception e) when (e is JSDisconnectedException or JSException or ObjectDisposedException)
+            {
+                // The map is gone, and with it what it drew.
+            }
+
+            _map = null;
+        }
+
+        _marks = [];
+        (_photoBytes, _photoUrl, _resultBytes, _resultUrl) = (null, null, null, null);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _popBack?.Invoke();
+        _popBack = null;
+        await LetGo();
+        try
+        {
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The page is gone.
+        }
+    }
+}

@@ -123,6 +123,10 @@ test('What the fire feels: the snapshot carries the 60 m wind and the chip draws
   expect(s.level).toBeGreaterThanOrEqual(1);
   expect(s.cellM, 'the ladder keeps the model cell (100 to 270 m), not the 60 m one').toBeGreaterThan(felt.cellM);
   const canvas = page.locator('canvas').first();
+  // The software GL draws about one frame a second here and frames queue up: a screenshot can then wait more than its 45 s for them. Reading the canvas
+  // once first waits for the queue with no time limit, and the screenshot keeps its own.
+  const drain = () => page.evaluate(() => (window as unknown as { __firesim: { view: { renderer: { domElement: HTMLCanvasElement } } } }).__firesim.view.renderer.domElement.toDataURL().length);
+  await drain();
   const feltPixels = await canvas.screenshot();
 
   // ── The caption names the wind, the cell and the age ──
@@ -139,6 +143,7 @@ test('What the fire feels: the snapshot carries the 60 m wind and the chip draws
   await expect.poll(async () => (await drawAndRead(page)).source).toBe('surface');
   s = await drawAndRead(page);
   expect(s.dataCellM, 'the 10 m wind is the model cell').toBeUndefined();
+  await drain();
   const tenPixels = await canvas.screenshot();
   expect(Buffer.compare(feltPixels, tenPixels), 'What the fire feels is drawn differently from the 10 m wind').not.toBe(0);
   await expect(caption).toContainText('Wind about 10 m above open ground');
@@ -155,9 +160,8 @@ test('What the fire feels: the snapshot carries the 60 m wind and the chip draws
     h.view.update(snap);
   });
   await expect.poll(async () => (await drawAndRead(page)).source, { timeout: 30_000 }).toBe('surface');
-  await expect(caption).toContainText('The wind the fire feels is not in this picture, so the 10 m wind is shown.');
-  await expect(caption).toContainText('Wind about 10 m above open ground');
-  await expect(caption).toContainText('On a calm night the fire can feel much less wind than this in places, and much more in others.');
+  // The words for this are written in .NET from the .NET picture, which a change made in the page does not reach (in the
+  // TypeScript both are one object): they are checked by the unit tests of the caption (GlyphFeltWordsTests).
   await expect(chips.getByRole('radio', { name: 'What the fire feels', exact: true }), 'the chip stays chosen; what is drawn is said').toBeChecked();
   // The picture comes back with the next snapshot (here: put back).
   await page.evaluate(() => {
