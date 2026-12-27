@@ -9,6 +9,7 @@ import type { SceneInside } from '../air/sceneInside';
 import { FilmLook } from './camera/filmLook';
 import { HotAirLook } from './camera/hotAirLook';
 import { composeMaterial } from './composePass';
+import { EdgeLook } from './edge/edgeLook';
 import { EmberLook } from './embers/emberLook';
 import { FineLook } from './embers/fineLook';
 import { LookFields } from './fields';
@@ -20,6 +21,8 @@ import { PlantFlamesLook } from './land/plantFlames';
 import { PlantStore } from './land/plantStore';
 import { GroundFirst } from './land/groundFirst';
 import { TreesLook } from './land/treesLook';
+import { DampMap } from './land/country';
+import { UndergrowthLook } from './land/undergrowthLook';
 import { prepareShaders } from './prepare';
 import { DetailControl } from './stepDown';
 import { SkyLook } from './sky/skyLook';
@@ -92,6 +95,7 @@ export class LookHost {
   private readonly today: THREE.WebGLRenderer['render'];
   private readonly fields = new LookFields();
   private readonly plants = new PlantStore();
+  private readonly damp = new DampMap();
   private readonly groundFirst = new GroundFirst();
   private picture: THREE.WebGLRenderTarget | null = null;
   private joined: THREE.WebGLRenderTarget | null = null;
@@ -130,8 +134,9 @@ export class LookHost {
     }; // prettier-ignore
     this.volume = new VolumeLook(this.view, this.fields);
     this.add(this.volume);
-    this.add(new GroundLook(inside, this.view));
-    this.add(new TreesLook(inside, this.plants, tier));
+    this.add(new GroundLook(inside, this.view, this.damp));
+    this.add(new TreesLook(inside, this.plants, this.damp, tier));
+    this.add(new UndergrowthLook(inside, this.damp, tier));
     this.add(new PlantFlamesLook(inside, this.plants, this.view, this.fields, tier));
     this.add(new EmberLook(this.view));
     this.add(new FineLook(this.view));
@@ -140,6 +145,8 @@ export class LookHost {
     this.add(new SkyLook(this.view, this.fields));
     this.add(new HotAirLook(this.view, this.fields));
     this.add(new FilmLook());
+    // Last: the line must show after the camera has set the brightness.
+    this.add(new EdgeLook(this.view));
     const triangle = new THREE.BufferGeometry();
     triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.quad = new THREE.Mesh(triangle);

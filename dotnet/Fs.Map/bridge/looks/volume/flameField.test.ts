@@ -205,4 +205,41 @@ describe('flameField', () => {
     }
     expect(most).toBeLessThanOrEqual(0.001);
   });
+
+  /** What:  each cell knows the highest flame of the cells around it.
+   *  Why:   the walk along a ray would leap over a high flame beside low ones, and dark dots would show in the front.
+   *  ELI18: A high flame stands beside empty ground. The empty ground must know that the high flame is near. */
+  it('flameField gives the highest flame near by when one cell has a higher flame than its neighbours', () => {
+    // Arrange
+    const fire = lineFire();
+    const g = fire.grid;
+    const k = [...fire.arrivalTime.keys()].find((c) => fire.arrivalTime[c]! <= NOW && NOW - fire.arrivalTime[c]! < 60)!;
+    fire.flameHeight[k] = 77;
+    // Act
+    const f = flameField(fire, NOW, NOW);
+    // Assert
+    const x = Math.round((g.x0 + (k % g.nx) * g.cellSize - f.place[0]) / g.cellSize - 0.5);
+    const y = Math.round((g.y0 + Math.floor(k / g.nx) * g.cellSize - f.place[1]) / g.cellSize - 0.5);
+    const side = [-2, -1, 0, 1, 2].filter((d) => x + d >= 0 && x + d < f.nearW);
+    expect(side.map((d) => f.near[y * f.nearW + x + d])).toEqual(side.map(() => 77));
+  });
+
+  /** What:  a point just outside the burning cells has the values of the flame beside it.
+   *  Why:   the card blends neighbours: with zeros there, flames at the border of the fire shrink and break into specks.
+   *  ELI18: The card mixes two points that lie side by side. The point outside the fire must not be zero. Then the flame at the border keeps its height. */
+  it('flameField carries the flame height one texel out when a cell lies at the border of the fire', () => {
+    // Arrange
+    const fire = lineFire();
+    // Act
+    const f = flameField(fire, NOW, NOW);
+    // Assert
+    const empty: number[] = [];
+    for (let j = 0; j < f.height; j++) {
+      for (let i = 1; i < f.width; i++) {
+        const o = (j * f.width + i) * 4;
+        if (f.time[o + 3] === 0 && f.time[o - 1]! > 0 && !(f.body[o]! > 0)) empty.push(o);
+      }
+    }
+    expect(empty).toEqual([]);
+  });
 });

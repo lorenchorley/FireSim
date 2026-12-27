@@ -23,6 +23,8 @@
         </Router>
     </div>
     <noscript>FireSim needs JavaScript.</noscript>
-    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    @* Test host only: the server timeout of the page is 3 min, as the client timeout in Program.cs, which says why. *@
+    <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
+    <script>Blazor.start({ circuit: { configureSignalR: (b) => b.withServerTimeout(180000) } });</script>
 </body>
 </html>

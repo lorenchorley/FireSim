@@ -28,11 +28,18 @@ export interface PlanInput {
 }
 
 /**
+ * Room around a plant for the question "can it be in the picture": its radius as a part of its height or width, and how many of these
+ * a plant may stand beside the picture. The shader asks for each frame; the list has a little more room, so it never leaves out more.
+ */
+export const ROOM_SHADER = [0.75, 1.5] as const;
+export const ROOM_LIST = [0.8, 1.6] as const;
+
+/**
  * The plants of `list` that can be in the picture, written into `out`; returns how many. The same rule as `shown` in plantsGlsl.ts,
  * with a little more room: the graphics card then has no work for the points of plants beside the picture.
  * view: the matrix of the camera (column by column); across, up: the first two numbers on the diagonal of its projection.
  */
-export function inPicture(list: ArrayLike<number>, places: Float32Array, widths: (i: number) => number, vex: number, view: ArrayLike<number>, across: number, up: number, out: Float32Array): number {
+export function inPicture(list: ArrayLike<number>, places: Float32Array, widths: (i: number) => number, vex: number, view: ArrayLike<number>, across: number, up: number, out: Float32Array, room: readonly [number, number] = ROOM_LIST): number {
   const m = view;
   let n = 0;
   for (let k = 0; k < list.length; k++) {
@@ -41,9 +48,9 @@ export function inPicture(list: ArrayLike<number>, places: Float32Array, widths:
     const x = places[i * 4]!;
     const y = places[i * 4 + 2]! * vex + 0.5 * h;
     const z = -places[i * 4 + 1]!;
-    const rad = 0.8 * Math.max(h, widths(i));
+    const rad = room[0] * Math.max(h, widths(i));
     const depth = -(m[2]! * x + m[6]! * y + m[10]! * z + m[14]!);
-    if (depth < -rad || Math.abs(m[0]! * x + m[4]! * y + m[8]! * z + m[12]!) > depth / across + rad * 1.6 || Math.abs(m[1]! * x + m[5]! * y + m[9]! * z + m[13]!) > depth / up + rad * 1.6) continue;
+    if (depth < -rad || Math.abs(m[0]! * x + m[4]! * y + m[8]! * z + m[12]!) > depth / across + rad * room[1] || Math.abs(m[1]! * x + m[5]! * y + m[9]! * z + m[13]!) > depth / up + rad * room[1]) continue;
     out[n++] = i;
   }
   return n;

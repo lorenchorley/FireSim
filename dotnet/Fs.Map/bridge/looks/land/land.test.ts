@@ -1,11 +1,16 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { VegGroup, VEG_GROUP_COUNT } from '../../../../../src/render/vegetationPlacement';
 import { crowns } from '../ground/burnField';
 import { fingerprint, lineFire } from '../testRun';
 import { Crown, FIRE_VALUES, NEVER, plantFire, type PlantPlaces } from './plantFire';
 import { flamesOf, FlameKind } from './plantFlames';
-import { inPicture, planPlants } from './plantPlan';
+import { inPicture, planPlants, ROOM_LIST, ROOM_SHADER } from './plantPlan';
+import { PlantStore } from './plantStore';
 import { PlantPart, plantMesh } from './treeMaker';
+import { TreesLook } from './treesLook';
+import { DampMap } from './country';
+import type { SceneInside } from '../../air/sceneInside';
 
 /** Plants in the middle of these cells of a fire, 12 m high, with numbers of chance from 0 to 1. */
 function plantsAt(fire: ReturnType<typeof lineFire>, cells: [number, number][]): PlantPlaces {
@@ -162,6 +167,67 @@ describe('inPicture', () => {
     const n = inPicture([0, 1, 2, 3], places, () => 6, 1, eye, 1, 1, out);
     // Assert
     expect([...out.subarray(0, n)]).toEqual([0, 3]);
+  });
+
+  /** What:  while a camera turns all the way round, looking up and down, no plant with a point in the picture is missing.
+   *  Why:   trees would jump into the picture at its edge when the user turns the map fast.
+   *  ELI18: The camera turns in 240 steps. In each step the test looks for trees that show a part of their crown or trunk. The list of
+   *         the program must have all of them. */
+  it.each([['list', ROOM_LIST], ['shader', ROOM_SHADER]] as const)('inPicture misses no plant that shows in the picture when the camera turns, by the rule of the %s (G15)', (_, room) => {
+    // Arrange
+    const count = 1500;
+    const chance = (i: number, k: number): number => (Math.abs(Math.sin(i * 12.9898 + k * 78.233)) * 43758.5453) % 1;
+    const spots = new Float32Array(count * 4);
+    const wide = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const way = chance(i, 1) * 6.2832;
+      const far = 3 + 900 * chance(i, 2) ** 3; // most of them near, where a plant fills much of the picture
+      const tall = 0.5 + 40 * chance(i, 3);
+      spots.set([Math.sin(way) * far, Math.cos(way) * far, -30 + 60 * chance(i, 4), tall], i * 4);
+      wide[i] = tall * (0.25 + 1.2 * chance(i, 5)); // slender trees and wide shrubs
+    }
+    const all = Array.from({ length: count }, (__, i) => i);
+    const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.5, 5000);
+    const point = new THREE.Vector3();
+    const out = new Float32Array(count);
+    // Act
+    const missing: string[] = [];
+    for (let step = 0; step < 240; step++) {
+      camera.rotation.set(-0.6 + (step % 7) * 0.2, step * 0.0943, 0, 'YXZ');
+      camera.updateMatrixWorld();
+      const p = camera.projectionMatrix.elements;
+      const listed = new Set(out.subarray(0, inPicture(all, spots, (i) => wide[i]!, 1, camera.matrixWorldInverse.elements, p[0]!, p[5]!, out, room)));
+      for (const i of all) {
+        if (listed.has(i)) continue;
+        const [x, y, z, tall] = spots.subarray(i * 4, i * 4 + 4) as unknown as [number, number, number, number];
+        for (let k = 0; k < 45; k++) {
+          // Points of a box around the plant, a tenth wider than its crown because plants lean.
+          point.set(x + ((k % 3) - 1) * 0.55 * wide[i]!, z + ((Math.floor(k / 3) % 5) / 4) * tall, -y + (Math.floor(k / 15) - 1) * 0.55 * wide[i]!);
+          point.applyMatrix4(camera.matrixWorldInverse);
+          if (point.z > -camera.near) continue;
+          point.applyMatrix4(camera.projectionMatrix);
+          if (Math.abs(point.x) < 1 && Math.abs(point.y) < 1) missing.push(`plant ${i}, step ${step}`);
+        }
+      }
+    }
+    // Assert
+    expect([...new Set(missing)]).toEqual([]);
+  });
+});
+
+describe('TreesLook', () => {
+  /** What:  the look waits for plants only while the trees are shown.
+   *  Why:   with a coloured layer on, the map would draw picture after picture for nothing and empty the battery.
+   *  ELI18: The trees are hidden. The program must not wait for them. When they are shown, it must wait until they are ready. */
+  it.each([[false, true], [true, false]])('TreesLook says that it is ready without plants only when the trees are hidden (shown: %s, rule 5)', (visible, expected) => {
+    // Arrange
+    const vegetation = { group: { visible }, style: 'natural', crownSource: () => ({ serial: 1, sets: () => [] }) };
+    const look = new TreesLook({ vegetation, snap: null, fuel: null } as unknown as SceneInside, new PlantStore(), new DampMap());
+    look.setOn(new Set(['g15'] as const));
+    // Act
+    const ready = look.prepare(null as unknown as THREE.WebGLRenderer, new THREE.PerspectiveCamera());
+    // Assert
+    expect(ready).toBe(expected);
   });
 });
 

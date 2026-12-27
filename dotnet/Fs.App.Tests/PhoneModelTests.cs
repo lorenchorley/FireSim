@@ -219,11 +219,33 @@ public sealed class PhoneModelTests
             FireSim, test of the picture
             Version: 9.9
             Graphics chip: Chip 1
-            Sharpness 100 %: 20.0 ms for one picture, 19 of 20 in 20.0 ms or less
-            Sharpness 75 %: 14.0 ms for one picture, 19 of 20 in 14.0 ms or less
-            Sharpness 50 %: 9.0 ms for one picture, 19 of 20 in 9.0 ms or less
+            Sharpness All dots: 20.0 ms for one picture, 19 of 20 in 20.0 ms or less
+            Sharpness Middle: 14.0 ms for one picture, 19 of 20 in 14.0 ms or less
+            Sharpness Low: 9.0 ms for one picture, 19 of 20 in 9.0 ms or less
             Proposal: Balanced
             """.ReplaceLineEndings("\n"), text);
+    }
+
+    /// <summary>
+    /// What:  the size of the picture in dots, for each sharpness and detail of the land.
+    /// Why:   Settings would name a size that the map does not draw.
+    /// ELI18: A picture is made of dots. The text says how many dots it has.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    [DataRow("high", 100, "824 × 1830")]
+    [DataRow("medium", 100, "721 × 1601")]
+    [DataRow("low", 50, "257 × 571")]
+    public void DotsOf_SharpnessAndDetail_GivesTheSizeOfThePicture(string tier, int sharpness, string expected)
+    {
+        // Arrange
+        var screen = new ScreenFacts(412, 915, 2.6);
+
+        // Act
+        var dots = PhoneModel.DotsOf(screen, tier, sharpness);
+
+        // Assert
+        Assert.AreEqual(expected, dots);
     }
 
     /// <summary>

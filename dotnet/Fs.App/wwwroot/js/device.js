@@ -186,3 +186,8 @@ export function picture() {
   } catch { /* no name */ }
   return { chip, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
 }
+
+/** For the sharpness on a phone: the window and the dots of the screen. */
+export function screenFacts() {
+  return { width: innerWidth, height: innerHeight, dpr: devicePixelRatio || 1 };
+}
