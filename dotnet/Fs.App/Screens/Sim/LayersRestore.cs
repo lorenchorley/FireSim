@@ -20,7 +20,7 @@ public static class LayersRestore
         var prefs = ctx.LayerPrefs.Load();
         var facts = await ctx.Map.Facts();
         var hasImagery = HasImagery(ctx, facts);
-        var defaults = LayersPrefs.Defaults(ctx.Settings.Get().Performance, facts.RenderQuality, hasImagery);
+        var defaults = LayersPrefs.Defaults(ctx.Settings.Get().Performance, facts.RenderQuality, hasImagery, ctx.StartLayers());
         var reader = new CatalogReader(ctx);
         var catalog = await reader.Read(reader.Facts(hasImagery));
         var cur = ctx.Layers.Get();

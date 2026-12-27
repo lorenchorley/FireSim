@@ -4,6 +4,8 @@
 @inject DesktopDetailChoice Detail
 @inject OwnSpeeds Speeds
 @inject Contracts.IOwnFinerGrids Own
+@inject SettingsStore Settings
+@inject Prefs Prefs
 @inject IJSRuntime Js
 
 <div class="engine-row detail-row" data-testid="desktop-detail-row">
@@ -25,7 +27,7 @@
                 </div>
             </div>
         }
-        @if (OwnDetail.NearlyFull(Level, Plan().ExtentKm, Own.FreeMemory()) is { } full)
+        @if (OwnDetail.NearlyFull(Level, Plan().ExtentKm, Looks, Own.FreeMemory()) is { } full)
         {
             <div class="callout callout-warn" role="status" data-testid="memory-low"><Icon Name="warning" /><div>@full</div></div>
         }
@@ -49,14 +51,16 @@
     private bool _wasShort;
 
     private DetailChoice Level => Detail.State.Get().Level;
-    private MemoryRefusal? Short => OwnDetail.MemoryRefusalOf(Level, Plan().ExtentKm, Own.FreeMemory());
+    /// <summary>The map of the run will draw looks: they take memory too.</summary>
+    private bool Looks => PictureStart.Of(Settings.Get(), Prefs, computer: true).Looks.Length > 0;
+    private MemoryRefusal? Short => OwnDetail.MemoryRefusalOf(Level, Plan().ExtentKm, Looks, Own.FreeMemory());
 
     protected override void OnInitialized()
     {
         // Setup's validation asks this at each change and once more when Build is pressed: nothing starts in a full computer.
         _gate = km => Detail.ChosenDetail() is not { } level ? null
             : DesktopDetail.SnapshotRefusal(level, km * 1000, _device, DesktopDetailRun.DefaultSnapshotBudget(_device.MemoryGb))?.Sentence
-              ?? OwnDetail.MemoryRefusalOf(Level, km, Own.FreeMemory())?.Sentence;
+              ?? OwnDetail.MemoryRefusalOf(Level, km, Looks, Own.FreeMemory())?.Sentence;
         Detail.Gate = _gate;
         _stop = Detail.State.Subscribe((_, _) => _ = InvokeAsync(StateHasChanged), s => s.Level);
         // The person closes another program: the sentence goes by itself, and Build opens.
@@ -70,7 +74,7 @@
 
     private void LookAgain()
     {
-        var now = Short is not null || OwnDetail.NearlyFull(Level, Plan().ExtentKm, Own.FreeMemory()) is not null;
+        var now = Short is not null || OwnDetail.NearlyFull(Level, Plan().ExtentKm, Looks, Own.FreeMemory()) is not null;
         if (now == _wasShort) return;
         _wasShort = now;
         Detail.State.Set(s => s with { Touched = s.Touched + 1 });

@@ -93,6 +93,31 @@ public sealed class SceneView : IAsyncDisposable
     public ValueTask SetCovered(bool covered) => _map.InvokeVoidAsync("setCovered", covered);
     public ValueTask Resize() => _map.InvokeVoidAsync("resize");
 
+    /// <summary>Switches these looks on and all others off. Returns those that are on: an unknown look, or one that is not built, is left out.</summary>
+    public ValueTask<string[]> SetLooks(IEnumerable<string> ids) => _map.InvokeAsync<string[]>("setLooks", (object)MapLooks.Clean(ids));
+    /// <summary>Null until the first look is switched on.</summary>
+    public ValueTask<LookStats?> LookStats() => _map.InvokeAsync<LookStats?>("lookStats");
+    /// <summary>The cost of each look alone and of all together. Takes some seconds, and the picture changes meanwhile.</summary>
+    public ValueTask<LookCost[]> MeasureLooks(int frames = 40) => _map.InvokeAsync<LookCost[]>("measureLooks", TimeSpan.FromMinutes(5), frames);
+    /// <summary>The cost of these sets of looks, one answer for each, at one level of detail (0 is the finest). Each set takes about maxMs at most, once it is ready.
+    /// Empty when the graphics chip cannot draw looks, or after <see cref="StopMeasuring"/>.</summary>
+    public ValueTask<LookCost[]> MeasureLooks(IReadOnlyList<string[]> sets, int detail, int maxMs, int frames = 40) =>
+        _map.InvokeAsync<LookCost[]>("measureLooks", TimeSpan.FromMinutes(15), frames, sets, detail, maxMs);
+    /// <summary>The time of one frame at each sharpness, ms long each. Needs a map that was made with a <see cref="MapPicture"/>.</summary>
+    public ValueTask<PictureCost[]> TestPicture(double[] sharpness, int ms) => _map.InvokeAsync<PictureCost[]>("testPicture", TimeSpan.FromMinutes(5), sharpness, ms);
+    /// <summary>Ends a measurement now.</summary>
+    public ValueTask StopMeasuring() => _map.InvokeVoidAsync("stopMeasuring");
+    /// <summary>How the map draws from now on.</summary>
+    public ValueTask SetPicture(MapPicture picture) => _map.InvokeVoidAsync("setPicture", picture);
+    /// <summary>The name of the graphics chip, null on the 2-D map or when the browser hides it.</summary>
+    public ValueTask<string?> GraphicsChip() => _map.InvokeAsync<string?>("graphicsChip");
+
+    /// <summary>The map was slow and drew with less: "detail", "sharpness", or "tooSlow" when nothing is left to lower.</summary>
+    public event Action<string>? PictureLowered { add => _events.Lowered += value; remove => _events.Lowered -= value; }
+
+    /// <summary>How many sets of looks are measured, and of how many.</summary>
+    public event Action<int, int>? Measured { add => _events.Measured += value; remove => _events.Measured -= value; }
+
     /// <summary>A small north-up picture of one heat map of the current scenario, drawn into an element (datasetViz).</summary>
     public ValueTask<bool> HeatPreview(object hostElement, string overlay, string title) => _map.InvokeAsync<bool>("heatPreview", hostElement, overlay, title);
 
@@ -133,11 +158,19 @@ public sealed class SceneView : IAsyncDisposable
     {
         public event Action<MapTap>? Tapped;
         public event Action<JsonElement>? Slice;
+        public event Action<string>? Lowered;
+        public event Action<int, int>? Measured;
 
         [JSInvokable]
         public void OnTap(double clientX, double clientY, double[]? ground) => Tapped?.Invoke(new MapTap(clientX, clientY, ground));
 
         [JSInvokable]
         public void OnSlice(JsonElement update) => Slice?.Invoke(update);
+
+        [JSInvokable]
+        public void OnPictureLowered(string what) => Lowered?.Invoke(what);
+
+        [JSInvokable]
+        public void OnMeasured(int done, int of) => Measured?.Invoke(done, of);
     }
 }
