@@ -298,6 +298,10 @@ The head of the point fire is right or a little behind (6 m behind after 10 minu
 
 **The option.** With `Heat.FollowsFront` the front cuts each cell along a straight line. Only the part behind the line has caught fire, and it gives its heat over the flame time of the fuel. A cell therefore starts to warm the air before its centre is reached, and goes on after it. Where the fire goes is decided as before.
 
+WRF-SFIRE does the same in principle: it takes the burning part of each cell from the level set and gives the heat as the front moves over the cell (Mandel, Beezley and Kochanski 2011, Geosci. Model Dev. 4, 591-610, section 4.3, equations 15 to 19; read in the preprint arXiv 1102.1343). It divides a cell into four and interpolates the arrival times. Here the front in a cell is one straight line, and the burning fuel is kept as one number per cell.
+
+The reference lane tried another form in a copy of the source: the heat starts evenly after the front has reached the centre. It comes half a crossing late, with 15 % too little smoke and 19 % too weak a wind of the fire. That form was not built here.
+
 **The test.** Heath, flat ground, wind of 2 m/s, a drawn circle of 60 m, no slow start, corrected front. Heat into the air in MW at the end of each minute. The reference stays between 1033 and 1257 MW in minutes 2 to 7. The mark was written before the first run: that band, a quarter wider on each side (775 to 1571 MW). Study: `CalmHeathStudy`.
 
 | Level, cells | Heat | Minute 2 | 3 | 4 | 5 | 6 | 7 |
@@ -315,6 +319,18 @@ The head of the point fire is right or a little behind (6 m behind after 10 minu
 
 - The measured grass fires of section 2 give the same figures with and without this option.
 - The mark is met on the levels fast and standard, the two that the test checks. High meets it in the study.
+- **Smoke and wind.** Mean distance from cells of 10 m with the same option, minutes 3 to 12, level standard. The marks were given and committed before the run: amount of smoke within 5 %, wind of the fire to the side at 400 m within 10 %.
+
+| Front | Cells | Heat | Amount of smoke | Mean height of the smoke | Wind at 400 m | Marks |
+|---|---|---|---|---|---|---|
+| today | 30 m | from the centre | 7.5 % | 7.2 % | 17.0 % | both missed |
+| | 30 m | `FollowsFront` | **1.5 %** | 1.5 % | **2.3 %** | **both met** |
+| corrected | 30 m | from the centre | 7.4 % | 7.3 % | 23.2 % | both missed |
+| | 30 m | `FollowsFront` | **1.9 %** | 1.9 % | **2.7 %** | **both met** |
+| corrected | 20 m | `FollowsFront` | 1.3 % | 0.8 % | 2.0 % | both met |
+
+- Against cells of 10 m with the heat from the centre, the option on cells of 30 m is also within both marks: smoke 1.9 and 2.4 %, wind 6.0 and 5.9 % (front of today and corrected).
+- The small cells show that the result no longer depends on the cells. They do not show that the wind is right: the reference lane found that the application draws in too much air, from another cause (the size of the air cells). This option does not change that.
 - With all options on, slow start included, it is 966 to 1161 MW (standard, 30 m). A slow start is not in the reference, so a little less heat is expected.
 - The heat of each cell over the whole fire is the same as without the option, to one part in 100,000 (stored numbers have 7 digits). This holds for every cell that burns.
 - A saved state holds the heat numbers of the burning cells only. A first version held them for every cell the fire had touched, and went 3 % over the size limit of the checkpoint.
