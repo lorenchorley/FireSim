@@ -85,6 +85,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   const taps: ((snapshot: Any) => void)[] = [];
   let disposed = false;
   let air: AirViewHandle | null = null;
+  let cliff: CliffHandle | null = null;
   let looks: LookHost | null = null;
   let picture: PictureDriver | null = null;
   let stopMeasuring = false;
@@ -110,7 +111,6 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   };
   if (opts.picture) setPicture(opts.picture);
   if (opts.looks?.length) setLooks(opts.looks);
-  let cliff: CliffHandle | null = null;
   const expose = (): void => {
     if (!opts.debug) return;
     const w = window as unknown as { __firesim?: Record<string, unknown> };
@@ -251,6 +251,12 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       return air;
     },
 
+    /** The cliff surface from a photo (cliff/cliffLayer.ts), made on first use. */
+    cliffView(): CliffHandle {
+      cliff ??= attachCliff(view, kind === '3d', container);
+      if (opts.debug) (window as unknown as { __firesimCliff?: CliffHandle }).__firesimCliff = cliff;
+      return cliff;
+    },
     /** Every look with its name, whether the application can draw it, and whether it is on. */
     looks: () => LOOKS.map((l) => ({ ...l, on: looks?.chosen.includes(l.id) ?? false })),
     /** Switch these looks on and all others off. Returns those that are on: a look that is not built is left out. */
@@ -280,19 +286,13 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     },
     /** The name of the graphics chip, as the browser gives it. */
     graphicsChip: () => (kind === '3d' ? chipName((view as unknown as { renderer: { getContext(): unknown } }).renderer.getContext() as WebGL2RenderingContext) : null),
-    /** The cliff surface from a photo (cliff/cliffLayer.ts), made on first use. */
-    cliffView(): CliffHandle {
-      cliff ??= attachCliff(view, kind === '3d', container);
-      if (opts.debug) (window as unknown as { __firesimCliff?: CliffHandle }).__firesimCliff = cliff;
-      return cliff;
-    },
 
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      cliff?.dispose();
       picture?.dispose();
       looks?.dispose();
-      cliff?.dispose();
       first?.end();
       air?.dispose();
       offSlice?.();
