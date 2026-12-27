@@ -2,12 +2,14 @@
 # Makes the Windows program: one folder with FireSim.exe, and the same folder as a .zip. Runs on Linux or Windows (Git Bash) with
 # the .NET 11 SDK, Node 22 and the repository's packages (npm ci at the root). Nothing is signed.
 #   dotnet/Fs.Desktop/package.sh OUTPUT_FOLDER [more arguments for dotnet publish]
+#   BETA=1 in front makes the first beta: its name, its title and Settings say so, and it keeps its data in a folder of its own.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd); node=${NODE22:-node}
 [ $# -ge 1 ] || { echo "usage: package.sh OUTPUT_FOLDER [more arguments for dotnet publish]"; exit 2; }
 mkdir -p "$1"; out=$(cd "$1" && pwd); shift
 version=$("$node" -p "require('$repo/package.json').version")
 name=FireSim-$version-win-x64
+[ -z "${BETA:-}" ] || { name=FireSim-beta-$BETA-win-x64; set -- -p:FireSimBeta="$BETA" -p:FireSimBetaDay="$(date +%F)" "$@"; }
 
 # The page that the phone link serves: the web application, as `npm run build` makes it.
 "$node" "$repo/node_modules/vite/bin/vite.js" build "$repo" --outDir "$out/phone-page" --emptyOutDir --sourcemap false --logLevel warn

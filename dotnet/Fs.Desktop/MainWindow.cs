@@ -20,7 +20,7 @@ public sealed partial class MainWindow : Form
     {
         _options = options;
         _placeFile = Path.Combine(options.DataFolder, "window.json");
-        Text = "FireSim";
+        Text = BuildInfo.Beta is null ? "FireSim" : "FireSim beta";
         if (Environment.ProcessPath is { } program) Icon = Icon.ExtractAssociatedIcon(program);
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(420, 480);

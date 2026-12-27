@@ -5,7 +5,7 @@ import { arrivalTexture } from '../../../../../src/render/fields';
 import type { SceneInside } from '../../air/sceneInside';
 import type { LookFrame } from '../lookTypes';
 import { fingerprint, lineFire } from '../testRun';
-import { EdgeLine, PIECE } from './edgeLine';
+import { ARC, EdgeLine } from './edgeLine';
 import { EdgeLook } from './edgeLook';
 
 const NOW = 3600;
@@ -17,7 +17,12 @@ function lineOf(fire: FireField, time = NOW, from = NOW - 60): EdgeLine {
   return line;
 }
 
-const pieces = (line: EdgeLine): number[][] => Array.from({ length: line.count }, (_, i) => [...line.data.slice(i * PIECE, (i + 1) * PIECE)]);
+/** The arcs, each with the crossing that it bends towards (x, y, live) and its two ends. */
+const arcs = (line: EdgeLine) =>
+  Array.from({ length: line.count }, (_, i) => {
+    const [ax, ay, x, y, bx, by, , live] = line.data.slice(i * ARC, (i + 1) * ARC) as unknown as number[];
+    return { x: x!, y: y!, live: live!, ends: [[ax!, ay!], [bx!, by!]] as const }; // prettier-ignore
+  });
 
 /** A frame without a graphics card. It counts the pictures of the line that are drawn. */
 function frameOf(more: { layers?: object; fire?: FireField } = {}) {
@@ -51,14 +56,14 @@ function from(frame: LookFrame, high: number): void {
 describe('EdgeLine', () => {
   /** What:  the line runs round the burnt cells without a gap.
    *  Why:   a trainee would see an open line and think that the fire has no edge there.
-   *  ELI18: The line goes round the fire. Each piece must begin where another piece ends. */
+   *  ELI18: The line goes round the fire. Each arc must begin where another arc ends. */
   it('EdgeLine closes round the fire when the fire lies inside the map', () => {
     // Arrange
     const ends = new Map<string, number>();
     // Act: not at a time at which the front stands exactly on the middle of a cell, where all its ends would fall together.
     const line = lineOf(lineFire(), NOW - 30);
     // Assert
-    for (const [ax, ay, bx, by] of pieces(line)) for (const p of [`${ax!.toFixed(2)} ${ay!.toFixed(2)}`, `${bx!.toFixed(2)} ${by!.toFixed(2)}`]) ends.set(p, (ends.get(p) ?? 0) + 1);
+    for (const arc of arcs(line)) for (const [x, y] of arc.ends) ends.set(`${x.toFixed(2)} ${y.toFixed(2)}`, (ends.get(`${x.toFixed(2)} ${y.toFixed(2)}`) ?? 0) + 1);
     expect([line.count > 40, [...ends.values()].every((n) => n === 2)]).toEqual([true, true]);
   });
 
@@ -71,8 +76,37 @@ describe('EdgeLine', () => {
     // Act
     const line = lineOf(fire, NOW - 50);
     // Assert
-    const middle = pieces(line).filter((p) => Math.abs(p[1]! + 60) < 11);
-    expect(Math.max(...middle.map((p) => p[0]!))).toBeCloseTo(370, 3);
+    const middle = arcs(line).filter((a) => Math.abs(a.y + 60) < 11);
+    expect(Math.max(...middle.map((a) => a.x))).toBeCloseTo(370, 3);
+  });
+
+  /** What:  the rounded line stays within a third of a cell of the edge that the cells give, also for a ragged fire.
+   *  Why:   a smooth line that leaves the simulated edge shows a fire that the simulation does not have (rule 2).
+   *  ELI18: The line has round corners. It must stay close to the real edge of the cells. */
+  it('EdgeLine moves the edge by less than a third of a cell when it rounds the corners (rule 2)', () => {
+    // Arrange: arrival times without any order, so that all kinds of corners come up.
+    const fire = lineFire();
+    let seed = 7;
+    for (let k = 0; k < fire.arrivalTime.length; k++) if (Number.isFinite(fire.arrivalTime[k]!)) fire.arrivalTime[k] = NOW - 2000 + ((seed = (seed * 48271) % 2147483647) % 4000);
+    // Act
+    const all = arcs(lineOf(fire, NOW - 500, NOW - 600));
+    // Assert: the farthest place of an arc from its crossing is its middle.
+    const moved = all.map(({ x, y, ends: [a, b] }) => Math.hypot((a[0] + b[0]) / 4 - x / 2, (a[1] + b[1]) / 4 - y / 2) / 20);
+    expect([all.length > 100, Math.max(...moved) < 1 / 3]).toEqual([true, true]);
+  });
+
+  /** What:  the line gives the whole edge again when it takes the next snapshot.
+   *  Why:   without it the line is there for the first snapshot only, and is gone as soon as the fire goes on.
+   *  ELI18: The app sends the fire again and again. The line must be there each time. */
+  it('EdgeLine gives the whole edge again when it takes the next snapshot of the same map', () => {
+    // Arrange
+    const fire = lineFire();
+    const line = lineOf(fire, NOW - 30);
+    // Act
+    line.take(fire, arrivalTexture(fire, NOW).data, NOW - 60, NOW);
+    line.at(NOW - 30);
+    // Assert
+    expect(arcs(line)).toEqual(arcs(lineOf(fire, NOW - 30)));
   });
 
   /** What:  the front is active, and the rear, which burnt out long ago, is not.
@@ -82,10 +116,10 @@ describe('EdgeLine', () => {
     // Arrange
     const fire = lineFire();
     // Act
-    const all = pieces(lineOf(fire));
+    const all = arcs(lineOf(fire));
     // Assert
-    const x = all.map((p) => p[0]!);
-    const at = (value: number): Set<number> => new Set(all.filter((p) => p[0] === value && p[2] === value).map((p) => p[4]!));
+    const x = all.map((a) => a.x);
+    const at = (value: number): Set<number> => new Set(all.filter((a) => a.x === value).map((a) => a.live));
     expect([at(Math.max(...x)), at(Math.min(...x))]).toEqual([new Set([1]), new Set([0])]);
   });
 
@@ -97,10 +131,10 @@ describe('EdgeLine', () => {
     const fire = lineFire({ ros: 0.02 });
     fire.burnState.forEach((s, k) => s === BurnState.Burning && (fire.burnState[k] = BurnState.BurntOut));
     // Act
-    const all = pieces(lineOf(fire));
+    const all = arcs(lineOf(fire));
     // Assert
-    const front = Math.max(...all.map((p) => p[0]!));
-    expect(all.filter((p) => p[0] === front && p[2] === front).every((p) => p[4] === 1)).toBe(true);
+    const front = Math.max(...all.map((a) => a.x));
+    expect(all.filter((a) => a.x === front).every((a) => a.live === 1)).toBe(true);
   });
 
   /** What:  a cell inside the fire that has not burnt keeps a line round it with some room.
@@ -115,8 +149,8 @@ describe('EdgeLine', () => {
     // Act
     const line = lineOf(fire);
     // Assert: 0.3 of a cell of 20 m to each side.
-    const round = pieces(line).filter((p) => Math.hypot(p[0]! - 300, p[1]! + 60) < 15);
-    expect([round.length, Math.max(...round.map((p) => p[0]!))]).toEqual([4, expect.closeTo(306, 3)]);
+    const round = arcs(line).filter((a) => Math.hypot(a.x - 300, a.y + 60) < 15);
+    expect([round.length, Math.max(...round.map((a) => a.x))]).toEqual([4, expect.closeTo(306, 3)]);
   });
 
   /** What:  towards rock or water the line stops at the border of the cell.
@@ -132,8 +166,8 @@ describe('EdgeLine', () => {
     // Act
     const line = lineOf(fire);
     // Assert
-    const middle = pieces(line).filter((p) => Math.abs(p[1]! + 60) < 11);
-    expect(Math.max(...middle.map((p) => p[0]!))).toBeCloseTo(390, 3);
+    const middle = arcs(line).filter((a) => Math.abs(a.y + 60) < 11);
+    expect(Math.max(...middle.map((a) => a.x))).toBeCloseTo(390, 3);
   });
 });
 
@@ -179,8 +213,8 @@ describe('EdgeLook', () => {
     look.march(v.frame);
     // Assert
     const box = look.compose.uniforms.uK1Box!.value as THREE.Vector4;
-    const outside = pieces(look.line).filter((p) => {
-      const at = new THREE.Vector3(p[0]!, 0, -p[1]!).project(camera);
+    const outside = arcs(look.line).filter((a) => {
+      const at = new THREE.Vector3(a.x, 0, -a.y).project(camera);
       const x = (at.x / 2 + 0.5) * 320;
       const y = (at.y / 2 + 0.5) * 180;
       return x < box.x + 9 || x > box.z - 9 || y < box.y + 9 || y > box.w - 9;
