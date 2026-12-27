@@ -135,7 +135,7 @@ Fifth measurement, old and new in turns on a nearly quiet computer: commit 8bf18
 A real run of one hour (Katoomba 6 km, cells of 30 m, weather of 33 degrees and wind of 35 km/h), looked at from 106 m over the ground:
 
 - The flames are low: 56 cells burn, half of them with flames under 1.6 m and a front about 1.2 m deep that moves 2 cm a second.
-- Trees hide them. Without trees the flames cover 8,749 pixels of 400,000 and hang together. With today's trees it is 3,923, with the trees of the looks 1,959. This is right: such a fire burns under a closed roof of leaves.
+- Trees hide them. Without trees the flames cover 8,893 pixels of 400,000 and hang together. With today's trees it is 3,923, with the trees of the looks 2,232. This is right: such a fire burns under a closed roof of leaves.
 - The smoke takes about half of the contrast of the flames that are left.
 - No column rises in this run. The simulated smoke lies in the lowest 230 m, with 9 % of the light lost in 100 m near the ground (the middle value; 72 % at the thickest place).
 
