@@ -37,6 +37,9 @@ public sealed class Prefs(IPreferenceStore store)
     }
 
     public void SetPref<T>(string key, T value) => store.Set(PREFIX + key, JsonSerializer.Serialize(value, Json));
+
+    /// <summary>Forget a preference: its key is gone (the TypeScript's setPref with null).</summary>
+    public void RemovePref(string key) => store.Remove(PREFIX + key);
 }
 
 /// <summary>Preferences kept in memory only (tests, and the fallback when the device storage is unavailable).</summary>
@@ -47,4 +50,5 @@ public class MemoryPreferenceStore : IPreferenceStore
     public virtual Task Load() => Task.CompletedTask;
     public virtual string? Get(string key) => Values.GetValueOrDefault(key);
     public virtual void Set(string key, string value) => Values[key] = value;
+    public virtual void Remove(string key) => Values.Remove(key);
 }

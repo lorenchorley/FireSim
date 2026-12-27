@@ -73,7 +73,7 @@ export class DetailControl {
   expect(cap: number | null): void {
     this.slowFps = SLOW_FPS * Math.min(1, (cap ?? 30) / 30);
     this.slowFor = this.roomFor = this.mean = 0;
-    this.settle = SETTLE_S;
+    this.settle = Math.max(this.settle, SETTLE_S); // a map that has just been opened keeps its longer start
   }
 
   /** Too slow for what was asked for. */
@@ -104,7 +104,7 @@ export class DetailControl {
     if (this.fixed !== null) return false;
     this.sinceUp += s;
     const slow = this.slow;
-    this.slowFor = slow && (gpuMs === null || gpuMs > NOT_OURS_MS) ? this.slowFor + s : 0;
+    this.slowFor = slow && (gpuMs === null || gpuMs > (NOT_OURS_MS * SLOW_FPS) / this.slowFps) ? this.slowFor + s : 0;
     this.roomFor = !slow && (gpuMs === null || gpuMs < ROOM_MS) ? this.roomFor + s : 0;
     this.tooSlow &&= slow;
     if (this.slowFor >= DOWN_AFTER_S) {

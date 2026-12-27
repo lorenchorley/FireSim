@@ -63,6 +63,29 @@ test.describe('Graphics on a computer', () => {
     await expect(radio(page, 'style-flames', 'Volume')).toBeChecked();
   });
 
+  test('the small extras have one switch, which names them', async ({ page }) => {
+    await openSettings(page, `${APP}&device=computer`);
+    const small = page.getByTestId('look-small');
+    await expect(small).toContainText(/glowing embers/i);
+    await expect(small.getByRole('switch')).toBeChecked();
+    await small.click();
+    await expect(small.getByRole('switch')).not.toBeChecked();
+    await expect(radio(page, 'graphics-quality', 'My own')).toBeChecked();
+  });
+
+  test('a part stands under its look, and is off and closed while that look is off', async ({ page }) => {
+    await openSettings(page, `${APP}&device=computer`);
+    const part = page.getByTestId('parts-g9').getByTestId('look-h6').getByRole('switch');
+    await expect(part).toBeChecked();
+    await radio(page, 'style-smoke', 'Plain').check();
+    await expect(part).not.toBeChecked();
+    await expect(part).toBeDisabled();
+    await expect(page.getByTestId('look-h4'), 'it needs the smoke too').toContainText('Only with: smoke with volume.');
+    await radio(page, 'style-smoke', 'Volume').check();
+    await expect(part).toBeChecked();
+    await expect(radio(page, 'graphics-quality', 'Balanced')).toBeChecked();
+  });
+
   test('the calm picture is on and cannot be changed when the system asks for less motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openSettings(page, `${APP}&device=computer`);
@@ -94,12 +117,17 @@ test.describe('Graphics and the open map', () => {
     await page.getByTestId('menu-settings').click();
     await radio(page, 'style-flames', 'Volume').check();
     await page.getByTestId('calm-picture').click();
-    await expect.poll(() => told(page)).toMatchObject({ looks: ['g4'], calm: true });
+    await expect.poll(() => told(page).then((t) => [t.looks.includes('g4'), t.looks.includes('g9'), t.calm]), { message: 'the flames with their parts, not the smoke' }).toEqual([true, false, true]);
+    const chosen = (await told(page)).looks;
 
     await page.getByTestId('measure-looks').click();
+    await page.setViewportSize({ width: 480, height: 320 }); // a small map: each look is drawn many times
     await expect(page.getByTestId('measure-state')).toHaveText('Done. The costs are shown above.', { timeout: 600_000 });
     await expect(page.getByTestId('style-flames').locator('.segmented-sub').first()).toHaveText(/^Cost: (light|medium|heavy)$/);
-    expect((await told(page)).looks, 'the choice is back after measuring').toEqual(['g4']);
+    await expect(page.getByTestId('look-small')).toContainText(/Cost of all together: (light|medium|heavy)\./);
+    await expect(page.getByTestId('look-h1')).toContainText(/Cost: (light|medium|heavy)\./);
+    expect((await told(page)).looks, 'the choice is back after measuring').toEqual(chosen);
+    await page.setViewportSize({ width: 900, height: 1400 });
     if (shots) await page.getByTestId('graphics').screenshot({ path: `${shots}/graphics-measured.png` });
   });
 });
@@ -159,7 +187,7 @@ for (const [name, size, query] of [['graphics', COMPUTER, '&device=computer'], [
       await section.scrollIntoViewIfNeeded();
       await animationsDone(page);
       await page.screenshot({ path: `${shots}/${name}-${look}.png`, scale: 'css' });
-      await page.setViewportSize({ width: size.width, height: 2600 }); // the whole section in one picture
+      await page.setViewportSize({ width: size.width, height: 4000 }); // the whole section in one picture
       await section.screenshot({ path: `${shots}/${name}-${look}-all.png`, scale: 'css' });
       // Every control can be hit with a finger: 44 px.
       const small = await section.evaluate((el) =>
