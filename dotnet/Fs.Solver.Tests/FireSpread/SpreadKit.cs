@@ -104,6 +104,20 @@ internal static class SpreadKit
         };
     }
 
+    /// <summary>
+    /// FS_SPREAD_RULE names a rule of the grass fire study: every test of this folder then runs with that rule on, under the settings of the test itself.
+    /// Not set in a normal run.
+    /// </summary>
+    private static Action<SpreadParams>? Under(Action<SpreadParams>? own)
+    {
+        if (System.Environment.GetEnvironmentVariable("FS_SPREAD_RULE") is not { Length: > 0 } name) return own;
+        return p =>
+        {
+            Studies.GrassFireStudy.Rules[name]?.Invoke(p);
+            own?.Invoke(p);
+        };
+    }
+
     public static Scenario Make(Terrain terrain, FuelMap fuel, Air? air = null, Action<SpreadParams>? @params = null, double seed = 2)
     {
         Air o = air ?? new Air();
@@ -111,7 +125,7 @@ internal static class SpreadKit
         SimOptions opts = SimOptions.Default();
         opts.FireCellSize = terrain.Grid.CellSize;
         opts.MountainPhenomena = o.Mountain;
-        var model = new FireSpreadModel(terrain, fuel, features, opts, new Rng(seed), @params);
+        var model = new FireSpreadModel(terrain, fuel, features, opts, new Rng(seed), Under(@params));
         return new Scenario { Terrain = terrain, Features = features, Fuel = fuel, Model = model, Env = Environment(terrain.Grid, o, features) };
     }
 
