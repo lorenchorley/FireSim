@@ -1,5 +1,5 @@
 /**
- * G17 [real ground and rock] and H16 [fire at the cliff], put into the text of the ground shader after the burnt ground of
+ * G17 [real ground and rock], H16 [fire at the cliff] and the damp ground of J15 [green creeks], put into the text of the ground shader after the burnt ground of
  * ground/groundGlsl.ts: the mesh can have one material only. The photo keeps the colours of the land from afar; close by the forest
  * floor, grass, soil and layered sandstone come in. With a coloured layer or the plain ground on, today's ground stays (rule 3).
  * Uses gbHash, gbNoise and gbCells of groundGlsl.ts. Lengths in metres. No automatic level, no derivative.
@@ -9,6 +9,7 @@ uniform sampler2D uLand;          // forest floor, grass, how dry the grass is, 
 uniform highp sampler2D uCliff;   // height of the fire's foot, height that soot reaches, arrival, flame height
 uniform float uRealOn;            // G17
 uniform float uCliffOn;           // H16
+uniform float uGreenOn;           // J15
 
 /** Noise on a wall: along it and up. The two directions of the map are mixed on walls that run between them, so nothing is stretched. */
 float rgWall(vec2 p, vec2 way, float size, float off, float b) {
@@ -129,7 +130,7 @@ const EARLY = /* glsl */ `
   }
   if (rgOn) {
     rgBurnt = uBurntOn > 0.5 && rgTa < uTime - 45.0;   // from here on only the burnt ground shows (G16)
-    if (uRealOn + uCliffOn > 0.5) {
+    if (uRealOn + uCliffOn + uGreenOn > 0.5) {
       // The slope of the mesh has the edges of its triangles, that of the map does not: both, and a ragged edge.
       float s = 0.5 * (slope + length(grad));
       if (s > 0.5) s += 0.55 * (gbNoise(p / 5.3) - 0.5) + 0.25 * (gbNoise(p / 1.1) - 0.5);
@@ -141,7 +142,7 @@ const EARLY = /* glsl */ `
 
 const CALL = /* glsl */ `
   vec3 rgFire = vec3(0.0), rgSpark = vec3(0.0);
-  if (rgOn && uRealOn + uCliffOn > 0.5) {
+  if (rgOn && uRealOn + uCliffOn + uGreenOn > 0.5) {
     float rgPxm = uPixelMetres * vDist;
     vec2 rgTg = vec2(grad.y, -grad.x), rgWay = vec2(1.0, 0.0);
     if (dot(rgTg, rgTg) > 1e-6) { rgTg = normalize(rgTg); rgWay.x = clamp((rgTg.x * rgTg.x - 0.3) / 0.4, 0.0, 1.0); rgWay.y = 1.0 - rgWay.x; }
@@ -166,6 +167,11 @@ const CALL = /* glsl */ `
         n = normalize(mix(n, rgN, rgSteep));
         rockAo *= mix(1.0, rgAo, rgSteep);
       }
+    }
+    // J15: damp ground is deeper and greener, also from afar. It keeps its light and dark.
+    if (uGreenOn > 0.5 && !rgBurnt && rgSteep < 0.995) {
+      float rgDamp = textureLod(uLand, fsGridUv(p, uFireXf), 0.0).a * (1.0 - rgSteep);
+      base = mix(base, dot(base, vec3(0.3, 0.59, 0.11)) * vec3(0.52, 1.02, 0.34), rgDamp);
     }
     if (uCliffOn > 0.5 && uHasFire > 0.5 && rgSteep > 0.05) {
       vec2 rgS = rgCliffFire(fsGridUv(p, uFireXf), p, vZ, rgWay) * rgSteep;

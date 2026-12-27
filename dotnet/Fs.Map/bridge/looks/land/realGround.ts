@@ -7,6 +7,7 @@ import { FuelType, type FireField, type FuelMap, type SimSnapshot } from '../../
 import type { SceneInside } from '../../air/sceneInside';
 import { fuelOf } from '../ground/groundInside';
 import type { LookId } from '../looks';
+import type { DampMap } from './country';
 
 /** Forest floor, grass, damp: how much of each lies in a kind of vegetation (0 to 1). The shares are decoration, the kind is data. */
 const FLOOR: Record<FuelType, readonly [number, number, number]> = {
@@ -18,16 +19,16 @@ const FLOOR: Record<FuelType, readonly [number, number, number]> = {
   [FuelType.SnowGumWoodland]: [0.45, 0.6, 0], [FuelType.PinePlantation]: [1, 0, 0],
 }; // prettier-ignore
 
-/** For each cell: forest floor, grass, how dry the grass is, damp (0 to 255 for 0 to 1). */
-export function landKinds(fuel: FuelMap): Uint8Array<ArrayBuffer> {
+/** For each cell: forest floor, grass, how dry the grass is, damp (0 to 255 for 0 to 1). `damp`: that of country.ts (J15) in place of the usual one. */
+export function landKinds(fuel: FuelMap, damp: ArrayLike<number> | null = null): Uint8Array<ArrayBuffer> {
   const n = fuel.grid.nx * fuel.grid.ny;
   const out = new Uint8Array(n * 4);
   for (let k = 0; k < n; k++) {
-    const [floor, grass, damp] = FLOOR[fuel.type[k]! as FuelType] ?? [0, 0, 0];
+    const [floor, grass, usual] = FLOOR[fuel.type[k]! as FuelType] ?? [0, 0, 0];
     out[k * 4] = 255 * floor;
     out[k * 4 + 1] = 255 * grass;
     out[k * 4 + 2] = 255 * Math.min(1, Math.max(0, fuel.curing[k]! / 100));
-    out[k * 4 + 3] = 255 * damp;
+    out[k * 4 + 3] = 255 * (damp ? damp[k]! : usual);
   }
   return out;
 }
@@ -76,21 +77,30 @@ export function cliffFire(fire: FireField, time: number, height: (x: number, y: 
 }
 
 export class RealGround {
-  readonly u: Record<string, THREE.IUniform> = { uLand: { value: picture(new Uint8Array(4), 1, 1) }, uCliff: { value: picture(new Float32Array(4), 1, 1) }, uRealOn: { value: 0 }, uCliffOn: { value: 0 } };
+  readonly u: Record<string, THREE.IUniform> = { uLand: { value: picture(new Uint8Array(4), 1, 1) }, uCliff: { value: picture(new Float32Array(4), 1, 1) }, uRealOn: { value: 0 }, uCliffOn: { value: 0 }, uGreenOn: { value: 0 } };
   private fuel: FuelMap | null = null;
   private snap: SimSnapshot | null = null;
+  /** Which damp the picture of the land has; -1: the usual one. */
+  private dampOf = -1;
+
+  constructor(private readonly damp: DampMap) {}
 
   setOn(on: ReadonlySet<LookId>): void {
     this.u.uRealOn!.value = on.has('g17') ? 1 : 0;
     this.u.uCliffOn!.value = on.has('h16') ? 1 : 0;
+    this.u.uGreenOn!.value = on.has('j15') ? 1 : 0;
   }
 
   /** Reads the fuel map of a new scenario and the fire of a new snapshot, only for the look that needs it. */
   fill(inside: SceneInside, snap: SimSnapshot): void {
     const fuel = fuelOf(inside);
-    if (this.u.uRealOn!.value && fuel?.type && fuel !== this.fuel) {
+    const green = this.u.uGreenOn!.value === 1;
+    if (green && fuel?.type) this.damp.update(fuel, snap.moisture ?? null);
+    const damp = green ? this.damp.serial : -1;
+    if ((this.u.uRealOn!.value || green) && fuel?.type && (fuel !== this.fuel || damp !== this.dampOf)) {
       this.fuel = fuel;
-      this.set('uLand', landKinds(fuel), fuel.grid.nx, fuel.grid.ny);
+      this.dampOf = damp;
+      this.set('uLand', landKinds(fuel, green ? this.damp.cells : null), fuel.grid.nx, fuel.grid.ny);
     }
     if (this.u.uCliffOn!.value && inside.hf && snap !== this.snap) {
       this.snap = snap;
