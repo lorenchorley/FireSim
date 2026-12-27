@@ -28,6 +28,8 @@ Everything is in `%LOCALAPPDATA%\FireSim`, or in the folder given with `--data=F
 | `cache` | downloaded copies and saved areas |
 | `webview` | files of WebView2 |
 | `log.txt` | errors of the last start |
+| `cliffs` | for an area, the detail read from a photo and the photo's credit, after **Save beside this area** |
+| `models` | the depth model, only after a yes |
 
 To remove the program, delete its folder and this one.
 

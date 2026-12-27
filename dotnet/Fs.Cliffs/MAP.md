@@ -1,7 +1,23 @@
-# What the map needs to draw a cliff surface
+# What a photo adds to the map's walls
 
-The map (`src/render`, JavaScript) is frozen. This note says how a page of the application can draw a `*.fscliff` file beside it, as one more object in
-the scene, without a change to `src/`. **Nothing here is built or tried yet.** File format: `DESIGN.md`, section 3.
+**What is built (2026-12-26) is not the plan below.** The plan drew the `*.fscliff` surface in place of the steep ground. At the same camera that
+surface looked worse than the map's own wall: smooth bands instead of the fine layers and cracks, a saw-tooth rim, patches at the foot. So the
+map keeps its own wall, and only the reading of the photo is drawn on it.
+
+| Part | What it does |
+|---|---|
+| `Fs.Cliffs.App/WallPaint.cs` | From the reading's ledges, overhangs, cracks, plants and water: a picture of marks (dark, light, plants, water) in the pixels of the photo, and the distance of the 10 m ground in each pixel |
+| `Fs.Map/bridge/cliff/` | The ground's own fragment shader projects each point of a steep face into the camera that was found, and takes the marks from there. Geometry, rim, foot, trees and rock layers are not touched |
+
+- No reading, or a reading that names nothing to draw: the map is not changed at all, and the screen says so.
+- A point takes marks only if the face is steep, turns towards the camera and lies near the 10 m ground that the camera sees in that pixel
+  (70 m + 4 % of the distance: the drawn wall is sharpened, so it is not exactly the 10 m ground).
+- Where the camera does not see a wall, the wall stays as it was. So the gain is only on the walls that are in the photo.
+- A mark on the map names the photo's source and date; a switch turns the marks off; a view colours what the camera sees.
+- Not loaded at picture quality Low, nor on the 2-D map.
+- The `*.fscliff` file is still written and kept (credit, camera, confidence shares). The map does not draw its surface.
+
+The rest of this note is the plan for drawing the surface. It is kept for a later attempt: the surface would need the sharpened wall as its base.
 
 ## Give the map the data
 
