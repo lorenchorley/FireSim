@@ -77,6 +77,8 @@ vec3 barkOf(vec3 n, out vec3 bent, out float gloss) {
   vec3 r1 = cross(py, n), r2 = cross(n, px);
   // At the rim of a trunk the slope cannot be known: no relief there.
   relief *= smoothstep(0.12, 0.45, abs(dot(n, normalize(uEye - vAt))));
+  // Far away one point of the picture holds several cracks: relief would only make a pattern of dots there.
+  relief *= 1.0 - smoothstep(0.004, 0.016, max(fwidth(vUv.x), fwidth(vUv.y) * 2.0));
   float det = dot(px, r1);
   vec3 slope = sign(det) * (dFdx(high) * r1 + dFdy(high) * r2) * relief;
   bent = normalize(abs(det) * n - slope + n * 1e-9);
@@ -105,7 +107,7 @@ vec3 leafOf(vec4 t, float below) {
   green = mix(green, green * vec3(1.16, 1.02, 0.68), 0.4 * one * one);
   vec3 c = mix(green, flower ? uFlower : uNew, t.g);
   if (flower) c = mix(uFlowerB, uFlower, smoothstep(0.35, 0.8, t.r));
-  if (uState > 2.5 && !flower) c = mix(mix(uNew, uTop, 0.35 * other), uYoung, t.g * 0.7);
+  if (uState > 2.5 && !flower) c = mix(mix(uNew, uTop, 0.35 * other), uYoung, t.g * 0.95);
   c = mix(c, vec3(0.16, 0.10, 0.06), t.b * 0.8);
   if (uState > 1.5 && uState < 2.5) {
     vec3 dead = mix(vec3(0.27, 0.125, 0.045), vec3(0.34, 0.21, 0.085), other);
@@ -160,7 +162,8 @@ void main() {
       bool flower = vTile > ${SpeciesTile.Candle}.0 - 0.5;
       wrap = 0.4;
       through = flower ? 0.1 : uState > 1.5 && uState < 2.5 ? 0.25 : 0.75;
-      gloss = flower ? 0.02 : uGloss;
+      // Only the bright parts of single leaves shine: a whole spray that shines looks like pale leaves.
+      gloss = flower ? 0.02 : uGloss * smoothstep(0.62, 0.92, t.r);
     }
   }
   float lit = sunlight(vShade, vMat.x < 0.5 ? 0.0016 : 0.0024);

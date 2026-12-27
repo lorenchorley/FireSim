@@ -79,7 +79,7 @@ export const SPECIES: readonly SpeciesModel[] = [
   },
   {
     id: 'T10', group: VegGroup.SnowGum, metres: 5.5, wide: 6.6, seed: 1010, back: 'base', later: { foot: [150, 0.6, 0.55] }, bark: { rough: Bark.Streaked, smooth: Bark.Streaked, roughTo: 0, roughThin: 0 },
-    recipe: { ...GUM, bush: true, trunk: 0.043, flare: 1.6, crooked: 0.25, limbs: 5, rise: [0.65, 1.15], sides: 8, subs: 6, wind: 0.24, crown: { y: 0.62, high: 0.36, wide: 0.5, low: -0.1 }, clumps: 3, clumpR: 0.15, flat: 0.5, tile: SpeciesTile.GumBroad, dense: 4.6, most: 900 },
+    recipe: { ...GUM, bush: true, trunk: 0.043, flare: 1.6, crooked: 0.25, limbs: 5, rise: [0.65, 1.15], sides: 8, subs: 6, wind: 0.24, crown: { y: 0.62, high: 0.36, wide: 0.5, low: -0.1 }, clumps: 3, clumpR: 0.15, flat: 0.5, tile: SpeciesTile.GumBroad, dense: 6.4, most: 900 },
   },
   {
     id: 'T11', group: VegGroup.Rainforest, metres: 20, wide: 9, seed: 1111, back: 'base', later: { stem: [70, 0.3], foot: [60, 0.35, 0.9], seeds: [260, 0.17, 5.6] }, bark: { rough: Bark.Ringed, smooth: Bark.Ringed, roughTo: 0, roughThin: 0 },
@@ -120,7 +120,7 @@ export const SPECIES: readonly SpeciesModel[] = [
   },
   {
     id: 'T20', group: VegGroup.Heath, metres: 3, wide: 2.8, seed: 2020, back: 'dead', later: { seeds: [420, 0.09, 2.4] }, bark: { rough: Bark.Cork, smooth: Bark.Cork, roughTo: 1, roughThin: 0.9 },
-    recipe: { ...GUM, trunk: 0.018, flare: 0.3, crooked: 0.13, clear: 0.04, top: 0.42, limbs: 9, rise: [-0.15, 1.1], limbThick: 0.7, subs: 3, twigs: 0, along: 4, crown: { y: 0.47, high: 0.47, wide: 0.45, low: -0.98 }, clumps: 3, clumpR: 0.15, flat: 0.9, tile: SpeciesTile.Heath, dense: 12, most: 640, flowers: { tile: SpeciesTile.Candle, count: 24, long: 0.062, wide: 0.0115 } },
+    recipe: { ...GUM, trunk: 0.018, flare: 0.3, crooked: 0.13, clear: 0.04, top: 0.42, limbs: 9, rise: [-0.15, 1.1], limbThick: 0.7, subs: 3, twigs: 0, along: 4, crown: { y: 0.47, high: 0.47, wide: 0.45, low: -0.98 }, clumps: 3, clumpR: 0.15, flat: 0.9, tile: SpeciesTile.Heath, dense: 12, most: 640, flowers: { tile: SpeciesTile.Candle, out: 1.1, count: 30, long: 0.064, wide: 0.0125 } },
   },
 ]; // prettier-ignore
 
@@ -187,5 +187,5 @@ export function speciesMesh(id: string, ask: MeshAsk = {}): PlantMesh {
   };
   const green = make('green').finish();
   // The wood of a burnt plant stands where it stood: it is measured with the box of the green plant (with a wider one when seedlings stand round it).
-  return state === 'green' || state === 'brown' ? green.mesh : make(state).finish({ high: green.box.high, wide: (green.box.wide * wideOf(s, shape, state)) / form.wide }).mesh;
+  return state === 'green' || state === 'brown' ? green.mesh : make(state).finish({ high: green.box.high, wide: green.box.wide * (wideOf(s, shape, state) / form.wide) }).mesh;
 }

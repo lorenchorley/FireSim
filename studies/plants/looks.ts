@@ -32,16 +32,16 @@ const EXTRA: Record<string, Partial<Look>> = {
   T8: { black: 0.3 },
   T9: { black: 0.25, smoothA: '#ebe3c8', smoothB: '#bcc0be', mark: '#e3cb84', marks: [0, 0.45] },
   T10: { black: 0.16, smoothB: '#92957c', mark: '#cf9a7c', marks: [0.6, 0.6] },
-  T11: { black: 0.7, shoot: '#5d8540', young: '#6d8f4a', smoothA: '#868a83', smoothB: '#565a53', fresh: '#b0565c', mark: '#aab0a4', marks: [0.7, 0.7], relief: [0.012, 0.012] },
+  T11: { black: 0.7, shoot: '#5d8540', young: '#6d8f4a', smoothA: '#787c75', smoothB: '#4e524c', fresh: '#b0565c', mark: '#a0a69a', marks: [0.7, 0.7], relief: [0.012, 0.012] },
   T12: { black: 1, roughB: '#5a4d43', shoot: '#2f4a2f', relief: [0.05, 0.05] },
   T13: { black: 1, shoot: '#5c6d53', relief: [0.1, 0.1], roughB: '#57504c', mark: '#5e1f16', marks: [0.5, 0.5] },
   T14: { black: 1, roughB: '#5a504a', relief: [0.05, 0.05], dead: '#6b5a4b' },
-  T15: { black: 1, relief: [0.05, 0.05], dead: '#8f8a82', gloss: 0.24 },
+  T15: { black: 1, relief: [0.05, 0.05], dead: '#8f8a82', flower: '#cbc5a6', gloss: 0.24 },
   T16: { black: 1, roughB: '#46362b', relief: [0.04, 0.04], dead: '#6b4a33' },
-  T17: { black: 1, relief: [0.03, 0.03], dead: '#b39a63', flower: '#d9c79b', flowerB: '#7d5d3a' },
+  T17: { black: 1, relief: [0.03, 0.03], dead: '#b39a63', flower: '#cbb482', flowerB: '#735433' },
   T18: { black: 1, marks: [0, 0], gloss: 0.24 },
-  T19: { black: 1, shoot: '#567a3a', fresh: '#628a3f', mark: '#d8a48c', marks: [0.5, 0.5], gloss: 0.42 },
-  T20: { black: 1, shoot: '#58763c', fresh: '#6f8f3c', under: '#6f8260' },
+  T19: { black: 1, shoot: '#4b6a34', fresh: '#628a3f', mark: '#d8a48c', marks: [0.5, 0.5], gloss: 0.42 },
+  T20: { black: 1, shoot: '#4c6836', fresh: '#6f8f3c', under: '#6f8260' },
 };
 
 export function lookOf(f: Facts): Look {

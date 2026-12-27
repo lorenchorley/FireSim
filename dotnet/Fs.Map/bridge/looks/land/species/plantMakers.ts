@@ -296,7 +296,7 @@ function seedlings(j: Job, count: number, half: number, wide: number, tile: Spec
     const d = wide * Math.sqrt(r());
     const [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
     const good = goodGround(x, z, wide, turn);
-    if (r() > 0.05 + good * good) continue;
+    if (r() > 0.08 + Math.pow(good, 1.4)) continue;
     q++;
     const h = half * (0.35 + 0.75 * good + 0.75 * r() * r() * r());
     const up = unit([(r() - 0.5) * 0.35, 1, (r() - 0.5) * 0.35]);
@@ -542,7 +542,7 @@ function flowers(j: Job, f: Flowers, tips: { at: V3; dir: V3 }[], clumps: Clump[
         const o: V3 = [Math.cos(a), 0, Math.sin(a)];
         j.b.strip([add(at2(0.05), mul(o, f.wide * 0.5)), add(at2(0.05), mul(o, f.wide * 1.5)), add(at2(-0.25), mul(o, f.wide * 2.1))], (t) => f.wide * 0.42 * (1.05 - t), f.tile, { clump: 0, order: 0.6 });
       }
-    } else j.b.spike([at2(0), at2(0.08), at2(0.9), at2(1)], [f.wide * 0.5, f.wide, f.wide * 0.92, f.wide * 0.3], j.close ? 5 : 3, f.tile, 0, 0.6);
+    } else j.b.spike([at2(0), at2(0.08), at2(0.9), at2(1)], [f.wide * 0.5, f.wide, f.wide * 0.92, f.wide * 0.3], !j.close ? 3 : f.count > 20 ? 4 : 5, f.tile, 0, 0.6);
   }
 }
 
