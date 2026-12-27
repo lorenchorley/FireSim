@@ -38,6 +38,35 @@ public sealed partial class FireSpreadModel
         return w;
     }
 
+    /// <summary>
+    /// How far (m) a drawn area is made larger: its own radius, or the distance to the nearest cell that can burn when it holds none, up to
+    /// <paramref name="most"/>.
+    /// </summary>
+    private double AreaMargin((double X, double Y)[] pts, double own, double most)
+    {
+        if (own >= most) return own;
+        int i0 = _nx, i1 = -1, j0 = _ny, j1 = -1;
+        foreach (var (x, y) in pts)
+        {
+            i0 = Math.Min(i0, FsConv.ToInt32(Math.Floor((x - most - _grid.X0) / _h)));
+            i1 = Math.Max(i1, FsConv.ToInt32(Math.Ceiling((x + most - _grid.X0) / _h)));
+            j0 = Math.Min(j0, FsConv.ToInt32(Math.Floor((y - most - _grid.Y0) / _h)));
+            j1 = Math.Max(j1, FsConv.ToInt32(Math.Ceiling((y + most - _grid.Y0) / _h)));
+        }
+        double nearest = double.PositiveInfinity;
+        for (int j = Math.Max(0, j0); j <= Math.Min(_ny - 1, j1); j++)
+        {
+            for (int i = Math.Max(0, i0); i <= Math.Min(_nx - 1, i1); i++)
+            {
+                if (_canBurn[j * _nx + i] == 0) continue;
+                nearest = Math.Min(nearest, Geometry.SignedDistToPolygon(_grid.X0 + i * _h, _grid.Y0 + j * _h, pts));
+                if (nearest <= own) return own;
+            }
+        }
+        // A little more than the distance: cells at the same distance are then lit together, whatever the rounding.
+        return nearest <= most ? nearest + 1e-6 * _h : own;
+    }
+
     private void LitWith(int k, double time, double width)
     {
         _grow[k] = -2 - width;
