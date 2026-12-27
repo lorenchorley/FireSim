@@ -22,6 +22,7 @@ const say = (ok, text) => {
 async function open(hash) {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
   page.on('pageerror', (e) => say(false, e.message));
+  page.on('console', (m) => m.type() === 'error' && say(false, m.text().slice(0, 1500)));
   await page.goto(`${pathToFileURL(page0).href}#bar=0&embers=0&${hash}`);
   await page.waitForFunction(() => { const s = window.__looksPage?.map.lookStats(); return s && s.drawn.length > 0 && s.drawn.length === s.on.length; }, null, { timeout: 180_000 });
   return page;
