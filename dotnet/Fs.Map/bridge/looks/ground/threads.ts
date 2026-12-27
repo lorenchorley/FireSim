@@ -45,8 +45,8 @@ void main() {
   // Dies down with the time since the fire; more fuel gone, more to smoulder. Few and tall far away, more and small close by.
   float fuel = smoothstep(0.5, 1.6, aWhat.z), speed = length(uWind);
   float left = uSmokeOn * smoothstep(60.0, 240.0, age) * exp(-age / 5400.0) * fuel;
-  // The morning after: a few threads are left for most of a day.
-  left = max(left, uAfterOn * 0.4 * smoothstep(5400.0, 10800.0, age) * exp(-age / 60000.0) * fuel);
+  // The morning after: what smokes after an hour dies down over a day and more, not over hours.
+  left = max(left, uAfterOn * 0.6 * smoothstep(1800.0, 5400.0, age) * exp(-age / 150000.0) * fuel);
   // Rain on ground that is still hot: many short white plumes, more in stronger rain, fewer as the ground cools. Most places steam then and do not smoke.
   float steam = min(1.0, uRain / 6.0) * smoothstep(20.0, 90.0, age) * exp(-age / 2400.0) * fuel;
   vSteam = step(fract(rank * 53.7), 1.4 * steam);
@@ -56,7 +56,7 @@ void main() {
   float shown = max(big, near * step(rank, mix(0.55, 0.9, vSteam) * left));
   // Haze: a few wide veils close to the ground, only in weak wind, hours after the fire.
   // A number of its own: in a large fire only places with a low rank are kept (threadPlaces).
-  vHaze = step(0.95, fract(rank * 211.7)) * uAfterOn * smoothstep(7200.0, 14400.0, age) * (1.0 - smoothstep(1.5, 4.5, speed));
+  vHaze = step(0.92, fract(rank * 211.7)) * uAfterOn * smoothstep(7200.0, 14400.0, age) * (1.0 - smoothstep(1.5, 4.5, speed));
   if (vHaze > 0.0) { big = 1.0; vSteam = 0.0; shown = vHaze; }
   if (shown < 0.01) { gl_Position = vec4(0.0, 0.0, -2.0, 1.0); return; }
   float seed = fract(rank * 971.3);
