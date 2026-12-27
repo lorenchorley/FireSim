@@ -16,6 +16,8 @@ export interface PictureKind {
   geometry: THREE.BufferGeometry;
   /** Width by height of a usual plant of this kind. */
   aspect: number;
+  /** The sheet that its leaves are on. */
+  leaf: THREE.Texture;
 }
 
 export class PlantPictures {
@@ -27,12 +29,12 @@ export class PlantPictures {
   private next = 0;
   readonly tiles: THREE.Vector2;
 
-  constructor(private readonly kinds: readonly PictureKind[], leaf: THREE.Texture) {
+  constructor(private readonly kinds: readonly PictureKind[]) {
     this.tiles = new THREE.Vector2(SIDES * ANGLES.length, kinds.length);
     this.target = new THREE.WebGLRenderTarget(WIDTH * this.tiles.x, HEIGHT * this.tiles.y, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, samples: 4 });
     this.target.texture.anisotropy = 4;
     const make = (uWood: boolean): THREE.ShaderMaterial =>
-      new THREE.ShaderMaterial({ vertexShader: PICTURE_VERT, fragmentShader: PICTURE_FRAG, uniforms: { uLeaf: { value: leaf }, uWood: { value: uWood }, uSize: { value: new THREE.Vector2(1, 1) } }, side: THREE.DoubleSide, toneMapped: false });
+      new THREE.ShaderMaterial({ vertexShader: PICTURE_VERT, fragmentShader: PICTURE_FRAG, uniforms: { uLeaf: { value: kinds[0]!.leaf }, uWood: { value: uWood }, uSize: { value: new THREE.Vector2(1, 1) } }, side: THREE.DoubleSide, toneMapped: false });
     this.leaves = make(false);
     this.wood = make(true);
     Object.assign(this.wood, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.MaxEquation, transparent: true, depthTest: false, depthWrite: false });
@@ -54,11 +56,12 @@ export class PlantPictures {
   step(renderer: THREE.WebGLRenderer): boolean {
     const k = this.next;
     if (k >= this.kinds.length) return true;
-    const { geometry, aspect } = this.kinds[k]!;
+    const { geometry, aspect, leaf } = this.kinds[k]!;
     const before = { target: renderer.getRenderTarget(), clear: renderer.autoClear, colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha() };
     const mesh = new THREE.Mesh(geometry, this.leaves);
     this.scene.add(mesh);
     for (const m of [this.leaves, this.wood]) (m.uniforms.uSize!.value as THREE.Vector2).set(aspect, 1);
+    this.leaves.uniforms.uLeaf!.value = this.wood.uniforms.uLeaf!.value = leaf;
     renderer.autoClear = false;
     renderer.setClearColor(0, 0);
     // The smaller levels are made once, with the last picture.
