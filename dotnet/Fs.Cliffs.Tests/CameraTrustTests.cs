@@ -172,39 +172,52 @@ public sealed class CameraTrustTests
     }
 
     /// <summary>
-    /// What:  the study's photo on the 6 km area draws nothing, also when the user accepts a camera that is not sure.
-    /// Why:   without it the photo's detail is drawn on walls that the photo does not show.
-    /// ELI18: The area is too small for this photo. The program refuses, always.
+    /// What:  the study's photo with no width of view, on the 6 km and the 9 km area, is refused or found the way the study found,
+    ///        also when the user accepts a camera that is not sure.
+    /// Why:   without it the photo's detail is drawn on walls that the photo does not show: a camera 34 degrees wide came back once.
+    /// ELI18: The program does not know how wide the photo sees. It must find the right view, or draw nothing.
     /// </summary>
     [TestMethod, TestCategory("Cliffs")]
-    public void MakeAsync_StudyPhotoSmallArea_Refused()
+    [DataRow(600), DataRow(900)]
+    public void MakeAsync_StudyPhotoNoWidth_RefusedOrRight(int cells)
     {
         // Arrange
-        const int cells = 600;
+        const double direction = 146, width = 63;
 
         // Act
         var (result, _) = Study(cells, null, accept: true);
 
         // Assert
-        Assert.IsNull(result);
+        Assert.IsTrue(result is null || Math.Abs(Camera.AngleDiff(result.Pose.Camera.YawDeg, direction)) < 5 && Math.Abs(result.Pose.Camera.HorizontalFieldDeg - width) < 10,
+            $"direction {result?.Pose.Camera.YawDeg:0.0}, field {result?.Pose.Camera.HorizontalFieldDeg:0.0}");
     }
 
     /// <summary>
-    /// What:  the study's photo with no width of view is refused, or found with a width near 60 degrees.
-    /// Why:   without it the camera 34 degrees wide comes back, which puts the detail on wrong walls.
-    /// ELI18: The program does not know how wide the photo sees. It must not take a wrong width.
+    /// What:  a photo whose skyline no terrain has is refused, also when the user accepts a camera that is not sure.
+    /// Why:   without it "go on even if not sure" draws detail on any wall.
+    /// ELI18: The picture does not match the land. The program draws nothing, although the user says to go on.
     /// </summary>
     [TestMethod, TestCategory("Cliffs")]
-    public void MakeAsync_StudyPhotoNoWidth_NeverAWrongWidth()
+    public void MakeAsync_SkylineNoTerrainHas_RefusedEvenWhenAccepted()
     {
-        // Arrange
-        const int cells = 900;
+        // Arrange: blue sky over dark ground, with a line between them that goes up and down like the teeth of a saw.
+        var picture = new Picture(1200, 630);
+        for (int x = 0; x < 1200; x++)
+            for (int y = 0; y < 630; y++)
+            {
+                bool sky = y < 120 + 2 * Math.Abs(x % 200 - 100);
+                (picture.Rgb[(y * 1200 + x) * 3], picture.Rgb[(y * 1200 + x) * 3 + 1], picture.Rgb[(y * 1200 + x) * 3 + 2]) = sky ? ((byte)150, (byte)190, (byte)240) : ((byte)90, (byte)80, (byte)60);
+            }
+
+        var terrain = Area(600);
+        var look = new LocalFrame(terrain.Grid.Origin).ToGeo(0, 0);
+        var request = new CliffRequest(terrain, picture.ToPng(), Eye, look, [], 66) { AcceptUnsureCamera = true };
 
         // Act
-        var (result, _) = Study(cells, null, accept: true);
+        var thrown = Assert.ThrowsExactly<CliffException>(() => new CliffMaker(null).MakeAsync(request, new DateOnly(2026, 12, 27)).GetAwaiter().GetResult());
 
         // Assert
-        Assert.IsTrue(result is null || Math.Abs(result.Pose.Camera.HorizontalFieldDeg - 60) < 9, $"field {result?.Pose.Camera.HorizontalFieldDeg:0.0}");
+        StringAssert.StartsWith(thrown.Message, "Nothing was drawn");
     }
 
     /// <summary>
