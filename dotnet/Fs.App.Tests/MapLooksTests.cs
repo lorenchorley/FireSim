@@ -37,6 +37,26 @@ public sealed partial class MapLooksTests
     }
 
     /// <summary>
+    /// What:  every look that the volume look draws beside its flames and its smoke is a part with the looks that it needs.
+    /// Why:   its switch could be on alone and do nothing, and its cost would be 0 ms.
+    /// ELI18: Some looks work only with another look. The list must say which one.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    public void All_LooksOfTheVolumeLook_ArePartsOfItsFlamesOrSmoke()
+    {
+        // Arrange
+        var script = File.ReadAllText(Path.Combine(RepositoryRoot(), "dotnet", "Fs.Map", "bridge", "looks", "volume", "volumeLook.ts"));
+        var ids = Regex.Match(script, @"ids: readonly LookId\[\] = \[([^\]]+)\]").Groups[1].Value.Split(',', StringSplitOptions.TrimEntries).Select(i => i.Trim('\'')).Except(["g4", "g9"]).ToArray();
+
+        // Act
+        var parts = MapLooks.All.Where(l => l.Control == LookControl.Part && l.Needs!.All(n => n is "g4" or "g9")).Select(l => l.Id).ToArray();
+
+        // Assert
+        CollectionAssert.IsSubsetOf(ids, parts);
+    }
+
+    /// <summary>
     /// What:  a saved list keeps only looks that the application can draw.
     /// Why:   an old preference could switch on something that does not exist.
     /// ELI18: The saved list can hold wrong names. The program keeps only the names that it knows.

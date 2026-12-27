@@ -3,6 +3,7 @@
  * simulation has flames, embers and wind for them (fineEmbers.ts). LOOKS.md lists what comes from the simulation.
  */
 import * as THREE from 'three';
+import { prepareShaders } from '../prepare';
 import type { SceneInside } from '../../air/sceneInside';
 import type { Look, LookFrame, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
@@ -54,7 +55,7 @@ export class FineLook implements Look {
       this.compiling = 'yes';
       const scene = new THREE.Scene();
       for (const k of this.kinds) scene.add(new THREE.Mesh(k.batch.mesh.geometry, k.batch.mesh.material));
-      void renderer.compileAsync(scene, camera).then(() => (this.compiling = 'done'));
+      void prepareShaders(renderer, scene, camera).then(() => (this.compiling = 'done'));
     }
     return this.compiling === 'done';
   }

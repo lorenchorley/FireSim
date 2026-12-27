@@ -128,6 +128,20 @@ describe('DetailControl', () => {
     expect(c.index).toBe(0);
   });
 
+  /** What:  a new number of pictures per second does not cut the quiet start short.
+   *  Why:   every map told its number at the start would lose detail in its first seconds.
+   *  ELI18: A new map needs four seconds to get ready. The number of pictures is set in that time. The wait stays the same. */
+  it('DetailControl keeps the detail when the number of pictures is set at the start and only the first seconds are slow', () => {
+    // Arrange
+    const c = new DetailControl();
+    c.begin(0);
+    c.expect(null);
+    // Act
+    run(c, 3.5, 100);
+    // Assert
+    expect(c.drops).toBe(0);
+  });
+
   /** What:  the detail never gets finer than the one that was asked for.
    *  Why:   a person who chose a light picture would get a heavy one after a quiet time.
    *  ELI18: The person chose a simple drawing. The program must not make it finer by itself. */

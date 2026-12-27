@@ -76,6 +76,10 @@ export function setPref(key, value) {
   try { localStorage.setItem(key, value); } catch { /* kept in memory */ }
 }
 
+export function removePref(key) {
+  try { localStorage.removeItem(key); } catch { /* kept in memory */ }
+}
+
 export function pushGuard() { history.pushState({ firesim: 'guard' }, ''); }
 export function historyBack() { history.back(); }
 
