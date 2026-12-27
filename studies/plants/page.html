@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twenty local trees and shrubs</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #eef0ea; --card: #fbfcf9; --ink: #1d241e; --soft: #55604f; --line: #cdd3c5; --ember: #b23a08; --on-ember: #fff;
+  --keep: #2c6b3a; --maybe: #7c5a06; --no: #5c625a; --on-choice: #fff;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --paper: #141814; --card: #1d231e; --ink: #e9ede4; --soft: #a9b4a3; --line: #384137; --ember: #ff9158; --on-ember: #1b0d05;
+  --keep: #83cf95; --maybe: #e6bd57; --no: #b4bbb0; --on-choice: #10140f;
+} }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: 4.5rem; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+button, input { font: inherit; }
+:focus-visible { outline: 3px solid var(--ember); outline-offset: 2px; }
+.wrap { max-width: 80rem; margin: 0 auto; padding: 0 1rem; }
+header.wrap { padding-top: 2rem; }
+h1 { font-size: clamp(1.7rem, 4.5vw, 2.6rem); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 .6rem; text-wrap: balance; }
+h2 { font-size: 1.35rem; margin: 2.4rem 0 .8rem; letter-spacing: -.01em; }
+h3 { font-size: 1.05rem; line-height: 1.3; margin: 0; }
+p { margin: .5rem 0; max-width: 66ch; }
+.truth { font-weight: 650; border-left: 4px solid var(--ember); padding: .1rem 0 .1rem .8rem; }
+.soft { color: var(--soft); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); margin-top: 1.2rem; }
+.bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding-top: .55rem; padding-bottom: .55rem; }
+.tally { font-variant-numeric: tabular-nums; margin-right: auto; }
+.btn { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: .4rem; padding: .45rem .8rem; min-height: 2.75rem; cursor: pointer; }
+.btn:hover { border-color: var(--ink); }
+.btn[aria-pressed=true], .btn.main { background: var(--ember); border-color: var(--ember); color: var(--on-ember); font-weight: 600; }
+.note:empty { display: none; }
+.show { background: var(--card); border: 1px solid var(--line); border-radius: .7rem; overflow: hidden; margin-top: 1rem; }
+.tabs { display: flex; gap: .4rem; padding: .7rem .9rem; overflow-x: auto; border-bottom: 1px solid var(--line); } .tabs .btn { white-space: nowrap; }
+.frame { position: relative; height: min(74dvh, 46rem); min-height: 22rem; background: #9fb3bd; }
+#stage { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; } #stage:active { cursor: grabbing; } #stage:focus-visible { outline-offset: -4px; }
+#tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #tags span { position: absolute; left: 0; top: 0; font-size: .8rem; line-height: 1.2; color: #fff; background: rgb(0 0 0 / .62); border-radius: .25rem; padding: .08rem .35rem; white-space: nowrap; }
+#tags .metre { margin: -.6rem 0 0 -3.2rem; } #tags .man { margin: -1.1rem 0 0 -1.2rem; } #tags .plant { writing-mode: vertical-rl; margin: .5rem 0 0 -.6rem; padding: .35rem .08rem; }
+.over { position: absolute; right: .6rem; top: .6rem; display: flex; gap: .35rem; } .over .btn { min-width: 2.75rem; }
+#cost { position: absolute; right: .6rem; bottom: .5rem; font-size: .8rem; color: #fff; background: rgb(0 0 0 / .55); border-radius: .25rem; padding: .05rem .4rem; }
+.under { display: grid; gap: .8rem 1.6rem; padding: .9rem; } @media (min-width: 60rem) { .under { grid-template-columns: 1fr 1.3fr; } }
+.under h2 { margin: 0; } .under p { margin: .2rem 0; }
+.latin { font-style: italic; color: var(--soft); }
+.sets { display: grid; gap: .5rem; align-content: start; } .set { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.grid { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.card[data-choice=no] .view { filter: grayscale(.85); opacity: .55; }
+.view { position: relative; aspect-ratio: 9 / 10; background: linear-gradient(#a3bccd, #dde3df); display: block; width: 100%; padding: 0; border: 0; cursor: pointer; overflow: hidden; }
+.view:focus-visible { outline-offset: -4px; } .view canvas { width: 100%; height: 100%; display: block; opacity: 0; } .view canvas.ready { opacity: 1; }
+.tag { position: absolute; left: .5rem; top: .5rem; background: rgb(0 0 0 / .66); color: #fff; font-size: .82rem; padding: .1rem .5rem; border-radius: .3rem; }
+.body { padding: .8rem .9rem .9rem; display: flex; flex-direction: column; gap: .45rem; flex: 1; } .body p { margin: 0; }
+.body fieldset { margin-top: auto; padding-top: .3rem; }
+.num { color: var(--soft); font-weight: 500; margin-right: .3rem; }
+.tell { font-weight: 600; }
+dl { margin: 0; display: grid; gap: .3rem; font-size: .9rem; } dl div { display: grid; grid-template-columns: 4rem 1fr; gap: .4rem; } dt { color: var(--soft); } dd { margin: 0; }
+details { font-size: .9rem; } summary { cursor: pointer; color: var(--soft); padding: .3rem 0; } details p { margin: .35rem 0; } details ul { margin: .4rem 0; padding-left: 1.1rem; } details a { color: inherit; overflow-wrap: anywhere; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; }
+#whoPick fieldset { max-width: 22rem; margin-top: .6rem; }
+legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pick { position: relative; } .pick input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.pick span { display: grid; place-items: center; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .4rem; }
+.pick input:hover + span { border-color: var(--ink); } .pick input:focus-visible + span { outline: 3px solid var(--ember); outline-offset: 2px; }
+.pick input:checked + span { color: var(--on-choice); font-weight: 650; border-color: transparent; }
+.pick input[value=keep]:checked + span { background: var(--keep); } .pick input[value=maybe]:checked + span { background: var(--maybe); } .pick input[value=no]:checked + span { background: var(--no); }
+.lines { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); } .lines > li { display: grid; grid-template-columns: 1fr minmax(13rem, 18rem); gap: .8rem 1.4rem; align-items: center; padding: .8rem 0; border-bottom: 1px solid var(--line); } .lines p { margin: .1rem 0; }
+@media (max-width: 40rem) { .lines > li { grid-template-columns: 1fr; } }
+textarea { width: 100%; min-height: 12rem; font: .9rem/1.45 ui-monospace, Consolas, monospace; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: .4rem; padding: .6rem; }
+footer { padding-top: 1.5rem; padding-bottom: 3rem; }
+@media (max-width: 34rem) { .frame { height: 62dvh; } .btn { padding: .4rem .65rem; } }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Twenty local trees and shrubs</h1>
+  <p class="truth">Which species stands at which place is decoration, drawn from the type of vegetation. The simulation computes with the fuel type, not with the species, so your choice changes no result.</p>
+  <p>Mark each one Keep, Maybe or No. Only what you keep will go into the map. A program makes all the models: there are no photos in them. Their colours are estimates from written descriptions.</p>
+</header>
+<div class="bar"><div class="wrap">
+  <span class="tally" id="tally"></span>
+  <button class="btn main" id="copy" type="button">Copy my choices</button>
+</div></div>
+<main class="wrap" id="top">
+  <p class="note" id="note" role="status"></p>
+  <div id="copied" hidden><label for="text">Your choices as text</label><textarea id="text" readonly></textarea></div>
+  <section class="show" aria-label="3-D view">
+    <div class="tabs" role="group" aria-label="What to show">
+      <button class="btn" type="button" data-mode="one">One plant</button><button class="btn" type="button" data-mode="row">Together, in a row</button><button class="btn" type="button" data-mode="ridge">Sandstone ridge</button><button class="btn" type="button" data-mode="gully">Wet gully</button><button class="btn" type="button" data-mode="slope">Warrumbungle slope</button>
+    </div>
+    <div class="frame">
+      <canvas id="stage" tabindex="0" role="img" aria-label="The plant in 3-D. Arrow keys turn it, plus and minus zoom."></canvas>
+      <div id="tags" aria-hidden="true"></div>
+      <div class="over"><button class="btn" id="near" type="button" aria-label="Closer">+</button><button class="btn" id="away" type="button" aria-label="Farther away">−</button></div>
+      <span id="cost"></span>
+    </div>
+    <div class="under">
+      <div>
+        <h2 id="who"></h2><p class="latin" id="whoLatin"></p><p id="whoText"></p><p class="soft" id="whoHonest"></p>
+        <div class="only-one" id="whoPick"></div>
+      </div>
+      <div class="sets">
+        <div class="set only-one" role="group" aria-label="Part of the plant"><button class="btn" type="button" data-part="whole">Whole plant</button><button class="btn" type="button" data-part="bark">Bark</button><button class="btn" type="button" data-part="leaves">Leaves</button></div>
+        <div class="set only-one" role="group" aria-label="Shape"><button class="btn" type="button" data-shape="0">Shape 1</button><button class="btn" type="button" data-shape="1">Shape 2</button><button class="btn" type="button" data-shape="2">Shape 3</button></div>
+        <div class="set" role="group" aria-label="Before and after a fire"><button class="btn" type="button" data-state="green">Green</button><button class="btn" type="button" data-state="burnt">Just burnt</button><button class="btn" type="button" data-state="brown">Burnt, leaves brown</button><button class="btn" type="button" data-state="later">One year later</button></div>
+        <div class="set" role="group" aria-label="Light"><button class="btn" type="button" data-light="day">Day</button><button class="btn" type="button" data-light="evening">Evening</button><button class="btn" id="turn" type="button" aria-pressed="false">Turn slowly</button><button class="btn" id="only" type="button" aria-pressed="false">Only Keep and Maybe</button></div>
+        <div class="set only-one"><button class="btn" id="prev" type="button">Previous plant</button><button class="btn" id="next" type="button">Next plant</button></div>
+        <p class="soft">Pull with the mouse or a finger to turn, use + and − to zoom. The mouse wheel zooms after you press the picture once.</p>
+      </div>
+    </div>
+  </section>
+  <h2>The cards</h2>
+  <p class="soft">The cost is counted from the triangles of the model, it is not measured.</p>
+  <div class="grid" id="cards"></div>
+  <h2>Also possible</h2>
+  <p class="soft">These have no model yet. Mark one Keep if you want it made.</p>
+  <ul class="lines" id="reserve"></ul>
+</main>
+<footer class="wrap soft"><p>Your choices stay in this browser, on this computer. Nothing is sent.</p></footer>
+<script type="module">/*SCRIPT*/</script>
+</body>
+</html>
