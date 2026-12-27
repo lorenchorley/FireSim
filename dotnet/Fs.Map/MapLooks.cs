@@ -78,10 +78,10 @@ public static class MapLooks
         new("h16", "Fire at the cliff", true, LookGroup.Land, LookControl.Switch, LookFrom.Everything, "Light, soot and sparks on a rock wall."),
         new("h17", "The morning after", false, LookGroup.Land, LookControl.Small, LookFrom.Light, "Ash where logs lay, last threads of smoke."),
         new("h18", "Wind in grass and trees", false, LookGroup.Land, LookControl.Switch, LookFrom.Balanced, "Gusts run over the grass, and the trees bend."),
-        new("j11", "Four kinds of country", false, LookGroup.Land, LookControl.Switch, LookFrom.Balanced, "Woodland, wet forest, heath and grass, each with its own plants."),
+        new("j11", "Four kinds of country", true, LookGroup.Land, LookControl.Switch, LookFrom.Balanced, "Woodland, wet forest, heath and grass, each with its own plants."),
         new("j12", "What the fire left", true, LookGroup.Land, LookControl.Small, LookFrom.Light, "Black, brown or green, from how hard it burnt."),
         new("j13", "Rain on the burnt ground", false, LookGroup.Land, LookControl.Switch, LookFrom.Everything, "Steam rises, and the soil turns dark and shiny."),
-        new("j15", "Green creeks", false, LookGroup.Land, LookControl.Small, LookFrom.Light, "Damp gullies with ferns and dark trees."),
+        new("j15", "Green creeks", true, LookGroup.Land, LookControl.Small, LookFrom.Light, "Damp gullies with ferns and dark trees."),
         // Light and sky
         new("g5", "Light from the fire", true, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "The fire lights the ground, the trees and the smoke."),
         new("g19", "Real sky, sun and haze", true, LookGroup.Sky, LookControl.Switch, LookFrom.Balanced, "Sky and light from the date, the time and the weather of the run."),

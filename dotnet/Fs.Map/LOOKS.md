@@ -315,6 +315,8 @@ A fire with flames as tall as the trees leaves a bare black tree with its branch
 
 G15 and H3 draw plants and nothing on the ground: burnt ground, soot and light on the ground belong to the looks of the ground.
 
+No tree is missing at the edge of the picture while the camera turns: a test turns a camera all the way round and compares the list with every point of every plant.
+
 **How it is drawn.** All plants are in five small pictures (`land/plantStore.ts`); a new snapshot changes only the one of the fire. The nearest 170 have a close mesh, the next 1,600 a simple one, the others are pictures of the close mesh that the graphics card makes when the look is first used (`land/plantPictures.ts`). At most 2,600 flames, the nearest first. Only plants that can be in the picture go to the graphics card (`inPicture`), again each time the camera turns.
 
 All of it is made in pieces of about 6 ms for each frame, and today's trees stand until it is ready.
@@ -353,6 +355,34 @@ With a coloured layer or the plain ground on, both leave the ground as today (ru
 | Near | 10.8 | 18.0 | 15.4 | 15.6 | 16.2 | 17.2 | 21.2 |
 | Inside | 11.6 | 17.3 | 15.3 | 16.8 | 17.0 | 18.4 | 20.3 |
 | Wide | 10.9 | 12.9 | 14.6 | 15.0 | 13.8 | 16.0 | 16.8 |
+
+After that change, measured by itself on the same computer (cliff view, minute 24, the six looks): the whole frame takes 24.2 ms, before 27 to 38 ms; the graphics card 18 to 21 ms, before 18 to 29. On the graphics card alone: trees 15.2 ms (before 16 to 19), burnt ground 12.8 (before 16), rock 14.6 (before 16 to 19).
+
+**J11, four kinds of country**
+
+| From the simulation and its maps | Decoration |
+|---|---|
+| Which country a place is (`land/country.ts`), from the fuel type: dry woodland, wet forest, heath, grass. Plantations, towns, rock and water keep what they have | Which plant stands for which country: tree ferns and ferns in wet forest, open shrubs in dry woodland, stiff twigs in heath, tussocks of grass |
+| Where the shrubs and trees of today's placement stand, how high and how wide they are | Which single shrub has which of the two models of its country |
+| The low plants near the eye (`land/undergrowth.ts`): how much of the ground they cover (near-surface hazard), how high they are (near-surface and shrub height), how yellow the grass is (curing) | Their places: a fixed net over the map. They stand within 144 m of the eye only, and end one by one |
+| The low plants burn when the simulated fire arrives, as the shrubs of G15 | |
+
+Its own fire comes from the simulation, not from this look: flame height, speed and how much of the crowns is gone differ with the fuel type. H3 and the flames with volume show that.
+
+With J11 alone only the low plants come. The new shrubs need G15 as well, because they stand in place of those of G15.
+
+**Another model in the place of a group.** `land/plantModels.ts` lists the models: mesh, sheet of leaves, bark colours, width by height. `STANDS` in `land/country.ts` says which model stands for a group, in every country or in one of them, and with which share. Nothing else names a model: burning, black trunks, the pictures for far away and the flames follow from its mesh.
+
+**J15, green creeks**
+
+| From the simulation and its maps | Decoration |
+|---|---|
+| Damp places: rainforest, wet forest and cells marked as a wet gully in the map of fuels, and every place where the dead leaves hold more than 10 % water in the simulation | Ferns and tree ferns there. How green they are |
+| On a day when the dead leaves are dry, wet forest is only half as green as after rain | The ground is darker and greener there, also from afar |
+
+The look does not stop or slow the fire: where a creek is damp enough, the simulation does that. It draws no water and no mist, because the simulation has neither. The map has no lines of creeks: a gully that the map of fuels does not know as wet forest stays as it is.
+
+With a coloured layer or the plain ground on, the ground stays as today (rule 3).
 
 **G6, hot air** (`looks/camera/hotAirLook.ts`)
 
