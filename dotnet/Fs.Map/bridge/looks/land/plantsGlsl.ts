@@ -5,9 +5,13 @@
 import { FOG, NOISE, TONEMAP } from '../../../../../src/render/glsl';
 import { LEAF_TILES } from '../../../../../src/render/treeTextures';
 import { ROOM_SHADER } from './plantPlan';
+import { SHEET_SIDE, SpeciesTile } from './species/leafSheet';
 
 /** Width of the pictures that hold the plants. */
 export const STORE_WIDTH = 256;
+
+/** The far pictures of all species are drawn together: the number of the species times this is added to the number of the plant. */
+export const SPECIES_STEP = 65536;
 
 /** How long things last at one plant (s of the simulation). Decoration; the start is the simulated arrival. */
 export const TIMES = /* glsl */ `
@@ -135,6 +139,10 @@ void main() {
 
   vec3 lp = position;
   float full = years > 9.0 ? 1.0 : mix(0.45, 1.0, smoothstep(0.3, 5.5, years));
+#ifdef SPECIES
+  // The leaves of a species hang on its twigs: none is moved, and only a young crown has fewer.
+  if (leaves && part < 1.5 && chanceOf(aMat.w * 1.7, chance.y * 91.7) > full) lp = vec3(0.0, 0.5, 0.0);
+#else
   if (leaves && part < 1.5) {
     // Each tree is a little different: its clumps are moved and some are left out.
     vec3 j = vec3(chanceOf(aMat.w, chance.y * 17.0), chanceOf(aMat.w + 3.0, chance.y * 29.0), chanceOf(aMat.w + 7.0, chance.x * 41.0)) - 0.5;
@@ -142,6 +150,7 @@ void main() {
     if (aMat.w > 5.5 && chanceOf(aMat.w * 1.7, chance.y * 91.7) > full - 0.16) lp = vec3(0.0, 0.5, 0.0);
     if (uLow < 0.5 && chanceOf(aMat.z * 31.0, chance.y * 53.0) > 0.86) lp = vec3(0.0, 0.5, 0.0);   // gaps for the sky
   }
+#endif
   // Twigs and leaves shrink away when they have burnt.
   if (part < 0.5 && aMat.z > 0.9 && b.crown > 0.5 && b.age > CROWN * (0.6 + chanceOf(floor(position.x * 40.0), floor(position.z * 40.0)))) lp = vec3(0.0, 0.5, 0.0);
   if (uLow > 0.5 && b.age > 0.0) lp.y *= mix(1.0, 0.62, smoothstep(10.0, 90.0, b.age));   // what is left of a shrub: short black sticks
@@ -168,7 +177,12 @@ void main() {
   vTint = mix(tint, uLow > 0.5 ? vec3(0.07, 0.17, 0.04) : vec3(0.11, 0.3, 0.05), (uLow > 0.5 ? 0.55 : 0.4) * young);
   vTint *= 0.8 + 0.4 * chanceOf(aMat.w, chance.x * 13.0);
   int bark = int(colour.a * 255.0 + 0.5);
+#ifdef SPECIES
+  // For a species its bark is in the uniforms: here the tile of the leaf sheet and a number of the clump.
+  vBark = vec3(floor(uv.x * ${SHEET_SIDE}.0) + ${SHEET_SIDE}.0 * floor(uv.y * ${SHEET_SIDE}.0), chanceOf(aMat.w, chance.x * 5.0), 0.0);
+#else
   vBark = uBarkCol[clamp(bark, 0, 2)];
+#endif
   vBurn = vec4(b.age - 6.0 * chance.y, b.crown, b.charred, b.scorch);
   float glow = uHasFire > 0.5 ? texture2D(uGlow, (place.xy - uGlowXf.xy) / uGlowXf.zw).r : 0.0;
   vMore = vec4(max(sp.y, 0.0), dist, glow, float(bark));
@@ -221,6 +235,49 @@ vec3 leafColour(vec3 green, vec4 burn, float order, float up01, float grain, flo
 }
 `;
 
+/**
+ * Bark and leaves of a species, from species/speciesGlsl.ts with the light and the fire of this look. Three readings for the bark, all
+ * outside loops. Colours are linear.
+ */
+const SPECIES_PARTS = /* glsl */ `
+#ifdef SPECIES
+uniform highp sampler2DArray uBark;
+uniform vec2 uLayer;             // pictures of the rough and of the smooth bark
+uniform vec4 uRough;             // rough up to this height, and on wood of at most this thinness; relief of rough and of smooth bark (m)
+uniform vec2 uMarks;
+uniform vec3 uRoughA, uRoughB, uSmoothA, uSmoothB, uMark, uTop, uUnder, uNew, uFlower, uFlowerB, uDead;
+vec3 speciesBark(inout vec3 n, vec3 view, float high01, float thin, float dist) {
+  float slow = texture(uBark, vec3(vUv * vec2(1.0, 0.5), uLayer.x)).a;
+  // The rough bark ends in long torn tongues, not in a ring.
+  float torn = texture(uBark, vec3(vUv * vec2(2.0, 0.11), uLayer.x)).g;
+  float edge = uRough.x + ((slow - 0.5) * min(0.09, uRough.x * 0.6) + (torn - 0.5) * min(0.07, uRough.x * 0.6));
+  float rough = (1.0 - smoothstep(edge - 0.012, edge + 0.012, high01)) * step(thin + (slow - 0.5) * 0.12 * step(0.01, thin), uRough.y);
+  vec4 t = texture(uBark, vec3(vUv, rough > 0.5 ? uLayer.x : uLayer.y));
+  vec3 c = rough > 0.5 ? mix(uRoughA, uRoughB, t.r) * mix(0.22, 1.18, t.g) : mix(uSmoothA, uSmoothB, t.r) * mix(0.45, 1.06, t.g);
+  c = mix(c, uMark, t.b * (rough > 0.5 ? uMarks.x : uMarks.y));
+  c = mix(c, mix(uSmoothA, uRoughB, 0.35) * 0.8, smoothstep(0.7, 1.0, thin) * 0.7);
+  // Cracks take light from their side, near the eye only: farther away they would be a pattern of points.
+  float relief = (rough > 0.5 ? uRough.z : uRough.w) * (1.0 - 0.8 * smoothstep(0.2, 0.6, thin)) * (1.0 - smoothstep(18.0, 40.0, dist)) * smoothstep(0.12, 0.45, abs(dot(n, view)));
+  vec3 px = dFdx(vPlace), py = dFdy(vPlace), r1 = cross(py, n), r2 = cross(n, px);
+  float det = dot(px, r1);
+  n = normalize(abs(det) * n - sign(det) * (dFdx(t.g) * r1 + dFdy(t.g) * r2) * relief + n * 1e-9);
+  return c;
+}
+/** t: the sheet (light, second colour, twig, cover). below: 1 where the side that looks to the ground is seen. */
+vec3 speciesLeaf(vec4 t, float below) {
+  bool flower = vBark.x > ${SpeciesTile.Candle}.0 - 0.5;
+  float one = vBark.y, other = fract(vMat.z * 37.0 + one * 7.0);
+  if (flower) return mix(uFlowerB, uFlower, smoothstep(0.35, 0.8, t.r)) * (0.3 + 0.97 * t.r);
+  vec3 green = mix(uTop, uUnder, 0.6 * below) * (0.82 + 0.36 * other);
+  green = mix(green, green * vec3(1.16, 1.02, 0.68), 0.4 * one * one);
+  // A quarter of the colour is that of today's placement: dry and damp places differ (J15).
+  green = mix(green, vTint, 0.25);
+  vec3 c = mix(mix(green, uNew, t.g), vec3(0.16, 0.10, 0.06), t.b * 0.8) * (0.22 + 0.72 * t.r);
+  return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.8);
+}
+#endif
+`;
+
 export const PLANT_FRAG = /* glsl */ `
 ${NOISE}
 ${TONEMAP}
@@ -233,6 +290,7 @@ uniform float uClock;
 const float LEAVES = ${LEAF_TILES}.0;   // pictures side by side on the sheet
 varying vec3 vN; varying vec2 vUv; varying vec4 vMat; varying vec3 vTint; varying vec3 vBark; varying vec4 vBurn; varying vec4 vMore; varying vec3 vPlace; varying vec3 vView; varying vec4 vYears;
 float sharp(float a) { return clamp((a - 0.5) / max(fwidth(a), 0.0001) + 0.5, 0.0, 1.0); }
+${SPECIES_PARTS}
 void main() {
   float part = vMat.x, cover = 1.0, open = vMat.y;
   vec3 n = normalize(vN), albedo, light = vec3(0.0);
@@ -241,9 +299,13 @@ void main() {
     if (!gl_FrontFacing) n = -n;
     vec2 bp = vec2((vPlace.x + vPlace.z * 0.7) * 3.0, vPlace.y * 0.55);
     float f1 = fsNoise(vec2(bp.x * 6.0, bp.y)), f2 = fsNoise(vec2(bp.x * 17.0, bp.y * 2.6));
+#ifdef SPECIES
+    albedo = speciesBark(n, vView, vMat.w, vMat.z, vMore.y);
+#else
     if (vMore.w > 1.5) albedo = vBark * (0.45 + 1.15 * (f1 * 0.55 + f2 * 0.45)) * (0.7 + 0.3 * step(0.32, f1));
     else if (vMore.w > 0.5) albedo = vBark * (0.72 + 0.5 * f1) * (0.88 + 0.2 * f2);
     else albedo = vBark * (0.86 + 0.26 * fsNoise(vec2(bp.x * 2.5, bp.y * 0.35)));
+#endif
     // Black goes up the trunk with the fire. The edge is ragged, higher on one side.
     float edge = vMore.x + 1.6 * (f1 - 0.5) * min(1.0, vYears.z / 12.0);
     float black = vBurn.x > 0.0 ? 1.0 - smoothstep(-0.25, 0.25, edge - vBurn.z * min(1.0, vBurn.x / (CLIMB * 2.0))) : 0.0;
@@ -262,16 +324,30 @@ void main() {
     light = vec3(1.0, 0.22, 0.03) * hot * mix(crack * 1.3, 0.10, smoothstep(40.0, 160.0, vMore.y));
     }
   } else {
+#ifdef SPECIES
+    vec4 tx = texture2D(uLeaf, vUv, -0.7);
+#else
     vec4 tx = texture2D(uLeaf, vUv);
+#endif
     cover = sharp(tx.a);
     if (part > 1.5) {
+#ifdef SPECIES
+      albedo = (abs(vBark.x - ${SpeciesTile.Strip}.0) < 0.5 ? mix(uSmoothB, uRoughB, 0.5 * vBark.y + 0.2) : uDead) * (0.3 + 0.95 * tx.r);
+#else
       albedo = vBark * 1.2 * tx.rgb;
+#endif
       if (vBurn.x > 0.0) cover *= 1.0 - smoothstep(0.0, 12.0, vBurn.x - vMat.z * 20.0);
       wrap = 0.3;
     } else {
       float fire;
       float order = vMat.z * 0.8 + tx.r * 0.2, grain = vBurn.x > 0.0 ? fsNoise(vPlace.xz * 1.9 + vPlace.y * 2.3) : 0.5;
-      albedo = leafColour(vTint * tx.rgb * 1.95, vBurn, order, vMat.w, grain, vYears.w, fire);
+#ifdef SPECIES
+      vec3 flat0 = normalize(cross(dFdx(vPlace), dFdy(vPlace)));
+      vec3 green = speciesLeaf(tx, smoothstep(0.1, 0.6, -flat0.y * sign(dot(flat0, vView))));
+#else
+      vec3 green = vTint * tx.rgb * 1.95;
+#endif
+      albedo = leafColour(green, vBurn, order, vMat.w, grain, vYears.w, fire);
       cover *= step(lostOf(vBurn, vYears.w), order);
       if (vBurn.y > 0.5 && vBurn.x > 0.0) {
         // Holes with a glowing edge grow until the leaf has gone.
@@ -305,10 +381,23 @@ uniform float uThinStart;
 uniform vec4 uTile[3];           // for each height of the eye: half width, half height of the picture in heights of the plant; row; its angle
 uniform vec2 uTiles;             // pictures in a row, rows
 uniform float uAspect;           // width by height of the plant that was pictured
+#ifdef SPECIES
+uniform vec4 uKind[SPECIES];     // width by height, row, 1 for a shrub
+uniform vec3 uKindLeaf[SPECIES];
+uniform vec3 uKindWood[SPECIES];
+#endif
 attribute float aPlant;
 varying vec2 vUv; varying vec2 vCard; varying vec3 vTint; varying vec3 vBark; varying vec4 vBurn; varying vec4 vMore; varying vec3 vView; varying vec3 vRight; varying vec3 vUp; varying vec4 vYears;
 void main() {
+#ifdef SPECIES
+  float number = mod(aPlant, ${SPECIES_STEP}.0);
+  int kind = int((aPlant - number) / ${SPECIES_STEP}.0 + 0.5);
+  float low = uKind[kind].z, aspect = uKind[kind].x;
+  ivec2 id = plantAt(number);
+#else
+  float low = uLow, aspect = uAspect;
   ivec2 id = plantAt(aPlant);
+#endif
   vec4 place = texelFetch(uPlantPlace, id, 0), shape = texelFetch(uPlantShape, id, 0);
   float H = place.w, W = shape.x;
   vec2 chance = shape.yz;
@@ -318,29 +407,38 @@ void main() {
   if (fract(chance.x * 97.13 + chance.y * 13.71) > clamp(uThinStart / max(dist, 1.0), 0.25, 1.0)) all = 0.0;
   if (all <= 0.0) { gl_Position = vec4(0.0, 0.0, -2.0, 1.0); return; }
   vec4 colour = texelFetch(uPlantColour, id, 0), facts = texelFetch(uPlantFacts, id, 0);
-  Burn b = burnOf(texelFetch(uPlantFire, id, 0), H, uLow, uTime);
+  Burn b = burnOf(texelFetch(uPlantFire, id, 0), H, low, uTime);
   float years = yearsOf(facts.y), el = asin(clamp(toCam.y / dist, -1.0, 1.0));
   int row = el < 0.5 * (uTile[0].w + uTile[1].w) ? 0 : el < 0.5 * (uTile[1].w + uTile[2].w) ? 1 : 2;
+  vec4 tile = uTile[row];
+#ifdef SPECIES
+  tile = vec4(aspect * 0.62, 0.53 * cos(tile.w) + 0.6 * aspect * sin(tile.w), uKind[kind].y, tile.w);   // tilesOf() in plantPictures.ts
+#endif
   float side = floor(mod(atan(toCam.x, toCam.z) / 1.5707963 + chance.x * 4.0, 4.0));
   vec3 view = toCam / dist, right = normalize(vec3(view.z, 0.0, -view.x) + vec3(1e-5, 0.0, 0.0)), up = cross(view, right);
   vec2 c = position.xy * 2.0;
-  float wide = W / (H * uAspect);
-  vec3 sp = right * (c.x * uTile[row].x * H * wide) + up * (c.y * uTile[row].y * H) + vec3(0.0, 0.5 * H, 0.0);
+  float wide = W / (H * aspect);
+  vec3 sp = right * (c.x * tile.x * H * wide) + up * (c.y * tile.y * H) + vec3(0.0, 0.5 * H, 0.0);
   sp *= all;
-  if (uLow > 0.5 && b.age > 0.0) sp.y *= mix(1.0, 0.62, smoothstep(10.0, 90.0, b.age));
+  if (low > 0.5 && b.age > 0.0) sp.y *= mix(1.0, 0.62, smoothstep(10.0, 90.0, b.age));
   vec3 lean = leanOf(base, clamp(sp.y / H, 0.0, 1.0), H, chance), world = base + sp + lean;
   vCard = c;
-  vUv = (vec2(side + float(row) * 4.0, uTile[row].z) + 0.5 + 0.5 * c * vec2(chance.y > 0.5 ? 1.0 : -1.0, 1.0)) / uTiles;
+  vUv = (vec2(side + float(row) * 4.0, tile.z) + 0.5 + 0.5 * c * vec2(chance.y > 0.5 ? 1.0 : -1.0, 1.0)) / uTiles;
   vec3 tint = pow(colour.rgb, vec3(2.2));
   float young = 1.0 - smoothstep(0.4, 5.0, years);
-  vTint = mix(tint, uLow > 0.5 ? vec3(0.07, 0.17, 0.04) : vec3(0.11, 0.3, 0.05), (uLow > 0.5 ? 0.55 : 0.4) * young);
+#ifdef SPECIES
+  tint = mix(uKindLeaf[kind], tint * 0.65, 0.25) * (0.86 + 0.28 * chance.y);
+  vBark = uKindWood[kind];
+#else
   vBark = uBarkCol[clamp(int(colour.a * 255.0 + 0.5), 0, 2)];
+#endif
+  vTint = mix(tint, low > 0.5 ? vec3(0.07, 0.17, 0.04) : vec3(0.11, 0.3, 0.05), (low > 0.5 ? 0.55 : 0.4) * young);
   vBurn = vec4(b.age - 6.0 * chance.y, b.crown, b.charred, b.scorch);
   float glow = uHasFire > 0.5 ? texture2D(uGlow, (place.xy - uGlowXf.xy) / uGlowXf.zw).r : 0.0;
   vMore = vec4(sp.y, dist, glow, chance.x);
   vView = normalize(cameraPosition - world);
   vRight = right; vUp = up;
-  vYears = vec4(uLow > 0.5 ? 0.0 : 1.05 * (1.0 - smoothstep(1.5, 8.0, years)), 0.0, H, 0.0);
+  vYears = vec4(low > 0.5 ? 0.0 : 1.05 * (1.0 - smoothstep(1.5, 8.0, years)), 0.0, H, 0.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
 }
 `;

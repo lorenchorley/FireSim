@@ -75,6 +75,10 @@ export class PlantTable {
     this.textures[2]!.needsUpdate = true;
   }
 
+  protected shaped(): void {
+    this.textures[1]!.needsUpdate = true;
+  }
+
   /** What the fire of the shown snapshot has done to each plant. */
   protected burn(inside: SceneInside): void {
     const fire = inside.snap?.fire ?? null;
@@ -100,6 +104,7 @@ export class PlantTable {
 export class PlantStore extends PlantTable {
   private from: { layer: unknown; serial: number } | null = null;
   private own = new Uint8Array(0);
+  private ownWidths = new Float32Array(0);
 
   /** Takes over new plants and a new fire. False while there are no plants. */
   update(inside: SceneInside): boolean {
@@ -132,7 +137,14 @@ export class PlantStore extends PlantTable {
       }
     }
     this.own = this.colours.slice();
+    this.ownWidths = Float32Array.from({ length: this.count }, (_, k) => this.shapes[k * 4]!);
     this.changed();
+  }
+
+  /** New widths (m), each time from those of today's placement; null: today's. */
+  widen(change: ((plant: number, width: number) => number) | null): void {
+    for (let i = 0; i < this.count; i++) this.shapes[i * 4] = change ? change(i, this.ownWidths[i]!) : this.ownWidths[i]!;
+    this.shaped();
   }
 
   /** New colours for the leaves, each time from those of today's placement; null: today's. `change` gets the plant and its place in the list. */
