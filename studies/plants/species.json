@@ -1,0 +1,2386 @@
+{
+  "note": {
+    "units": "metres for plants, centimetres for leaves; months are Australian; height is usual [min,max] and the most reported",
+    "estimated": "fields named there are my own reading, not a source figure",
+    "ownEstimate": "my guess for the modeller where no source gives a usable number; not a sourced value",
+    "colours": "all hex colours are estimates from written descriptions",
+    "embers": "unless said otherwise from the bark classes of the CSIRO field guide for dry eucalypt forest (Gould and others 2007), applied to the bark type, not measured on the species",
+    "firstBranchAndOpen": "parts of 1; open 0 = closed crown, 1 = see-through",
+    "state": "complete"
+  },
+  "species": [
+    {
+      "id": "T1",
+      "name": "Blue Mountains ash",
+      "latin": "Eucalyptus oreades",
+      "kind": "tree",
+      "areas": [
+        "Katoomba",
+        "Blackheath",
+        "Gospers Mountain"
+      ],
+      "where": "Steep sheltered slopes and ridges of the upper Blue Mountains, facing south or east, on thin sandy soil, 600-1200 m.",
+      "height": {
+        "usual": [
+          20,
+          30
+        ],
+        "most": 40
+      },
+      "crownWidth": null,
+      "trunk": {
+        "diameter": [
+          null,
+          1.8
+        ],
+        "stems": 1,
+        "form": "One tall straight trunk, clear of branches for a long way."
+      },
+      "bark": {
+        "type": "smooth with a short rough skirt",
+        "new": "#f3ecd6",
+        "old": "#b9b3a4",
+        "rough": "#7d766c",
+        "roughTo": 4,
+        "ribbons": true,
+        "text": "Rough loose grey skirt on the lowest 4 m or so. Above it smooth, powdery, white to cream or yellowish, with long ribbons of shed bark hanging in the upper branches."
+      },
+      "crown": {
+        "shape": "high and narrow on a long bare trunk",
+        "open": 0.5,
+        "firstBranch": 0.55
+      },
+      "leaves": {
+        "length": [
+          7.5,
+          18
+        ],
+        "width": [
+          1,
+          3.2
+        ],
+        "hanging": true,
+        "top": "#4f6f3a",
+        "under": "#4f6f3a",
+        "new": "#8fa79a",
+        "arrangement": "single, alternate; lance or sickle shaped; both sides the same glossy green"
+      },
+      "flowers": null,
+      "fire": {
+        "embers": "much",
+        "embersWhy": "It sheds long ribbons over a rough foot; the CSIRO guide puts loose long ribbons in the high to very high bark classes (2-3 of 4).",
+        "after": "One of the few eucalypts that fire often kills: dead white poles with the skirt charred.",
+        "return": "Seed only in practice: seed held in the crown falls on the ash bed. No lignotuber. Trunk shoots come but are weak and damaged trees still die.",
+        "after1year": "Dead standing trunks over a dense carpet of blue-grey seedlings. A light ground fire is survived by trees over about 20 years because of the thick skirt.",
+        "after1yearFrom": "deduced from the seed-only return and the seedling leaf colour, not read as a one-year description"
+      },
+      "tell": "Tall clean white-yellow pole with a short dark skirt and streamers of bark in the crown.",
+      "group": "Ribbonbark",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "crown.shape",
+        "leaves.hanging"
+      ],
+      "notFound": {
+        "crownWidth": "no source gives it",
+        "trunk.diameter": "only the maximum was found",
+        "flowers": "white, February-March, small; not worth drawing at 20 m"
+      },
+      "ownEstimate": {
+        "crownWidth": [
+          6,
+          12
+        ],
+        "trunkDiameter": [
+          0.5,
+          1.0
+        ]
+      },
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Eucalyptus~oreades",
+        "https://apps.lucidcentral.org/euclid/text/entities/eucalyptus_oreades.htm",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://en.wikipedia.org/wiki/Eucalyptus_oreades",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Eucalyptus%20oreades%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areaEvidence": {
+        "namedPlace": [
+          "Katoomba",
+          "Blackheath"
+        ],
+        "recordsInNationalPark": {
+          "Blue Mountains": 175,
+          "Kanangra-Boyd": 3,
+          "Wollemi": 33
+        },
+        "countedAs": "Eucalyptus oreades",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      }
+    },
+    {
+      "id": "T2",
+      "name": "Sydney peppermint",
+      "latin": "Eucalyptus piperita",
+      "kind": "tree",
+      "areas": [
+        "Katoomba",
+        "Blackheath",
+        "Gospers Mountain",
+        "Pigeon House Mountain"
+      ],
+      "where": "Hillsides and the sides of gullies on sandy soil over sandstone.",
+      "height": {
+        "usual": [
+          10,
+          20
+        ],
+        "most": 20
+      },
+      "crownWidth": [
+        7,
+        7
+      ],
+      "trunk": {
+        "diameter": null,
+        "stems": 1,
+        "form": "Short trunk that divides into spreading limbs."
+      },
+      "bark": {
+        "type": "peppermint (short, fine fibres)",
+        "new": "#efece4",
+        "old": "#d8d4c8",
+        "rough": "#857d74",
+        "roughTo": "whole trunk and the big limbs",
+        "ribbons": true,
+        "text": "Grey to grey-brown finely fibrous bark on the trunk and larger limbs, then smooth white upper limbs that shed long ribbons."
+      },
+      "crown": {
+        "shape": "rounded, on spreading limbs",
+        "open": 0.5,
+        "firstBranch": 0.35
+      },
+      "leaves": {
+        "length": [
+          7,
+          16
+        ],
+        "width": [
+          1,
+          3.5
+        ],
+        "hanging": true,
+        "top": "#5f7758",
+        "under": "#5f7758",
+        "new": "#7f9a8e",
+        "arrangement": "single, alternate; dull green to blue-green, same both sides"
+      },
+      "flowers": null,
+      "fire": {
+        "embers": "some",
+        "embersWhy": "Fibrous bark held fairly tight; the CSIRO guide groups peppermints with platy and sub-fibrous barks that lose small pieces, up to very high (3 of 4) when long unburnt.",
+        "after": "Black trunk and big limbs, bare branches.",
+        "return": "From the trunk and branches (epicormic) and from the base (lignotuber).",
+        "after1year": "Black trunk with leafy sleeves of blue-green young leaves along trunk and limbs. Shoots on trunk and limbs give it a green, furry trunk; a new crown needs about 18 months to 3 years.",
+        "after1yearFrom": "the green trunk and the 18 months to 3 years are read (Auld, general for eucalypts and apples); the rest is deduced"
+      },
+      "tell": "Two colours: rough grey trunk, clean white upper limbs. Crushed leaves smell of peppermint.",
+      "group": "Ribbonbark",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "crown.shape"
+      ],
+      "notFound": {
+        "trunk.diameter": "no source gives it",
+        "crownWidth": "one council figure only (7 m)",
+        "flowers": "white, small, December-January"
+      },
+      "ownEstimate": {
+        "trunkDiameter": [
+          0.3,
+          0.8
+        ]
+      },
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Eucalyptus~piperita",
+        "https://apps.lucidcentral.org/euclid/text/entities/eucalyptus_piperita_subsp._piperita.htm",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://www.northernbeaches.nsw.gov.au/environment/trees/sydney-peppermint",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Eucalyptus%20piperita%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areaEvidence": {
+        "namedPlace": [
+          "Katoomba",
+          "Blackheath",
+          "Gospers Mountain"
+        ],
+        "recordsInNationalPark": {
+          "Blue Mountains": 860,
+          "Kanangra-Boyd": 3,
+          "Wollemi": 472,
+          "Morton": 299,
+          "Budawang": 14
+        },
+        "countedAs": "Eucalyptus piperita",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      }
+    },
+    {
+      "id": "T3",
+      "name": "Silvertop ash",
+      "latin": "Eucalyptus sieberi",
+      "kind": "tree",
+      "areas": [
+        "Blackheath",
+        "Kanangra Walls",
+        "Gospers Mountain",
+        "Pigeon House Mountain"
+      ],
+      "where": "Ridges and upper slopes, often exposed, on shallow poor sandstone soil.",
+      "height": {
+        "usual": [
+          5,
+          25
+        ],
+        "most": 35
+      },
+      "crownWidth": null,
+      "trunk": {
+        "diameter": [
+          0.6,
+          0.9
+        ],
+        "stems": 1,
+        "form": "Long and straight on good ground (up to 65 % of the height), short and sometimes several-stemmed on poor ridges."
+      },
+      "bark": {
+        "type": "hard furrowed bark, like an ironbark, below smooth white branches",
+        "new": "#f1eee2",
+        "old": "#dcd8c8",
+        "rough": "#3d3733",
+        "roughTo": "whole trunk and the foot of the big branches",
+        "ribbons": null,
+        "text": "Old trunks dark grey to black, thick and furrowed lengthwise; young trunks thin, flaky, orange-brown. Branches smooth, white to cream."
+      },
+      "crown": {
+        "shape": "open crown on white upper branches",
+        "open": 0.55,
+        "firstBranch": 0.55
+      },
+      "leaves": {
+        "length": [
+          8.5,
+          19.5
+        ],
+        "width": [
+          1.2,
+          3.8
+        ],
+        "hanging": true,
+        "top": "#4c6b38",
+        "under": "#4c6b38",
+        "new": "#93a99f",
+        "arrangement": "single, alternate; glossy green both sides"
+      },
+      "flowers": null,
+      "fire": {
+        "embers": "some",
+        "embersWhy": "Old bark is compact and tight like ironbark; the CSIRO guide rates tight ironbark-like bark moderate. The same guide names ash eucalypts with the stringybarks, so loose bark on long unburnt trees may give much more.",
+        "after": "Trunk blacker than before, bare white branches scorched brown.",
+        "return": "From the trunk and branches (epicormic). Sources differ on the base: Benson and McDougall say it also resprouts from a lignotuber, EUCLID says it has none. Much seed falls at once after fire.",
+        "after1year": "Leafy shoots on trunk and limbs, many seedlings below; new flowers about 4 years after fire. Shoots on trunk and limbs give it a green, furry trunk; a new crown needs about 18 months to 3 years.",
+        "after1yearFrom": "the green trunk and the 18 months to 3 years are read (Auld, general for eucalypts and apples); the rest is deduced"
+      },
+      "tell": "Black furrowed trunk with bright white upper branches, the silver top.",
+      "group": "Stringybark",
+      "estimated": [
+        "crown.open"
+      ],
+      "notFound": {
+        "crownWidth": "no figure; one source says narrow",
+        "bark.ribbons": "not mentioned by the sources read"
+      },
+      "ownEstimate": {
+        "crownWidth": [
+          5,
+          10
+        ]
+      },
+      "sources": [
+        "https://apps.lucidcentral.org/euclid/text/entities/eucalyptus_sieberi.htm",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://temperate.theferns.info/plant/Eucalyptus+sieberi",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://resources.austplants.com.au/plant/eucalyptus-sieberi/",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Eucalyptus%20sieberi%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areaEvidence": {
+        "namedPlace": [
+          "Blackheath",
+          "Kanangra Walls"
+        ],
+        "recordsInNationalPark": {
+          "Blue Mountains": 433,
+          "Kanangra-Boyd": 255,
+          "Wollemi": 80,
+          "Morton": 523,
+          "Budawang": 36,
+          "Kosciuszko": 1
+        },
+        "countedAs": "Eucalyptus sieberi",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      },
+      "groupWhy": "Dark rough trunk to the big branches; the CSIRO guide also files ash eucalypts with the stringybarks. Give it smooth white upper branches."
+    },
+    {
+      "id": "T4",
+      "name": "Hard-leaved scribbly gum",
+      "latin": "Eucalyptus sclerophylla (now included in E. racemosa)",
+      "kind": "tree",
+      "areas": [
+        "Blackheath",
+        "Gospers Mountain",
+        "Pigeon House Mountain"
+      ],
+      "where": "Dry stony ridges down to low, damp sandy ground on the sandstone plateau.",
+      "height": {
+        "usual": [
+          5,
+          20
+        ],
+        "most": 20
+      },
+      "crownWidth": null,
+      "trunk": {
+        "diameter": null,
+        "stems": 1,
+        "form": "Single trunk, rarely a many-stemmed mallee; leaning or crooked is my reading of the open-ground habit."
+      },
+      "bark": {
+        "type": "smooth",
+        "new": "#f2ead3",
+        "old": "#c9c8c0",
+        "rough": null,
+        "roughTo": 0,
+        "ribbons": false,
+        "text": "Smooth to the ground, often powdery, sheds in short ribbons. Brown zig-zag scribbles made by moth larvae."
+      },
+      "crown": {
+        "shape": "wide, open, irregular",
+        "open": 0.6,
+        "firstBranch": 0.35
+      },
+      "leaves": {
+        "length": [
+          5,
+          20
+        ],
+        "width": [
+          1,
+          4
+        ],
+        "hanging": true,
+        "top": "#66795a",
+        "under": "#66795a",
+        "new": "#8aa097",
+        "arrangement": "single, alternate; thick; grey-green to green, same both sides"
+      },
+      "flowers": null,
+      "fire": {
+        "embers": "some",
+        "embersWhy": "Smooth bark without long ribbons: moderate (1 of 4) in the CSIRO guide.",
+        "after": "Scorched trunk, crown browned or gone; the bark soon sheds and the trunk is pale again. Smooth bark often falls off soon after the fire and shows fresh colour.",
+        "return": "Usually from the trunk (epicormic) or the base (lignotuber); some trees die.",
+        "after1year": "Tufts of grey-green shoots along pale limbs, some shoots at the foot. Shoots on trunk and limbs give it a green, furry trunk; a new crown needs about 18 months to 3 years.",
+        "after1yearFrom": "the green trunk and the 18 months to 3 years are read (Auld, general for eucalypts and apples); the rest is deduced"
+      },
+      "tell": "Pale smooth trunk covered in brown scribbles.",
+      "group": "SmoothGum",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "crown.shape",
+        "trunk.form"
+      ],
+      "notFound": {
+        "trunk.diameter": "no source gives it",
+        "crownWidth": "no source for this species",
+        "flowers": "white, January-April, small"
+      },
+      "ownEstimate": {
+        "crownWidth": [
+          6,
+          12
+        ],
+        "trunkDiameter": [
+          0.3,
+          0.7
+        ]
+      },
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Eucalyptus~sclerophylla",
+        "https://apps.lucidcentral.org/plants_se_nsw/text/entities/eucalyptus_racemosa.htm",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://www.nationalparks.nsw.gov.au/plants-and-animals/scribbly-gum",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Eucalyptus%20racemosa%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areaEvidence": {
+        "namedPlace": [
+          "Blackheath"
+        ],
+        "recordsInNationalPark": {
+          "Blue Mountains": 307,
+          "Kanangra-Boyd": 1,
+          "Wollemi": 85,
+          "Morton": 310,
+          "Budawang": 2,
+          "Barrington Tops": 2
+        },
+        "countedAs": "Eucalyptus racemosa",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      }
+    },
+    {
+      "id": "T5",
+      "name": "Smooth-barked apple",
+      "latin": "Angophora costata",
+      "kind": "tree",
+      "areas": [
+        "Mount Tomah",
+        "Gospers Mountain"
+      ],
+      "where": "Sandstone hillsides and gully sides of the lower and middle mountains, up to about 900 m.",
+      "height": {
+        "usual": [
+          15,
+          25
+        ],
+        "most": 30
+      },
+      "crownWidth": [
+        10,
+        10
+      ],
+      "trunk": {
+        "diameter": null,
+        "stems": 1,
+        "form": "Often gnarled and crooked, with swollen collars where limbs broke off, and twisted branches."
+      },
+      "bark": {
+        "type": "smooth",
+        "new": "#e39a78",
+        "old": "#b7a9a0",
+        "rough": null,
+        "roughTo": 0,
+        "ribbons": false,
+        "text": "Old bark comes off in flakes in spring. The new bark is salmon-pink to orange, then fades to pale grey-pink; rusty stains."
+      },
+      "crown": {
+        "shape": "wide, spreading, heavy limbs",
+        "open": 0.5,
+        "firstBranch": 0.35
+      },
+      "leaves": {
+        "length": [
+          7,
+          19
+        ],
+        "width": [
+          1.2,
+          3.5
+        ],
+        "hanging": true,
+        "top": "#55763f",
+        "under": "#7f9468",
+        "new": "#a03c3a",
+        "arrangement": "in opposite pairs; glossy green"
+      },
+      "flowers": {
+        "what": "creamy white flowers in bunches all over the crown",
+        "colour": "#f4efd9",
+        "months": "October-January"
+      },
+      "fire": {
+        "embers": "some",
+        "embersWhy": "Smooth bark that comes off in flakes, no long ribbons: moderate (1 of 4) in the CSIRO guide.",
+        "after": "Blackened trunk, bare twisted limbs. Smooth bark often falls off soon after the fire and shows fresh colour.",
+        "return": "From the trunk and branches (epicormic) and from the base (lignotuber); seedlings seen after 9-10 months.",
+        "after1year": "Green shoots on trunk and upper branches; the first ones show within one month. Shoots on trunk and limbs give it a green, furry trunk; a new crown needs about 18 months to 3 years. The new shoots are dull red-purple at first.",
+        "after1yearFrom": "the green trunk and the 18 months to 3 years are read (Auld, general for eucalypts and apples); the rest is deduced"
+      },
+      "tell": "Pink-orange smooth trunk, crooked arms; it has leaves in pairs, unlike a gum tree.",
+      "group": "SmoothGum",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "leaves.hanging",
+        "leaves.under"
+      ],
+      "notFound": {
+        "trunk.diameter": "no source gives it",
+        "crownWidth": "one council figure (10 m)"
+      },
+      "ownEstimate": {
+        "trunkDiameter": [
+          0.5,
+          1.0
+        ],
+        "crownWidth": [
+          10,
+          18
+        ]
+      },
+      "sources": [
+        "https://apps.lucidcentral.org/euclid/text/entities/angophora_costata_subsp._costata.htm",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://www.northernbeaches.nsw.gov.au/council/environment/tree/sydney-red-gum",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://resources.austplants.com.au/plant/angophora-costata/",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Angophora%20costata%22&pageSize=0&facets=cl11033&flimit=400",
+        "https://anbg.gov.au/gnp/gnp8/ango-cos.html"
+      ],
+      "coloursEstimated": true,
+      "areaEvidence": {
+        "namedPlace": [
+          "Mount Tomah"
+        ],
+        "recordsInNationalPark": {
+          "Blue Mountains": 558,
+          "Kanangra-Boyd": 2,
+          "Wollemi": 399,
+          "Morton": 3,
+          "Budawang": 1
+        },
+        "countedAs": "Angophora costata",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      }
+    },
+    {
+      "id": "T6",
+      "name": "Red bloodwood",
+      "latin": "Corymbia gummifera",
+      "kind": "tree",
+      "areas": [
+        "Katoomba",
+        "Gospers Mountain",
+        "Pigeon House Mountain"
+      ],
+      "where": "Dry ridges and upper slopes on poor sand over sandstone, up to about 800 m.",
+      "height": {
+        "usual": [
+          10,
+          20
+        ],
+        "most": 35
+      },
+      "crownWidth": null,
+      "trunk": {
+        "diameter": [
+          null,
+          1.0
+        ],
+        "stems": 1,
+        "form": "Single trunk in good soil; a mallee with several thinner trunks on poor soil. Carries a heavy top."
+      },
+      "bark": {
+        "type": "bloodwood (scaly squares)",
+        "new": "#a3603f",
+        "old": "#6e5a4e",
+        "rough": "#6e5a4e",
+        "roughTo": "everywhere, down to the small branches",
+        "ribbons": false,
+        "text": "Short scaly plates in a chequered pattern, grey-brown with reddish patches; dark red resin runs from wounds."
+      },
+      "crown": {
+        "shape": "dense, heavy, rounded",
+        "open": 0.35,
+        "firstBranch": 0.4
+      },
+      "leaves": {
+        "length": [
+          5.5,
+          16
+        ],
+        "width": [
+          1.5,
+          5
+        ],
+        "hanging": null,
+        "top": "#3f6334",
+        "under": "#8fa27c",
+        "new": "#6d9250",
+        "arrangement": "single, alternate; dark above, clearly paler below"
+      },
+      "flowers": {
+        "what": "large creamy white bunches at the outside of the crown; urn-shaped woody fruits",
+        "colour": "#f3ecd2",
+        "months": "December-June, mostly late summer to autumn"
+      },
+      "fire": {
+        "embers": "some",
+        "embersWhy": "Tight scaly bark on the whole tree: high (2 of 4) in the CSIRO guide when long unburnt; loses small pieces.",
+        "after": "Black to the small branches.",
+        "return": "From the trunk and branches (epicormic) or from the base (lignotuber).",
+        "after1year": "Black tree wrapped in green shoots; flowers again 3 years after a hot fire. Shoots on trunk and limbs give it a green, furry trunk; a new crown needs about 18 months to 3 years.",
+        "after1yearFrom": "the green trunk and the 18 months to 3 years are read (Auld, general for eucalypts and apples); the rest is deduced"
+      },
+      "tell": "Chequered scaly bark with red resin stains, all the way up; urn-shaped fruits.",
+      "group": "Stringybark",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch"
+      ],
+      "notFound": {
+        "crownWidth": "no reliable figure opened",
+        "leaves.hanging": "not stated"
+      },
+      "ownEstimate": {
+        "crownWidth": [
+          6,
+          12
+        ],
+        "trunkDiameter": [
+          0.4,
+          0.8
+        ]
+      },
+      "sources": [
+        "https://apps.lucidcentral.org/euclid/text/entities/corymbia_gummifera.htm",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://www.northernbeaches.nsw.gov.au/environment/trees/red-bloodwood",
+        "https://www.business.qld.gov.au/industries/farms-fishing-forestry/forests-wood/properties-timbers/red-bloodwood",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://resources.austplants.com.au/plant/corymbia-gummifera/",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Corymbia%20gummifera%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areaEvidence": {
+        "namedPlace": [
+          "Katoomba"
+        ],
+        "recordsInNationalPark": {
+          "Blue Mountains": 809,
+          "Wollemi": 200,
+          "Morton": 353,
+          "Budawang": 9
+        },
+        "countedAs": "Corymbia gummifera",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      }
+    },
+    {
+      "id": "T7",
+      "name": "Narrow-leaved stringybark",
+      "latin": "Eucalyptus sparsifolia",
+      "kind": "tree",
+      "areas": [
+        "Katoomba",
+        "Kanangra Walls",
+        "Gospers Mountain",
+        "Pigeon House Mountain"
+      ],
+      "where": "Rises and upper slopes on shallow sandy soil, in dry forest.",
+      "height": {
+        "usual": [
+          5,
+          20
+        ],
+        "most": 20
+      },
+      "crownWidth": null,
+      "trunk": {
+        "diameter": null,
+        "stems": 1,
+        "form": "Single trunk, sometimes a many-stemmed mallee."
+      },
+      "bark": {
+        "type": "stringybark",
+        "new": "#9a5f43",
+        "old": "#83786d",
+        "rough": "#83786d",
+        "roughTo": "the whole tree except branches under about 5 cm thick",
+        "ribbons": false,
+        "text": "Long fibres, furrowed, grey outside and red-brown underneath; only the thin branches are smooth."
+      },
+      "crown": {
+        "shape": "narrow, open",
+        "open": 0.55,
+        "firstBranch": 0.4
+      },
+      "leaves": {
+        "length": [
+          7,
+          13.5
+        ],
+        "width": [
+          1,
+          2.2
+        ],
+        "hanging": true,
+        "top": "#4a6b39",
+        "under": "#4a6b39",
+        "new": "#6a9446",
+        "arrangement": "single, alternate; narrow, glossy green both sides"
+      },
+      "flowers": null,
+      "fire": {
+        "embers": "much",
+        "embersWhy": "Stringybark: loose spongy fibre; the CSIRO guide says long-unburnt trees give massive amounts of burning embers (extreme, 4 of 4).",
+        "after": "Black fibrous trunk to the branch ends; much less bark to burn next time.",
+        "return": "From the trunk and branches (epicormic) and from the base (lignotuber).",
+        "after1year": "Charcoal-black trunk with green fuzz of shoots along trunk and limbs. Shoots on trunk and limbs give it a green, furry trunk; a new crown needs about 18 months to 3 years.",
+        "after1yearFrom": "the green trunk and the 18 months to 3 years are read (Auld, general for eucalypts and apples); the rest is deduced"
+      },
+      "tell": "Grey stringy bark up into the thin branches, and very narrow leaves.",
+      "group": "Stringybark",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "leaves.hanging"
+      ],
+      "notFound": {
+        "trunk.diameter": "no source gives it",
+        "crownWidth": "no source gives it",
+        "flowers": "white, small, any time of the year"
+      },
+      "ownEstimate": {
+        "crownWidth": [
+          4,
+          8
+        ],
+        "trunkDiameter": [
+          0.25,
+          0.6
+        ]
+      },
+      "sources": [
+        "https://apps.lucidcentral.org/euclid/text/entities/eucalyptus_sparsifolia.htm",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://resources.austplants.com.au/plant/eucalyptus-sparsifolia/",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Eucalyptus%20sparsifolia%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areaEvidence": {
+        "namedPlace": [
+          "Katoomba"
+        ],
+        "recordsInNationalPark": {
+          "Blue Mountains": 249,
+          "Kanangra-Boyd": 15,
+          "Wollemi": 530,
+          "Morton": 14
+        },
+        "countedAs": "Eucalyptus sparsifolia",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      }
+    },
+    {
+      "id": "T8",
+      "name": "Ribbon gum",
+      "latin": "Eucalyptus viminalis",
+      "kind": "tree",
+      "areas": [
+        "Katoomba",
+        "Kanangra Walls",
+        "Gospers Mountain",
+        "Pigeon House Mountain",
+        "Barrington Tops",
+        "Thredbo Valley"
+      ],
+      "where": "River banks, valley floors and moist slopes on better soil in the high country.",
+      "height": {
+        "usual": [
+          30,
+          50
+        ],
+        "most": 90
+      },
+      "crownWidth": null,
+      "trunk": {
+        "diameter": [
+          null,
+          1.2
+        ],
+        "stems": 1,
+        "form": "Single stout trunk, straight in forest."
+      },
+      "bark": {
+        "type": "smooth above a rough stocking",
+        "new": "#f4efdf",
+        "old": "#cfcabb",
+        "rough": "#5f574e",
+        "roughTo": [
+          0,
+          6
+        ],
+        "ribbons": true,
+        "text": "Smooth to the ground or with a grey-black fibrous stocking of 2-6 m. White to cream above, powdery, with very long ribbons hanging from the upper trunk and crown."
+      },
+      "crown": {
+        "shape": "large and open",
+        "open": 0.6,
+        "firstBranch": 0.45
+      },
+      "leaves": {
+        "length": [
+          8.5,
+          23
+        ],
+        "width": [
+          0.8,
+          3
+        ],
+        "hanging": true,
+        "top": "#5b7d42",
+        "under": "#5b7d42",
+        "new": "#7fa05a",
+        "arrangement": "single, alternate; long and narrow, same green both sides; young shoots have opposite stalkless pairs"
+      },
+      "flowers": null,
+      "fire": {
+        "embers": "much",
+        "embersWhy": "Ribbon bark is named with stringybark as the bark with the highest spotting potential; curled ribbons fall slowly and burn long, so they can travel far.",
+        "after": "Stocking charred, ribbons gone, smooth trunk scorched.",
+        "return": "From the base (lignotuber), only weakly from the trunk; one study counted 12 % dead after a hot fire.",
+        "after1year": "Many trees leafy at the foot, thin shoots on the trunk, some dead crowns.",
+        "after1yearFrom": "deduced from the way it comes back"
+      },
+      "tell": "White trunk with long bark ribbons hanging and rattling in the crown.",
+      "group": "Ribbonbark",
+      "estimated": [
+        "crown.firstBranch",
+        "crown.open",
+        "leaves.hanging"
+      ],
+      "notFound": {
+        "crownWidth": "only single heritage trees (10-21 m), seen in search results, pages not opened",
+        "flowers": "white, small, December-May",
+        "height": "30 m is the usual size near Sydney (Benson and McDougall), 50 m elsewhere, 90 m the record"
+      },
+      "ownEstimate": {
+        "crownWidth": [
+          10,
+          20
+        ],
+        "trunkDiameter": [
+          0.6,
+          1.2
+        ]
+      },
+      "sources": [
+        "https://apps.lucidcentral.org/euclid/text/entities/eucalyptus_viminalis_subsp._viminalis.htm",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://temperate.theferns.info/plant/Eucalyptus+viminalis",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://connectsci.au/wf/article/34/12/WF25091/266084/Long-distance-spotting-potential-of-messmate",
+        "https://resources.austplants.com.au/plant/eucalyptus-viminalis/",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Eucalyptus%20viminalis%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areaEvidence": {
+        "namedPlace": [],
+        "recordsInNationalPark": {
+          "Blue Mountains": 72,
+          "Kanangra-Boyd": 57,
+          "Wollemi": 67,
+          "Morton": 32,
+          "Barrington Tops": 13,
+          "Kosciuszko": 332
+        },
+        "countedAs": "Eucalyptus viminalis",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot. Benson and McDougall name Mt Wilson and Hassans Walls nearby."
+      }
+    },
+    {
+      "id": "T9",
+      "name": "Mountain blue gum",
+      "latin": "Eucalyptus deanei",
+      "kind": "tree",
+      "areas": [
+        "Blackheath",
+        "Gospers Mountain"
+      ],
+      "where": "Sheltered valley floors and lower slopes on deep soil, for example the Blue Gum Forest in the Grose Valley.",
+      "height": {
+        "usual": [
+          40,
+          65
+        ],
+        "most": 75
+      },
+      "crownWidth": null,
+      "trunk": {
+        "diameter": [
+          null,
+          2.0
+        ],
+        "stems": 1,
+        "form": "Tall straight shaft."
+      },
+      "bark": {
+        "type": "smooth, short rough skirt on some trees",
+        "new": "#e9d98f",
+        "old": "#c3c6c4",
+        "rough": "#837a70",
+        "roughTo": "the foot of the trunk only",
+        "ribbons": false,
+        "text": "Smooth, white to cream and pale grey with patches of yellow, pink and orange; bright yellow where just shed. Comes off in short ribbons or plates."
+      },
+      "crown": {
+        "shape": "high, on a long clear shaft",
+        "open": 0.45,
+        "firstBranch": 0.6
+      },
+      "leaves": {
+        "length": [
+          7,
+          18.5
+        ],
+        "width": [
+          1.5,
+          4
+        ],
+        "hanging": null,
+        "top": "#3f6636",
+        "under": "#86a07a",
+        "new": "#6d9a55",
+        "arrangement": "single, alternate; dark glossy above, paler below; young leaves round"
+      },
+      "flowers": null,
+      "fire": {
+        "embers": "some",
+        "embersWhy": "Smooth bark with short pieces: moderate (1 of 4) in the CSIRO guide.",
+        "after": "Tall pale trunks scorched, crown browned; severe fire damages the forest. Smooth bark often falls off soon after the fire and shows fresh colour.",
+        "return": "From the trunk (epicormic); it also has a lignotuber.",
+        "after1year": "Shoots along the tall trunks. Shoots on trunk and limbs give it a green, furry trunk; a new crown needs about 18 months to 3 years.",
+        "after1yearFrom": "the green trunk and the 18 months to 3 years are read (Auld, general for eucalypts and apples); the rest is deduced"
+      },
+      "tell": "Very tall blue-white column in a gully, with round glossy young leaves.",
+      "group": "TallWetGum",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "crown.shape"
+      ],
+      "notFound": {
+        "crownWidth": "no source gives it",
+        "leaves.hanging": "not stated",
+        "flowers": "white, small, February-April"
+      },
+      "ownEstimate": {
+        "crownWidth": [
+          12,
+          22
+        ],
+        "trunkDiameter": [
+          0.8,
+          1.6
+        ]
+      },
+      "sources": [
+        "https://apps.lucidcentral.org/euclid/text/entities/eucalyptus_deanei.htm",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://en.wikipedia.org/wiki/Eucalyptus_deanei",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Eucalyptus%20deanei%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areaEvidence": {
+        "namedPlace": [
+          "Blackheath"
+        ],
+        "recordsInNationalPark": {
+          "Blue Mountains": 189,
+          "Kanangra-Boyd": 7,
+          "Wollemi": 82
+        },
+        "countedAs": "Eucalyptus deanei",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot. Below 500 m only: the valley under Blackheath, not the town."
+      }
+    },
+    {
+      "id": "T10",
+      "name": "Snow gum",
+      "latin": "Eucalyptus pauciflora subsp. niphophila (E. niphophila)",
+      "kind": "small tree",
+      "areas": [
+        "Thredbo Valley"
+      ],
+      "where": "High slopes up to the tree line, in snow country, over grass and low heath. The taller plain snow gum (E. pauciflora, 10-20 m) takes over lower down.",
+      "height": {
+        "usual": [
+          2,
+          7
+        ],
+        "most": 7
+      },
+      "crownWidth": null,
+      "trunk": {
+        "diameter": null,
+        "stems": [
+          1,
+          8
+        ],
+        "form": "Short, twisted, leaning, often many stems from one base."
+      },
+      "bark": {
+        "type": "smooth",
+        "new": "#f0e6c0",
+        "old": "#cfd0cb",
+        "rough": null,
+        "roughTo": 0,
+        "ribbons": true,
+        "text": "White to cream and grey with patches of yellow and pink, often with insect scribbles; sheds in ribbons."
+      },
+      "crown": {
+        "shape": "low, wide, wind-shaped",
+        "open": 0.45,
+        "firstBranch": 0.2
+      },
+      "leaves": {
+        "length": [
+          5,
+          10
+        ],
+        "width": [
+          1.2,
+          3
+        ],
+        "hanging": null,
+        "top": "#5e7d5c",
+        "under": "#5e7d5c",
+        "new": "#8fa9a0",
+        "arrangement": "single, alternate; thick, glossy green to blue-green, veins run lengthwise; twigs have a white bloom"
+      },
+      "flowers": {
+        "what": "white flowers in tight bunches",
+        "colour": "#fbf8ee",
+        "months": "December-February"
+      },
+      "fire": {
+        "embers": "some",
+        "embersWhy": "Smooth bark, ribbons short-lived: moderate to high (1-2 of 4) in the CSIRO guide.",
+        "after": "The thin bark near the ground does not protect the stem, so even a rather cool fire kills it: bare grey-white skeletons.",
+        "return": "From the base (lignotuber): a year after the 2003 fires 95 % of 400 trees had shoots at the base and only about 4 % on the stem. Seedlings too.",
+        "after1year": "Dead white branches standing over a low ring of blue-green shoots; 96.5 % had lost all their old leaves. Very slow to regrow.",
+        "after1yearFrom": "read (Green 2013, reporting Pickering and Barry 2005, which I could not open)"
+      },
+      "tell": "Twisted white and yellow trunk on open snow slopes.",
+      "group": "SnowGum",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "trunk.stems"
+      ],
+      "notFound": {
+        "trunk.diameter": "no source gives it",
+        "crownWidth": "5-10 m is given for the tall plain snow gum, nothing for this one",
+        "height": "the 2 m lower end is my estimate; the sources give only the upper figures"
+      },
+      "ownEstimate": {
+        "crownWidth": [
+          3,
+          8
+        ],
+        "trunkDiameter": [
+          0.15,
+          0.5
+        ]
+      },
+      "sources": [
+        "https://apps.lucidcentral.org/euclid/text/entities/eucalyptus_pauciflora_subsp._niphophila.htm",
+        "https://apps.lucidcentral.org/euclid/text/entities/eucalyptus_pauciflora_subsp._pauciflora.htm",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://archive.org/download/biostor-236721/biostor-236721.pdf",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-06/Cun15coa001.pdf",
+        "https://resources.austplants.com.au/plant/eucalyptus-pauciflora/",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Eucalyptus%20pauciflora%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areaEvidence": {
+        "namedPlace": [],
+        "recordsInNationalPark": {
+          "Blue Mountains": 45,
+          "Kanangra-Boyd": 57,
+          "Wollemi": 10,
+          "Morton": 16,
+          "Budawang": 9,
+          "Barrington Tops": 91,
+          "Kosciuszko": 2608
+        },
+        "countedAs": "Eucalyptus pauciflora",
+        "text": "The counts are for all E. pauciflora. The high-mountain form modelled here grows in the Snowy Mountains only; for Barrington Tops and Kanangra use the taller plain snow gum."
+      }
+    },
+    {
+      "id": "T11",
+      "name": "Coachwood",
+      "latin": "Ceratopetalum apetalum",
+      "kind": "tree",
+      "where": "Wet shaded gullies, creek sides and the foot of cliffs, in warm temperate rainforest.",
+      "height": {
+        "usual": [
+          10,
+          30
+        ],
+        "most": 40
+      },
+      "crownWidth": null,
+      "trunk": {
+        "diameter": [
+          0.6,
+          0.9
+        ],
+        "stems": [
+          1,
+          4
+        ],
+        "form": "Straight, sometimes several stems; fine raised rings run round it; short buttresses on big trees."
+      },
+      "bark": {
+        "type": "smooth, thin",
+        "new": "#c9ccc4",
+        "old": "#a9ada6",
+        "rough": null,
+        "roughTo": 0,
+        "ribbons": false,
+        "text": "Smooth pale grey, blotched with white and grey lichen, with horizontal rings; fragrant when cut."
+      },
+      "crown": {
+        "shape": "broad, dense, part of a closed canopy",
+        "open": 0.15,
+        "firstBranch": 0.45
+      },
+      "leaves": {
+        "length": [
+          6,
+          12
+        ],
+        "width": [
+          2,
+          5
+        ],
+        "hanging": false,
+        "top": "#2f5a2c",
+        "under": "#7d9d6a",
+        "new": null,
+        "arrangement": "in opposite pairs; dark green above, paler below"
+      },
+      "flowers": {
+        "what": "small white flowers; afterwards the sepals grow and turn pink-red, so the crown looks tinted",
+        "colour": "#c9525a",
+        "months": "flowers spring to December-January, red sepals December-February"
+      },
+      "fire": {
+        "embers": "some",
+        "embersWhy": "No figure read. Smooth bark without ribbons or loose fibre: the CSIRO guide would rate it low to moderate (0-1 of 4).",
+        "after": "Many stems die: in one survey after the 2019 fires in northern NSW 67 % of stems were dead, 23 % resprouting, 10 % intact.",
+        "return": "Weakly, from the trunk where it survives and from the base after a hot fire; some seedlings.",
+        "after1year": "Many dead grey stems, some with a few shoots, seedlings on the ground.",
+        "after1yearFrom": "deduced from the stem survey (first year seedlings counted)"
+      },
+      "tell": "Pale grey column with white lichen patches and rings, in a dark gully; pink-red crown in summer.",
+      "group": "Rainforest",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "leaves.hanging",
+        "fire.embers",
+        "trunk.stems"
+      ],
+      "notFound": {
+        "crownWidth": "only the words broad-spreading",
+        "leaves.new": "not in the sources read",
+        "fire.embers": "no source on this species",
+        "height": "the 10 m lower end is my estimate; about 25 m is called usual, 30-40 m the upper figures"
+      },
+      "ownEstimate": {
+        "crownWidth": [
+          6,
+          12
+        ]
+      },
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Ceratopetalum~apetalum",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-4%282%29-1995-Cun4Ben217-431.pdf",
+        "https://resources.austplants.com.au/plant/ceratopetalum-apetalum/",
+        "https://en.wikipedia.org/wiki/Ceratopetalum_apetalum",
+        "https://www.business.qld.gov.au/industries/farms-fishing-forestry/forests-wood/properties-timbers/coachwood",
+        "https://connectsci.au/view-large/7209334",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Ceratopetalum%20apetalum%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areas": [
+        "Katoomba",
+        "Gospers Mountain",
+        "Pigeon House Mountain"
+      ],
+      "areaEvidence": {
+        "namedPlace": [
+          "Katoomba"
+        ],
+        "recordsInNationalPark": {
+          "Blue Mountains": 213,
+          "Kanangra-Boyd": 8,
+          "Wollemi": 60,
+          "Morton": 117,
+          "Budawang": 14,
+          "Barrington Tops": 3
+        },
+        "countedAs": "Ceratopetalum apetalum",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      }
+    },
+    {
+      "id": "T12",
+      "name": "Black cypress-pine",
+      "latin": "Callitris endlicheri",
+      "kind": "tree",
+      "where": "Dry stony hills and ridges, often in pure dark patches among ironbarks.",
+      "height": {
+        "usual": [
+          8,
+          15
+        ],
+        "most": 20.25
+      },
+      "crownWidth": [
+        3,
+        6.3
+      ],
+      "trunk": {
+        "diameter": [
+          null,
+          0.48
+        ],
+        "stems": 1,
+        "form": "Single, straight."
+      },
+      "bark": {
+        "type": "hard, furrowed",
+        "new": "#6b5c50",
+        "old": "#4a423b",
+        "rough": "#4a423b",
+        "roughTo": "whole trunk",
+        "ribbons": false,
+        "text": "Tough and often deeply furrowed, dark."
+      },
+      "crown": {
+        "shape": "narrow, domed to conical, branches mostly pointing up",
+        "open": 0.2,
+        "firstBranch": 0.2
+      },
+      "leaves": {
+        "length": [
+          0.2,
+          0.4
+        ],
+        "width": null,
+        "hanging": false,
+        "top": "#2f4a2f",
+        "under": "#2f4a2f",
+        "new": null,
+        "arrangement": "tiny scales pressed on thin twigs; foliage looks like fine dark green plumes"
+      },
+      "flowers": null,
+      "fire": {
+        "embers": "some",
+        "embersWhy": "Hard tight bark; the CSIRO guide groups pines with platy barks that lose small pieces.",
+        "after": "Killed when the crown is scorched: a black or brown dead tree with its cones opened.",
+        "return": "Seed only, from cones kept in the crown.",
+        "after1year": "Standing dead trees over many small seedlings (about 6 per square metre at 16 months in one Victorian study). Only 84 cm tall on average after 7 years.",
+        "after1yearFrom": "read (Mt Pilot study), first count at about 16 months"
+      },
+      "tell": "Dark green pointed plume standing out against grey-green gum trees.",
+      "group": "Conifer",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "bark.text (dark)"
+      ],
+      "notFound": {
+        "leaves.new": "not in the sources read",
+        "trunk.diameter": "only the largest known tree (48 cm)",
+        "height": "the 8 m lower end is my estimate; 15 m is a usual maximum, 20.25 m the record tree"
+      },
+      "ownEstimate": {
+        "trunkDiameter": [
+          0.15,
+          0.4
+        ]
+      },
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Callitris~endlicheri",
+        "https://www.conifers.org/cu/Callitris_endlicheri.php",
+        "https://resources.austplants.com.au/plant/callitris-endlicheri/",
+        "https://connectsci.au/bt/article-split/59/6/575/119823/The-tortoise-and-the-hare-Post-fire-regeneration",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Callitris%20endlicheri%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areas": [
+        "Gospers Mountain",
+        "Warrumbungle Range"
+      ],
+      "areaEvidence": {
+        "namedPlace": [],
+        "recordsInNationalPark": {
+          "Blue Mountains": 7,
+          "Wollemi": 157,
+          "Morton": 2,
+          "Barrington Tops": 1,
+          "Kosciuszko": 68,
+          "Warrumbungle": 206
+        },
+        "countedAs": "Callitris endlicheri",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot. Thredbo Valley is left out on purpose: Kosciuszko park has 68 records, but this is a plant of dry stony hills and I found nothing that places it in the Thredbo Valley."
+      }
+    },
+    {
+      "id": "T13",
+      "name": "Narrow-leaved ironbark",
+      "latin": "Eucalyptus crebra",
+      "kind": "tree",
+      "where": "Dry lower slopes, valley sides and inland hills; in the Blue Mountains only in the warm low valleys.",
+      "height": {
+        "usual": [
+          10,
+          30
+        ],
+        "most": 35
+      },
+      "crownWidth": [
+        null,
+        20
+      ],
+      "trunk": {
+        "diameter": [
+          0.7,
+          1.5
+        ],
+        "stems": 1,
+        "form": "Straight; clear of branches for a long way on good ground. The diameters are for good sites, dry-hill trees are thinner."
+      },
+      "bark": {
+        "type": "ironbark",
+        "new": "#4b4542",
+        "old": "#2f2b2a",
+        "rough": "#2f2b2a",
+        "roughTo": "everywhere, to the small branches",
+        "ribbons": false,
+        "text": "Dark grey to black, very hard, with deep furrows lengthwise."
+      },
+      "crown": {
+        "shape": "open and straggly, drooping",
+        "open": 0.65,
+        "firstBranch": 0.5
+      },
+      "leaves": {
+        "length": [
+          5.5,
+          18
+        ],
+        "width": [
+          0.7,
+          2.7
+        ],
+        "hanging": true,
+        "top": "#6f8068",
+        "under": "#6f8068",
+        "new": "#8b9c84",
+        "arrangement": "single, alternate; very narrow, dull green to grey-green both sides"
+      },
+      "flowers": null,
+      "fire": {
+        "embers": "some",
+        "embersWhy": "Very tight hard bark: moderate (1 of 4) in the CSIRO guide, so few embers.",
+        "after": "Trunk hardly looks different, crown brown or bare.",
+        "return": "From the trunk and branches (epicormic), also from the base (lignotuber).",
+        "after1year": "Black trunk with grey-green shoots. Shoots on trunk and limbs give it a green, furry trunk; a new crown needs about 18 months to 3 years.",
+        "after1yearFrom": "the green trunk and the 18 months to 3 years are read (Auld, general for eucalypts); the rest is deduced"
+      },
+      "tell": "Black, deeply furrowed trunk up to the small branches, under a thin grey drooping crown.",
+      "group": "Stringybark",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "fire.after"
+      ],
+      "notFound": {
+        "crownWidth": "one source says both narrow and 20 m",
+        "flowers": "white, small, almost any month"
+      },
+      "ownEstimate": {
+        "crownWidth": [
+          7,
+          14
+        ],
+        "trunkDiameter": [
+          0.3,
+          0.8
+        ]
+      },
+      "sources": [
+        "https://apps.lucidcentral.org/euclid/text/entities/eucalyptus_crebra.htm",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://resources.austplants.com.au/plant/eucalyptus-crebra/",
+        "https://temperate.theferns.info/plant/Eucalyptus+crebra",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Eucalyptus%20crebra%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areas": [
+        "Katoomba",
+        "Kanangra Walls",
+        "Gospers Mountain",
+        "Warrumbungle Range"
+      ],
+      "areaEvidence": {
+        "namedPlace": [],
+        "recordsInNationalPark": {
+          "Blue Mountains": 200,
+          "Kanangra-Boyd": 41,
+          "Wollemi": 122,
+          "Warrumbungle": 327
+        },
+        "countedAs": "Eucalyptus crebra",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot. Altitude 0-500 m near Sydney: the deep warm valleys below Katoomba and Kanangra, not the plateau."
+      }
+    },
+    {
+      "id": "T14",
+      "name": "Black she-oak",
+      "latin": "Allocasuarina littoralis",
+      "kind": "small tree",
+      "where": "Dry ridges, rocky hillsides and poor sandy soil, as a layer under the gum trees.",
+      "height": {
+        "usual": [
+          5,
+          15
+        ],
+        "most": 15
+      },
+      "crownWidth": [
+        2,
+        4
+      ],
+      "trunk": {
+        "diameter": null,
+        "stems": 1,
+        "form": "Single, slim."
+      },
+      "bark": {
+        "type": "hard, fissured",
+        "new": "#6a5f57",
+        "old": "#4a433f",
+        "rough": "#4a433f",
+        "roughTo": "whole trunk",
+        "ribbons": false,
+        "text": "Dark grey-brown, cracked lengthwise."
+      },
+      "crown": {
+        "shape": "narrow, conical, wispy",
+        "open": 0.45,
+        "firstBranch": 0.25
+      },
+      "leaves": {
+        "length": [
+          10,
+          35
+        ],
+        "width": [
+          0.04,
+          0.1
+        ],
+        "hanging": null,
+        "top": "#4f5f45",
+        "under": "#4f5f45",
+        "new": null,
+        "arrangement": "no visible leaves: bundles of thin green needle-like twigs, upright or drooping"
+      },
+      "flowers": {
+        "what": "male trees carry many small brown-red spikes at the twig ends and look rusty; female trees have woody cones 1-3 cm (up to 4.5)",
+        "colour": "#8a4a2f",
+        "months": "April-August (male)"
+      },
+      "fire": {
+        "embers": "some",
+        "embersWhy": "No figure read for this species; hard tight bark, so moderate by the CSIRO guide's description of tight bark.",
+        "after": "Mostly killed: dead dark stems, cones open within days (90 % of the seed falls in the first week).",
+        "return": "Seed mainly. Some small trees sprout from the base, a few from the stem.",
+        "after1year": "Dead stems, thick seedlings, a few basal shoots.",
+        "after1yearFrom": "deduced; basal shoots were seen at 4 months"
+      },
+      "tell": "Dark pine-like wisp with needle twigs and small barrel cones; no gum leaves.",
+      "group": "Conifer",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "fire.embers",
+        "flowers.what (the rusty look)"
+      ],
+      "notFound": {
+        "trunk.diameter": "no source gives it",
+        "leaves.new": "not in the sources opened",
+        "crownWidth": "garden figure",
+        "fire.embers": "no source on this species"
+      },
+      "ownEstimate": {
+        "trunkDiameter": [
+          0.1,
+          0.3
+        ]
+      },
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Allocasuarina~littoralis",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-4%282%29-1995-Cun4Ben217-431.pdf",
+        "https://plantselector.botanicgardens.sa.gov.au/Plants/Details/14286",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Allocasuarina%20littoralis%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areas": [
+        "Katoomba",
+        "Kanangra Walls",
+        "Gospers Mountain",
+        "Pigeon House Mountain"
+      ],
+      "areaEvidence": {
+        "namedPlace": [],
+        "recordsInNationalPark": {
+          "Blue Mountains": 248,
+          "Kanangra-Boyd": 28,
+          "Wollemi": 157,
+          "Morton": 198,
+          "Budawang": 7
+        },
+        "countedAs": "Allocasuarina littoralis",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      }
+    },
+    {
+      "id": "T15",
+      "name": "Old man banksia",
+      "latin": "Banksia serrata",
+      "kind": "small tree",
+      "where": "Heath and dry woodland on sandstone, on ridges and slopes.",
+      "height": {
+        "usual": [
+          3,
+          10
+        ],
+        "most": 16
+      },
+      "crownWidth": [
+        6,
+        10
+      ],
+      "trunk": {
+        "diameter": null,
+        "stems": 1,
+        "form": "Usually one stout trunk, gnarled and crooked, with bent limbs."
+      },
+      "bark": {
+        "type": "thick, warty",
+        "new": "#9a8f86",
+        "old": "#7f756d",
+        "rough": "#7f756d",
+        "roughTo": "whole trunk and limbs",
+        "ribbons": false,
+        "text": "Grey to grey-brown, knobbly, up to 3 cm thick, often black from old fires; oozes red sap."
+      },
+      "crown": {
+        "shape": "irregular, rounded, open",
+        "open": 0.45,
+        "firstBranch": 0.3
+      },
+      "leaves": {
+        "length": [
+          5,
+          20
+        ],
+        "width": [
+          1.5,
+          4
+        ],
+        "hanging": false,
+        "top": "#3c5e33",
+        "under": "#8d9a72",
+        "new": null,
+        "arrangement": "crowded at the ends of the branches; stiff, saw-toothed; dark glossy above, paler below, rusty hairs when young"
+      },
+      "flowers": {
+        "what": "upright cream-grey candles 7-15 cm long, then grey hairy cones with big lips that stay on the tree",
+        "colour": "#d9d4b4",
+        "months": "November-June (sources differ: November-May, peak December; or January-June)"
+      },
+      "fire": {
+        "embers": "some",
+        "embersWhy": "No figure read for this species; thick bark that stays on the tree.",
+        "after": "Black knobbly trunk and limbs, cones opened.",
+        "return": "From the trunk and branches (epicormic), or from the base after a severe burn (sources differ on whether big trees have a lignotuber). Seed falls after fire.",
+        "after1year": "Black trunk with green tufts along the limbs; flowers again after 2-3.5 years.",
+        "after1yearFrom": "deduced; the flowering time is read"
+      },
+      "tell": "Knobbly crooked trunk, saw-edged leaves in rosettes, old grey cones like little faces.",
+      "group": "Understorey",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "fire.embers"
+      ],
+      "notFound": {
+        "trunk.diameter": "no source gives it",
+        "leaves.new": "no colour stated",
+        "crownWidth": "garden and council figures",
+        "fire.embers": "no source on this species",
+        "height": "the 3 m lower end is the coastal shrub form"
+      },
+      "ownEstimate": {
+        "trunkDiameter": [
+          0.2,
+          0.5
+        ],
+        "crownWidth": [
+          3,
+          7
+        ]
+      },
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Banksia~serrata",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-06/Volume-6(4)-2000-Cun6Ben1016-1202.pdf",
+        "https://en.wikipedia.org/wiki/Banksia_serrata",
+        "https://resources.austplants.com.au/plant/banksia-serrata/",
+        "https://www.northernbeaches.nsw.gov.au/council/environment/tree/old-man-banksia",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Banksia%20serrata%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areas": [
+        "Blackheath",
+        "Mount Tomah",
+        "Gospers Mountain",
+        "Pigeon House Mountain"
+      ],
+      "areaEvidence": {
+        "namedPlace": [
+          "Blackheath",
+          "Mount Tomah"
+        ],
+        "recordsInNationalPark": {
+          "Blue Mountains": 820,
+          "Kanangra-Boyd": 4,
+          "Wollemi": 150,
+          "Morton": 199,
+          "Budawang": 1
+        },
+        "countedAs": "Banksia serrata",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      }
+    },
+    {
+      "id": "T16",
+      "name": "Rough tree fern",
+      "latin": "Cyathea australis",
+      "kind": "fern",
+      "where": "Moist gullies and shady hillsides, in rainforest and in wet open forest.",
+      "height": {
+        "usual": [
+          2.5,
+          15
+        ],
+        "most": 20
+      },
+      "crownWidth": null,
+      "trunk": {
+        "diameter": [
+          0.15,
+          0.4
+        ],
+        "stems": 1,
+        "form": "One unbranched upright trunk."
+      },
+      "bark": {
+        "type": "fern trunk, rough with old frond bases",
+        "new": "#6b4a33",
+        "old": "#3f322a",
+        "rough": "#3f322a",
+        "roughTo": "whole trunk",
+        "ribbons": false,
+        "text": "Upper part covered in stubs of old frond stalks with stiff shiny red-brown scales and small blunt spines."
+      },
+      "crown": {
+        "shape": "one flat to arching umbrella of fronds at the top",
+        "open": 0.4,
+        "firstBranch": 0.95
+      },
+      "leaves": {
+        "length": [
+          200,
+          400
+        ],
+        "width": null,
+        "hanging": false,
+        "top": "#3f6b2f",
+        "under": "#7f9f62",
+        "new": "#8fb04a",
+        "arrangement": "rosette of large lacy fronds, cut three times; dark green above, paler below"
+      },
+      "flowers": null,
+      "fire": {
+        "embers": "some",
+        "embersWhy": "No figure read for tree ferns. Old fronds drop and leave stubs, so no big dead skirt.",
+        "after": "A black pole with no fronds.",
+        "return": "From the growing tip at the top of the trunk, most within 1-4 months, a few after up to a year.",
+        "after1year": "Full green crown on a blackened trunk; trunk grows about 7 cm a year.",
+        "after1yearFrom": "timing read (Blair and others 2017); the full crown is deduced"
+      },
+      "tell": "Tall slim dark pole with a lacy umbrella; the stalk bases are rough with stubs and scales (the soft tree fern has a thicker, hairy, fibrous trunk).",
+      "group": "Understorey",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "leaves.new",
+        "fire.embers"
+      ],
+      "notFound": {
+        "crownWidth": "not given; follows from fronds of 2-4 m",
+        "leaves.new": "no colour stated",
+        "leaves.width": "not stated",
+        "fire.embers": "no source"
+      },
+      "ownEstimate": {
+        "crownWidth": [
+          4,
+          7
+        ]
+      },
+      "choice": "Chosen over Dicksonia antarctica: records in the Atlas of Living Australia are 291 against 77 in Blue Mountains, 41/14 in Wollemi, 97/16 in Morton, 31/18 in Kanangra-Boyd national parks. The soft tree fern is commoner in Barrington Tops (163 against 53), Kosciuszko (28/0) and Budawang (52/33): see reserve.",
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Cyathea~australis",
+        "https://vicflora.rbg.vic.gov.au/flora/taxon/228df863-80a2-42ec-9647-828ae9ce7388",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5426625/",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Cyathea%20australis%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areas": [
+        "Katoomba",
+        "Kanangra Walls",
+        "Gospers Mountain",
+        "Pigeon House Mountain",
+        "Barrington Tops"
+      ],
+      "areaEvidence": {
+        "namedPlace": [],
+        "recordsInNationalPark": {
+          "Blue Mountains": 291,
+          "Kanangra-Boyd": 31,
+          "Wollemi": 41,
+          "Morton": 97,
+          "Budawang": 33,
+          "Barrington Tops": 53
+        },
+        "countedAs": "Cyathea australis",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      }
+    },
+    {
+      "id": "T17",
+      "name": "Grass tree",
+      "latin": "Xanthorrhoea glauca",
+      "kind": "grass tree",
+      "where": "Dry rocky ridges and slopes, mostly inland.",
+      "height": {
+        "usual": [
+          1,
+          5
+        ],
+        "most": 5
+      },
+      "crownWidth": null,
+      "trunk": {
+        "diameter": null,
+        "stems": [
+          1,
+          4
+        ],
+        "form": "Thick dark trunk 1-5 m, single or branched, one ball of leaves on each branch. The height is the trunk only."
+      },
+      "bark": {
+        "type": "trunk of packed old leaf bases and resin",
+        "new": "#4a3a2e",
+        "old": "#2b2522",
+        "rough": "#2b2522",
+        "roughTo": "whole trunk",
+        "ribbons": false,
+        "text": "Dark column of old leaf bases, black after fire."
+      },
+      "crown": {
+        "shape": "ball of fine stiff leaves, often a straw skirt of dead ones below",
+        "open": 0.2,
+        "firstBranch": 0.9
+      },
+      "leaves": {
+        "length": null,
+        "width": [
+          0.13,
+          0.5
+        ],
+        "hanging": false,
+        "top": "#7f978c",
+        "under": "#7f978c",
+        "new": "#8dae8a",
+        "arrangement": "hundreds of needle-thin leaves in a round tuft; blue-green to grey"
+      },
+      "flowers": {
+        "what": "one tall straight spike above the ball: a 0.5-1.4 m stalk, then a 1-2 m (up to 2.5) thick cream spike, brown later",
+        "colour": "#e6dcb4",
+        "months": "September-December"
+      },
+      "fire": {
+        "embers": "some",
+        "embersWhy": "No figure read. The dead leaf skirt is fine dry fuel; that it throws embers is not sourced.",
+        "after": "Black trunk, leaves burnt to a stub brush.",
+        "return": "From the growing tip, protected inside the old leaf bases. It keeps its place.",
+        "after1year": "Fresh green-blue ball on a black trunk, often with a spike: fire often brings many flowers, although one subspecies also flowers regularly without fire.",
+        "after1yearFrom": "regrowth and flowering read; the picture is deduced"
+      },
+      "tell": "Blue-grey ball on a black trunk with a spear above it.",
+      "group": "Grass",
+      "estimated": [
+        "crown.open",
+        "leaves.new",
+        "crown.shape (the straw skirt)",
+        "flowers.colour",
+        "trunk.stems"
+      ],
+      "notFound": {
+        "trunk.diameter": "no source gives it",
+        "leaves.length": "not stated by the sources",
+        "crownWidth": "not stated",
+        "fire.embers": "no source"
+      },
+      "ownEstimate": {
+        "trunkDiameter": [
+          0.2,
+          0.35
+        ],
+        "crownWidth": [
+          1.2,
+          2
+        ],
+        "leavesLength": [
+          60,
+          100
+        ]
+      },
+      "choice": "This is the species with a real trunk; it is common in the Warrumbungle Range. On the sandstone plateau around Katoomba and Blackheath the usual grass trees are X. media and X. resinosa, which have no trunk or one up to 0.6 m: for those areas use the same model without the trunk.",
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Xanthorrhoea~glauca",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-06/Cun9Ben016.pdf",
+        "https://vicflora.rbg.vic.gov.au/flora/taxon/859faa43-601b-461d-8749-68a83885c008",
+        "https://anbg.gov.au/gnp/interns-2010/xanthorrhoea-glauca.html",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Xanthorrhoea%20glauca%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areas": [
+        "Warrumbungle Range"
+      ],
+      "areaEvidence": {
+        "namedPlace": [],
+        "recordsInNationalPark": {
+          "Blue Mountains": 26,
+          "Kanangra-Boyd": 8,
+          "Wollemi": 3,
+          "Morton": 7,
+          "Barrington Tops": 2,
+          "Kosciuszko": 14,
+          "Warrumbungle": 61
+        },
+        "countedAs": "Xanthorrhoea glauca",
+        "text": "Only the Warrumbungle Range is claimed: 61 records there. The records in the Blue Mountains, Kosciuszko and Kanangra parks are few and lie on their dry edges as far as the habitat notes tell."
+      }
+    },
+    {
+      "id": "T18",
+      "name": "Waratah",
+      "latin": "Telopea speciosissima",
+      "kind": "shrub",
+      "where": "Under gum trees on the sandstone plateau and its slopes, where the sand lies over clay.",
+      "height": {
+        "usual": [
+          2,
+          3
+        ],
+        "most": 4
+      },
+      "crownWidth": [
+        1.5,
+        2
+      ],
+      "trunk": {
+        "diameter": null,
+        "stems": [
+          2,
+          8
+        ],
+        "form": "A few slim upright stems from one woody base, hardly branched."
+      },
+      "bark": {
+        "type": "thin, on slim stems",
+        "new": "#7a6f58",
+        "old": "#6a6152",
+        "rough": null,
+        "roughTo": 0,
+        "ribbons": false,
+        "text": "Not described in the sources read."
+      },
+      "crown": {
+        "shape": "narrow, upright, leaves all along the stems",
+        "open": 0.5,
+        "firstBranch": 0.15
+      },
+      "leaves": {
+        "length": [
+          8,
+          28
+        ],
+        "width": [
+          2,
+          6.5
+        ],
+        "hanging": false,
+        "top": "#3a5f34",
+        "under": "#6d8a58",
+        "new": null,
+        "arrangement": "single, alternate; leathery, toothed, dark green"
+      },
+      "flowers": {
+        "what": "one big crimson dome, 7-15 cm across, at the top of each stem, with a collar of red bracts 5-9 cm long",
+        "colour": "#c4142b",
+        "months": "September-October low down, November-December on the higher mountains"
+      },
+      "fire": {
+        "embers": "none",
+        "embersWhy": "No loose bark on slim stems; no source on this species, my reading.",
+        "after": "Stems killed, bare black sticks.",
+        "return": "From the base (lignotuber).",
+        "after1year": "A clump of fresh leafy stems from the base; the great flowering comes about 2 years after the fire.",
+        "after1yearFrom": "regrowth and 2-year peak read; the picture is deduced"
+      },
+      "tell": "The big red flower on a straight stem.",
+      "group": "Understorey",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "trunk.stems",
+        "leaves.under",
+        "bark.new",
+        "bark.old",
+        "fire.embers"
+      ],
+      "notFound": {
+        "trunk.diameter": "no source gives it",
+        "bark": "not described",
+        "leaves.new": "no colour stated",
+        "height": "the 2 m lower end is my estimate; the sources give only the upper figures"
+      },
+      "ownEstimate": {
+        "trunkDiameter": [
+          0.02,
+          0.04
+        ]
+      },
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Telopea~speciosissima",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-06/Volume-6(4)-2000-Cun6Ben1016-1202.pdf",
+        "https://en.wikipedia.org/wiki/Telopea_speciosissima",
+        "https://anbg.gov.au/stamps/stamp-telopea-speciosissima-2006.html",
+        "https://resources.austplants.com.au/plant/telopea-speciosissima/",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Telopea%20speciosissima%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areas": [
+        "Katoomba",
+        "Blackheath",
+        "Gospers Mountain"
+      ],
+      "areaEvidence": {
+        "namedPlace": [
+          "Katoomba",
+          "Blackheath"
+        ],
+        "recordsInNationalPark": {
+          "Blue Mountains": 758,
+          "Kanangra-Boyd": 1,
+          "Wollemi": 49,
+          "Morton": 7
+        },
+        "countedAs": "Telopea speciosissima",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      }
+    },
+    {
+      "id": "T19",
+      "name": "Blue Mountains mallee ash",
+      "latin": "Eucalyptus stricta",
+      "kind": "shrub",
+      "where": "Exposed ridges, plateau edges and cliff tops, in heath on shallow, sometimes wet, sand.",
+      "height": {
+        "usual": [
+          2,
+          5
+        ],
+        "most": 7
+      },
+      "crownWidth": null,
+      "trunk": {
+        "diameter": null,
+        "stems": [
+          4,
+          15
+        ],
+        "form": "Many slender upright stems from one woody base."
+      },
+      "bark": {
+        "type": "smooth",
+        "new": "#dcc7b4",
+        "old": "#a9a49b",
+        "rough": null,
+        "roughTo": 0,
+        "ribbons": true,
+        "text": "Smooth, mottled pale grey, brown, white and pink, often scribbled; ribbons of shed bark in the upper branches."
+      },
+      "crown": {
+        "shape": "thin leafy top on a fan of stems, narrow",
+        "open": 0.5,
+        "firstBranch": 0.35
+      },
+      "leaves": {
+        "length": [
+          6,
+          11
+        ],
+        "width": [
+          0.6,
+          1.6
+        ],
+        "hanging": null,
+        "top": "#557a3a",
+        "under": "#557a3a",
+        "new": "#7fa64e",
+        "arrangement": "single, alternate; narrow, stiff, glossy green both sides"
+      },
+      "flowers": {
+        "what": "small white flowers in bunches",
+        "colour": "#f5f0dc",
+        "months": "mostly December-January, seen in most months"
+      },
+      "fire": {
+        "embers": "some",
+        "embersWhy": "Smooth bark with small ribbons on thin stems: moderate to high (1-2 of 4) by the CSIRO guide's description.",
+        "after": "All stems killed: a bundle of bare sticks.",
+        "return": "From the base (lignotuber); some seed.",
+        "after1year": "Knee-high dense green clump round dead sticks.",
+        "after1yearFrom": "deduced from the way it comes back; the height is my guess"
+      },
+      "tell": "A fan of many thin smooth stems, no main trunk, in open heath.",
+      "group": "Heath",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "trunk.stems"
+      ],
+      "notFound": {
+        "trunk.diameter": "no source gives it",
+        "crownWidth": "only the word narrow",
+        "trunk.stems": "only the word many",
+        "height": "the 2 m lower end is my estimate; the sources give only the upper figures"
+      },
+      "ownEstimate": {
+        "trunkDiameter": [
+          0.03,
+          0.1
+        ],
+        "crownWidth": [
+          2,
+          4
+        ]
+      },
+      "sources": [
+        "https://apps.lucidcentral.org/euclid/text/entities/eucalyptus_stricta.htm",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://resources.austplants.com.au/plant/eucalyptus-stricta/",
+        "https://library.dbca.wa.gov.au/static/FullTextFiles/024536.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Eucalyptus%20stricta%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areas": [
+        "Katoomba",
+        "Blackheath",
+        "Kanangra Walls",
+        "Gospers Mountain",
+        "Pigeon House Mountain"
+      ],
+      "areaEvidence": {
+        "namedPlace": [
+          "Katoomba",
+          "Blackheath",
+          "Kanangra Walls"
+        ],
+        "recordsInNationalPark": {
+          "Blue Mountains": 370,
+          "Kanangra-Boyd": 46,
+          "Wollemi": 16,
+          "Morton": 194,
+          "Budawang": 13
+        },
+        "countedAs": "Eucalyptus stricta",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      }
+    },
+    {
+      "id": "T20",
+      "name": "Heath-leaved banksia",
+      "latin": "Banksia ericifolia",
+      "kind": "shrub",
+      "where": "Heath and open woodland on sandstone, also along creeks and on damp sand.",
+      "height": {
+        "usual": [
+          1,
+          6
+        ],
+        "most": 7
+      },
+      "crownWidth": [
+        1,
+        6
+      ],
+      "trunk": {
+        "diameter": null,
+        "stems": 1,
+        "form": "One stem at the ground, bushy from low down."
+      },
+      "bark": {
+        "type": "somewhat corky",
+        "new": "#8c8278",
+        "old": "#7a7067",
+        "rough": null,
+        "roughTo": 0,
+        "ribbons": false,
+        "text": "Grey-brown, a little corky, with small pores."
+      },
+      "crown": {
+        "shape": "dense rounded bush",
+        "open": 0.2,
+        "firstBranch": 0.05
+      },
+      "leaves": {
+        "length": [
+          0.9,
+          2
+        ],
+        "width": [
+          0.09,
+          0.1
+        ],
+        "hanging": false,
+        "top": "#456a3a",
+        "under": "#a9b096",
+        "new": "#a4c639",
+        "arrangement": "tiny needles crowded along the twigs; the underside is hairy"
+      },
+      "flowers": {
+        "what": "upright candles 7-22 cm (up to 30) long and 4-7 cm thick, gold to orange-red",
+        "colour": "#d9772b",
+        "months": "April-August"
+      },
+      "fire": {
+        "embers": "none",
+        "embersWhy": "No loose bark; no source on this species, my reading.",
+        "after": "Killed: bare black stem with opened cones.",
+        "return": "Seed only, kept in the cones for years; no lignotuber.",
+        "after1year": "Dead sticks with many small seedlings below; first flowers after 4-9 years.",
+        "after1yearFrom": "seedlings in the first year and age at flowering read; the picture is deduced"
+      },
+      "tell": "Dense heath-like bush with orange candles in winter.",
+      "group": "Heath",
+      "estimated": [
+        "crown.open",
+        "crown.firstBranch",
+        "fire.embers"
+      ],
+      "notFound": {
+        "trunk.diameter": "no source gives it"
+      },
+      "ownEstimate": {
+        "trunkDiameter": [
+          0.03,
+          0.12
+        ],
+        "crownWidth": [
+          1.5,
+          3
+        ]
+      },
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Banksia~ericifolia",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-06/Volume-6(4)-2000-Cun6Ben1016-1202.pdf",
+        "https://anbg.gov.au/gnp/interns-2002/banksia-ericifolia.html",
+        "https://en.wikipedia.org/wiki/Banksia_ericifolia",
+        "https://www.anpc.asn.au/wp-content/uploads/2020/01/Auld_Fire-and-plants_how-they-recover_-PDFv1a.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Banksia%20ericifolia%22&pageSize=0&facets=cl11033&flimit=400"
+      ],
+      "coloursEstimated": true,
+      "areas": [
+        "Blackheath",
+        "Kanangra Walls",
+        "Gospers Mountain",
+        "Pigeon House Mountain"
+      ],
+      "areaEvidence": {
+        "namedPlace": [
+          "Blackheath"
+        ],
+        "recordsInNationalPark": {
+          "Blue Mountains": 434,
+          "Kanangra-Boyd": 27,
+          "Wollemi": 41,
+          "Morton": 296,
+          "Budawang": 2
+        },
+        "countedAs": "Banksia ericifolia",
+        "text": "namedPlace: the locality is named by Benson and McDougall. The other areas rest on 10 or more records somewhere in the national park around them, so the plant may stand some way from the exact spot."
+      }
+    }
+  ],
+  "reserve": [
+    {
+      "name": "Soft tree fern",
+      "latin": "Dicksonia antarctica",
+      "kind": "fern",
+      "areas": [
+        "Barrington Tops",
+        "Thredbo Valley",
+        "Kanangra Walls",
+        "Gospers Mountain",
+        "Pigeon House Mountain"
+      ],
+      "text": "Shorter and thicker than the rough tree fern: about 4.5 m, trunk up to 30 cm, brown fibrous and hairy, fronds 1-3.5 m; new fronds 1-4 months after fire.",
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Dicksonia~antarctica",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5426625/",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Dicksonia%20antarctica%22&pageSize=0&facets=cl11033&flimit=400"
+      ]
+    },
+    {
+      "name": "Antarctic beech",
+      "latin": "Nothofagus moorei",
+      "kind": "tree",
+      "areas": [
+        "Barrington Tops"
+      ],
+      "text": "Up to 50 m, massive trunk with a ring of shoots at the foot, small glossy toothed leaves (3-10 cm); marks the cool rainforest of Barrington Tops. Fire response of the species not read.",
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Nothofagus~moorei",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Nothofagus%20moorei%22&pageSize=0&facets=cl11033&flimit=400"
+      ]
+    },
+    {
+      "name": "Silver wattle",
+      "latin": "Acacia dealbata",
+      "kind": "small tree",
+      "areas": [
+        "Barrington Tops",
+        "Thredbo Valley",
+        "Kanangra Walls"
+      ],
+      "text": "Feathery blue-grey leaves, bright yellow flowers July-November, up to 30 m; PlantNET lists it as killed by fire and coming back in thickets from seed in the soil.",
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Acacia~dealbata",
+        "https://plantnet.rbgsyd.nsw.gov.au/PlantNet/wattle/fire.html",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Acacia%20dealbata%22&pageSize=0&facets=cl11033&flimit=400"
+      ]
+    },
+    {
+      "name": "Flaky-barked tea-tree",
+      "latin": "Leptospermum trinervium (now Gaudium trinervium)",
+      "kind": "shrub",
+      "areas": [
+        "Kanangra Walls",
+        "Gospers Mountain",
+        "Pigeon House Mountain",
+        "Katoomba"
+      ],
+      "text": "2-5 m, papery flaking bark, small leaves, white flowers in spring and summer; leaves killed by fire, shoots from thick stems and base within a month.",
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Gaudium~trinervium",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Leptospermum%20trinervium%22&pageSize=0&facets=cl11033&flimit=400"
+      ]
+    },
+    {
+      "name": "Turpentine",
+      "latin": "Syncarpia glomulifera",
+      "kind": "tree",
+      "areas": [
+        "Katoomba",
+        "Gospers Mountain",
+        "Pigeon House Mountain",
+        "Barrington Tops"
+      ],
+      "text": "Tall gully-edge tree with thick stringy bark and dull leaves white below; cream flowers in spring; shoots from trunk and base after fire.",
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Syncarpia~glomulifera",
+        "https://www.botanicgardens.org.au/sites/default/files/2023-09/Volume-5%284%29-1998-Cun5Ben808-987.pdf",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Syncarpia%20glomulifera%22&pageSize=0&facets=cl11033&flimit=400"
+      ]
+    },
+    {
+      "name": "Bracken",
+      "latin": "Pteridium esculentum",
+      "kind": "fern",
+      "areas": [
+        "Katoomba",
+        "Blackheath",
+        "Mount Tomah",
+        "Kanangra Walls",
+        "Gospers Mountain",
+        "Pigeon House Mountain",
+        "Barrington Tops",
+        "Thredbo Valley",
+        "Warrumbungle Range"
+      ],
+      "text": "Ground layer 0.6-1.5 m high, stiff dark green fronds; grows again from underground stems and fire stimulates it. In every one of the national parks checked.",
+      "sources": [
+        "https://plantnet.rbgsyd.nsw.gov.au/cgi-bin/NSWfl.pl?page=nswfl&lvl=sp&name=Pteridium~esculentum",
+        "https://vicflora.rbg.vic.gov.au/flora/taxon/09288612-5310-4fa0-95f2-1b3a384d22f5",
+        "https://biocache-ws.ala.org.au/ws/occurrences/search?q=taxa:%22Pteridium%20esculentum%22&pageSize=0&facets=cl11033&flimit=400"
+      ]
+    }
+  ]
+}
