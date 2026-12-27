@@ -182,6 +182,28 @@ public sealed class SettingsScreenTests
     }
 
     /// <summary>
+    /// What:  the version text of a trial version has its number and its day; a normal version has the number of the version only.
+    /// Why:   a report of a fault from a trial could not be told from one of the released program.
+    /// ELI18: A beta says that it is a beta, and from which day it is.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    [DataRow("1", "2026-12-27", " beta 1, 27 December 2026")]
+    [DataRow("2", "", " beta 2")]
+    [DataRow(null, null, "")]
+    public void VersionText_BetaNumberAndDay_SaysBetaOnlyForABeta(string? number, string? day, string added)
+    {
+        // Arrange
+        var beta = BuildInfo.BetaText(number, day);
+
+        // Act
+        var text = BuildInfo.VersionText(beta);
+
+        // Assert
+        Assert.AreEqual(BuildInfo.APP_VERSION + added, text);
+    }
+
+    /// <summary>
     /// What:  the build id of a web bundle is the hash in the file name, and "development" on a development build.
     /// Why:   a report of a fault could not be tied to a build.
     /// ELI18: The program reads its build number from the file name.

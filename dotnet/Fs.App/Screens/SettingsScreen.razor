@@ -167,7 +167,7 @@
         var build = BuildInfo.BuildId();
         return
         [
-            new("Version", BuildInfo.APP_VERSION),
+            new("Version", BuildInfo.VersionText(BuildInfo.Beta)),
             new("Build", build == "development" ? "Development server" : $"{build} ({BuildInfo.BUILD_MODE})"),
             new("Simulation engine", Host.Services.SimSource == "real" ? "Full model" : "Demo engine (mock)"),
             new("3-D view", Host.Params.MapKind == "3d" ? "Three.js (WebGL)" : "2-D map (mock or no WebGL)"),
