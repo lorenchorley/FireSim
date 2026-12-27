@@ -433,7 +433,7 @@ It moves places, it never changes a colour. What stands before the hot air stays
 
 **All three** are drawn after the film camera, so that exposure cannot change their colours. While a coloured layer is shown they are off (rule 3), and the key on the map says so.
 
-**Flashing (rule 4).** Checked near the front at minute 24, with the 31 looks that were built on 27 December 2026 (commit 0f15d665): 28 pictures at 12 per second, 480 x 270, in 16 x 9 blocks. A swing is a change of light of 10 % or more. The limit is 3 flashes (6 swings) in a second. Most swings in a second in one block: 1 by day, 1 at night, 2 with the heat camera. Saturated red was not checked on its own.
+**Flashing (rule 4).** Checked near the front at minute 24, with the 33 looks that were built on 27 December 2026 (commit 5df30323): 28 pictures at 12 per second, 480 x 270, in 16 x 9 blocks. A swing is a change of light of 10 % or more. The limit is 3 flashes (6 swings) in a second. Most swings in a second in one block: 1 by day, 2 at night; 2 with the heat camera (commit 0f15d665, before G5 and K1, which it covers). Saturated red was not checked on its own.
 
 **Cost of G6 and G20.** Measured on the owner's computer (Intel Arc 140T) at 1024 x 576, commit 1521b285: G20 adds 0.8 ms to the joining, G6 0.3 to 0.8 ms to the smaller pictures. Together 1.1 to 1.9 ms in every view and detail; the limit is 3 ms at 0.78 million pixels. Both are on from *Balanced*.
 
