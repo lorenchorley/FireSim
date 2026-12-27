@@ -185,7 +185,9 @@ public sealed class LeafDrying
             if (!(gn > 0)) continue;
             gx /= gn;
             gy /= gn;
-            int src = Burning(field, heatNow, FsConv.ToInt32(FsConv.Round(i - d / cell * gx)), FsConv.ToInt32(FsConv.Round(j - d / cell * gy)));
+            int ci = Math.Clamp(FsConv.ToInt32(FsConv.Round(i - d / cell * gx)), 0, nx - 1);
+            int cj = Math.Clamp(FsConv.ToInt32(FsConv.Round(j - d / cell * gy)), 0, ny - 1);
+            int src = Burning(field, heatNow, ci, cj);
             if (src < 0) continue;
             double flame = FsConv.D(field.FlameHeight[src]);
             if (!(flame > 0) || !CanDry(d, flame, FsConv.D(field.Intensity[src]), FsConv.D(env.AirT[k]))) continue;
@@ -195,7 +197,9 @@ public sealed class LeafDrying
             var e = new LeafExposure(d, flame, FsConv.D(field.Intensity[src]), u * gx + v * gy, speed, leafHeight, speed / wrf, FsConv.D(env.AirT[k]));
             double heat = 0;
             double strength = PlumeStrength(e.Intensity);
-            double ros = Math.Max(0, FsConv.D(field.Ros[src]));
+            // How fast the front came near: its speed at the nearest point. The strongest fire beside that point is often faster.
+            float near = field.Ros[cj * nx + ci];
+            double ros = near > 0 ? FsConv.D(near) : Math.Max(0, FsConv.D(field.Ros[src]));
             // The front came nearer in this time: the earlier parts saw it farther away.
             double time = dt - wait;
             int parts = FsConv.ToInt32(Math.Min(LeafParams.MostParts, Math.Max(1, Math.Ceiling(ros * time / LeafParams.PartMetres))));
