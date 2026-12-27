@@ -98,7 +98,7 @@ public sealed class SettingsScreenTests
     /// </summary>
     [TestMethod]
     [TestCategory("Screens")]
-    [DataRow("Auto picks from this phone's cores and memory; Detail also asks for High.")]
+    [DataRow("Auto picks from this computer's cores and memory; Detail also asks for High.")]
     [DataRow("High draws more terrain and trees and needs more memory")]
     [DataRow("lowers its resolution by itself if the frame rate stays under 30")]
     [DataRow("Applies to the next model you build.")]

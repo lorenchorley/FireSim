@@ -36,7 +36,7 @@ test('High set in Settings on a phone the guess calls Low shows the heads-up, a 
   await expect(note).toBeHidden();
   await picture.getByRole('radio', { name: 'High' }).check();
   await expect(note).toBeVisible();
-  await expect(note).toHaveText('This phone looks like a Low device (4 cores, 3 GB). High may run slowly or close the app.');
+  await expect(note).toHaveText('This computer looks like a Low device (4 cores, 3 GB). High may run slowly or close the app.');
   expect(await note.getAttribute('role'), 'a quiet line, never an alert').toBeNull();
   await picture.getByRole('radio', { name: 'Medium' }).check();
   await expect(note).toBeHidden();

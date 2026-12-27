@@ -53,9 +53,10 @@ A look writes nothing back to the snapshot.
 | Column | Meaning |
 |---|---|
 | `Group` | The heading in *Settings*: fire, smoke, embers, land, sky, camera |
-| `Control` | `Switch`: a costly look with its own switch. `Small`: one of the *Small extras*. `Style`: one way to draw the flames or the smoke. `View`: opened on the map. `Phone`: a light look of a phone |
+| `Control` | `Switch`: a costly look with its own switch. `Small`: one of the *Small extras*. `Style`: one way to draw the flames or the smoke. `Part`: a part of other looks, with its switch under the first of them. `View`: opened on the map. `Phone`: a light look of a phone |
 | `From` | The lightest quality that has it: `Light`, `Balanced`, `Everything`, or `OnlyByHand` |
 | `Style` | `flames` or `smoke`. Of two looks with the same style only the first of the list is drawn |
+| `Needs` | For a `Part`: the looks without which it draws nothing. While one of them is off, the part is off and its switch is closed. When it comes on again, the part comes back as the person had it. No quality holds a part without them |
 
 Which quality gives what, the start value and the limits of light, medium and heavy are in `Fs.App/GraphicsModel.cs`. On a computer that is not measured, the map starts with *Balanced*.
 
@@ -67,13 +68,18 @@ Which quality gives what, the start value and the limits of light, medium and he
 - The older list `firesim.looks` is still read, as *My own*, until something is chosen in *Graphics*. It is not written any more.
 - Which section shows depends on the kind of device, not on the size of the window. `?device=computer` or `?device=phone` chooses it for a test.
 
+### Pictures per second and sharpness on a phone
+
+- *Fewer pictures when you do not touch the map*: 15 per second when nobody has touched the map **and** the time of the fire has not moved on for ten seconds. A person watches a playing fire without touching it, so a playing fire keeps the chosen number. *Save battery* asks for 15 all the time.
+- *Sharpness* is Low, Middle or All dots: 50, 75 or 100 % of the side of the sharpest picture that the phone and the detail of the land allow. Settings shows the size in dots under each. The sketches of the phone page used 180 and 270 dots across; the 3-D map needs more, because it shows thin lines, arrows and icons.
+
 ### The light looks of a phone
 
 `PhoneLooks.All` in `Fs.App/PhonePicture.cs` is empty today. To add one: a row there (id, part, the level it belongs to, built), and a row with `LookControl.Phone` in `MapLooks.cs` and `looks.ts`. The level is then offered in *Settings* and the map gets the id. Today *Full* is offered for the land only, and *Light and sky* does not show.
 
 ## Speed
 
-- The smaller picture has half the side of the map (at most 640,000 pixels). When the map stays below 30 pictures per second for one second, and the graphics card is the reason, the detail goes one level down: a smaller picture and fewer, longer steps. There are four levels (`stepDown.ts`). When the last one is still too slow, `LookStats().TooSlow` says so.
+- The smaller picture has half the side of the map (at most 640,000 pixels). When the map stays below 30 pictures per second for one second, and the graphics card is the reason, the detail goes one level down: a smaller picture and fewer, longer steps. There are four levels (`stepDown.ts`). When the last one is still too slow, `LookStats().TooSlow` says so, and a notice on the map offers the plain picture with one tap (*Use plain*). This also happens in the first seconds after the map has opened.
 - The first four seconds after opening, and one second after each change, are not judged. After 15 seconds with room the finer level is tried again. Each time that it proves too slow, the wait doubles.
 - The smoke has a picture of its own with half the side of that one: a quarter of the rays. It holds the light of the smoke, and how much smoke lies before each of eight distances along the ray. So flames, trees and rock can stand inside the smoke. Four rays side by side start at four parts of a step, and the reading takes the mean of just these four: the smoke has no grain.
 - J5 takes up to 28 more steps for each ray of the smoke. It is drawn at the finest level only.
@@ -190,7 +196,7 @@ While a coloured layer with a key is shown, glow and ring are off: only the pixe
 
 How thick the smoke looks comes from the model's own smoke, with a physical estimate written in `volume/smokeField.ts` (`LOSS_PER_UNIT`). The fast detail has no smoke in its air. There the same estimated column as today is drawn, and `LookStats().Volume` says `estimated`.
 
-H1, J1, J2 and J4 need G4, H6, H7, J5 and J7 need G9, and H4 needs both: alone they draw nothing. They are parts of the same walk, so each alone costs nothing in a measurement.
+H1, J1, J2 and J4 need G4, H6, H7, J5 and J7 need G9, and H4 needs both: alone they draw nothing. They are parts of the same walk, so each alone costs nothing in a measurement. *Measure on this computer* therefore measures a part together with the looks that it needs, and takes their time away (`LookMeasurement.Plan`). H8 needs G9 or G10; in *Settings* it is a part of G9.
 
 Not drawn on purpose: trees ahead of the front that catch fire like torches, as in the sketch of H1. The simulation does not say that they burn.
 

@@ -18,7 +18,7 @@ public sealed record PhonePicture
 {
     /// <summary>Pictures per second: 15, 30 or 60.</summary>
     public int Fps { get; init; } = 30;
-    /// <summary>50, 75 or 100 %: the side of the picture as a part of the sharpest one of this phone.</summary>
+    /// <summary>50, 75 or 100: the side of the picture in % of the sharpest one of this phone. Settings says Low, Middle, All dots.</summary>
     public int Sharpness { get; init; } = 100;
     public PartLevel Fire { get; init; } = PartLevel.Simple;
     public PartLevel Smoke { get; init; } = PartLevel.Simple;
@@ -45,6 +45,9 @@ public sealed record PhoneChoice
     public bool LowerWhenWarm { get; init; } = true;
     public bool FewerUntouched { get; init; } = true;
 }
+
+/// <summary>The window in CSS pixels, and the dots of the screen for one of them.</summary>
+public sealed record ScreenFacts(double Width, double Height, double Dpr);
 
 /// <summary>What the phone draws with now. Tier: the map's own detail of land ("low", "medium", "high"), null to let the map choose from the phone.</summary>
 public sealed record PhoneNow(PhoneQuality Quality, PhonePicture Picture, string? Tier);
@@ -107,7 +110,7 @@ public sealed record PhoneTest
         static string N(double v) => v.ToString("0.0", CultureInfo.InvariantCulture);
         var (quality, picture) = PhoneModel.Propose(Costs);
         var lines = new List<string> { "FireSim, test of the picture", $"Version: {Version}", $"Graphics chip: {Chip ?? "not reported"}" };
-        lines.AddRange(Costs.Select(c => $"Sharpness {(c.Sharpness * 100).ToString("0", CultureInfo.InvariantCulture)} %: {N(c.FrameMs)} ms for one picture, 19 of 20 in {N(c.P95Ms)} ms or less"));
+        lines.AddRange(Costs.Select(c => $"Sharpness {PhoneModel.SharpnessWord((int)Math.Round(c.Sharpness * 100))}: {N(c.FrameMs)} ms for one picture, 19 of 20 in {N(c.P95Ms)} ms or less"));
         lines.Add($"Proposal: {PhoneModel.Words(quality, picture)}");
         return string.Join('\n', lines);
     }
@@ -147,7 +150,17 @@ public static class PhoneModel
     }
 
     public static string Words(PhoneQuality quality, PhonePicture picture) =>
-        QualityWord(quality) + (quality is not (PhoneQuality.Own or PhoneQuality.Automatic) && picture.Sharpness != PictureOf(quality).Sharpness ? $", with a sharpness of {picture.Sharpness} %" : "");
+        QualityWord(quality) + (quality is not (PhoneQuality.Own or PhoneQuality.Automatic) && picture.Sharpness != PictureOf(quality).Sharpness ? $", with the sharpness {SharpnessWord(picture.Sharpness)}" : "");
+
+    public static string SharpnessWord(int sharpness) => sharpness switch { 50 => "Low", 75 => "Middle", _ => "All dots" };
+
+    /// <summary>The size of the picture in dots, as the map works it out: the window, the dots of the screen, and the most that the detail of the land allows (src/render/SceneView.ts).</summary>
+    public static string DotsOf(ScreenFacts screen, string? tier, int sharpness)
+    {
+        var most = tier switch { "low" => 1.25, "medium" => 1.75, _ => 2 };
+        var dots = Math.Max(0.25, Math.Min(screen.Dpr, most) * sharpness / 100);
+        return string.Create(CultureInfo.InvariantCulture, $"{Math.Floor(screen.Width * dots):0} × {Math.Floor(screen.Height * dots):0}");
+    }
 
     public static string QualityWord(PhoneQuality quality) => quality switch
     {
