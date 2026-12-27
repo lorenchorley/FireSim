@@ -16,8 +16,7 @@ public sealed class Popovers(Func<string, Task> focus)
         "menu" => ".tb-menu",
         "time" => "[data-testid=\"time-btn\"]",
         "speed" => "[data-testid=\"speed\"]",
-        "pace" => "[data-testid=\"pace-btn\"]",
-        _ => "[data-testid=\"wind-detail\"]",
+        _ => "[data-testid=\"pace-btn\"]",
     };
 
     public void Toggle(string id)
