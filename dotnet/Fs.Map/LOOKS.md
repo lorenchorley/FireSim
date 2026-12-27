@@ -315,7 +315,7 @@ A fire with flames as tall as the trees leaves a bare black tree with its branch
 
 G15 and H3 draw plants and nothing on the ground: burnt ground, soot and light on the ground belong to the looks of the ground.
 
-No tree is missing at the edge of the picture while the camera turns: a test turns a camera all the way round and compares the list with every point of every plant.
+No tree is missing at the edge of the picture while the camera turns: a test turns a camera all the way round and compares the list with 45 points around each of 1,500 plants.
 
 **How it is drawn.** All plants are in five small pictures (`land/plantStore.ts`); a new snapshot changes only the one of the fire. The nearest 170 have a close mesh, the next 1,600 a simple one, the others are pictures of the close mesh that the graphics card makes when the look is first used (`land/plantPictures.ts`). At most 2,600 flames, the nearest first. Only plants that can be in the picture go to the graphics card (`inPicture`), again each time the camera turns.
 
