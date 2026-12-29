@@ -51,6 +51,8 @@ export interface SheetLevel {
 
 class Tile {
   readonly data: Float32Array;
+  /** Leaves and fills in their order, painted by paint(). */
+  private readonly todo: (() => void)[] = [];
   constructor(readonly n: number) {
     this.data = new Float32Array(n * n * 4);
   }
@@ -65,8 +67,20 @@ class Tile {
     d[o + 3] = Math.max(d[o + 3]!, cover);
   }
 
+  /** Paints what was asked for, a few leaves at a time. */
+  *paint(): Generator<void, void> {
+    for (const [k, one] of this.todo.entries()) {
+      one();
+      if (k % 12 === 11) yield;
+    }
+  }
+
   /** One leaf from (x, y), all in parts of the tile. `form`: where it is widest (0.5 middle), `teeth`: depth of the teeth. */
   blade(x: number, y: number, angle: number, long: number, wide: number, o: { bend?: number; shade?: number; second?: number; twig?: number; form?: number; blunt?: number; teeth?: number; rib?: number } = {}): void {
+    this.todo.push(() => this.leaf(x, y, angle, long, wide, o));
+  }
+
+  private leaf(x: number, y: number, angle: number, long: number, wide: number, o: { bend?: number; shade?: number; second?: number; twig?: number; form?: number; blunt?: number; teeth?: number; rib?: number }): void {
     const n = this.n;
     const bend = (o.bend ?? 0) * long;
     const [c, s] = [Math.cos(angle), Math.sin(angle)];
@@ -103,6 +117,10 @@ class Tile {
   }
 
   every(f: (u: number, v: number) => [number, number, number, number]): void {
+    this.todo.push(() => this.fill(f));
+  }
+
+  private fill(f: (u: number, v: number) => [number, number, number, number]): void {
     for (let j = 0; j < this.n; j++) for (let i = 0; i < this.n; i++) {
       const [shade, second, twig, cover] = f((i + 0.5) / this.n, (j + 0.5) / this.n);
       this.put(i, j, cover, shade, second, twig);
@@ -325,6 +343,8 @@ export function* leafSheetSteps(tile = 256): Generator<void, SheetLevel[]> {
   for (let k = 0; k < SHEET_SIDE * SHEET_SIDE; k++) {
     const t = new Tile(tile);
     PAINT[k as SpeciesTile](t, numbers(900 + k * 77));
+    yield* t.paint();
+    yield;
     const d = t.data;
     const mean = [0, 0, 0, 0];
     let solid = 0;
@@ -335,6 +355,7 @@ export function* leafSheetSteps(tile = 256): Generator<void, SheetLevel[]> {
       if (a > 0.5) solid++;
     }
     covered.push(solid / (tile * tile));
+    yield;
     const [ox, oy] = [(k % SHEET_SIDE) * tile, Math.floor(k / SHEET_SIDE) * tile];
     for (let j = 0; j < tile; j++) for (let i = 0; i < tile; i++) {
       const from = (j * tile + i) * 4;

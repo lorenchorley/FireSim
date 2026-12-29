@@ -168,6 +168,15 @@ export interface MeshAsk {
 
 /** The mesh of one species. The same question gives the same mesh. */
 export function speciesMesh(id: string, ask: MeshAsk = {}): PlantMesh {
+  const work = speciesMeshSteps(id, ask);
+  for (;;) {
+    const next = work.next();
+    if (next.done) return next.value;
+  }
+}
+
+/** The same in two pieces: the form, then its light. */
+export function* speciesMeshSteps(id: string, ask: MeshAsk = {}): Generator<void, PlantMesh> {
   const s = speciesOf(id);
   const { shape = 0, detail = 0, state = 'green' } = ask;
   const form = formOf(s, shape);
@@ -185,7 +194,9 @@ export function speciesMesh(id: string, ask: MeshAsk = {}): PlantMesh {
     else grassTree(job, r);
     return b;
   };
-  const green = make('green').finish();
+  const form0 = make('green');
+  yield;
+  const green = form0.finish();
   // The wood of a burnt plant stands where it stood: it is measured with the box of the green plant (with a wider one when seedlings stand round it).
   return state === 'green' || state === 'brown' ? green.mesh : make(state).finish({ high: green.box.high, wide: green.box.wide * (wideOf(s, shape, state) / form.wide) }).mesh;
 }

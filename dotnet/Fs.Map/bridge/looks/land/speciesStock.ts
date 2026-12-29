@@ -11,7 +11,7 @@ import { linear, quietly, Stock } from './plantStock';
 import { BARK_COUNT, barkSteps, type Bark } from './species/barkSheet';
 import { leafSheetSteps } from './species/leafSheet';
 import { SPECIES_FACTS } from './species/speciesFacts';
-import { SPECIES, speciesMesh } from './species/speciesModels';
+import { SPECIES, speciesMeshSteps } from './species/speciesModels';
 
 /** Pixels of one bark picture (about 1 m round, 2 m up), and of one tile of the leaf sheet. */
 const BARK_WIDE = 256;
@@ -71,9 +71,11 @@ export class SpeciesStock extends Stock {
     yield true;
     const pair: [THREE.BufferGeometry, THREE.BufferGeometry][] = [];
     for (const { s } of list) {
-      const close = geometryOf(speciesMesh(s.id));
+      const near = yield* quietly(speciesMeshSteps(s.id));
       yield false;
-      pair.push([close, geometryOf(speciesMesh(s.id, { detail: 1 }))]);
+      const close = geometryOf(near);
+      yield false;
+      pair.push([close, geometryOf(yield* quietly(speciesMeshSteps(s.id, { detail: 1 })))]);
       yield false;
     }
     this.bases.push(...pair.flat(), this.card);
