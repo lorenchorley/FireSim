@@ -80,7 +80,7 @@ export class TreesLook implements Look {
   constructor(private readonly inside: SceneInside, private readonly store: PlantStore, private readonly damp: DampMap, private readonly tier: 'low' | 'medium' | 'high' = 'high') {
     this.group.name = 'look-plants';
     // The page for measuring reads the counts; pictures from a slow browser give more time for each frame.
-    Object.assign(this.group.userData, { counts: this.counts, workMs: WORK_MS });
+    Object.assign(this.group.userData, { look: this, counts: this.counts, workMs: WORK_MS });
     this.group.visible = false;
   }
 
@@ -257,6 +257,13 @@ export class TreesLook implements Look {
       if (count > 0) c.calls++;
       c.triangles += (count * m.geometry.getIndex()!.count) / 3;
     });
+  }
+
+  /** Plants of J11, J15 or K2 that do not stand yet. */
+  get making(): boolean {
+    if (!this.on || !this.natural || !this.inside.vegetation!.group.visible || this.store.count === 0) return false;
+    const species = this.local && speciesIn(areaOf(fuelOf(this.inside)?.grid.origin)).length > 0;
+    return ((this.country || this.creeks) && this.more?.done !== true) || (species && this.species?.stock.done !== true);
   }
 
   /** Sways in the wind, or something burns or glows. */

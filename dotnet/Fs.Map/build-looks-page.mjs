@@ -1,5 +1,5 @@
 // One page that shows and measures the looks with recorded values, to open in a browser on a computer with a graphics card.
-//   node build-looks-page.mjs RUN_FOLDER OUT.html [TIME,TIME,...]
+//   node build-looks-page.mjs RUN_FOLDER OUT.html [TIME,TIME,...]      SITE: folder of public/demo with the photo of the ground (katoomba)
 // RUN_FOLDER: init.bin and snap-SECONDS.bin (dotnet/ts-export makes them). The page is not committed: it holds a recorded run.
 import { fileURLToPath } from 'node:url';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ if (!folder || !out) throw new Error('node build-looks-page.mjs RUN_FOLDER OUT.h
 const pack = (file) => gzipSync(readFileSync(file)).toString('base64');
 const all = readdirSync(folder).filter((f) => /^snap-\d+\.bin$/.test(f)).map((f) => Number(f.slice(5, -4))).sort((a, b) => a - b);
 const want = times ? times.split(',').map(Number) : all.filter((_, i) => all.length - 1 - i < 6);
-const site = 'katoomba';
+const site = process.env.SITE ?? 'katoomba';
 const photo = `${repo}public/demo/${site}/`;
 const run = {
   run: folder.split(/[\\/]/).filter(Boolean).pop(),
