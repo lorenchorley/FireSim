@@ -36,12 +36,48 @@ public static class Cases
         };
     }
 
+    /// <summary>grass-flat on a smaller site with margins (m) that hold the strips of smaller cells only: for inner cells of 12.5 m. The fire starts at (150, 200).</summary>
+    public static Case Small(double innerMargin, double minutes = 1) => GrassFire(false, minutes) with
+    {
+        Name = "grass-small", Width = 400, Height = 400, InnerMargin = innerMargin, OuterMargin = 2 * innerMargin, SpinUp = 20, Centre = (150, 200),
+        Ignition = (x, y) => Math.Sqrt((x - 150) * (x - 150) + (y - 200) * (y - 200)) - 60,
+    };
+
+    /// <summary>Heath of the application's table.</summary>
+    public static Fuel Heath(double moisture)
+    {
+        var c = Catalogue.ResolveClass(Catalogue.GenericClassOf(FuelType.Heath)); var p = FuelMapExt.MakeCellFuelParams();
+        p.Type = c.Id; p.FuelClass = c.ClassId; p.Family = c.Family; p.MoistureFamily = c.MoistureFamily;
+        p.SurfaceLoad = c.Surface.Load; p.NearSurfaceLoad = c.NearSurface.Load; p.ElevatedLoad = c.Elevated.Load; p.HNs = c.NearSurfaceHeight; p.HEl = c.ElevatedHeight; p.Wrf = c.Wrf;
+        p.TauF = c.FlameResidence; p.Receptivity = c.Receptivity;
+        return new(p, moisture, 1, 10);
+    }
+
+    /// <summary>10 m wind of <see cref="HeathCalm"/> (m/s).</summary>
+    public const double CalmWind = 2;
+
+    /// <summary>Heath fire from a circle of 60 m radius in a weak wind, flat ground: the wind that the fire makes matters (DESIGN.md section 11). The air is evenly mixed up to 1500 m, as the application takes it
+    /// by day when no sounding is given, and gets 3.3 K warmer for each km above.</summary>
+    public static Case HeathCalm()
+    {
+        const double z0 = 0.1; var fuel = Heath(8);
+        return new()
+        {
+            Name = "heath-calm", Width = 800, Height = 800, InnerMargin = 1200, OuterMargin = 2400, AirTop = 3000, First = new(1, 200, 20, 60, 5, 2),
+            Ground = (_, _) => 0, Slope = (_, _) => (0, 0), Sounding = new LayeredSounding([0, 1500, 3000], [303, 303, 307.95]),
+            Wind = z => (CalmWind * Math.Log((Math.Min(z, 500) + z0) / z0) / Math.Log((10 + z0) / z0), 0),
+            Fuel = (_, _) => fuel, Ignition = (x, y) => Math.Sqrt((x - 300) * (x - 300) + (y - 400) * (y - 400)) - 60, Centre = (300, 400),
+            SpinUp = 120, Duration = 390, WindFrom = 180, WindTo = 360, Roughness = z0,
+        };
+    }
+
     public static Case ByName(string name) => name switch
     {
         "grass-flat" => GrassFire(false),
         "grass-hill" => GrassFire(true),
+        "heath-calm" => HeathCalm(),
         "grass-wide" => GrassFire(false, 4, 240),
-        _ => throw new ArgumentException($"no case named {name}: grass-flat, grass-hill, grass-wide"),
+        _ => throw new ArgumentException($"no case named {name}: grass-flat, grass-hill, grass-wide, heath-calm"),
     };
 
     /// <summary>First level for these small cases: 200 m and 100 m in the air, 5 m for the fire, 2 s. The air is coarse so that three levels run in about an hour; fire cells cost little,

@@ -126,7 +126,10 @@ describe('statistics cost', () => {
     ['fast', 6000],
     ['standard', 6000],
   ] as const) {
-    it(`${tier} tier: the feed plus a report per step costs under 1 % of a whole step, and whole runs agree within noise`, () => {
+    /** What:  the statistics cost under 1 % of a step, and a whole run with them is not 30 % slower.
+     *  Why:   the statistics could slow every run unseen.
+     *  ELI18: The test runs the simulation with the statistics and without them. The difference must be very small. */
+    it(`${tier} tier: the feed plus a report per step costs under 1 % of a whole step, and whole runs agree within noise`, { tags: ['speed'], timeout: 300_000 }, () => {
       // 1. A real run with statistics on: the whole-step time to compare with.
       const warm = tier === 'fast' ? 20 : 10;
       const steps = tier === 'fast' ? 80 : 40;
@@ -174,6 +177,6 @@ describe('statistics cost', () => {
       // A shared machine moves whole-run timings by several per cent either way (seen: -7 % and +7 % on this one), so only a
       // gross regression (work per cell in the feed) can fail here; the 1 % claim is the per-step cost above.
       expect(wholeRun).toBeLessThan(30);
-    }, 300000);
+    });
   }
 });

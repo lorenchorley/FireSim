@@ -95,6 +95,25 @@ public sealed class LayerChangeTests
     }
 
     /// <summary>
+    /// What:  a cross-section with no placed line says that both ends are none.
+    /// Why:   the map merges a change into the section it holds: a line that was dropped would stay on the map.
+    /// ELI18: When you turn the compass, the old line goes away.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    public void ToWire_ASectionWithNoLine_SaysBothEndsAreNone()
+    {
+        // Arrange
+        var section = new CrossSection { Enabled = true, Azimuth = 90 };
+
+        // Act
+        var json = JsonSerializer.Serialize(section.ToWire());
+
+        // Assert
+        Assert.AreEqual("""{"enabled":true,"azimuth":90,"centre":[0,0],"a":null,"b":null,"preset":null}""", json);
+    }
+
+    /// <summary>
     /// What:  only the keys that would change the state are kept from a change.
     /// Why:   the map would redraw layers that did not change at each start.
     /// ELI18: A choice that is already on is not sent again.

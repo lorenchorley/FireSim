@@ -41,6 +41,11 @@ async function buildKatoomba(page: Page): Promise<void> {
   await expect(page.getByTestId('sim')).toBeVisible({ timeout: 180_000 });
   // The test hook arrives one server round trip after the screen.
   await page.waitForFunction(() => { const f = (window as unknown as { __firesim?: { view?: unknown; scenario?: unknown; session?: unknown } }).__firesim; return !!(f?.view && f.scenario && f.session); }, undefined, { timeout: 60_000 });
+  // And the map is told what the page covers only then: wait until the view has finished moving out from under it.
+  await page.waitForFunction(() => {
+    const rig = (window as unknown as { __firesim: { view: { rig: { insets: Record<string, number>; insetsShown: Record<string, number> } } } }).__firesim.view.rig;
+    return rig.insets.bottom! > 0 && ['top', 'right', 'bottom', 'left'].every((k) => Math.abs(rig.insets[k]! - rig.insetsShown[k]!) < 0.01);
+  });
 }
 
 /**

@@ -88,6 +88,11 @@ public sealed class ScenarioRequest
     public BeltKitInput[]? BeltKit { get; set; }
     /// <summary>Clock override (unix ms).</summary>
     public double? Now { get; set; }
+    /// <summary>
+    /// Fire can climb a cliff that trees cover (<see cref="Fs.Solver.Fire.CliffRule"/>). False, as in the TypeScript: no fire climbs it. Not in the
+    /// TypeScript.
+    /// </summary>
+    public bool OpenWoodedWalls { get; set; }
 }
 
 public enum BuildStep

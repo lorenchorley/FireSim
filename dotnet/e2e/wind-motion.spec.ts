@@ -19,6 +19,12 @@
  *   - seen face-on all its arrows are drawn; seen along the line only every few columns are, the halo under them the same; the pictures are attached
  *     (a person judges the 14 px of `ARROW_MIN_SPACING_PX`)
  * Nothing in the console (the guard of ./fixtures).
+ *
+ * THE IDLE STOP NEEDS A FAST FRAME (a computer with a graphics card). With a limit of 3 s, the test can only tell "moving" from "paused" when a
+ * frame takes much less than 3 s: a longer frame leaves the view idle before the test can read it (it says `paused`, which is right), and a frame
+ * over 5 s counts as a stall that wakes a held view. In software GL at the closest zoom the page measured about 1 s a frame in a quiet container
+ * and 16 to 27 s in a loaded one, where this test failed in this application and in the TypeScript one. So the test times one frame there and,
+ * over 2 s, skips the rest with that time in the reason. `FS_GPU=1` leaves out the software GL switches of the configuration.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,6 +33,8 @@ import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, armPopupWatch, popups, watchPopups } from '../../e2e/helpers';
 
 import { simReady } from './netKit';
+
+if (process.env.FS_GPU) test.use({ launchOptions: { args: [] } });
 
 test.describe.configure({ timeout: 120_000 }); // the limit of the TypeScript configuration
 
@@ -73,6 +81,15 @@ const setLayers = (page: Page, l: Record<string, unknown>): Promise<void> => pag
 const lookAt = (page: Page, d: number, az = 200, tilt = 55): Promise<void> =>
   page.evaluate(([pd, a, t]) => (window as unknown as Handle).__firesim.view.lookAt(0, 0, pd!, a!, t!, false), [d, az, tilt]);
 const renderNow = (page: Page): Promise<void> => page.evaluate(() => (window as unknown as Handle).__firesim.view.renderNow());
+/** Draw one frame by hand and give the time it took by the page's clock (ms), read back so that the GPU's work is in it. */
+const timedFrame = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const v = (window as unknown as Handle).__firesim.view;
+    const t = performance.now();
+    v.renderNow();
+    v.renderer.domElement.toDataURL('image/png');
+    return Math.round(performance.now() - t);
+  });
 const vegetationPlacing = (page: Page): Promise<boolean> => page.evaluate(() => (window as unknown as Handle).__firesim.view.vegetation!.placing);
 const treesSway = (page: Page): Promise<boolean> => page.evaluate(() => (window as unknown as Handle).__firesim.view.vegetation!.animating);
 const windAnimating = (page: Page): Promise<boolean> => page.evaluate(() => (window as unknown as Handle).__firesim.view.wind.animating);
@@ -198,18 +215,22 @@ test('idle stop: hands off, the view holds still and stops drawing; a touch, a l
   await pauseRun(page);
 
   await test.step('the detailed streaks\' program is compiled before the first zoom to the closest level: the mesh has not been drawn, and its material already has a program', async () => {
-    const before = await page.evaluate(() => {
+    const look = () => page.evaluate(() => {
       const v = (window as unknown as Handle).__firesim.view;
       const m = v.scene.getObjectByName('wind-detail')!;
       return { visible: m.visible, compiled: v.renderer.properties.get(m.material)?.currentProgram !== undefined };
     });
-    expect(before.visible, 'nothing has asked for the detailed streaks yet').toBe(false);
-    expect(before.compiled, 'compileAsync has run on the glyph group').toBe(true);
+    expect((await look()).visible, 'nothing has asked for the detailed streaks yet').toBe(false);
+    // The compile runs at the end of the first frame that has the air; here the run can be paused before that frame is drawn.
+    await expect.poll(async () => (await look()).compiled, { message: 'compileAsync has run on the glyph group', timeout: 60_000 }).toBe(true);
+    expect((await look()).visible, 'still not drawn').toBe(false);
   });
 
   await setLayers(page, { windGlyphs: false, wind: 'surface', windHeight: 'fire' }); // the default Wind streaks, the closest zoom draws them as the detailed streaks
   await lookAt(page, 150);
-  await renderNow(page);
+  const frameMs = await timedFrame(page);
+  console.log(`one frame at the closest zoom: ${frameMs} ms`);
+  test.skip(frameMs > 2000, `needs a graphics card: one frame took ${frameMs} ms, the idle limit of this test is 3000 ms`);
 
   await test.step('in use it moves: the detailed streaks are moving and the loop draws', async () => {
     expect(await stats(page)).toMatchObject({ active: true, level: 4, detail: 'moving', reduced: false });

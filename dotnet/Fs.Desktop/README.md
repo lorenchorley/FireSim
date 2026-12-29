@@ -28,8 +28,14 @@ Everything is in `%LOCALAPPDATA%\FireSim`, or in the folder given with `--data=F
 | `cache` | downloaded copies and saved areas |
 | `webview` | files of WebView2 |
 | `log.txt` | errors of the last start |
+| `cliffs` | for an area, the detail read from a photo and the photo's credit, after **Save beside this area** |
+| `models` | the depth model, only after a yes |
 
 To remove the program, delete its folder and this one.
+
+A beta (`BETA=1 dotnet/Fs.Desktop/package.sh OUTPUT_FOLDER`, folder `FireSim-beta-1-win-x64`) keeps all this in `%LOCALAPPDATA%\FireSim-beta`.
+It can stay beside the normal program and never reads or changes its data. Only the phone link uses the same port in both (4300):
+switch it on in one of them at a time, or give one of them another `--phone-port`.
 
 ## Network
 

@@ -15,6 +15,7 @@ import { iconGlyphUrl, Icon } from '../../../src/render/iconAtlas';
 import { driverColour } from '../../../src/ui/legends';
 import { heatPreview, heatPreviewData } from '../../../src/ui/screens/datasetViz';
 import { attachAir, type AirViewHandle } from './air/airView';
+import { attachCliff, type CliffHandle } from './cliff/cliffLayer';
 import { drawSection, type SectionFrame, type SectionLook } from './air/sectionDraw';
 import { showTargets } from '../../../src/ui/screens/datasetsModel';
 import { availabilityContext } from '../../../src/render/layerCatalog';
@@ -84,6 +85,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   const taps: ((snapshot: Any) => void)[] = [];
   let disposed = false;
   let air: AirViewHandle | null = null;
+  let cliff: CliffHandle | null = null;
   let looks: LookHost | null = null;
   let picture: PictureDriver | null = null;
   let stopMeasuring = false;
@@ -165,13 +167,25 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       snapshot = decodeValue(frame) as Any;
       view.update(snapshot);
       expose();
-      for (const tap of taps) tap(snapshot);
     },
-    /** For the browser specs' hook: each snapshot as it arrives, and a frame's records. */
+    /** frame: what the Air slice recorder reads of one picture of the engine; sent while a line is held, also for pictures never drawn. */
+    recordSlice(frame: Uint8Array): void {
+      const made = decodeValue(frame) as Any;
+      view.sliceRecording?.record(made);
+      for (const tap of taps) tap(made);
+    },
+    truncateSliceRecording: (time: number) => view.sliceRecording?.truncateAfter(time),
+    clearSliceRecording: () => view.sliceRecording?.clear(),
+    setSliceRecordingBudget: (historyBytes: number) => view.sliceRecording?.setHistoryBudget?.(historyBytes),
+    /** For the browser specs' hook: each picture that the recorder is given, and a frame's records. */
     tapSnapshots: (tap: (snapshot: Any) => void) => void taps.push(tap),
     decode: (frame: Uint8Array) => decodeValue(frame) as Any,
 
-    setLayers: (partial: Partial<LayerState>) => view.setLayers(partial),
+    setLayers(partial: Partial<LayerState>): void {
+      // .NET says an end of a section line that is gone as null; in the layers of the view an end that is gone is undefined.
+      const cs = partial.crossSection;
+      view.setLayers(cs ? { ...partial, crossSection: { ...cs, ...(cs.a === null && { a: undefined }), ...(cs.b === null && { b: undefined }) } } : partial);
+    },
     /** frame: { ignitions, spots }. */
     setIgnitions(frame: Uint8Array): void {
       const m = decodeValue(frame) as Any;
@@ -245,6 +259,12 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       return air;
     },
 
+    /** The cliff surface from a photo (cliff/cliffLayer.ts), made on first use. */
+    cliffView(): CliffHandle {
+      cliff ??= attachCliff(view, kind === '3d', container);
+      if (opts.debug) (window as unknown as { __firesimCliff?: CliffHandle }).__firesimCliff = cliff;
+      return cliff;
+    },
     /** Every look with its name, whether the application can draw it, and whether it is on. */
     looks: () => LOOKS.map((l) => ({ ...l, on: looks?.chosen.includes(l.id) ?? false })),
     /** Switch these looks on and all others off. Returns those that are on: a look that is not built is left out. */
@@ -278,6 +298,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      cliff?.dispose();
       picture?.dispose();
       looks?.dispose();
       first?.end();

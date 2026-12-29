@@ -60,6 +60,21 @@ public sealed record Case
     /// <summary>Share of the heat that warms the air (application: 0.85).</summary>
     public double WarmShare { get; init; } = 0.85;
 
+    /// <summary>Turbulence and drag of the air. Changed only in the study of DESIGN.md section 12.</summary>
+    public double SmagorinskyConstant { get; init; } = 0.18;
+    public bool WallLength { get; init; } = true;
+    public bool GroundDrag { get; init; } = true;
+
+    /// <summary>Middle of the first burning area: the winds of the history are read around it.</summary>
+    public (double X, double Y) Centre { get; init; } = (350, 600);
+
+    /// <summary>The wind that the fire makes is averaged between these two times after the ignition (s). Off unless a case sets them.</summary>
+    public double WindFrom { get; init; } = double.PositiveInfinity;
+    public double WindTo { get; init; } = double.PositiveInfinity;
+
+    /// <summary>First level of detail of this case.</summary>
+    public Level First { get; init; } = Cases.FirstLevel;
+
     public WindRule Rule { get; init; } = WindRule.AsApplication;
 
     /// <summary>The spread rates are distances along the ground, not on the map. The application takes them on the map.</summary>

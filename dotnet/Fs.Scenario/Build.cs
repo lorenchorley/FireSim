@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using Fs.Scenario.Data;
+using Fs.Solver.Fire;
 using Fs.Solver.Fuel;
 using Fs.Solver.Terrain;
 using Terrain = Fs.Solver.Core.Terrain;
@@ -222,6 +223,9 @@ public static class Build
         AddWarnings(canopy.Warnings);
         timings.Canopy = Lap();
         Check(signal);
+        // Not in the TypeScript: cliffs under trees do not stop the fire. Heights and slopes stay, so the derived terrain does too.
+        if (req.OpenWoodedWalls && canopy.Canopy is { } trees)
+            terrain = CliffRule.OpenWalls(terrain, trees.Cover, trees.Valid, new TerrainHiRes { Grid = hi.Dem.Grid, Elevation = hi.Dem.Elevation }).Terrain;
 
         // Vegetation.
         Report(BuildStep.Vegetation, 0.3, "Vegetation map…");

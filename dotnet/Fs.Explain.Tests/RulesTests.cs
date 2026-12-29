@@ -598,6 +598,34 @@ public sealed partial class RulesTests
         StringAssert.Contains(s.Body, "Stringybark");
     }
 
+    /// What:  no stringybark card when no cell burns, also when the edge can still go on. The rule of the TypeScript shows one here.
+    /// Why:   the card says that bark "is shedding burning strips" where there is no flame.
+    /// ELI18: No tree burns now. The program must not say that burning bark comes from the trees.
+    [TestMethod]
+    [TestCategory("Explain")]
+    public void Spotting_StringybarkWhereNothingBurns_GivesNoCard()
+    {
+        // Arrange
+        int cell = Neutral().View.Aux.Front[0];
+        bool shownBefore = Has(StringybarkWithNoFlame(null), InsightKind.Spotting);
+
+        // Act
+        bool shownNow = Has(StringybarkWithNoFlame(() => (cell, 0.02)), InsightKind.Spotting);
+
+        // Assert
+        Assert.AreEqual((true, false), (shownBefore, shownNow));
+    }
+
+    static List<Insight> StringybarkWithNoFlame(Func<(int Cell, double Ros)>? now)
+    {
+        TestWorld b = Neutral(new WorldOptions { Moisture = 6 });
+        b.SetWind(35 / 3.6, 270);
+        Array.Fill(b.Fuel.BarkHazard, 3.5f);
+        b.View.HeadOnceNothingBurns = now;
+        Quench(b.View);
+        return Cards(b);
+    }
+
     /// What:  a spot fire at 600 m is info, at 1 km or more a watch, with where it came from.
     /// Why:   a new fire behind the lines is not reported.
     /// ELI18: When an ember starts a new fire, the program says where it came from.

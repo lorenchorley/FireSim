@@ -2,6 +2,7 @@
 // The data folder holds: preferences.json, window.json, log.txt (this start only), cache (downloads), webview (files of WebView2).
 using Fs.App;
 using Fs.App.Contracts;
+using Fs.Cliffs.App;
 using Fs.Scenario.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -15,10 +16,11 @@ public static class Program
     public static int Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        BuildInfo.Beta = BuildInfo.BetaText(Written("FireSimBeta"), Written("FireSimBetaDay")); // before any text is made
         Options options;
         try
         {
-            options = Options.Parse(args);
+            options = Options.Parse(args, BuildInfo.Beta is not null);
         }
         catch (ArgumentException e)
         {
@@ -77,11 +79,16 @@ public static class Program
         services.AddSingleton<IPhoneLink>(link);
         services.AddSingleton<IOwnFinerGrids, WindowsMemory>();
         services.AddFireSimApp();
+        services.AddDesktopCliffs(options.DataFolder); // cliffs from a photo: only this shell has it
         window.ShowScreens(services.BuildServiceProvider(), settings.Get());
         Application.Run(window);
         Task.Run(link.TurnOff).Wait(6000); // tells the phones that this computer goes away
         return 0;
     }
+
+    /// <summary>What the build wrote into this program under that name (Fs.Desktop.csproj).</summary>
+    private static string? Written(string name) =>
+        System.Reflection.CustomAttributeExtensions.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>(typeof(Program).Assembly).FirstOrDefault(a => a.Key == name)?.Value;
 
     private static bool HasWebView()
     {
@@ -102,7 +109,7 @@ public static class Program
             var log = TextWriter.Synchronized(new StreamWriter(new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.ReadWrite)) { AutoFlush = true });
             Console.SetOut(log);
             Console.SetError(log);
-            log.WriteLine($"FireSim {BuildInfo.APP_VERSION} ({BuildInfo.BuildId()}), started {DateTime.Now:yyyy-MM-dd HH:mm:ss}, WebView2 {CoreWebView2Environment.GetAvailableBrowserVersionString()}");
+            log.WriteLine($"FireSim {BuildInfo.VersionText(BuildInfo.Beta)} ({BuildInfo.BuildId()}), started {DateTime.Now:yyyy-MM-dd HH:mm:ss}, WebView2 {CoreWebView2Environment.GetAvailableBrowserVersionString()}");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

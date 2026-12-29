@@ -98,27 +98,57 @@ public sealed class StartWindowTests
     [TestCategory("FireSpread")]
     [DataRow(false)]
     [DataRow(true)]
-    [Ignore("Fails with both rules, and the mark of 5 % is not moved: burnt cells differ by 11.4 % (old rule) and 9.1 % (new rule) after three hours. See reports/SPREAD-RULES.md.")]
+    [Ignore("Fails with both rules without the corrections of the front: burnt cells differ by 11.4 % (old rule) and 9.1 % (new rule), and the mark of 5 % is not moved. Cause found; with the corrections the next test passes. See reports/SPREAD-RULES.md, section 6.")]
     public void Step_WindAlongTheDiagonalForThreeHours_AgreesWithTheGridAxis(bool rule)
     {
         // Arrange
-        (double Head, int Area) Run(double from)
-        {
-            Scenario s = Fire(6000, 30, (_, _) => 500, new Air(WindKmh: 25, WindFromDeg: from), rule);
-            double az = from - 180, ux = Math.Sin(az * SpreadKit.Deg), uy = Math.Cos(az * SpreadKit.Deg);
-            s.Point(-1500 * ux, -1500 * uy);
-            SpreadKit.Run(s, 3 * 3600);
-            float[] t = s.Model.Field.ArrivalTime;
-            return (Arrivals.Reach(s.G, t, 3 * 3600, -1500 * ux, -1500 * uy, az), t.Count(x => x <= 3 * 3600));
-        }
+        Action<SpreadParams> change = Rule(rule);
 
         // Act
-        var axis = Run(270);
-        var diagonal = Run(225);
+        var axis = ThreeHours(270, change);
+        var diagonal = ThreeHours(225, change);
 
         // Assert
         Assert.IsLessThan(0.05, Math.Abs(diagonal.Head / axis.Head - 1), $"{diagonal} {axis}");
         Assert.IsLessThan(0.05, Math.Abs((double)diagonal.Area / axis.Area - 1), $"{diagonal} {axis}");
+    }
+
+    /// <summary>
+    /// What:  the same with the two corrections of the front: no junction inside one fire, and slopes of second order.
+    /// Why:   the corrections exist for this, and would lose it without a sign.
+    /// ELI18: With the corrections, the fire is the same when the wind turns by 45 degrees.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("FireSpread")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Step_DiagonalForThreeHoursWithFrontCorrections_AgreesWithTheGridAxis(bool rule)
+    {
+        // Arrange
+        void Change(SpreadParams p)
+        {
+            Rule(rule)(p);
+            GrassFireStudy.Front(p);
+        }
+
+        // Act
+        var axis = ThreeHours(270, Change);
+        var diagonal = ThreeHours(225, Change);
+
+        // Assert
+        Assert.IsLessThan(0.05, Math.Abs(diagonal.Head / axis.Head - 1), $"{diagonal} {axis}");
+        Assert.IsLessThan(0.05, Math.Abs((double)diagonal.Area / axis.Area - 1), $"{diagonal} {axis}");
+    }
+
+    private static (double Head, int Area) ThreeHours(double from, Action<SpreadParams> change)
+    {
+        var terrain = SpreadKit.SyntheticTerrain(6000, 30, (_, _) => 500);
+        Scenario s = SpreadKit.Make(terrain, SpreadKit.UniformFuel(terrain.Grid, FuelType.DryForestShrubby), new Air(WindKmh: 25, WindFromDeg: from), change);
+        double az = from - 180, ux = Math.Sin(az * SpreadKit.Deg), uy = Math.Cos(az * SpreadKit.Deg);
+        s.Point(-1500 * ux, -1500 * uy);
+        SpreadKit.Run(s, 3 * 3600);
+        float[] t = s.Model.Field.ArrivalTime;
+        return (Arrivals.Reach(s.G, t, 3 * 3600, -1500 * ux, -1500 * uy, az), t.Count(x => x <= 3 * 3600));
     }
 
     private static double Between(Scenario s, double y0, double az, double from, double to)

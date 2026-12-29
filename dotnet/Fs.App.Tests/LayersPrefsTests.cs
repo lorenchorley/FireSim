@@ -148,6 +148,28 @@ public sealed class LayersPrefsTests
     }
 
     /// <summary>
+    /// What:  Forget removes the key of the layer choices from the device's storage.
+    /// Why:   A "null" record would stay on the device after Reset layers, which the TypeScript application does not leave.
+    /// ELI18: After a reset, the program keeps nothing about the layers.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    public void Forget_AfterChoices_RemovesTheKeyFromTheStore()
+    {
+        // Arrange
+        var store = new MemoryPreferenceStore();
+        var prefs = new LayersPrefs(new Prefs(store));
+        prefs.Remember(new LayerChange { Roads = false });
+
+        // Act
+        prefs.Forget();
+        var result = store.Get(Prefs.PREFIX + LayersPrefs.Key);
+
+        // Assert
+        Assert.IsNull(result);
+    }
+
+    /// <summary>
     /// What:  battery mode has no smoke, no canopy and no sway; a low-quality renderer keeps the trees still.
     /// Why:   a weak phone would get the heavy picture.
     /// ELI18: The program draws less on a weak device.
