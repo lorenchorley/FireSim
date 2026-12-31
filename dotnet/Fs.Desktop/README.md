@@ -33,6 +33,10 @@ Everything is in `%LOCALAPPDATA%\FireSim`, or in the folder given with `--data=F
 
 To remove the program, delete its folder and this one.
 
+A beta (`BETA=1 dotnet/Fs.Desktop/package.sh OUTPUT_FOLDER`, folder `FireSim-beta-1-win-x64`) keeps all this in `%LOCALAPPDATA%\FireSim-beta`.
+It can stay beside the normal program and never reads or changes its data. Only the phone link uses the same port in both (4300):
+switch it on in one of them at a time, or give one of them another `--phone-port`.
+
 ## Network
 
 The program listens on no port. **Settings, Phone link** starts the host of `Fs.Host` in the same process: a phone on the same

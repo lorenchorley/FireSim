@@ -136,14 +136,17 @@ public sealed class LayersPrefs(Prefs prefs)
     public void Forget() => prefs.RemovePref(Key);
 
     /// <summary>The device's starting layers: the performance mode's smoke and canopy, the photo where there is one, and the trees' sway only where it is affordable.</summary>
-    public static LayerState Defaults(PerformanceMode performance, string? renderQuality, bool hasImagery)
+    /// <param name="start">On a phone: the parts that Settings, Performance draws. They stand in for the performance mode's.</param>
+    public static LayerState Defaults(PerformanceMode performance, string? renderQuality, bool hasImagery, StartLayers? start = null)
     {
         var p = SettingsModel.PerformanceProfileOf(performance);
         var d = new LayerState();
         return d with
         {
-            Smoke = p.Smoke,
-            Vegetation = p.Vegetation,
+            Flames = start?.Flames ?? d.Flames,
+            Embers = start?.Embers ?? d.Embers,
+            Smoke = start?.Smoke ?? p.Smoke,
+            Vegetation = start?.Vegetation ?? p.Vegetation,
             Imagery = hasImagery,
             WindSway = d.WindSway && performance != PerformanceMode.Battery && renderQuality != "low",
         };

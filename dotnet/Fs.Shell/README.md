@@ -13,6 +13,7 @@ and preference file, so that settings stay after an update.
 | Data and short links, desktop link | .NET's own network stack. The link sends the origin `https://localhost`, so a desktop lets the phone in only with "allow the app" |
 | Back button | `WebView.goBack()` while the screens have something to close |
 | Screen kept lit | while a run plays or computes |
+| How warm the phone is | the thermal status of `PowerManager` (Android 10 and later; before that it is not known). Moderate counts as warm, severe and above as hot |
 | Status and navigation bars | the colours of the theme (`ThemeChrome`); the page lies between them |
 | A file for the user | the share sheet |
 

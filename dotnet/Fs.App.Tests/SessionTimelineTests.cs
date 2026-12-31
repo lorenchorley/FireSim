@@ -20,6 +20,29 @@ public class SessionTimelineTests
     private static SessionState St(SimSession s) => s.State.Get();
 
     /// <summary>
+    /// What:  the screen is left while the engine starts.
+    /// Why:   the engine's "disposed" error would leave the screen's first render and end the whole circuit.
+    /// ELI18: The user goes away before the engine is ready. Nothing fails.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Timeline")]
+    public async Task Start_ScreenLeftWhileTheEngineStarts_EndsWithNoError()
+    {
+        // Arrange
+        var engine = new FakeEngine { Starting = new TaskCompletionSource<Insight[]>() };
+        var s = new SimSession(Make.Scenario(7200), engine, _view, _frames, new SimSessionOptions { MaxBytes = 1e9 });
+        var starting = s.Start();
+
+        // Act
+        s.Dispose();
+        engine.Starting.SetException(new InvalidOperationException("disposed"));
+        var forecast = await starting;
+
+        // Assert
+        Assert.IsEmpty(forecast);
+    }
+
+    /// <summary>
     /// What:  a jump inside the computed range.
     /// Why:   the timeline would start the engine again for a time that is already computed, or show the step before it.
     /// ELI18: Computed time is shown at once. The engine does not run.

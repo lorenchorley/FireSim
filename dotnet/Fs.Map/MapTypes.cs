@@ -9,6 +9,10 @@ public sealed record MapOptions
     public string? Quality { get; init; }
     public string AssetBase { get; init; } = "_content/Fs.Map/dist/";
     public bool Debug { get; init; }
+    /// <summary>The graphical looks to start with (<see cref="MapLooks"/>); none: today's drawing.</summary>
+    public string[] Looks { get; init; } = [];
+    /// <summary>How to draw; null: today's drawing.</summary>
+    public MapPicture? Picture { get; init; }
 }
 
 /// <summary>A tap on the map: the screen point and the ground point [x, y] under it (null off the map).</summary>

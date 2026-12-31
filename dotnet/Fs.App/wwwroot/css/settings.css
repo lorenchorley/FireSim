@@ -1,0 +1,6 @@
+/* Settings, Graphics and Performance. The tokens are those of styles/tokens.css. */
+.settings-plain { margin: 0; padding: 0; border: 0; min-width: 0; }
+.settings-plain[disabled] { opacity: 0.6; }
+.settings-parts { margin: var(--sp-2) 0 0 var(--sp-4); padding-left: var(--sp-2); border-left: 2px solid var(--outline-variant); }
+.settings-parts .toggle:has(input:disabled) { opacity: 0.6; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-2) 0; }

@@ -85,7 +85,7 @@ State: **done** = ported; **part** = only what the foundation needed, the rest t
 | `screens/setup.ts` | `Screens/SetupScreen.razor` | done, on seams that nothing registers yet: the data plan, saved areas and storage (`ISetupData`), the desktop rows (`ISetupDesktop`), short links (`IShortLinkTransport`, phone and desktop shells) |
 | `setupModel.ts` | `SetupModel.cs` | done; the cases that need the builder or the data planner are not tested |
 | `location.ts`, `nsw.ts`, `mapsLink.ts`, `mapsShortLink.ts` | same names in PascalCase | done |
-| `screens/settings.ts` | `Screens/SettingsScreen.razor` | done |
+| `screens/settings.ts` | `Screens/SettingsScreen.razor`, with `GraphicsSection.razor` (computer) and `PhonePictureSection.razor` (phone), which are new in .NET | done |
 | `buildInfo.ts` | `BuildInfo.cs` | done |
 | `screens/datasets.ts`, `screens/datasetsModel.ts` | `Screens/DatasetsScreen.razor`, `DatasetsModel.cs` | done; storage (`IPhoneStorage`) and the plan before a run (`ISetupData`) wait for a shell, "show on map" and the heat preview for the simulation screen |
 | `screens/datasetViz.ts` | map bundle (`heatPreview`) | JS |

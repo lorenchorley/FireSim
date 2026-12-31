@@ -65,7 +65,6 @@
     <TimeSheet @ref="_time" Open="@(Open == "time")" OnClose="() => Ctx.Popovers.CloseAll()" />
     <SpeedSheet Open="@(Open == "speed")" OnClose="() => Ctx.Popovers.CloseAll()" />
     <PaceSheet @ref="_pace" Open="@(Open == "pace")" OnClose="() => Ctx.Popovers.CloseAll()" />
-    @* Lane U5: the Wind detail sheet, a TransportSheet with Id "wind-detail" (open while Ctx.Popovers.OpenId is that). *@
     @ChildContent
 </header>
 

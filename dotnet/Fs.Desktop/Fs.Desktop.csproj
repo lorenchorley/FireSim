@@ -35,6 +35,12 @@
     <DebugType>embedded</DebugType>
   </PropertyGroup>
 
+  <!-- A trial version: package.sh gives its number and the day. It says so in Settings and in the title, and keeps a data folder of its own. -->
+  <ItemGroup Condition="'$(FireSimBeta)' != ''">
+    <AssemblyMetadata Include="FireSimBeta" Value="$(FireSimBeta)" />
+    <AssemblyMetadata Include="FireSimBetaDay" Value="$(FireSimBetaDay)" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebView.WindowsForms" Version="11.0.20" />
   </ItemGroup>
