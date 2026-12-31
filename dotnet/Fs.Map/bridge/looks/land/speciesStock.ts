@@ -4,7 +4,7 @@
  * pictures of all of them are one mesh, so that more species do not mean more calls.
  */
 import * as THREE from 'three';
-import { FAR_FRAG, FAR_VERT, PLANT_FRAG, PLANT_VERT } from './plantsGlsl';
+import { FAR_FRAG, FAR_VERT, LEAF_TILE, PLANT_FRAG, PLANT_VERT } from './plantsGlsl';
 import { geometryOf, sheet } from './plantParts';
 import { PlantPictures } from './plantPictures';
 import { linear, quietly, Stock } from './plantStock';
@@ -13,10 +13,9 @@ import { leafSheetSteps } from './species/leafSheet';
 import { SPECIES_FACTS } from './species/speciesFacts';
 import { SPECIES, speciesMeshSteps } from './species/speciesModels';
 
-/** Pixels of one bark picture (about 1 m round, 2 m up), and of one tile of the leaf sheet. */
+/** Pixels of one bark picture (about 1 m round, 2 m up). */
 const BARK_WIDE = 256;
 const BARK_HIGH = 512;
-const LEAF_TILE = 256;
 /** From this height on the screen a species has its close mesh (today's trees: 130): its simple mesh has too few leaves to be looked at. */
 export const SPECIES_CLOSE_PX = 90;
 

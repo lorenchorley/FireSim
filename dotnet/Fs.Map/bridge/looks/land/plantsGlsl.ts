@@ -12,6 +12,9 @@ export const STORE_WIDTH = 256;
 
 /** The far pictures of all species are drawn together: the number of the species times this is added to the number of the plant. */
 export const SPECIES_STEP = 65536;
+/** Pixels of one tile of the leaf sheet of the species, and of the whole sheet. */
+export const LEAF_TILE = 256;
+const SPECIES_SHEET_PX = LEAF_TILE * SHEET_SIDE;
 
 /** How long things last at one plant (s of the simulation). Decoration; the start is the simulated arrival. */
 export const TIMES = /* glsl */ `
@@ -287,6 +290,7 @@ ${LIT}
 ${EATEN}
 uniform sampler2D uLeaf;
 uniform float uClock;
+const float SHEET_PX = ${SPECIES_SHEET_PX}.0;   // pixels of the leaf sheet of the species, side by side
 const float LEAVES = ${LEAF_TILES}.0;   // pictures side by side on the sheet
 varying vec3 vN; varying vec2 vUv; varying vec4 vMat; varying vec3 vTint; varying vec3 vBark; varying vec4 vBurn; varying vec4 vMore; varying vec3 vPlace; varying vec3 vView; varying vec4 vYears;
 float sharp(float a) { return clamp((a - 0.5) / max(fwidth(a), 0.0001) + 0.5, 0.0, 1.0); }
@@ -329,7 +333,12 @@ void main() {
 #else
     vec4 tx = texture2D(uLeaf, vUv);
 #endif
+#ifdef SPECIES
+    // Fine leaves lose more than they should when the sheet is read small: the crown would be bare here and full again in the far picture.
+    cover = sharp(tx.a + 0.24 * clamp(log2(max(max(fwidth(vUv.x), fwidth(vUv.y)) * SHEET_PX, 1.0)) / 2.5, 0.0, 1.0));
+#else
     cover = sharp(tx.a);
+#endif
     if (part > 1.5) {
 #ifdef SPECIES
       albedo = (abs(vBark.x - ${SpeciesTile.Strip}.0) < 0.5 ? mix(uSmoothB, uRoughB, 0.5 * vBark.y + 0.2) : uDead) * (0.3 + 0.95 * tx.r);
@@ -450,6 +459,11 @@ ${FOG}
 ${TIMES}
 ${LIT}
 ${EATEN}
+#ifdef SPECIES
+#define SOLID 0.46   // the airy crowns of the local species stay airy
+#else
+#define SOLID 0.34
+#endif
 uniform sampler2D uPictures;     // light on the leaves, bare wood, when the leaves burn, leaves and wood together
 varying vec2 vUv; varying vec2 vCard; varying vec3 vTint; varying vec3 vBark; varying vec4 vBurn; varying vec4 vMore; varying vec3 vView; varying vec3 vRight; varying vec3 vUp; varying vec4 vYears;
 void main() {
@@ -468,7 +482,7 @@ void main() {
   float bare = clamp(t.g * 1.6, 0.0, 1.0), leafy = clamp((t.a - t.g * 0.9) * 2.0, 0.0, 1.0) * (1.0 - gone);
   cover = mix(max(t.a, 0.0), bare, gone);
   vec3 albedo = mix(wood, leaves, clamp(max(leafy, (1.0 - gone) * step(0.02, t.r) * (1.0 - t.g)), 0.0, 1.0));
-  float a = mix(clamp((cover - 0.34) / max(fwidth(cover), 0.12) + 0.5, 0.0, 1.0), smoothstep(0.08, 0.95, t.g), gone);
+  float a = mix(clamp((cover - SOLID) / max(fwidth(cover), 0.12) + 0.5, 0.0, 1.0), smoothstep(0.08, 0.95, t.g), gone);
   if (a < 0.15) discard;
   vec3 c = lit(albedo, n, vView, 0.55 + 0.45 * t.r, 0.5, 0.4 * (1.0 - fire), vMore.z);
   vec3 ldr = fsDisplay(c);
