@@ -422,6 +422,23 @@ The look does not stop or slow the fire: where a creek is damp enough, the simul
 
 With a coloured layer or the plain ground on, the ground stays as today, and the low plants of J11 and J15 are not drawn: they would hide the colours (rule 3).
 
+**Cost of J11 and J15.** Measured on the Arc 140T, all looks, with against without, six readings each, computer busy. Cliff: no difference. Grass: 0.3 to 1.6 ms more for the scene. Ferns at eye level: 0.5 to 2.2 ms more.
+
+**K2, local trees and shrubs** (part of G15; on from Balanced; off: the models of before)
+
+| From the simulation and its maps | Decoration |
+|---|---|
+| Where a plant stands, how high it is, and its group (kind of bark, wet forest, rainforest, heath ...): today's placement, from the map of fuels | Which of the 20 species it is. **The fire is computed from the fuel type and does not know the species** |
+| Which species a place can have: the nearest named place, at most 40 km away (`AREAS` in `land/localPlants.ts`), and the areas that the sources name for a species (`studies/plants/species.json`) | The shares of the species in a forest |
+| Height of the ground above sea level, damp ground (wet forest and wet gullies in the map of fuels) and height of the plant: a species stands only where they fit (`RULES`) | The width of a crown: the form of the species, 0.8 to 1.45 times |
+| Burning, black trunks and brown crowns: as G15, from the simulated arrival | Young plants after an earlier fire are drawn as in G15. The own models "one year later" are not used yet |
+
+Where no species fits, the model of before stands: in a place that no source names, in plantations of pine, in grass, among low plants (a share), and where a tree is higher than its species gets. Every plant has its own number, so it keeps its species when the view moves or the weather changes. `localPlants.test.ts` has the list of what may stand in each named place, and compares the copy of the facts (`land/species/speciesFacts.ts`) with `studies/plants`.
+
+**How it is drawn.** `land/speciesStock.ts` makes the models of the shown place only, in small pieces; the models of before stand until then. A species has its close mesh from 90 pixels of height on (others 130), within the same limit of close meshes. The far pictures of all species are one mesh and one call.
+
+**Measuring.** The page of `build-looks-page.mjs` has the button "Measure the local trees": it switches K2 on and gives the longest wait of the page while the models are made, then compares the map without and with K2 in turn, with draw calls and triangles.
+
 **G6, hot air** (`looks/camera/hotAirLook.ts`)
 
 | From the simulation | Decoration |
