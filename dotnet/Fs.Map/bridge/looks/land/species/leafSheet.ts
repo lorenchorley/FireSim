@@ -51,6 +51,8 @@ export interface SheetLevel {
 
 class Tile {
   readonly data: Float32Array;
+  /** Leaves and fills in their order, painted by paint(). */
+  private readonly todo: (() => void)[] = [];
   constructor(readonly n: number) {
     this.data = new Float32Array(n * n * 4);
   }
@@ -65,8 +67,20 @@ class Tile {
     d[o + 3] = Math.max(d[o + 3]!, cover);
   }
 
+  /** Paints what was asked for, a few leaves at a time. */
+  *paint(): Generator<void, void> {
+    for (const [k, one] of this.todo.entries()) {
+      one();
+      if (k % 12 === 11) yield;
+    }
+  }
+
   /** One leaf from (x, y), all in parts of the tile. `form`: where it is widest (0.5 middle), `teeth`: depth of the teeth. */
   blade(x: number, y: number, angle: number, long: number, wide: number, o: { bend?: number; shade?: number; second?: number; twig?: number; form?: number; blunt?: number; teeth?: number; rib?: number } = {}): void {
+    this.todo.push(() => this.leaf(x, y, angle, long, wide, o));
+  }
+
+  private leaf(x: number, y: number, angle: number, long: number, wide: number, o: { bend?: number; shade?: number; second?: number; twig?: number; form?: number; blunt?: number; teeth?: number; rib?: number }): void {
     const n = this.n;
     const bend = (o.bend ?? 0) * long;
     const [c, s] = [Math.cos(angle), Math.sin(angle)];
@@ -103,6 +117,10 @@ class Tile {
   }
 
   every(f: (u: number, v: number) => [number, number, number, number]): void {
+    this.todo.push(() => this.fill(f));
+  }
+
+  private fill(f: (u: number, v: number) => [number, number, number, number]): void {
     for (let j = 0; j < this.n; j++) for (let i = 0; i < this.n; i++) {
       const [shade, second, twig, cover] = f((i + 0.5) / this.n, (j + 0.5) / this.n);
       this.put(i, j, cover, shade, second, twig);
@@ -310,12 +328,23 @@ function halfFrond(t: Tile, r: () => number, from: number): void {
 
 /** The whole sheet with its smaller levels. `tile`: pixels of one tile, a power of two. */
 export function leafSheet(tile = 256): SheetLevel[] {
+  const work = leafSheetSteps(tile);
+  for (;;) {
+    const next = work.next();
+    if (next.done) return next.value;
+  }
+}
+
+/** The same in pieces, for the map: a picture on the screen waits for one piece at most. */
+export function* leafSheetSteps(tile = 256): Generator<void, SheetLevel[]> {
   const size = tile * SHEET_SIDE;
   let data: Uint8Array<ArrayBuffer> = new Uint8Array(size * size * 4);
   const covered: number[] = [];
   for (let k = 0; k < SHEET_SIDE * SHEET_SIDE; k++) {
     const t = new Tile(tile);
     PAINT[k as SpeciesTile](t, numbers(900 + k * 77));
+    yield* t.paint();
+    yield;
     const d = t.data;
     const mean = [0, 0, 0, 0];
     let solid = 0;
@@ -326,6 +355,7 @@ export function leafSheet(tile = 256): SheetLevel[] {
       if (a > 0.5) solid++;
     }
     covered.push(solid / (tile * tile));
+    yield;
     const [ox, oy] = [(k % SHEET_SIDE) * tile, Math.floor(k / SHEET_SIDE) * tile];
     for (let j = 0; j < tile; j++) for (let i = 0; i < tile; i++) {
       const from = (j * tile + i) * 4;
@@ -335,20 +365,24 @@ export function leafSheet(tile = 256): SheetLevel[] {
       for (let c = 0; c < 3; c++) data[to + c] = 255 * (a > 0.02 ? d[from + c]! : mean[c]! / mean[3]!);
       data[to + 3] = a * 255;
     } // prettier-ignore
+    yield;
   }
   const out: SheetLevel[] = [{ size, data }];
   for (let s = size / 2; s >= 1; s /= 2) {
-    data = half(data, s * 2);
-    if (s >= SHEET_SIDE * 4) keepCover(data, s, covered);
+    data = yield* half(data, s * 2);
+    if (s >= SHEET_SIDE * 4) yield* keepCover(data, s, covered);
     out.push({ size: s, data });
+    yield;
   }
   return out;
 }
 
-function half(from: Uint8Array, size: number): Uint8Array<ArrayBuffer> {
+function* half(from: Uint8Array, size: number): Generator<void, Uint8Array<ArrayBuffer>> {
   const s = size / 2;
   const out = new Uint8Array(s * s * 4);
-  for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
+  for (let j = 0; j < s; j++) {
+    if (j % 32 === 31) yield;
+    for (let i = 0; i < s; i++) {
     const at = [0, 4, size * 4, size * 4 + 4].map((o) => (j * 2 * size + i * 2) * 4 + o);
     let a = 0;
     for (const k of at) a += from[k + 3]!;
@@ -360,14 +394,15 @@ function half(from: Uint8Array, size: number): Uint8Array<ArrayBuffer> {
     // Mostly the cover of one of the four points, not their mean: with the mean the gaps between leaves close and a twig looks like one big leaf.
     const one = from[at[(Math.imul(i, 7919) ^ Math.imul(j, 104729) ^ ((i * j) >> 2)) & 3]! + 3]!;
     out[(j * s + i) * 4 + 3] = 0.3 * (a / 4) + 0.7 * one;
+    }
   } // prettier-ignore
   return out;
 }
 
 /** Makes a small level as full as the first one, tile by tile. */
-function keepCover(data: Uint8Array, size: number, covered: number[]): void {
+function* keepCover(data: Uint8Array, size: number, covered: number[]): Generator<void, void> {
   const t = size / SHEET_SIDE;
-  covered.forEach((want, k) => {
+  for (const [k, want] of covered.entries()) {
     const all: number[] = [];
     const at: number[] = [];
     for (let j = 0; j < t; j++) for (let i = 0; i < t; i++) at.push((((Math.floor(k / SHEET_SIDE) * t + j) * size + (k % SHEET_SIDE) * t + i) * 4) + 3); // prettier-ignore
@@ -376,5 +411,6 @@ function keepCover(data: Uint8Array, size: number, covered: number[]): void {
     const edge = Math.max(8, all[Math.min(all.length - 1, Math.floor(want * all.length))]!);
     const f = Math.min(3, 128 / edge);
     if (want < 0.98) for (const i of at) data[i] = Math.min(255, data[i]! * f);
-  });
+    yield;
+  }
 }

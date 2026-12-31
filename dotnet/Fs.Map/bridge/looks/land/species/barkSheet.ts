@@ -245,8 +245,16 @@ function scribbles(data: Uint8Array, w: number, h: number): void {
 /** One kind of bark, RGBA, `w` pixels round and `h` up. */
 export function barkPicture(kind: Bark, w = 256, h = 512): Uint8Array {
   const data = new Uint8Array(w * h * 4);
+  for (const _ of barkSteps(kind, data, w, h)) void _;
+  return data;
+}
+
+/** The same in pieces of eight rows, written into `data`. */
+export function* barkSteps(kind: Bark, data: Uint8Array, w = 256, h = 512): Generator<void, void> {
   const paint = PAINT[kind];
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+  for (let j = 0; j < h; j++) {
+    if (j % 8 === 7) yield;
+    for (let i = 0; i < w; i++) {
     const u = (i + 0.5) / w;
     const v = (j + 0.5) / h;
     const [colour, high, mark] = paint(u, v);
@@ -255,7 +263,7 @@ export function barkPicture(kind: Bark, w = 256, h = 512): Uint8Array {
     data[o + 1] = 255 * Math.min(1, Math.max(0, high));
     data[o + 2] = 255 * mark;
     data[o + 3] = 255 * n2(u, v, 3, 2, 200);
+    }
   } // prettier-ignore
   if (kind === Bark.Scribble) scribbles(data, w, h);
-  return data;
 }

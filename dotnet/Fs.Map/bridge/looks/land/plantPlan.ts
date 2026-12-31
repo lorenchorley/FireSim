@@ -22,6 +22,10 @@ export interface PlanInput {
   kinds: Uint8Array;
   /** Kinds that exist as a picture for far away. The others are left out when they are small. */
   far: readonly boolean[];
+  /** Height on the screen from which a kind gets its close mesh, when it is not CLOSE_PX. */
+  closePx?: readonly number[];
+  /** Kind in whose list a kind stands when it is far: the pictures of the species are drawn together. */
+  together?: readonly number[];
   camera: readonly [number, number, number];
   vex: number;
   pxPerRad: number;
@@ -69,7 +73,7 @@ export function planPlants(p: PlanInput, limits: PlanLimits): number[][][] {
     const px = (h / Math.max(d, 1)) * p.pxPerRad;
     if (px < LEAST_PX) continue;
     key[i] = 1 / px;
-    (px > CLOSE_PX ? close : px > SIMPLE_PX ? simple : far).push(i);
+    (px > (p.closePx?.[p.kinds[i]!] ?? CLOSE_PX) ? close : px > SIMPLE_PX ? simple : far).push(i);
   }
   const [c, c2] = capByKey(close, key, () => 1, limits.close);
   const [s, s2] = capByKey(simple.concat(c2), key, () => 1, limits.simple);
@@ -83,6 +87,9 @@ export function planPlants(p: PlanInput, limits: PlanLimits): number[][][] {
   // The many far ones are put into order by steps of a tenth of their distance: exact order would cost more than it saves.
   const steps: number[][] = Array.from({ length: 80 }, () => []);
   for (const i of far.concat(s2)) steps[Math.min(79, Math.max(0, Math.floor(Math.log(key[i]! * SIMPLE_PX + 1) * 10)))]!.push(i);
-  for (const step of steps) for (const i of step) if (p.far[p.kinds[i]!]) out[p.kinds[i]!]![2]!.push(i);
+  for (const step of steps) for (const i of step) {
+    const kind = p.kinds[i]!;
+    if (p.far[kind]) out[p.together?.[kind] ?? kind]![2]!.push(i);
+  }
   return out;
 }
