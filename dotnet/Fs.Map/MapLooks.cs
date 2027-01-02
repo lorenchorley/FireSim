@@ -74,6 +74,7 @@ public static class MapLooks
         new("j10", "Embers over the edge", true, LookGroup.Embers, LookControl.Switch, LookFrom.Everything, "Embers fall over a cliff, and the wind lifts some again."),
         // Land and plants
         new("g15", "Trees that burn", true, LookGroup.Land, LookControl.Switch, LookFrom.Balanced, "A tree catches fire from below, then stays black."),
+        new("k2", "Local trees and shrubs", true, LookGroup.Land, LookControl.Part, LookFrom.Balanced, "Twenty kinds, drawn where they grow. They are decoration: the fire is computed from the fuel type.", Needs: ["g15"]),
         new("g16", "Burnt ground", true, LookGroup.Land, LookControl.Small, LookFrom.Light, "Black soil, white ash, glowing logs."),
         new("g17", "Real ground and rock", true, LookGroup.Land, LookControl.Switch, LookFrom.Everything, "Close detail of soil, grass and rock."),
         new("g18", "Wind you can see", false, LookGroup.Land, LookControl.Small, LookFrom.OnlyByHand, "Drawn ribbons of wind, dust and leaves."),

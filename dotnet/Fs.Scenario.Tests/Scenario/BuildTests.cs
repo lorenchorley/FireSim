@@ -225,6 +225,30 @@ public sealed class BuildTests
         Assert.IsGreaterThan(600, s.Terrain.MaxElevation - s.Terrain.MinElevation);
     }
 
+    /// <summary>The cells that stop the fire in the spread model. An opened cell keeps its slope, so the slope does not tell.</summary>
+    private static int WallCells(ScenarioData s) =>
+        Fs.Solver.Fire.TerrainFeaturesExt.ComputeTerrainFeatures(s.Terrain, Fs.Solver.Terrain.Analysis.TerrainDerived(s.Terrain)).Cliff.Count(c => c != 0);
+
+    /// What:  the walls of the Katoomba demo built with cliffs under trees opened, against the same demo without it.
+    /// Why:   the option would be read by nobody, or it would open every cliff.
+    /// ELI18: With the option, some cliffs do not stop the fire. The other cliffs stay.
+    [TestMethod]
+    [TestCategory("Build")]
+    public async Task BuildScenario_OpenWoodedWalls_OpensSomeWallsAndKeepsTheOthers()
+    {
+        // Arrange
+        var (closed, _, _) = await Katoomba();
+        ScenarioRequest req = Req(weather: Preset("hot-nw-sw-change"), site: "katoomba");
+        req.OpenWoodedWalls = true;
+        using ScenarioKit.Network n = Offline();
+
+        // Act
+        ScenarioData opened = await Built(req);
+
+        // Assert
+        Assert.IsInRange(WallCells(closed) / 2, WallCells(closed) - 100, WallCells(opened));
+    }
+
     /// What:  the fuel of the Katoomba demo.
     /// Why:   the forest or the burnt ground would be lost.
     /// ELI18: The bush comes from the vegetation map and the fire history.

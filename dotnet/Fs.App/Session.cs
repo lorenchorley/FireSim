@@ -254,7 +254,18 @@ public sealed class SimSession : IDisposable
     /// <summary>Give the engine the scenario. Returns the forecast insights.</summary>
     public async Task<Insight[]> Start()
     {
-        var forecast = await Controller.Init(Scenario);
+        Insight[] forecast;
+        try
+        {
+            forecast = await Controller.Init(Scenario);
+        }
+        catch (InvalidOperationException) when (_disposed)
+        {
+            // The screen was left while the engine started. The TypeScript's rejected promise harms nothing; here it
+            // would end the whole circuit.
+            return [];
+        }
+
         if (!_disposed) State.Set(s => s with { ForecastInsights = forecast });
         SyncView();
         return forecast;

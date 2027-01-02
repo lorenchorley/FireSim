@@ -25,6 +25,7 @@ public sealed class SpecHook(SimSession session, Action<ShowLayerTarget> showLay
 
     [JSInvokable] public void Play() => session.Play();
     [JSInvokable] public void Pause() => session.Pause();
+    [JSInvokable] public void Scrub(double t) => session.Scrub(t);
 
     [JSInvokable]
     public void SetQuality(string tier) => session.Controller.SetQuality(Enum.Parse<QualityTier>(tier, ignoreCase: true));

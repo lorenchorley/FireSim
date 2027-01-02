@@ -140,42 +140,104 @@ public sealed class ValidityFiguresTests
         Assert.AreEqual((Num(m.Groups[1].Value), Num(m.Groups[2].Value)), (Math.Round(ratios.Min(), 1), Math.Round(ratios.Max())));
     }
 
+    private static readonly Lazy<JsonElement> Run = new(() => Json("Fs.Solver.Tests/Validity/last-run.json"));
+
+    /// <summary>The outcomes of the tests of the last run that a pattern names.</summary>
+    private static string[] Outcomes(string pattern) =>
+        [.. Run.Value.GetProperty("tests").EnumerateObject().Where(t => Regex.IsMatch(t.Name, pattern)).Select(t => t.Value.GetString()!)];
+
     /// <summary>
-    /// What:  the number of comparisons of the Standard and High tiers with Fast, and the least and most difference in area.
+    /// What:  the number of comparisons of the Standard and High tiers with Fast, and the least and most difference in area, as the C# engine gave them.
     /// Why:   the sentence on the settings would hold typed figures.
     /// ELI18: We compare the settings again from the results. The card must agree.
     /// </summary>
     [TestMethod]
     [TestCategory("ModelCard")]
-    public void Tiers_RangeOnTheCard_IsThatOfTheStudy()
+    public void Tiers_RangeOnTheCard_IsThatOfTheRun()
     {
         // Arrange
         var card = ValidityCard.Data.Tiers;
 
         // Act
-        var far = Json("studies/simulation-validity/tiers/summary.json").GetProperty("verdicts").EnumerateArray()
-            .Select(v => (int)Math.Round(100 * Math.Abs(v.GetProperty("finalRatio").GetDouble() - 1))).ToArray();
+        var far = Run.Value.GetProperty("measures").EnumerateObject().Where(m => m.Name.StartsWith("tiers "))
+            .Select(m => (int)Math.Round(100 * Math.Abs(m.Value.GetProperty("ratio").EnumerateArray().Last().GetDouble() - 1))).ToArray();
 
         // Assert
         Assert.AreEqual(card, new CardTiers(far.Length, far.Min(), far.Max()));
     }
 
     /// <summary>
-    /// What:  the figures of the checks are those that the run of the TypeScript recorded.
-    /// Why:   the C# card would show a figure that no check gave.
-    /// ELI18: The checks were made once. The card must copy them without a mistake.
+    /// What:  the day and the commit on the card are those of the recorded run.
+    /// Why:   the card would name a program that nobody checked.
+    /// ELI18: The card says what we tested and when. The list of results must say the same.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("ModelCard")]
+    public void Run_DayAndCommit_AreThoseOfTheRecordedRun()
+    {
+        // Arrange
+        var recorded = new CardRun(Run.Value.GetProperty("ranAt").GetString()!, Run.Value.GetProperty("commit").GetString()!);
+
+        // Act
+        var card = ValidityCard.Data.Run;
+
+        // Assert
+        Assert.AreEqual(recorded, card);
+    }
+
+    /// <summary>
+    /// What:  how many checks of a kind were run and passed, against the outcomes of the recorded run. The one known miss (seed 601, a step of 2 s) is
+    ///        a test that passes because it holds the miss: it counts as a finding.
+    /// Why:   the card would claim a check that failed or that nobody ran.
+    /// ELI18: We count the tests that passed. The card must have the same number.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("ModelCard")]
+    [DataRow("properties", @"^PropertyTests\.|^ConvergenceTests\.Advance_(Shorter|Finer)", 1)]
+    [DataRow("scenarios", @"^(Slope|Coupling|Spread|Mountain|Spotting|Thermal|System)Tests\.", 0)]
+    [DataRow("goldens", @"^FixedScenarioTests\.Run_", 0)]
+    public void Data_CountOfAKind_IsThatOfTheRecordedRun(string part, string tests, int findings)
+    {
+        // Arrange
+        var card = Json("Fs.App/validity-card.json").GetProperty(part);
+
+        // Act
+        var outcomes = Outcomes(tests);
+
+        // Assert
+        Assert.AreEqual((outcomes.Length, outcomes.Count(o => o == "Passed") - findings), (card.GetProperty("total").GetInt32(), card.GetProperty("hold").GetInt32()));
+    }
+
+    /// <summary>
+    /// What:  the number of random stress cases, without the four that are in both sets, and that no case had a fault.
+    /// Why:   the card says that nothing went wrong in them.
+    /// ELI18: We count the strange fires that we ran. None may go wrong.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("ModelCard")]
+    public void Fuzz_CasesOnTheCard_AreThoseOfTheRunWithoutAFault()
+    {
+        // Arrange
+        var sets = Run.Value.GetProperty("measures").EnumerateObject().Where(m => m.Name.StartsWith("F-fuzz-")).Select(m => m.Value).ToArray();
+
+        // Act
+        var seeds = sets.SelectMany(m => Enumerable.Range(m.GetProperty("from").GetInt32(), m.GetProperty("cases").GetInt32())).Distinct().Count();
+
+        // Assert
+        Assert.AreEqual((ValidityCard.Data.Fuzz!.Cases, 0), (seeds, sets.Sum(m => m.GetProperty("failing").GetArrayLength())));
+    }
+
+    /// <summary>
+    /// What:  the claims and the grid study are those of the card of the TypeScript, from which they are copied.
+    /// Why:   the C# card would show a figure that no count and no study gave.
+    /// ELI18: These numbers come from another file. The card must copy them without a mistake.
     /// </summary>
     [TestMethod]
     [TestCategory("ModelCard")]
     [DataRow("release")]
-    [DataRow("run")]
     [DataRow("claims")]
-    [DataRow("properties")]
-    [DataRow("goldens")]
-    [DataRow("fuzz")]
-    [DataRow("engines")]
     [DataRow("convergence")]
-    public void Data_ResultOfACheck_IsThatOfTheRecordedRun(string part)
+    public void Data_CopiedPart_IsThatOfTheEarlierCard(string part)
     {
         // Arrange
         var recorded = Json("src/sim/validation/card.json").GetProperty(part);

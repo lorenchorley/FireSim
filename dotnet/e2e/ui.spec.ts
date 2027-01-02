@@ -338,6 +338,8 @@ test('nothing pops up and the run never stops by itself: a whole scenario at max
   // The default "pause on Danger" is off: a run goes straight through every Danger card to the end.
   await setSpeed(page, Infinity);
   await page.getByTestId('play').click();
+  // The hook follows the click by a round trip to the program: wait until the clock has left the start.
+  await expect.poll(async () => (await session(page)).viewTime).toBeGreaterThan(0);
   const deadline = Date.now() + 90_000;
   let last = 0;
   for (;;) {
@@ -379,6 +381,8 @@ test('"Pause when a Danger card appears" is opt-in: when switched on, a Danger c
   await setSpeed(page, Infinity);
   await page.getByTestId('play').click();
   // It stops by itself, before the end, right after a Danger card was revealed - and nothing pops up over the map.
+  // (The clock first: until the hook has followed the click, it still says stopped at the start.)
+  await expect.poll(async () => (await session(page)).viewTime).toBeGreaterThan(0);
   await expect.poll(async () => (await session(page)).playing, { timeout: 60_000 }).toBe(false);
   const s = await session(page);
   expect(s.viewTime).toBeGreaterThan(0);

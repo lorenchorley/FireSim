@@ -12,6 +12,7 @@ public sealed class SceneView : IAsyncDisposable
     private readonly Events _events;
     private readonly DotNetObjectReference<Events> _self;
     private Task<AirView>? _air;
+    private Task<CliffView>? _cliffs;
     private bool _disposed;
 
     private SceneView(IJSObjectReference module, IJSObjectReference map, Events events, DotNetObjectReference<Events> self, string kind)
@@ -47,6 +48,12 @@ public sealed class SceneView : IAsyncDisposable
     public ValueTask<string?> SetScenario(byte[] frame) => _map.InvokeAsync<string?>("setScenario", frame);
     public ValueTask RefreshFuel(byte[] frame) => _map.InvokeVoidAsync("refreshFuel", frame);
     public ValueTask Update(byte[] frame) => _map.InvokeVoidAsync("update", frame);
+
+    /// <summary>The Air slice recorder. frame: { time, atmosphere, fire: { grid }, stats: { weather } } of one picture of the engine.</summary>
+    public ValueTask RecordSlice(byte[] frame) => _map.InvokeVoidAsync("recordSlice", frame);
+    public ValueTask TruncateSliceRecording(double time) => _map.InvokeVoidAsync("truncateSliceRecording", time);
+    public ValueTask ClearSliceRecording() => _map.InvokeVoidAsync("clearSliceRecording");
+    public ValueTask SetSliceRecordingBudget(double historyBytes) => _map.InvokeVoidAsync("setSliceRecordingBudget", historyBytes);
 
     /// <summary>A partial LayerState of src/render/layers.ts, for example new { overlay = "slope" }.</summary>
     public ValueTask SetLayers(object partial) => _map.InvokeVoidAsync("setLayers", partial);
@@ -126,6 +133,9 @@ public sealed class SceneView : IAsyncDisposable
     /// <summary>The air views, the difference of two runs and the playback of a stored run, made on first use.</summary>
     public Task<AirView> Air() => _air ??= AirView.Create(_map);
 
+    /// <summary>The cliff surface from a photo, made on first use.</summary>
+    public Task<CliffView> Cliffs() => _cliffs ??= CliffView.Create(_map);
+
     /// <summary>The section averaged along the fire front. frame: a SectionFrame of bridge/air/sectionDraw.ts.</summary>
     public ValueTask FrontSection(object canvasElement, byte[] frame) => _module.InvokeVoidAsync("frontSection", canvasElement, frame);
 
@@ -136,6 +146,7 @@ public sealed class SceneView : IAsyncDisposable
         try
         {
             if (_air is not null) await (await _air).DisposeAsync();
+            if (_cliffs is not null) await (await _cliffs).DisposeAsync();
             // The page does these in order. The references are given back whatever becomes of the first call: a page that still
             // holds one keeps the whole map, its ground and its last picture.
             await Task.WhenAll(_map.InvokeVoidAsync("dispose").AsTask(), _map.DisposeAsync().AsTask(), _module.DisposeAsync().AsTask());
