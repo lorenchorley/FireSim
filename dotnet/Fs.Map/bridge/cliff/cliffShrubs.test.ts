@@ -75,4 +75,17 @@ describe('makeShrubs', () => {
     // Assert
     expect(away).toBe(NEVER);
   });
+
+  /** What:  the number of triangles that one shrub costs is within a limit.
+   *  Why:   thousands of shrubs of a heavy mesh would make each frame slow.
+   *  ELI18: One bush is made of few pieces. The picture stays fast. */
+  it('makeShrubs draws each shrub with few triangles when the light mesh is used (cheap picture)', () => {
+    // Arrange
+    const made = makeShrubs(new Float32Array([20, 20, 500, 2, 30, 20, 500, 2, 40, 20, 500, 2]), { u: {}, snap: null, fuel: null } as unknown as SceneInside);
+    // Act
+    const each = (made.group.children as THREE.Mesh[]).map((m) => m.geometry.getIndex()!.count / 3);
+    console.log(`triangles of one shrub of each model: ${each.join(', ')}`);
+    // Assert
+    expect(Math.max(...each)).toBeLessThanOrEqual(400);
+  });
 });

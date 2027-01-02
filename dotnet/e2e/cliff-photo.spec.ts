@@ -108,6 +108,8 @@ test.describe('desktop light', () => {
   });
 
   test("the study photo's detail: on and off from the same camera, near and middle", async ({ page }) => {
+    // Seven frames of moved walls and their shrubs without a graphics card took more than the ten minutes of the other tests.
+    test.setTimeout(1_200_000);
     const errors = watch(page);
     await open(page, `site=grose&store=pairs${Date.now()}&theme=light`);
     await drawDetail(page, true);
