@@ -13,6 +13,7 @@
 @inject IServiceProvider Provided
 @inject Prefs Prefs
 @inject OpenMap OpenMap
+@inject LookNeeds LookNeeds
 @inject IPhoneWarmth Warmth
 @inject IClock Clock
 @inject OwnSpeeds Speeds
@@ -253,6 +254,7 @@
         // A finer Desktop detail asks the history for its own budget, which depends on the device.
         var budget = DesktopDetailRun.MaxBytes(Scenario, DesktopDetailChoice.LevelOf(Scenario.Options) is null ? null : await DesktopNavigator.Read(Js));
         if (_disposed) return;
+        LookNeeds.Looks = start.Looks;
         var controller = Host.Services.Controllers.CreateController();
         _onDesktop = LinkSlot.Get() is { Run: not null, Host: not null };
         _sessionView = new SessionView(view, Frames, _layers.Get);

@@ -79,10 +79,27 @@ public sealed class LocalEngineTests
         Assert.IsNotEmpty(last.Insights.ExceptBy(forecast.Select(i => i.Id), i => i.Id));
     }
 
-    /// <summary>A fire on the plateau, run to a time: the cards of the forecast and the last picture.</summary>
-    private static async Task<(Insight[] Forecast, SimSnapshot Last)> Burn(ScenarioData scenario, double until)
+    /// <summary>
+    /// What:  the layers of a run that starts while falling ash (H13) and drying leaves (H15) are switched on.
+    /// Why:   the wish passes the engine and its host: one that forgets it gives a map without ash and no error.
+    /// ELI18: The user wants to see the ash. The run must carry the ash to the map.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Engine")]
+    public async Task Run_LooksThatNeedFields_GivesTheirLayers()
     {
-        using var engine = new LocalEngine();
+        // Arrange
+        var scenario = await Build();
+        // Act
+        var (_, last) = await Burn(scenario, 600, new LookNeeds { Looks = ["h13", "h15"] });
+        // Assert
+        Assert.IsTrue(last.Layers!.ContainsKey("ash") && last.Layers.ContainsKey("leafBrown"), string.Join(",", last.Layers.Keys));
+    }
+
+    /// <summary>A fire on the plateau, run to a time: the cards of the forecast and the last picture.</summary>
+    private static async Task<(Insight[] Forecast, SimSnapshot Last)> Burn(ScenarioData scenario, double until, LookNeeds? looks = null)
+    {
+        using var engine = new LocalEngine(looks: looks);
         var done = new TaskCompletionSource<SimSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
         engine.OnError(e => done.TrySetException(new InvalidOperationException(e)));
         engine.OnSnapshot(s =>

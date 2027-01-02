@@ -14,6 +14,7 @@ import { LinesLook } from './camera/linesLook';
 import { composeMaterial } from './composePass';
 import { EdgeLook } from './edge/edgeLook';
 import { EmberLook } from './embers/emberLook';
+import { AshLook } from './embers/ashLook';
 import { FineLook } from './embers/fineLook';
 import { LookFields } from './fields';
 import { GpuTimer } from './gpuTimer';
@@ -25,6 +26,7 @@ import { PlantStore } from './land/plantStore';
 import { PlantWind } from './land/plantWind';
 import { WindInPlantsLook } from './land/windInPlantsLook';
 import { GroundFirst } from './land/groundFirst';
+import { DryLook } from './land/dryLook';
 import { TreesLook } from './land/treesLook';
 import { DampMap } from './land/country';
 import { UndergrowthLook } from './land/undergrowthLook';
@@ -147,6 +149,8 @@ export class LookHost {
     this.add(new WindInPlantsLook(inside, this.view, this.wind, tier));
     this.add(new EmberLook(this.view));
     this.add(new FineLook(this.view));
+    this.add(new DryLook());
+    this.add(new AshLook(this.view));
     // Before the sky: its haze and the shade of the smoke lie over the dust as well.
     this.add(new WindChangeLook(this.fields, weather));
     this.add(new SkyLook(this.view, this.fields));
