@@ -1,13 +1,20 @@
 /** H20 [heat camera] and J19 [heat lens]: the small picture of the heat, and the colours that show it. Heat goes from 0 (cold) to 1; it is not a temperature. */
 import { FLAME_READ, GROUND_READ, NOISE_READ } from '../fieldsGlsl';
-import { FLAME_FRAG } from '../volume/marchGlsl';
+import type { FlameStyle } from '../volume/flameStyles';
+import { flamesGlsl } from '../volume/marchGlsl';
 import { VIEW_GLSL } from '../viewGlsl';
 import { FIRE_READ } from './fireRead';
 
-/** The shape of the flames of G4, word for word: in the lens and beside it the same flame stands. views.test.ts checks that it is found. */
-export const FLAME_SHAPE = FLAME_FRAG.slice(FLAME_FRAG.indexOf('/** Folds of the flame'), FLAME_FRAG.indexOf('/** Smoke at p'));
+/**
+ * G2 [painted flames] gives each stroke one of four paints, by chance: as heat that would say something wrong. There the heat follows the
+ * height in the flame alone, hot below and cooler above, as in G3.
+ */
+const PAINT_HEAT = 'heat = 1.02 - 0.62 * clamp((q.z - ground) / tall, 0.0, 1.4);';
+/** A step inside the flames, as a part of their height: strokes are thin, longer steps would miss some. */
+const STEP: Readonly<Record<FlameStyle, string>> = { g4: '0.09', h5: '0.09', g3: '0.09', g2: '0.06' };
 
-export const HEAT_FRAG = /* glsl */ `
+/** The shape of the flames is that of the style in use: in the lens and beside it the same flame stands. */
+export const heatFrag = (style: FlameStyle): string => /* glsl */ `
 ${VIEW_GLSL}
 ${NOISE_READ}
 ${GROUND_READ}
@@ -16,11 +23,11 @@ ${FIRE_READ}
 uniform vec2 uLowSize;
 uniform vec2 uFullSize;
 uniform bool uFires;             // the simulation has flames now
-uniform float uCrowns;           // H1 and J1, as in the flames of G4
+uniform float uCrowns;           // H1 and J1, as in the flames of the picture
 uniform float uRanks;
 uniform vec3 uLens;              // place in the view, radius in heights of the view; radius 0: the whole view
 out vec4 result;
-${FLAME_SHAPE}
+${flamesGlsl(style)}
 vec3 placeAt(vec2 uv, out float dist) { vec3 way = viewRay(uv, texelFetch(uDepth, ivec2(clamp(uv, vec2(0.0), vec2(0.9999)) * uFullSize), 0).r, dist); return uCameraPlace + way * dist; }
 
 /** Heat of ground, rock and plants. */
@@ -88,7 +95,8 @@ void main() {
       }
       if (gap > 0.0) { t += max(gap, 0.5) * (0.85 + 0.15 * jitter); continue; }
       float heat, tall, leap, g = flame(q, ground, t, heat, tall, leap);
-      float way = (g > 0.0 ? 0.09 * tall : leap) * (i == 0 ? jitter : 1.0) + 0.002 * t + 0.03;
+      ${style === 'g2' ? PAINT_HEAT : ''}
+      float way = (g > 0.0 ? ${STEP[style]} * tall : leap) * (i == 0 ? jitter : 1.0) + 0.002 * t + 0.03;
       way = min(way, max((end - t) * 0.6, 0.05 * tall));
       float stop = 1.0 - exp(-g * 5.5 / tall * way);
       sum += through * stop * (0.56 + 0.44 * clamp(heat, 0.0, 1.0));

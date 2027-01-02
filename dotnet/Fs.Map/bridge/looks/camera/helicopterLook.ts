@@ -15,6 +15,8 @@ import { eyeFor, frontOf, nextPlace, ROOM, type Place } from './frontFlight';
 const LEG_M = 170;
 const LEG_S = 12;
 const REST_S = 0.8;
+/** When the wind turns (J17) the eye changes its side: the leg then takes longer, so that the eye never goes faster than this (m/s). */
+export const FASTEST = 25;
 /** The way to the front when the flight begins (s). */
 const FIRST_S = 5;
 /** After a hand on the map the flight goes on so much later (s). ViewKeyCard.razor says the same. */
@@ -148,7 +150,8 @@ export class HelicopterLook implements Look {
     this.toTarget.set(next.place[0], hf!.worldHeightAt(next.place[0], next.place[1]), -next.place[1]);
     this.begun = true;
     this.part = 0;
-    this.seconds = first ? FIRST_S : LEG_S;
+    // The easing is 1.5 times as fast in the middle as on average.
+    this.seconds = first ? FIRST_S : Math.max(LEG_S, (1.5 * this.fromEye.distanceTo(this.toEye)) / FASTEST);
     return true;
   }
 

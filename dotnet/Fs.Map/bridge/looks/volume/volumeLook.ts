@@ -16,7 +16,7 @@ import { SMOKE_READ } from '../fieldsGlsl';
 import { DETAIL } from '../stepDown';
 import { prepareShaders } from '../prepare';
 import { FULL_SCREEN_VERT } from '../viewGlsl';
-import { FLAME_WORK, type FlameStyle } from './flameStyles';
+import { FLAME_WORK, flameStyleOf, type FlameStyle } from './flameStyles';
 import { SMOKE_WORK, type SmokeStyle } from './smokeStyles';
 import { flameFrag, OVER_GLSL, smokeFrag } from './marchGlsl';
 
@@ -29,7 +29,6 @@ const PLAIN = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: 
 /** Side of the smoke picture, as a part of the side of the flame picture. */
 const THIN = 0.5;
 
-const FLAMES = Object.keys(FLAME_WORK) as FlameStyle[];
 const SMOKES = Object.keys(SMOKE_WORK) as SmokeStyle[];
 
 /** A program: asked for once, drawn with as soon as the browser has prepared it. */
@@ -76,7 +75,7 @@ export class VolumeLook implements Look {
   }
 
   setOn(on: ReadonlySet<LookId>): void {
-    this.flames = FLAMES.find((id) => on.has(id)) ?? null;
+    this.flames = flameStyleOf(on);
     this.smoke = SMOKES.find((id) => on.has(id)) ?? null;
     this.kindsOn = on.has('h6');
     this.u.uCrowns!.value = on.has('h1') ? 1 : 0;

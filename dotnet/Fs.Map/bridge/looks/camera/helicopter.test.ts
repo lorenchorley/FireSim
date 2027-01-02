@@ -6,7 +6,7 @@ import type { SceneInside } from '../../air/sceneInside';
 import type { LookId } from '../looks';
 import { fingerprint, lineFire } from '../testRun';
 import { eyeFor, frontOf, nextPlace, type Front } from './frontFlight';
-import { HANDS_OFF_S, HelicopterLook } from './helicopterLook';
+import { FASTEST, HANDS_OFF_S, HelicopterLook } from './helicopterLook';
 
 /** A flat map with a fire that runs to the east, and the camera of the map without a browser. */
 function stage(more: { lessMotion?: boolean; burns?: boolean; mode?: string } = {}) {
@@ -170,6 +170,26 @@ describe('HelicopterLook', () => {
     v.fly(30);
     // Assert
     expect(v.eye()).toEqual(before);
+  });
+
+  /** What:  when the wind turns, the eye goes slowly to the other side.
+   *  Why:   it would rush through smoke and flames to the new side, and make people sick.
+   *  ELI18: The wind changes. The helicopter must fly to the other side of the fire. It must not fly too fast. */
+  it('HelicopterLook does not go faster than its limit when the wind has turned (J17)', () => {
+    // Arrange
+    const v = stage();
+    v.fly(5.2);
+    (v.snap.stats as unknown as { weather: { windDir10: number } }).weather.windDir10 = 90;
+    let before = v.rig.camera.position.clone();
+    let fastest = 0;
+    // Act
+    for (let i = 0; i < 400; i++) {
+      v.fly(0.1);
+      fastest = Math.max(fastest, v.rig.camera.position.distanceTo(before) / 0.1);
+      before = v.rig.camera.position.clone();
+    }
+    // Assert
+    expect(fastest).toBeLessThan(FASTEST * 1.05);
   });
 
   /** What:  the camera stays where it is when nothing burns.

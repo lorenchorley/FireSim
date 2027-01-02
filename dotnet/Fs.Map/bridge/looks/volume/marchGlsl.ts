@@ -97,8 +97,9 @@ void smokeSpan(vec3 ro, vec3 rd, vec3 low, vec3 high, out float from, out float 
 const vec4 KNOTS_A = vec4(0.00552, 0.03125, 0.08612, 0.17678), KNOTS_B = vec4(0.30882, 0.48714, 0.71612, 1.0);
 `;
 
-/** The flames: the simulation says where and how high, the style fills that room (flameStyles.ts). */
-const flames = (style: FlameStyle): string => /* glsl */ `
+/** The flames: the simulation says where and how high, the style fills that room (flameStyles.ts). The heat camera draws with the same text. It
+ * needs NOISE_READ, GROUND_READ, FLAME_READ, uCrowns and uRanks before it. */
+export const flamesGlsl = (style: FlameStyle): string => /* glsl */ `
 /** Light of hot soot: 0 is dull red (about 900 K), 1 is yellow white (about 1500 K). */
 vec3 glow(float k) { return vec3(1.75, 0.80, 0.24) * pow(vec3(k), vec3(1.5, 2.7, 4.6)); }
 
@@ -249,7 +250,7 @@ void main() {
 /** The flames and the smoke over the front, joined with the smoke picture. */
 export const flameFrag = (style: FlameStyle): string => /* glsl */ `
 ${SHARED}
-${flames(style)}
+${flamesGlsl(style)}
 uniform sampler2D uThinLight;
 uniform sampler2D uThinA;
 uniform sampler2D uThinB;

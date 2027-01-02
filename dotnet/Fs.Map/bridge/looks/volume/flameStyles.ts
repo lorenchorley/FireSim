@@ -16,6 +16,9 @@ export const FLAME_WORK: Readonly<Record<FlameStyle, { readonly steps: number; r
   g2: { steps: 0.8, side: 0.9 },
 };
 
+/** The style that is chosen, or null: today's flames. */
+export const flameStyleOf = (on: ReadonlySet<LookId>): FlameStyle | null => (Object.keys(FLAME_WORK) as FlameStyle[]).find((id) => on.has(id)) ?? null;
+
 /** Before the style: what it gets, and the height rule that all share. */
 export const FIRE = /* glsl */ `
 /** One place in the fire: everything but "q" and "h" comes from the simulation. */

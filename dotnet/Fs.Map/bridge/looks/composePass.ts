@@ -48,7 +48,7 @@ void main() {
     ${call('surface', (f) => `c = ${f}(c, place, dist);`)}
   }
   ${call('over', (f) => `c = ${f}(c, uv, dist);`)}
-  ${part === 'join' ? '' : call('finish', (f) => `c = ${f}(c, uv);`)}
+  ${part === 'join' ? '' : call('finish', (f) => `c = ${f}(c, vUv);`)}
   result = vec4(${part === 'join' ? 'c' : 'toScreen(c)'}, 1.0);
   ${part === 'join' ? '' : 'gl_FragDepth = depth;'}
 }

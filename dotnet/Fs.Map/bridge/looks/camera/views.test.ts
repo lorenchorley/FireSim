@@ -7,7 +7,9 @@ import { LookFields } from '../fields';
 import type { LookFrame } from '../lookTypes';
 import type { LookId } from '../looks';
 import { fingerprint, lineFire } from '../testRun';
-import { FLAME_SHAPE, HEAT_FRAG } from './heatGlsl';
+import { FLAME_WORK, type FlameStyle } from '../volume/flameStyles';
+import { flameFrag, flamesGlsl } from '../volume/marchGlsl';
+import { heatFrag } from './heatGlsl';
 import { HeatLook } from './heatLook';
 import { lineStep, LinesLook } from './linesLook';
 
@@ -32,8 +34,9 @@ function frameOf(more: { drawn?: LookId[]; layers?: object; burnt?: boolean; les
   } as unknown as SceneInside; // prettier-ignore
   fields.data(inside, snap, new Set(['flames']));
   let passes = 0;
-  const frame = { inside, camera: new THREE.PerspectiveCamera(), clock: 1, dt: 0.05, width: 1280, height: 720, fields, view: fields.u, drawn: on(...(more.drawn ?? [])), pass: () => void passes++ } as unknown as LookFrame;
-  return { frame, inside, snap, fields, passes: () => passes, move: (e: object) => moves.forEach((f) => f(e)) };
+  let shader = '';
+  const frame = { inside, camera: new THREE.PerspectiveCamera(), clock: 1, dt: 0.05, width: 1280, height: 720, fields, view: fields.u, drawn: on(...(more.drawn ?? [])), pass: (m: THREE.ShaderMaterial) => void (passes++, (shader = m.fragmentShader)) } as unknown as LookFrame;
+  return { frame, inside, snap, fields, passes: () => passes, shader: () => shader, move: (e: object) => moves.forEach((f) => f(e)) };
 }
 
 function heatOn(v: ReturnType<typeof frameOf>, ...ids: LookId[]): HeatLook {
@@ -42,14 +45,21 @@ function heatOn(v: ReturnType<typeof frameOf>, ...ids: LookId[]): HeatLook {
   return heat;
 }
 
+/** Until the program of the chosen style of the flames is there. */
+async function prepared(heat: HeatLook): Promise<HeatLook> {
+  const renderer = { getContext: () => ({ getExtension: () => null }), compile: () => undefined } as unknown as THREE.WebGLRenderer;
+  for (let i = 0; i < 2000 && (!heat.prepare(renderer, new THREE.PerspectiveCamera()) || heat.making); i++) await new Promise((done) => setTimeout(done, 0));
+  return heat;
+}
+
 describe('HeatLook', () => {
   /** What:  the heat camera makes its picture on the plain map.
    *  Why:   the view would open and show the normal picture.
    *  ELI18: The person opens the heat camera. The map must draw the heat. */
-  it('HeatLook draws the heat when no coloured layer is shown', () => {
+  it('HeatLook draws the heat when no coloured layer is shown', async () => {
     // Arrange
     const v = frameOf();
-    const heat = heatOn(v, 'h20');
+    const heat = await prepared(heatOn(v, 'h20'));
     // Act
     heat.march(v.frame);
     // Assert
@@ -59,10 +69,10 @@ describe('HeatLook', () => {
   /** What:  the heat camera draws nothing while a layer with a key is shown.
    *  Why:   orange would mean "hot" and at the same time a number of the layer (rule 3).
    *  ELI18: A coloured layer shows numbers as colours. The heat camera has other colours. The map never mixes the two. */
-  it('HeatLook changes no colour when a coloured layer is shown (rule 3)', () => {
+  it('HeatLook changes no colour when a coloured layer is shown (rule 3)', async () => {
     // Arrange
     const v = frameOf({ layers: { overlay: 'intensity' } });
-    const heat = heatOn(v, 'h20');
+    const heat = await prepared(heatOn(v, 'h20'));
     // Act
     heat.march(v.frame);
     // Assert
@@ -94,16 +104,41 @@ describe('HeatLook', () => {
     expect((heat.compose.uniforms.uHeatLens!.value as THREE.Vector3).toArray().slice(0, 2)).toEqual([0.25, 0.75]);
   });
 
-  /** What:  the shader of the heat has every value that the flames of G4 read.
+  /** What:  the heat camera and the lens draw the flames of the style that is chosen.
+   *  Why:   another flame would stand in the lens than beside it.
+   *  ELI18: There are four ways to draw a flame. The lens must use the same way as the picture round it. */
+  it.each(Object.keys(FLAME_WORK) as FlameStyle[])('HeatLook draws the flames of the style in use when it is %s', async (style) => {
+    // Arrange
+    const v = frameOf();
+    const heat = await prepared(heatOn(v, 'j19', style));
+    // Act
+    heat.march(v.frame);
+    // Assert
+    expect([v.shader(), flameFrag(style)].map((text) => text.includes(flamesGlsl(style)))).toEqual([true, true]);
+  });
+
+  /** What:  the heat of a painted flame does not come from the colour of the paint.
+   *  Why:   the paint is given by chance, and a person would read hot and cold places in the flames that mean nothing.
+   *  ELI18: The painted flames have four colours for beauty. The heat camera must not read them as heat. */
+  it('heatFrag sets the heat anew after the paint when the flames are painted (G2)', () => {
+    // Arrange
+    const text = heatFrag('g2');
+    // Act
+    const places = [text.indexOf('g = flame('), text.indexOf('heat = 1.02'), text.indexOf('sum += ')];
+    // Assert
+    expect(places[0]! > 0 && places[1]! > places[0]! && places[2]! > places[1]!).toBe(true);
+  });
+
+  /** What:  the shader of the heat has every value that the flames of each style read.
    *  Why:   the text of the flames belongs to another look. A new value there would stop the heat camera without a message.
    *  ELI18: The heat camera borrows the flames of another look. The test checks that it also borrows all that they need. */
-  it('HeatLook knows every value when the text of the flames changes', () => {
+  it.each(Object.keys(FLAME_WORK) as FlameStyle[])('HeatLook knows every value when the text of the flames changes: %s', (style) => {
     // Arrange
-    const used = [...new Set(FLAME_SHAPE.match(/\bu[A-Z]\w*/g) ?? [])];
+    const used = [...new Set(flamesGlsl(style).match(/\bu[A-Z]\w*/g) ?? [])];
     // Act
-    const missing = used.filter((name) => !new RegExp(`uniform \\w+ ${name}\\b`).test(HEAT_FRAG));
+    const missing = used.filter((name) => !new RegExp(`uniform \\w+ ${name}\\b`).test(heatFrag(style)));
     // Assert
-    expect([FLAME_SHAPE.includes('float flame('), missing]).toEqual([true, []]);
+    expect(missing).toEqual([]);
   });
 
   /** What:  the heat camera asks for the lean of the flames at each place while the gully and the meeting fronts are on.
@@ -121,12 +156,13 @@ describe('HeatLook', () => {
   /** What:  the snapshot is the same before and after the heat camera has drawn.
    *  Why:   a view could change the simulated fire (rule 1).
    *  ELI18: The heat camera only looks at the fire. It must not change it. */
-  it('HeatLook leaves the result of the simulation untouched when it draws (rule 1)', () => {
+  it('HeatLook leaves the result of the simulation untouched when it draws (rule 1)', async () => {
     // Arrange
     const v = frameOf();
     const before = fingerprint(v.snap);
+    const heat = await prepared(heatOn(v, 'h20'));
     // Act
-    heatOn(v, 'h20').march(v.frame);
+    heat.march(v.frame);
     // Assert
     expect(fingerprint(v.snap)).toBe(before);
   });

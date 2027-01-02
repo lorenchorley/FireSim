@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import type { SceneInside } from '../../air/sceneInside';
+import { coloursShown } from '../camera/cameraInside';
 import { GROUND_READ } from '../fieldsGlsl';
 import { fuelOf, groundOf } from '../ground/groundInside';
 import type { ComposePiece, Look, TodayPart } from '../lookTypes';
@@ -32,7 +33,7 @@ vec3 h18Grass(vec3 c, vec3 p, float dist) {
 }
 `;
 
-export class WindLook implements Look {
+export class WindInPlantsLook implements Look {
   readonly ids: readonly LookId[] = ['h18', 'g18'];
   readonly group = new THREE.Group();
   readonly compose: ComposePiece;
@@ -130,8 +131,7 @@ export class WindLook implements Look {
   }
 
   private get layerShown(): boolean {
-    const u = groundOf(this.inside)?.uniforms;
-    return ((u?.uOverlayScale?.value as THREE.Vector4 | undefined)?.z ?? 0) >= 0.5 || ((u?.uPlainBase?.value as number | undefined) ?? 0) >= 0.5;
+    return coloursShown(this.inside) || ((groundOf(this.inside)?.uniforms.uPlainBase?.value as number | undefined) ?? 0) >= 0.5;
   }
 
   private fillPlaces(fuel: NonNullable<SceneInside['fuel']>): void {

@@ -50,7 +50,7 @@ vec3 dustGround(vec3 c, vec3 place, float dist) {
 }
 `;
 
-export class WindLook implements Look {
+export class WindChangeLook implements Look {
   readonly ids: readonly LookId[] = ['j17'];
   readonly compose: ComposePiece;
   private readonly before: WindBefore;

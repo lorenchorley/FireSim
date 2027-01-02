@@ -54,7 +54,7 @@ describe('SkyLook', () => {
   /** What:  while a coloured layer is shown, ground and trees keep today's light and get no shade and no haze (GRAPHICS.md rule 3).
    *  Why:   a dark or copper colour would no longer match the key of the layer, and a trainee would read a wrong number.
    *  ELI18: The colours of the map have a meaning. The look must not change these colours. */
-  it.each([[{ overlay: 'slope' }], [{ zones: true }], [{ canopyStyle: 'coded' }]])('SkyLook leaves the ground as it is when a coloured layer is shown (rule 3): %j', (layers) => {
+  it.each([[{ overlay: 'slope' }], [{ zones: true }], [{ canopyStyle: 'coded' }], [{ crossSection: { enabled: true } }]])('SkyLook leaves the ground as it is when a coloured layer is shown (rule 3): %j', (layers) => {
     // Arrange
     const s = stage({ layers });
     const before = s.lit();

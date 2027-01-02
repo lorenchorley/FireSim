@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three';
 import type { SceneInside } from '../../air/sceneInside';
+import { coloursShown } from '../camera/cameraInside';
 import type { LookFields } from '../fields';
 import type { LookId } from '../looks';
 import { prepareShaders } from '../prepare';
@@ -138,7 +139,7 @@ export class SkyLook implements Look {
     const smoke = inside.layers.smoke ? this.fields.smoke : null;
     this.shade(smoke, toSun, view.uCameraPlace!.value as THREE.Vector3, dt);
     // The coloured layers keep the colours of their keys: while one is shown the ground stays as today draws it.
-    const coloured = inside.layers.overlay !== 'none' || inside.layers.zones || (inside.layers.vegetation && inside.layers.canopyStyle === 'coded');
+    const coloured = coloursShown(inside);
     // The setting "Night lighting" lights the map from a sun of its own after dark: then only that part of the light is left to the sky.
     const own = coloured ? 0 : ((inside.u.uShadowGain?.value as number | undefined) ?? 1);
 

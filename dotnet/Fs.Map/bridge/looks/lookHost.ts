@@ -23,7 +23,7 @@ import { cleanLooks, hasStyle, VIEWS, type LookId } from './looks';
 import { PlantFlamesLook } from './land/plantFlames';
 import { PlantStore } from './land/plantStore';
 import { PlantWind } from './land/plantWind';
-import { WindLook } from './land/windLook';
+import { WindInPlantsLook } from './land/windInPlantsLook';
 import { GroundFirst } from './land/groundFirst';
 import { TreesLook } from './land/treesLook';
 import { DampMap } from './land/country';
@@ -31,7 +31,7 @@ import { UndergrowthLook } from './land/undergrowthLook';
 import { prepareShaders } from './prepare';
 import { DetailControl } from './stepDown';
 import { SkyLook } from './sky/skyLook';
-import { WindLook } from './sky/windLook';
+import { WindChangeLook } from './sky/windChangeLook';
 import type { WeatherSeries } from '../../../../src/core/types';
 import { VolumeLook } from './volume/volumeLook';
 
@@ -144,11 +144,11 @@ export class LookHost {
     this.add(new TreesLook(inside, this.plants, this.damp, this.wind, tier));
     this.add(new UndergrowthLook(inside, this.damp, this.wind, tier));
     this.add(new PlantFlamesLook(inside, this.plants, this.view, this.fields, this.wind, tier));
-    this.add(new WindLook(inside, this.view, this.wind, tier));
+    this.add(new WindInPlantsLook(inside, this.view, this.wind, tier));
     this.add(new EmberLook(this.view));
     this.add(new FineLook(this.view));
     // Before the sky: its haze and the shade of the smoke lie over the dust as well.
-    this.add(new WindLook(this.fields, weather));
+    this.add(new WindChangeLook(this.fields, weather));
     this.add(new SkyLook(this.view, this.fields));
     this.add(new HotAirLook(this.view, this.fields));
     this.add(new FilmLook());
