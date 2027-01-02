@@ -86,6 +86,18 @@ test.describe('Graphics on a computer', () => {
     await expect(radio(page, 'graphics-quality', 'Balanced')).toBeChecked();
   });
 
+  test('the local trees have their switch under Trees that burn', async ({ page }) => {
+    await openSettings(page, `${APP}&device=computer`);
+    const row = page.getByTestId('parts-g15').getByTestId('look-k2');
+    await expect(row.getByRole('switch')).toBeChecked();
+    await row.click();
+    await expect(row.getByRole('switch')).not.toBeChecked();
+    await expect(radio(page, 'graphics-quality', 'My own')).toBeChecked();
+    await page.getByTestId('look-g15').click();
+    await expect(row.getByRole('switch')).toBeDisabled();
+    await expect(row).toContainText('Only with: trees that burn.');
+  });
+
   test('the calm picture is on and cannot be changed when the system asks for less motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openSettings(page, `${APP}&device=computer`);
