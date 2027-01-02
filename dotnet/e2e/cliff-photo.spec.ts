@@ -15,7 +15,7 @@ const shot = async (page: Page, name: string): Promise<void> => {
 };
 
 interface Cliff {
-  __firesimCliff?: { state(): { shown: boolean; bySight: boolean } | null };
+  __firesimCliff?: { state(): { shown: boolean; bySight: boolean } | null; shape(): { triangles: number; shrubs: number } };
 }
 
 const state = (page: Page) => page.evaluate(() => (window as unknown as Cliff).__firesimCliff?.state() ?? null);
@@ -111,6 +111,11 @@ test.describe('desktop light', () => {
     const errors = watch(page);
     await open(page, `site=grose&store=pairs${Date.now()}&theme=light`);
     await drawDetail(page, true);
+    // The walls are moved out and in by fine triangles of their own, and carry shrubs.
+    const shape = await page.evaluate(() => (window as unknown as Cliff).__firesimCliff!.shape());
+    console.log(`fine triangles of the moved walls: ${shape.triangles}, shrubs: ${shape.shrubs}`);
+    expect(shape.triangles).toBeGreaterThan(0);
+    expect(shape.shrubs).toBeGreaterThan(0);
     await page.getByTestId('dev-open').click();
     for (const [name, far] of [['photo-place', undefined], ['middle', 900], ['near', 450]] as const) {
       await lookAsThePhoto(page, far);

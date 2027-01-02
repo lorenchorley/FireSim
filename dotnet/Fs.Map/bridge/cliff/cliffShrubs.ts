@@ -1,80 +1,98 @@
 /**
- * Small shrubs on the ledges and in the cracks of a wall, where the photo shows plants. The meshes are those of the land's low
- * plants (bridge/looks/land/plantModels.ts), taken by their names, so that a species can take a name's place later.
+ * Small shrubs on the ledges and in the cracks of a wall, where the photo shows plants. The meshes, the shader and the rule of the
+ * fire are those of the land's low plants (bridge/looks/land), taken by import: a shrub that the simulated fire reaches burns and
+ * turns black as they do, and one that it does not reach stays green. They do not sway.
  */
 import * as THREE from 'three';
-import { TONEMAP, FOG } from '../../../../src/render/glsl';
+import { VegGroup } from '../../../../src/render/vegetationPlacement';
+import type { SceneInside } from '../air/sceneInside';
+import { lightOf } from '../looks/land/landInside';
 import { MODELS, modelIndex } from '../looks/land/plantModels';
-import { geometryOf, todaySheet } from '../looks/land/plantParts';
+import { geometryOf, todaySheet, withPlants } from '../looks/land/plantParts';
+import { PLANT_FRAG, PLANT_VERT } from '../looks/land/plantsGlsl';
+import { PlantTable } from '../looks/land/plantStore';
 
 const NAMES = ['understorey', 'heath', 'dryShrub'];
+/** Colour of the leaves (sRGB) and bark class, as the pictures of the land's plants hold them. */
+const LEAVES = [84, 102, 66, 0];
+/** Years since the last fire, times 8: long enough for a full shrub. */
+const GROWN = 255;
 
-const VERT = /* glsl */ `
-uniform float uVex;
-attribute vec4 aAt; // x, y, height, size
-varying vec2 vUv; varying vec3 vNormal; varying float vLeaf, vInside, vDist;
-void main() {
-  float turn = fract(sin(dot(aAt.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
-  mat2 r = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
-  vec3 p = position * aAt.w;
-  p.xz = r * p.xz;
-  vec3 w = vec3(aAt.x, aAt.z * uVex, -aAt.y) + p;
-  vec3 n = normal; n.xz = r * n.xz;
-  vNormal = n; vUv = uv; vLeaf = aMat.x; vInside = aMat.y;
-  vec4 mv = viewMatrix * vec4(w, 1.0);
-  vDist = -mv.z;
-  gl_Position = projectionMatrix * mv;
-}
-`;
-const FRAG = /* glsl */ `
-${TONEMAP}
-${FOG}
-uniform sampler2D uSheet;
-uniform vec3 uSunDir, uSunColour, uSkyAmb; uniform float uSunI, uAmbI;
-varying vec2 vUv; varying vec3 vNormal; varying float vLeaf, vInside, vDist;
-void main() {
-  bool leaf = abs(vLeaf - 1.0) < 0.5;
-  vec4 t = leaf ? texture(uSheet, vUv) : vec4(1.0);
-  if (t.a < 0.4) discard;
-  vec3 base = leaf ? vec3(0.085, 0.13, 0.05) * (0.5 + t.g) * (0.45 + 0.55 * vInside) : vec3(0.1, 0.08, 0.06);
-  vec3 n = normalize(vNormal);
-  vec3 light = (uSunColour * uSunI * (0.25 + 0.75 * abs(dot(n, uSunDir))) * 0.7 + uSkyAmb * uAmbI) / LIGHT_REF;
-  gl_FragColor = vec4(fsFog(fsDisplay(base * light * 1.6), vDist), 1.0);
-}
-`;
+const chance = (x: number, y: number, k: number): number => {
+  const v = Math.sin(x * 12.9898 + y * 78.233 + k) * 43758.5453;
+  return v - Math.floor(v);
+};
 
-const SHARED = ['uVex', 'uSunDir', 'uSunColour', 'uSunI', 'uSkyAmb', 'uAmbI', 'uExposure', 'uFogColour', 'uFogDensity'];
+/** The shrubs in the pictures that the land's plant shader reads. */
+class ShrubPlants extends PlantTable {
+  /** `at`: x, y, height, size of each shrub. */
+  constructor(at: Float32Array) {
+    super();
+    this.count = at.length / 4;
+    this.room(this.count);
+    for (let i = 0; i < this.count; i++) {
+      const [x, y, z, size] = [at[4 * i]!, at[4 * i + 1]!, at[4 * i + 2]!, at[4 * i + 3]!];
+      const aspect = MODELS[modelIndex(NAMES[i % NAMES.length]!)]!.aspect;
+      this.places.set([x, y, z, size], 4 * i);
+      this.shapes.set([size * aspect, chance(x, y, 1), chance(x, y, 2), VegGroup.Understorey], 4 * i);
+      this.colours.set(LEAVES, 4 * i);
+      this.facts.set([255, GROWN, 0, 0], 4 * i);
+    }
+    this.changed();
+  }
+
+  /** What the fire of the shown snapshot has done to each shrub. Costs nothing while the fire is the same. */
+  state(inside: SceneInside): void {
+    this.burn(inside);
+  }
+}
 
 export interface Shrubs {
   readonly group: THREE.Group;
   dispose(): void;
 }
 
-/** `at`: x, y, height, size of each shrub. */
-export function makeShrubs(at: Float32Array, uniforms: Record<string, THREE.IUniform>): Shrubs {
+/** `at`: x, y, height, size of each shrub. The view's light, time and fire are read, never written. */
+export function makeShrubs(at: Float32Array, inside: SceneInside): Shrubs {
   const group = new THREE.Group();
   group.name = 'cliff-shrubs';
+  const plants = new ShrubPlants(at);
   const sheet = todaySheet();
+  const bark = new THREE.Color('#5a4d3c');
   const material = new THREE.ShaderMaterial({
-    uniforms: { uSheet: { value: sheet }, ...Object.fromEntries(SHARED.filter((n) => uniforms[n]).map((n) => [n, uniforms[n]!])) },
-    vertexShader: `attribute vec4 aMat;\n${VERT}`,
-    fragmentShader: FRAG,
+    vertexShader: PLANT_VERT,
+    fragmentShader: PLANT_FRAG,
+    toneMapped: false,
     side: THREE.DoubleSide,
+    alphaToCoverage: true,
+    uniforms: {
+      // A view without ground (tests) has only its own shared values.
+      ...(lightOf(inside) ?? inside.u),
+      ...plants.u,
+      // No sway, and no fading near the eye or from above: a wall keeps its shrubs.
+      uPxPerRad: { value: 1000 },
+      uNearFade: { value: 0 },
+      uTopFade: { value: new THREE.Vector2(2, 3) },
+      uSway: { value: 0 },
+      uWindDir: { value: new THREE.Vector2() },
+      uSwayAmp: { value: new THREE.Vector3() },
+      uLeaf: { value: sheet },
+      uLow: { value: 1 },
+      uBarkCol: { value: [bark, bark, bark] },
+    },
   });
   const geometries: THREE.BufferGeometry[] = [];
   NAMES.forEach((name, k) => {
     const mine: number[] = [];
-    for (let s = k; s < at.length / 4; s += NAMES.length) mine.push(at[4 * s]!, at[4 * s + 1]!, at[4 * s + 2]!, at[4 * s + 3]!);
+    for (let s = k; s < plants.count; s += NAMES.length) mine.push(s);
     if (mine.length === 0) return;
-    const model = geometryOf(MODELS[modelIndex(name)]!.mesh(1));
-    const g = new THREE.InstancedBufferGeometry();
-    for (const [n, a] of Object.entries(model.attributes)) g.setAttribute(n, a);
-    g.setIndex(model.getIndex());
-    g.setAttribute('aAt', new THREE.InstancedBufferAttribute(Float32Array.from(mine), 4));
-    g.instanceCount = mine.length / 4;
+    const g = withPlants(geometryOf(MODELS[modelIndex(name)]!.mesh(1)), mine.length);
+    (g.getAttribute('aPlant').array as Float32Array).set(mine);
+    g.instanceCount = mine.length;
     geometries.push(g);
     const mesh = new THREE.Mesh(g, material);
-    mesh.frustumCulled = false;
+    mesh.frustumCulled = false; // each plant is tested in the shader
+    mesh.onBeforeRender = () => plants.state(inside);
     group.add(mesh);
   });
   return {
@@ -83,6 +101,7 @@ export function makeShrubs(at: Float32Array, uniforms: Record<string, THREE.IUni
       for (const g of geometries) g.dispose();
       material.dispose();
       sheet.dispose();
+      plants.dispose();
     },
   };
 }

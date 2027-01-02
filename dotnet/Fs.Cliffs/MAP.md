@@ -9,7 +9,7 @@ map keeps its own wall, and only the reading of the photo is drawn on it.
 | `Fs.Cliffs.App/WallPaint.cs` | From the reading's ledges, overhangs, cracks, plants and water: a picture of marks (dark, light, plants, water) in the pixels of the photo, and the distance of the 10 m ground in each pixel |
 | `Fs.Map/bridge/cliff/` | The ground's own fragment shader projects each point of a steep face into the camera that was found, and takes the marks from there. Rim, foot, trees and rock layers are not touched |
 | `bridge/cliff/cliffRelief.ts` (2027-01-02) | The steep triangles that ledges, overhangs, cracks or plants fall on are cut to about 2.5 m and moved out (ledge 2.5 m, roof of an overhang 3 m) or in (1.5 m under a roof, 2.5 m in a crack), at most 4 m, with no move on an edge shared with uncut ground. The turned faces are lit. No cast shadows of their own: the dark under a ledge is paint |
-| `bridge/cliff/cliffShrubs.ts` | Shrubs (the land's `understorey`, `heath` and `dryShrub` models, by name) only inside the photo's plant patches, mostly on ledges and in cracks |
+| `bridge/cliff/cliffShrubs.ts` | Shrubs (the land's `understorey`, `heath` and `dryShrub` models, by name) only inside the photo's plant patches, mostly on ledges and in cracks. Drawn by the land's plant shader from the same fire fields: a shrub burns and blackens when the simulated fire reaches its cell, else it stays green; no sway |
 
 **Measured**: the ground, its walls, their height and lean (10 m height data). **Read from the photo**: where ledges, overhangs, cracks
 and plants are (by the language model). **Guessed**: how far they stick out or go in, and each shrub. The fire uses none of it.

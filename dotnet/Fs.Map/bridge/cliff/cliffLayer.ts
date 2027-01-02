@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import type { SceneViewApi } from '../../../../src/render/api';
+import type { SceneInside } from '../air/sceneInside';
 import { buildRelief } from './cliffRelief';
 import { markedGround, movedGround } from './cliffShader';
 import { makeShrubs, type Shrubs } from './cliffShrubs';
@@ -140,7 +141,7 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
     const fine = new THREE.Mesh(fineGeometry, material);
     fine.name = 'cliff-relief';
     fine.frustumCulled = false; // the vertex shader stretches the heights
-    const shrubs = makeShrubs(made.shrubs, inside!.u);
+    const shrubs = makeShrubs(made.shrubs, inside as unknown as SceneInside);
     const kept = new THREE.BufferAttribute(made.kept, 1);
     shape = { geometry, whole, kept, fine, shrubs, moved: made.index.length / 3, count: made.shrubs.length / 4 };
     geometry.setIndex(kept);
