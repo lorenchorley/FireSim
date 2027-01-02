@@ -11,8 +11,8 @@ public sealed partial class ThisDeviceTests
     [GeneratedRegex(@"\b([Tt]aps?|[Tt]apping|[Ff]ingers?|[Pp]inch|[Ss]wipe|[Tt]ouch (and|the)|([Aa]ny|a) touch)\b")]
     private static partial Regex Hand();
 
-    /// <summary>The places where such a word is right: a choice for the device, a comment, a class of the style sheets, the id "tap".</summary>
-    [GeneratedRegex(@"ThisDevice\.Say\(""(?:[^""\\]|\\.)*"", ""(?:[^""\\]|\\.)*""\)|ThisDevice\.Tap(Title)?\b|@\*[\s\S]*?\*@|(?<![:\w""/])//.*|class=""[^""]*""|""tap""")]
+    /// <summary>The places where such a word is right: a choice for the device, a comment, a class of the style sheets, the id "tap", a variable of that name.</summary>
+    [GeneratedRegex(@"ThisDevice\.Say\(""(?:[^""\\]|\\.)*"", ""(?:[^""\\]|\\.)*""\)|ThisDevice\.Tap(Title)?\b|@\*[\s\S]*?\*@|(?<![:\w""/])//.*|class=""[^""]*""|""tap""|\btap(?=\.[A-Z]|\) =>)")]
     private static partial Regex Allowed();
 
     /// <summary>
