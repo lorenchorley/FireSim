@@ -721,7 +721,8 @@ test.describe('with a mouse', () => {
     // Arrange
     await build(page);
     const at = { x: 640, y: 380 };
-    await expect(page.locator('canvas.mock-scene')).toBeVisible();
+    await expect.poll(() => page.evaluate(({ x, y }) => document.elementFromPoint(x, y)!.tagName, at), { message: 'the map lies under the pointer' }).toBe('CANVAS');
+    await expect.poll(async () => (await session(page)).headTime, { message: 'the run is ready' }).toBeGreaterThanOrEqual(0);
     await page.evaluate(({ x, y }) => {
       const wait = (): void => {
         const end = performance.now() + 1200;
