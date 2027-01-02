@@ -585,7 +585,11 @@ A new result of the simulation comes in over 1.5 seconds, so no plant jumps. *Ca
 
 The own trees of G15, K2, J11 and J15 bend with H18. With G15 off, today's trees sway as today. The flames of G4 lean by their own rule (J4).
 
-**How it is drawn.** `land/windInPlantsLook.ts` is the look. `land/plantWind.ts` holds the wind as one small picture and the one function that bends a plant. The close mesh, the simple one, the far picture and the flames of a crown all use it. For this the far picture is a card in three parts, not one: about 28,000 triangles more for 7,000 far trees, also with H18 off. Speed: not measured yet.
+**How it is drawn.** `land/windInPlantsLook.ts` is the look. `land/plantWind.ts` holds the wind as one small picture and the one function that bends a plant. The close mesh, the simple one, the far picture and the flames of a crown all use it. For this the far picture is a card in three parts: about 28,000 triangles more for 7,000 far trees. With H18 off it is the card in one part, as before.
+
+**Measuring.** Not done yet. Open the page of `build-looks-page.mjs` with `#size=1280x720&view=free&t=480&eye=600,-1000,3,300,3&looks=g15,g16,g17,j11,j12,j15,k2&sets=g15.g16.g17.j11.j12.j15.k2~g15.g16.g17.j11.j12.j15.k2.h18~g15.g16.g17.j11.j12.j15.k2.h18.g18` (a place near Katoomba) and press "Measure the local trees".
+
+**Pictures by a script.** The forest is placed again when the camera has stood still for a third of a second; until then the plants of the view before stand. Draw with `view.renderNow()` until `view.vegPending` is 0 and `view.vegetation.placing` is false, and read the canvas itself. A picture taken sooner shows fewer or more trees than the same view a moment later; a step in time does not change them.
 
 **G6, hot air** (`looks/camera/hotAirLook.ts`)
 

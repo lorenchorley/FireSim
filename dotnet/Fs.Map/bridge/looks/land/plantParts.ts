@@ -32,6 +32,19 @@ export function withPlants(base: THREE.BufferGeometry, room: number): THREE.Inst
   return g;
 }
 
+/** The card of a far plant: in three parts up its height, so that it bends on the same curve as its mesh (plantWind.ts), and after them the same card in one part. */
+export function farCard(): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(1, 1, 1, 3);
+  g.setIndex([...g.getIndex()!.array, 0, 6, 1, 6, 7, 1]);
+  return g;
+}
+
+/** Draws the card of farCard() in three parts, or in one when nothing bends. Returns its triangles. */
+export function drawCard(card: THREE.BufferGeometry, bends: boolean): number {
+  card.setDrawRange(bends ? 0 : 18, bends ? 18 : 6);
+  return bends ? 6 : 2;
+}
+
 export function geometryOf(m: PlantMesh): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3));

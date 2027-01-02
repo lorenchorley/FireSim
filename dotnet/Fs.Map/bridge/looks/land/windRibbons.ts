@@ -31,18 +31,19 @@ export function ribbonPath(x: number, y: number, over: number, seconds: number, 
 const VERT = /* glsl */ `
 uniform highp sampler2D uPaths;
 uniform float uVex; uniform float uPxPerRad; uniform float uWindClock;
+const float LONG = 0.55;         // part of its way that a ribbon covers
 attribute vec3 aRibbon;          // row, start (s), chance
 varying vec2 vAt; varying float vPart; varying float vDist;
 vec3 pointOf(float s) {
   float q = clamp(s, 0.0, 1.0) * ${POINTS - 1}.0;
   int i = min(int(q), ${POINTS - 2}), row = int(aRibbon.x + 0.5);
   vec3 p = mix(texelFetch(uPaths, ivec2(i, row), 0).xyz, texelFetch(uPaths, ivec2(i + 1, row), 0).xyz, q - float(i));
-  p.z += 0.5 * sin(s * 11.0 + aRibbon.z * 40.0);
+  p.z += 0.8 * sin(s * 9.0 + aRibbon.z * 40.0);
   return vec3(p.x, p.z * uVex, -p.y);
 }
 void main() {
   float speed = texelFetch(uPaths, ivec2(0, int(aRibbon.x + 0.5)), 0).w, t = (uWindClock - aRibbon.y) / ${LASTS_S}.0;
-  float s = t * 1.3 - 0.3 + 0.3 * position.y;
+  float s = t * (1.0 + LONG) - LONG + LONG * position.y;
   vec3 at = pointOf(s), ahead = pointOf(s + 0.03) - pointOf(s - 0.03), look = cameraPosition - at;
   vDist = length(look);
   vPart = step(${LEAST_MS}, speed) * smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.85, 1.0, t)) * step(0.0, s) * step(s, 1.0) * smoothstep(3.0, 9.0, vDist);
@@ -60,7 +61,7 @@ ${FOG}
 uniform vec3 uSunColour; uniform float uSunI; uniform vec3 uSkyAmb; uniform float uAmbI;
 varying vec2 vAt; varying float vPart; varying float vDist;
 void main() {
-  float a = 0.5 * vPart * smoothstep(0.0, 0.5, vAt.y) * (1.0 - smoothstep(0.93, 1.0, vAt.y)) * (1.0 - smoothstep(0.6, 1.0, abs(vAt.x)));
+  float a = 0.5 * vPart * smoothstep(0.0, 0.85, vAt.y) * (1.0 - smoothstep(0.93, 1.0, vAt.y)) * (1.0 - smoothstep(0.6, 1.0, abs(vAt.x)));
   if (a < 0.01) discard;
   vec3 c = fsDisplay(vec3(0.86, 0.90, 0.94) * (uSunColour * uSunI * 0.55 + uSkyAmb * uAmbI) / LIGHT_REF);
   gl_FragColor = vec4(fsFog(c, vDist), a * exp(-vDist / 1500.0));

@@ -5,6 +5,7 @@ import { AtmosphereSampler } from '../../../../../src/render/atmosphereSampler';
 import { fingerprint, lineFire, smokyAir } from '../testRun';
 import { FLAMES_VERT } from './plantFlamesGlsl';
 import { FAR_VERT, PLANT_VERT } from './plantsGlsl';
+import { drawCard, farCard } from './plantParts';
 import { BLEND_S, PlantWind } from './plantWind';
 import { windPlaces } from './windPlaces';
 import { POINTS, ribbonPath, WindRibbons } from './windRibbons';
@@ -183,6 +184,32 @@ describe('windPlaces', () => {
     const places = windPlaces(water, null, 0);
     // Assert
     expect(places.some((v) => v > 0)).toBe(false);
+  });
+});
+
+describe('drawCard', () => {
+  /** What:  the card of a far tree covers the same surface in one part and in three.
+   *  Why:   far trees would show half a picture or nothing when H18 is off.
+   *  ELI18: A far tree is a flat picture. We draw it with two triangles or with six. The size is the same. */
+  it('drawCard covers the whole card in one part and in three when the plants do not bend and when they do (H18)', () => {
+    // Arrange
+    const card = farCard();
+    const at = card.getAttribute('position');
+    const index = card.getIndex()!.array;
+    const surface = (bends: boolean): number => {
+      drawCard(card, bends);
+      const { start, count } = card.drawRange;
+      let sum = 0;
+      for (let i = start; i < start + count; i += 3) {
+        const [a, b, c] = [index[i]!, index[i + 1]!, index[i + 2]!];
+        sum += ((at.getX(b) - at.getX(a)) * (at.getY(c) - at.getY(a)) - (at.getX(c) - at.getX(a)) * (at.getY(b) - at.getY(a))) / 2;
+      }
+      return sum;
+    };
+    // Act
+    const both = [surface(false), surface(true)];
+    // Assert
+    expect(both.map((v) => Math.round(v * 1e6) / 1e6)).toEqual([1, 1]);
   });
 });
 
