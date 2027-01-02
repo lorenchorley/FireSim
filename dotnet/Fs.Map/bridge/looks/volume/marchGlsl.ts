@@ -60,7 +60,8 @@ float flame(vec3 p, float ground, float t, out float heat, out float tall, out f
   b.w *= uCrowns;
   tall = max(max(b.x, 0.5), t * uLeastAngle * mix(0.3 + 0.7 * b.y, 0.25 + 0.75 * b.y * b.y, uRanks));
   // From far away a low flame is drawn higher than it is, else nobody sees it. So far its front is also one even band, without the
-  // gaps between tongues, which are smaller than a pixel there: the same rule as today's flames (setView in fireLayer.ts).
+  // gaps between tongues, which are smaller than a pixel there: the same rule as today's flames (setView in fireLayer.ts). Gaps are
+  // filled; nothing gets lower or weaker by it.
   float far = 1.0 - max(b.x, 0.5) / tall;
   float since = uTime - uFlameZero - a.x;
   float here = smoothstep(0.0, 0.22, a.w) * smoothstep(0.0, 20.0, since) * (1.0 - smoothstep(a.z * 0.55, a.z * 1.35, since));
@@ -88,8 +89,9 @@ float flame(vec3 p, float ground, float t, out float heat, out float tall, out f
   tall = max(top, 0.25 * tall);
   if (h > 1.5 * top) return 0.0;
   float u = h / max(top, 0.05);
-  float fold = mix(1.0 - abs(2.0 * n.x - 1.0) * 3.2, 0.6, 0.7 * far);
-  float room = 1.0 - smoothstep(0.15, 1.15, u + 2.2 * (0.5 - n.y) * (1.0 - 0.8 * far)) * 1.7 - (1.0 - here) * 1.2 - (1.0 - rim) * 0.7 + b.w * lead * 0.5 * (1.0 - smoothstep(0.55, 0.95, u));
+  float fold = 1.0 - abs(2.0 * n.x - 1.0) * 3.2, torn = 2.2 * (0.5 - n.y);
+  fold = mix(fold, max(fold, 0.6), 0.7 * far);
+  float room = 1.0 - smoothstep(0.15, 1.15, u + torn - 0.8 * far * max(torn, 0.0)) * 1.7 - (1.0 - here) * 1.2 - (1.0 - rim) * 0.7 + b.w * lead * 0.5 * (1.0 - smoothstep(0.55, 0.95, u));
   float g = clamp(fold + room * 0.7 - 0.70 + 0.25 * lead * (1.0 - smoothstep(0.0, 0.3, u)), 0.0, 1.0);
   heat = clamp(0.36 + 0.66 * g + 0.30 * (1.0 - u) * (1.0 - u) - 0.16 * u, 0.0, 1.15) * (0.86 + 0.14 * b.y) * (0.84 + 0.16 * lead);
   return g;
