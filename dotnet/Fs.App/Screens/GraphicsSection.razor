@@ -38,16 +38,7 @@
             }
             @foreach (var look in styles)
             {
-                if (GraphicsModel.PartsOf(look.Id) is not { Count: > 0 } parts) continue;
-                <div class="list card-list settings-parts" role="group" aria-label="@($"Parts of: {look.Name}")" data-testid="@($"parts-{look.Id}")" @key="@($"parts-{look.Id}")">
-                    @foreach (var part in parts)
-                    {
-                        var missing = GraphicsModel.Missing(part, now.Looks);
-                        <Toggle @key="part.Id" Label="@part.Name" Value="now.Looks.Contains(part.Id)" Disabled="missing.Count > 0" TestId="@($"look-{part.Id}")"
-                                Description="@($"{part.Text} {(missing.Count > 0 ? $"Only with: {GraphicsModel.Names(missing).ToLowerInvariant()}." : $"Cost: {Cost(part.Id)}.")}")"
-                                ValueChanged="@(on => Set(c => GraphicsModel.Switch(c, now, part.Id, on)))" />
-                    }
-                </div>
+                @PartsUnder(look, now)
             }
             @if (switches.Count > 0)
             {
@@ -56,6 +47,7 @@
                     {
                         <Toggle @key="look.Id" Label="@look.Name" Description="@($"{look.Text} Cost: {Cost(look.Id)}.")" Value="now.Looks.Contains(look.Id)"
                                 ValueChanged="@(on => Set(c => GraphicsModel.Switch(c, now, look.Id, on)))" TestId="@($"look-{look.Id}")" />
+                        @PartsUnder(look, now)
                     }
                 </div>
             }
@@ -140,6 +132,21 @@
 
         StateHasChanged();
     }
+
+    /// <summary>The switches of the parts of a look, under its own choice or switch; nothing when it has none.</summary>
+    private RenderFragment PartsUnder(MapLook look, GraphicsNow now) => __builder =>
+    {
+        if (GraphicsModel.PartsOf(look.Id) is not { Count: > 0 } parts) return;
+        <div class="list card-list settings-parts" role="group" aria-label="@($"Parts of: {look.Name}")" data-testid="@($"parts-{look.Id}")" @key="@($"parts-{look.Id}")">
+            @foreach (var part in parts)
+            {
+                var missing = GraphicsModel.Missing(part, now.Looks);
+                <Toggle @key="part.Id" Label="@part.Name" Value="now.Looks.Contains(part.Id)" Disabled="missing.Count > 0" TestId="@($"look-{part.Id}")"
+                        Description="@($"{part.Text} {(missing.Count > 0 ? $"Only with: {GraphicsModel.Names(missing).ToLowerInvariant()}." : $"Cost: {Cost(part.Id)}.")}")"
+                        ValueChanged="@(on => Set(c => GraphicsModel.Switch(c, now, part.Id, on)))" />
+            }
+        </div>
+    };
 
     private void Redraw() => _ = InvokeAsync(StateHasChanged);
 

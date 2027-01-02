@@ -28,6 +28,7 @@
                 <p><strong>@CliffWords.Likeness</strong></p>
                 <p class="hint">@CliffWords.Tests</p>
                 <p class="hint">@CliffWords.DrawingOnly</p>
+                <p class="hint" data-testid="cliff-measured">@CliffWords.MeasuredAndGuessed</p>
             </div>
 
             @if (_session is not { } s)
@@ -171,7 +172,7 @@
                         else
                         {
                             <p class="hint">This step uses fixed methods on this computer only.</p>
-                            <Toggle Label="Go on even if the camera is not sure" TestId="cliff-unsure" Value="s.AcceptUnsure" ValueChanged="v => s.AcceptUnsure = v" />
+                            <Toggle Label="Go on if the camera is only nearly sure" TestId="cliff-unsure" Value="s.AcceptUnsure" ValueChanged="v => s.AcceptUnsure = v" />
                             @if (s.Missing is { } missing) {<p class="hint">@missing</p>}
                             <Button Label="Find the camera" Variant="primary" TestId="cliff-run" Disabled="s.Missing is not null" OnClick="() => Start(false)" />
                             @if (_offer is { } offer)
@@ -448,10 +449,10 @@
 
     private static string Help(CliffSession s) => s.Picking switch
     {
-        Picking.Eye => "Tap the map where the camera stood.",
-        Picking.LookAt => "Tap the map at what is in the middle of the photo.",
+        Picking.Eye => $"{ThisDevice.TapTitle} the map where the camera stood.",
+        Picking.LookAt => $"{ThisDevice.TapTitle} the map at what is in the middle of the photo.",
         Picking.PhotoPoint => "Click a clear point in the photo above: a corner of a cliff, a summit.",
-        Picking.MapPoint => "Now tap the same point on the map.",
+        Picking.MapPoint => $"Now {ThisDevice.Tap} the same point on the map.",
         _ => "Show where the photo was taken and what it looks at. Matched points make the camera more sure.",
     };
 

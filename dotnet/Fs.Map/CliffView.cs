@@ -5,9 +5,10 @@ namespace Fs.Map;
 
 /// <summary>
 /// The marks of a photo and its camera. Camera: x, y, height, then the right, down and forward directions. Marks: four bytes a
-/// pixel (dark, light, plants, water). Depth: float32 distance of the 10 m ground, 0 for sky.
+/// pixel (dark, light, plants, water). Depth: float32 distance of the 10 m ground, 0 for sky. Relief: one byte a pixel, metres
+/// out (over 128) or in (under 128) in steps of 0.05.
 /// </summary>
-public sealed record CliffPaint(double[] Camera, double FocalPx, int Width, int Height, byte[] Marks, byte[] Depth, int DepthWidth, int DepthHeight);
+public sealed record CliffPaint(double[] Camera, double FocalPx, int Width, int Height, byte[] Marks, byte[] Depth, int DepthWidth, int DepthHeight, byte[] Relief);
 
 public sealed record CliffState(bool Shown, bool BySight);
 

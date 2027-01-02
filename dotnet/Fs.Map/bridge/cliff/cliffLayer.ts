@@ -5,7 +5,10 @@
  */
 import * as THREE from 'three';
 import type { SceneViewApi } from '../../../../src/render/api';
-import { markedGround } from './cliffShader';
+import type { SceneInside } from '../air/sceneInside';
+import { buildRelief } from './cliffRelief';
+import { markedGround, movedGround } from './cliffShader';
+import { makeShrubs, type Shrubs } from './cliffShrubs';
 
 /** What the C# side (WallPaint) sends: the camera and its two pictures. */
 export interface CliffPaint {
@@ -20,6 +23,8 @@ export interface CliffPaint {
   depth: Uint8Array;
   depthWidth: number;
   depthHeight: number;
+  /** One byte a pixel: metres out or in (cliffRelief.ts). */
+  relief: Uint8Array;
 }
 
 export interface CliffState {
@@ -61,7 +66,9 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
   const inside: Inside | null = is3d ? (view as unknown as Inside) : null;
   if (inside && (!(inside.scene instanceof THREE.Scene) || !inside.u?.uVex)) throw new Error('The 3-D view has changed: scene or uniforms not found.');
 
-  let layer: { ground: THREE.ShaderMaterial; original: string; textures: THREE.Texture[] } | null = null;
+  let layer: { ground: THREE.ShaderMaterial; original: string; vertex: string; textures: THREE.Texture[] } | null = null;
+  // The walls moved out and in: the ground's own triangles are left out while the fine ones stand in their place.
+  let shape: { geometry: THREE.BufferGeometry; whole: THREE.BufferAttribute; kept: THREE.BufferAttribute; fine: THREE.Mesh; shrubs: Shrubs; moved: number; count: number } | null = null;
   let shown = true;
   let bySight = false;
   let mark: HTMLElement | null = null;
@@ -76,13 +83,27 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
       layer.ground.uniforms.uFsShown!.value = shown ? 1 : 0;
       layer.ground.uniforms.uFsBySight!.value = bySight ? 1 : 0;
     }
+    if (shape) {
+      shape.geometry.setIndex(shown ? shape.kept : shape.whole);
+      shape.fine.visible = shown;
+      shape.shrubs.group.visible = shown;
+    }
     if (mark) mark.hidden = !shown;
     redraw();
   };
 
   const remove = (): void => {
+    if (shape) {
+      shape.geometry.setIndex(shape.whole);
+      shape.fine.removeFromParent();
+      shape.shrubs.group.removeFromParent();
+      shape.fine.geometry.dispose();
+      shape.shrubs.dispose();
+      shape = null;
+    }
     if (layer) {
       layer.ground.fragmentShader = layer.original;
+      layer.ground.vertexShader = layer.vertex;
       for (const name of ['uFsMarks', 'uFsDepth', 'uFsEye', 'uFsRight', 'uFsDown', 'uFsForward', 'uFsFocal', 'uFsShown', 'uFsBySight']) delete layer.ground.uniforms[name];
       layer.ground.needsUpdate = true;
       for (const t of layer.textures) t.dispose();
@@ -93,13 +114,50 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
     redraw();
   };
 
+  const raise = (ground: THREE.Mesh, material: THREE.ShaderMaterial, a: CliffPaint): void => {
+    const geometry = ground.geometry;
+    const whole = geometry.getIndex();
+    if (!whole) return;
+    const made = buildRelief({
+      position: geometry.getAttribute('position').array,
+      index: whole.array,
+      slope: geometry.getAttribute('aSlope')?.array ?? null,
+      camera: a.camera,
+      focalPx: a.focalPx,
+      width: a.width,
+      height: a.height,
+      marks: new Uint8Array(a.marks),
+      relief: new Uint8Array(a.relief),
+      depth: new Float32Array(a.depth.slice().buffer),
+      depthWidth: a.depthWidth,
+      depthHeight: a.depthHeight,
+    });
+    if (made.index.length === 0) return;
+    const fineGeometry = new THREE.BufferGeometry();
+    fineGeometry.setAttribute('position', new THREE.BufferAttribute(made.position, 3));
+    fineGeometry.setAttribute('aSlope', new THREE.BufferAttribute(made.slope, 1));
+    fineGeometry.setAttribute('aFsBend', new THREE.BufferAttribute(made.bend, 3));
+    fineGeometry.setIndex(new THREE.BufferAttribute(made.index, 1));
+    const fine = new THREE.Mesh(fineGeometry, material);
+    fine.name = 'cliff-relief';
+    fine.frustumCulled = false; // the vertex shader stretches the heights
+    const shrubs = makeShrubs(made.shrubs, inside as unknown as SceneInside);
+    const kept = new THREE.BufferAttribute(made.kept, 1);
+    shape = { geometry, whole, kept, fine, shrubs, moved: made.index.length / 3, count: made.shrubs.length / 4 };
+    geometry.setIndex(kept);
+    ground.parent!.add(fine);
+    inside!.scene.add(shrubs.group);
+  };
+
   const set = (a: CliffPaint, words: string[]): CliffState => {
     remove();
     const ground = inside?.scene.getObjectByName('terrain') as THREE.Mesh | undefined;
     if (!inside || !ground) throw new Error('There is no 3-D ground to draw on.');
     const material = ground.material as THREE.ShaderMaterial;
     const original = material.fragmentShader;
-    const patched = markedGround(original); // first: when it throws, nothing has changed
+    const vertex = material.vertexShader;
+    const patched = markedGround(original); // first: when one throws, nothing has changed
+    const patchedVertex = movedGround(vertex);
 
     const texture = (data: ArrayBufferView, w: number, h: number, format: THREE.PixelFormat, type: THREE.TextureDataType, filter: THREE.MagnificationTextureFilter) => {
       const t = new THREE.DataTexture(data as unknown as Uint8Array<ArrayBuffer>, w, h, format, type);
@@ -125,9 +183,11 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
       uFsBySight: { value: 0 },
     });
     material.fragmentShader = patched;
+    material.vertexShader = patchedVertex;
     material.needsUpdate = true;
-    layer = { ground: material, original, textures: [photo, depth] };
+    layer = { ground: material, original, vertex, textures: [photo, depth] };
     shown = true;
+    raise(ground, material, a);
 
     if (container) {
       mark = document.createElement('div');
@@ -214,6 +274,8 @@ export function attachCliff(view: SceneViewApi, is3d: boolean, container: HTMLEl
     set,
     remove,
     state,
+    /** What the shape is made of, for the tests: fine triangles and shrubs. */
+    shape: (): { triangles: number; shrubs: number } => ({ triangles: shape?.moved ?? 0, shrubs: shape?.count ?? 0 }),
     marks: setMarks,
     shown(on: boolean): void {
       shown = on;

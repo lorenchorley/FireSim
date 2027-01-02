@@ -1686,3 +1686,43 @@ test('2-D stand-in map: a placed section line is drawn', async ({ page }) => {
   expect(chord.length).toBeGreaterThan(100);
   expect(extent(chord).h, 'azimuth 0: the chord runs north to south').toBeGreaterThan(extent(chord).w * 3);
 });
+
+test.describe('with a mouse on a wide window', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  test.describe.configure({ timeout: 300_000 });
+
+  /** What:  where the credit line of the photo stands while the low Air slice tool is open.
+   *  Why:   above the tool it lies across the middle of the map and covers what the person looks at.
+   *  ELI18: The line that names the owner of the photo must stay at the bottom of the map, beside the open tool. */
+  test('the credit line stands beside the Air slice tool when the tool is low (beta 3: it lay across the map)', async ({ page }) => {
+    // Arrange
+    await build(page, 'Fast');
+    await lightScene(page);
+    // Act
+    await openAirTool(page);
+    await page.getByTestId('slice-set-a').click();
+    await settle(page);
+    // Assert
+    const [credit, panel, strip] = [page.getByTestId('map-credit'), page.getByTestId('air-panel'), page.locator('.scrubber')];
+    await expect(credit).toBeVisible();
+    await expect.poll(async () => (await strip.boundingBox())!.y - ((await credit.boundingBox())!.y + (await credit.boundingBox())!.height), { message: 'just above the timeline' }).toBeLessThan(20);
+    expect((await credit.boundingBox())!.x, 'right of the tool').toBeGreaterThanOrEqual((await panel.boundingBox())!.x + (await panel.boundingBox())!.width);
+  });
+
+  /** What:  a click on the credit line while the Air slice tool waits for its point A.
+   *  Why:   the click would open the Data sets screen in the middle of placing a line.
+   *  ELI18: The tool asks for a point. A click on the thin line of text must put the point on the map under it. */
+  test('a click on the credit line marks the point when the Air slice tool waits for one (beta 3: it opened Data sets)', async ({ page }) => {
+    // Arrange
+    await build(page, 'Fast');
+    await lightScene(page);
+    await openAirTool(page);
+    await page.getByTestId('slice-set-a').click();
+    await settle(page);
+    const box = (await page.getByTestId('map-credit').boundingBox())!;
+    // Act
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    // Assert
+    await expect(page.getByTestId('slice-note')).toContainText('The mark shows where A will go');
+  });
+});

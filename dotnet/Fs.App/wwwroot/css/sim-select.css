@@ -1,0 +1,19 @@
+/* The simulation screen: dragging the mouse from a panel onto the map must not mark the words it passes. Nothing here can
+   be selected, except what a person types, copies (error words, the places of a photo) or reads at length (the Help tab).
+   Data sets, the model card, the statistics and Settings are other screens and are left as they are. */
+.sim-screen {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.sim-screen :is(input, textarea, [contenteditable], #panel-help, .sim-error, .error-chip-text, .why-panel .callout,
+    [data-testid='cliff-error'], [data-testid='cliff-places'], [data-testid='cliff-camera']) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* While a tool waits for a point (the cross shows), a click on the credit line is a click on the map under it. The line stays
+   readable, and the keyboard still opens it. */
+.crosshair:not([hidden]) ~ .map-credit {
+  pointer-events: none;
+}

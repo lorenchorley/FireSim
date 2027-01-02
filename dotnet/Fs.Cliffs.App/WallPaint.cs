@@ -119,9 +119,14 @@ public sealed record WallLines(
 /// <summary>
 /// The pictures the map draws from, in the camera's pixels. Marks: four bytes a pixel (dark, light, plants, water). Depth: the
 /// distance of the 10 m ground at each pixel of a smaller picture (0 where there is sky), so that a wall behind another is left.
+/// Relief: one byte a pixel, how far the wall stands out (over 128) or goes in (under 128), in steps of <see cref="ReliefStepM"/>.
+/// The places come from the photo; the sizes are a guess.
 /// </summary>
-public sealed record WallPaint(Camera Camera, byte[] Marks, byte[] Depth, int DepthWidth, int DepthHeight, int Painted)
+public sealed record WallPaint(Camera Camera, byte[] Marks, byte[] Depth, int DepthWidth, int DepthHeight, int Painted, byte[] Relief)
 {
+    public const double ReliefStepM = 0.05;
+    public const double LedgeOutM = 2.5, RoofOutM = 3, RoofInM = 1.5, CrackInM = 2.5;
+
     public const int MaxWidth = 1600;
 
     // Metres on the wall. The places come from the photo; these sizes are an assumption, as the depths of the surface are.
@@ -135,6 +140,19 @@ public sealed record WallPaint(Camera Camera, byte[] Marks, byte[] Depth, int De
         var seen = new DepthBuffer(w, h);
         seen.AddTerrain(camera, terrain, PoseSolver.NearM);
         var marks = new byte[w * h * 4];
+        var relief = new byte[w * h];
+        Array.Fill(relief, (byte)128);
+
+        // The larger movement wins where two lines meet.
+        void Move(int u, int v, double metresOut)
+        {
+            var k = v * w + u;
+            var value = (byte)Math.Clamp(128 + Math.Round(metresOut / ReliefStepM), 1, 255);
+            if (Math.Abs(value - 128) > Math.Abs(relief[k] - 128)) relief[k] = value;
+        }
+
+        // 1 inside [from, to] (m), falling to 0 over `soft` metres on both sides.
+        static double Plateau(double off, double from, double to, double soft) => Math.Clamp(1 + Math.Min(off - from, to - off) / soft, 0, 1);
 
         void Mark(int u, int v, int channel, double amount)
         {
@@ -162,10 +180,13 @@ public sealed record WallPaint(Camera Camera, byte[] Marks, byte[] Depth, int De
             depths.Sort();
             double wall = depths[depths.Count / 2], metres = wall / camera.FocalPx, weight = Math.Min(1, 0.4 + line.Confidence);
             var reach = (int)Math.Ceiling(Math.Max(LeastPx, reachM / metres));
-            foreach (var (at, place) in places)
+            var wobble = upright ? (int)Math.Ceiling(3 / metres) : 0;
+            foreach (var (at, straight) in places)
             {
+                // A crack in rock is not a ruled line: it wanders a few metres from the line that was read.
+                var place = upright ? straight + (2 * Noise(at * metres / 11 + from) + 0.8 * Noise(at * metres / 3.5)) / metres : straight;
                 var fade = weight * Math.Clamp(Math.Min(at - from, to - at) * metres / EndFadeM, 0.25, 1);
-                for (var across = (int)place - reach; across <= (int)place + reach; across++)
+                for (var across = (int)place - reach - wobble; across <= (int)place + reach + wobble; across++)
                 {
                     var (u, v) = upright ? (across, at) : (at, across);
                     if (u < 0 || v < 0 || u >= w || v >= h) continue;
@@ -175,6 +196,15 @@ public sealed record WallPaint(Camera Camera, byte[] Marks, byte[] Depth, int De
                     draw(u, v, (place - across - 0.5) * metres, metres, fade);
                 }
             }
+        }
+
+        // Smooth noise from -1 to 1, the same on each computer.
+        static double Noise(double t)
+        {
+            static double At(int i) => (unchecked((uint)(i * 374761393 + 668265263) * 1274126177u) >> 8) / 8388607.5 - 1;
+            var i = (int)Math.Floor(t);
+            var f = t - i;
+            return At(i) + (At(i + 1) - At(i)) * f * f * (3 - 2 * f);
         }
 
         static double Band(double off, double from, double to, double metres)
@@ -188,8 +218,10 @@ public sealed record WallPaint(Camera Camera, byte[] Marks, byte[] Depth, int De
         {
             stop.ThrowIfCancellationRequested();
             // The rock below stands further out: its top catches the light, the foot of the wall above is in shade.
-            Along(l, false, LipM + ShelfShadowM, (u, v, off, m, a) =>
+            Along(l, false, LipM + ShelfShadowM + 6, (u, v, off, m, a) =>
             {
+                // The shelf stands out just under the line and dies away further down.
+                Move(u, v, a * LedgeOutM * Plateau(off, -5, -0.5, off > -2 ? 1 : 4));
                 Mark(u, v, 1, a * Band(off, -Math.Max(LipM, LeastPx * m), 0, m));
                 Mark(u, v, 0, 0.75 * a * Band(off, 0, ShelfShadowM, m));
             });
@@ -200,6 +232,7 @@ public sealed record WallPaint(Camera Camera, byte[] Marks, byte[] Depth, int De
             // The rock above stands further out: a lit lip, and under it the shadow of the roof, fading downwards.
             Along(l, false, RoofShadowM, (u, v, off, m, a) =>
             {
+                Move(u, v, off >= 0 ? a * RoofOutM * Plateau(off, 0.5, 5, off < 2 ? 1 : 4) : -a * RoofInM * Plateau(off, -RoofShadowM + 3, -0.5, 3));
                 Mark(u, v, 1, 0.8 * a * Band(off, 0, LipM * 0.6, m));
                 if (off <= 0 && off >= -RoofShadowM) Mark(u, v, 0, a * Math.Min(1, 1.4 * (1 + off / RoofShadowM)));
             });
@@ -209,6 +242,7 @@ public sealed record WallPaint(Camera Camera, byte[] Marks, byte[] Depth, int De
         {
             Along(l, true, CrackM * 2, (u, v, off, m, a) =>
             {
+                Move(u, v, -a * CrackInM * Plateau(off, -1, 1, 1.5));
                 Mark(u, v, 0, a * Band(off, -Math.Max(CrackM, LeastPx * m) / 2, Math.Max(CrackM, LeastPx * m) / 2, m));
                 Mark(u, v, 1, 0.5 * a * Band(off, Math.Max(CrackM, LeastPx * m) / 2, CrackM * 1.6, m));
             });
@@ -246,6 +280,6 @@ public sealed record WallPaint(Camera Camera, byte[] Marks, byte[] Depth, int De
 
         var depthBytes = new byte[depth.Length * 4];
         Buffer.BlockCopy(depth, 0, depthBytes, 0, depthBytes.Length);
-        return new(camera, marks, depthBytes, dw, dh, painted);
+        return new(camera, marks, depthBytes, dw, dh, painted, relief);
     }
 }

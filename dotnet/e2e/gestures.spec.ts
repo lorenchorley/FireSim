@@ -482,4 +482,19 @@ test('map gestures with real touch: top view, eye level, Draw mode and the mouse
     const z = await settle(page);
     expect(z.distance, 'the wheel zooms in').toBeLessThan(r.distance * 0.95);
   });
+
+  await test.step('mouse: a drag of the middle button zooms clearly, about a third farther for 80 px', async () => {
+    await lookAt(page, 0, 0, 3000, 200, 52);
+    const s0 = await settle(page);
+    const c = (await screenOf(page, s0.target[0], s0.target[1]))!;
+    await expectCanvasAt(page, c[0], c[1]);
+    await page.mouse.move(c[0], c[1]);
+    await page.mouse.down({ button: 'middle' });
+    await page.mouse.move(c[0], c[1] + 80, { steps: 8 });
+    await page.mouse.up({ button: 'middle' });
+    const out = await settle(page);
+    // (wide: the distance also follows the ground under the middle of the screen)
+    expect(out.distance / s0.distance).toBeGreaterThan(1.15);
+    expect(out.distance / s0.distance).toBeLessThan(1.6);
+  });
 });

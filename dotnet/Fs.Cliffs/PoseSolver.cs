@@ -11,13 +11,63 @@ public readonly record struct MarkedPoint(double U, double V, double X, double Y
 public sealed record PoseStart(Vec3 Eye, double YawDeg, double PitchDeg, double FocalPx, double PlaceErrorM, bool FocalKnown, double YawSearchDeg = 20);
 
 /// <param name="Sure">False: do not use this camera without more marked points. <paramref name="Why"/> says what is wrong.</param>
-public sealed record PoseResult(Camera Camera, bool Sure, string Why, double SkylineRmsPx, double PointsRmsPx, double SkylineShare, double YawErrorDeg);
+/// <param name="Refused">Never draw anything with this camera, also when the user accepts a camera that is not sure.</param>
+public sealed record PoseResult(Camera Camera, bool Sure, string Why, double SkylineRmsPx, double PointsRmsPx, double SkylineShare, double YawErrorDeg, bool Refused = false);
+
+/// <summary>What the best camera fits like, and what else fits about as well. Pixels are those of a picture 1200 pixels wide.</summary>
+public sealed record CameraFit(double YawDeg, double FieldDeg, double SkylinePx, double PointsPx, int Points = 0, double YawSpreadDeg = 0, double? RivalYawDeg = null);
 
 public static class PoseSolver
 {
     /// <summary>Ground nearer than this is not used: the 10 m terrain rounds off the edge that a lookout stands on.</summary>
     public const double NearM = 60;
     const double StepDeg = 0.2;
+    /// <summary>
+    /// The limits between a sure camera, one that is not sure (the user may go on) and a refused one. Set from three runs with one real
+    /// photo: a right camera left 4.8 pixels between the two skylines, a wrong one 15.9. The third, 3.5 pixels, was wrong in its width:
+    /// no limit on the fit finds that, only the comparison of widths.
+    /// </summary>
+    public const double SureSkylinePx = 7, RefusedSkylinePx = 12, SurePointsPx = 25, RefusedPointsPx = 40, SureSpreadDeg = 1, RefusedSpreadDeg = 3;
+    /// <summary>The widths of view (degrees) that the search starts from when neither the file nor the user says the width.</summary>
+    static readonly double[] StartFieldsDeg = [35, 50, 65, 85];
+    /// <summary>Two widths are very different when the focal lengths differ by more than this factor.</summary>
+    const double OtherWidth = 1.18;
+    const string Help = "Build a larger area, so that the far hills of the photo are inside it; mark two or three points by hand; or give the width of view.";
+
+    /// <summary>Sure, not sure, or refused, with the reason in words for the screen.</summary>
+    public static (bool Sure, bool Refused, string Why) Judge(CameraFit f)
+    {
+        bool byPoints = f.Points >= 3;
+        if (f.RivalYawDeg is { } other)
+            return (false, true, $"Two directions fit almost equally well ({f.YawDeg:0} and {other:0} degrees). {Help}");
+        if (byPoints ? !(f.PointsPx <= RefusedPointsPx) : !(f.SkylinePx <= RefusedSkylinePx))
+            return (false, true, byPoints ? $"The marked points do not fit the terrain ({f.PointsPx:0} pixels apart). Check them. {Help}"
+                : $"The horizon of the terrain does not fit the skyline of the photo ({f.SkylinePx:0} pixels apart). {Help}");
+        if (f.Points > 0 && f.PointsPx > RefusedPointsPx) return (false, true, $"The marked points do not fit the terrain ({f.PointsPx:0} pixels apart). Check them. {Help}");
+        if (f.YawSpreadDeg > RefusedSpreadDeg) return (false, true, $"The direction is uncertain by about {f.YawSpreadDeg:0} degrees. {Help}");
+        if (f.YawSpreadDeg > SureSpreadDeg) return (false, false, $"The direction is uncertain by about {f.YawSpreadDeg:0.0} degrees. Mark more points.");
+        if (!byPoints && f.SkylinePx > SureSkylinePx) return (false, false, $"The horizon of the terrain fits the skyline of the photo only roughly ({f.SkylinePx:0} pixels apart). Mark points.");
+        if (f.Points > 0 && f.PointsPx > SurePointsPx) return (false, false, $"The marked points fit the terrain only roughly ({f.PointsPx:0} pixels apart). Check them.");
+        return (true, false, "");
+    }
+
+    /// <summary>
+    /// Of answers found from different starting widths, the one that fits best, and a very different width that fits about as well
+    /// (null when there is none). Fits are misfits: smaller is better.
+    /// </summary>
+    public static (int Best, int? Rival) ChooseWidth(IReadOnlyList<(double FocalPx, double Misfit)> found)
+    {
+        int best = 0;
+        for (int i = 1; i < found.Count; i++) if (found[i].Misfit < found[best].Misfit) best = i;
+        double limit = found[best].Misfit * 1.6 + 1.5;
+        int? rival = null;
+        for (int i = 0; i < found.Count; i++)
+        {
+            double ratio = found[i].FocalPx / found[best].FocalPx;
+            if ((ratio > OtherWidth || ratio < 1 / OtherWidth) && found[i].Misfit <= limit && (rival is null || found[i].Misfit < found[rival.Value].Misfit)) rival = i;
+        }
+        return (best, rival);
+    }
     const int N = 7; // yaw, pitch, roll, ln(focal), x, y, z
 
     sealed class Problem(SiteTerrain terrain, Skyline sky, IReadOnlyList<MarkedPoint> points, PoseStart start, int width, int height, Nearness? near)
@@ -167,18 +217,39 @@ public static class PoseSolver
         return Project(c, HorizonOf(t, c.Position, c.YawDeg - half, c.YawDeg + half)).ConvertAll(q => (q.U, q.V));
     }
 
+    /// <summary>
+    /// The camera of the photo. With a lens from the file or the user, one search. Without, one search from each of several widths of
+    /// view: the best is kept, and the answer is refused when a very different width fits about as well.
+    /// </summary>
     public static PoseResult Solve(SiteTerrain terrain, Skyline sky, IReadOnlyList<MarkedPoint> points, PoseStart start, int width, int height, Nearness? near = null, CancellationToken stop = default)
+    {
+        if (start.FocalKnown) return SolveFrom(terrain, sky, points, start, width, height, near, stop);
+        var found = StartFieldsDeg.Select(f => SolveFrom(terrain, sky, points, start with { FocalPx = width / 2.0 / Math.Tan(f * Math.PI / 360) }, width, height, near, stop)).ToList();
+        double unit = width / 1200.0;
+        var (best, rival) = ChooseWidth(found.ConvertAll(r => (r.Camera.FocalPx,
+            double.IsFinite(r.SkylineRmsPx) ? (r.SkylineRmsPx + (double.IsFinite(r.PointsRmsPx) ? r.PointsRmsPx / 3 : 0)) / unit : double.MaxValue)));
+        var chosen = found[best];
+        if (rival is not { } i || chosen.Refused) return chosen;
+        var (a, b) = (chosen.Camera.HorizontalFieldDeg, found[i].Camera.HorizontalFieldDeg);
+        return chosen with
+        {
+            Sure = false, Refused = true,
+            Why = $"Two very different widths of view fit almost equally well ({Math.Min(a, b):0} and {Math.Max(a, b):0} degrees). Give the width of view, or mark two or three points by hand.",
+        };
+    }
+
+    static PoseResult SolveFrom(SiteTerrain terrain, Skyline sky, IReadOnlyList<MarkedPoint> points, PoseStart start, int width, int height, Nearness? near, CancellationToken stop)
     {
         Problem New() => new(terrain, sky, points, start, width, height, near);
         var q = New();
         var r = new List<double>();
         double share = q.Columns.Length / 240.0;
         if (q.Columns.Length < 24 && points.Count < 3)
-            return new(q.Of(q.Origin), false, "Too little skyline in the photo. Mark at least three points in the photo and on the map.", double.NaN, double.NaN, share, double.NaN);
+            return new(q.Of(q.Origin), false, "Too little skyline in the photo. Mark at least three points in the photo and on the map.", double.NaN, double.NaN, share, double.NaN, true);
 
         // Coarse search. The tilt that brings the horizon to the right height is found first for each direction and lens.
         var starts = new List<(double Cost, double[] P)>();
-        double[] lenses = start.FocalKnown ? [0] : [-0.3, -0.15, 0, 0.15, 0.3];
+        double[] lenses = start.FocalKnown ? [0] : [-0.12, 0, 0.12];
         foreach (double lens in lenses)
             for (double dy = -start.YawSearchDeg; dy <= start.YawSearchDeg; dy += 1)
             {
@@ -241,16 +312,13 @@ public static class PoseSolver
         var cam = q.Of(end) with { YawDeg = Camera.Angle360(end[0]) };
         (double skyRms, double pointRms) = Misfit(terrain, sky, points, cam, q.Columns);
         double unit = width / 1200.0;
-        string why = "";
         // Other answers that fit about as well: a large difference is a second place, a small one is part of the uncertainty.
         var close = ends.FindAll(e => e.Cost < cost + 4);
         spread = Math.Max(spread, close.Where(e => Math.Abs(Camera.AngleDiff(e.P[0], end[0])) <= 3).Max(e => Math.Abs(Camera.AngleDiff(e.P[0], end[0]))) / 2);
         var rival = ends.Find(e => Math.Abs(Camera.AngleDiff(e.P[0], end[0])) > 3 && e.Cost < cost + 4);
-        if (rival.P is not null) why = $"Two directions fit almost equally well ({cam.YawDeg:0} and {Camera.Angle360(rival.P[0]):0} degrees). Mark more points.";
-        else if (spread > 1) why = $"The direction is uncertain by about {spread:0.0} degrees. Mark more points.";
-        else if (points.Count < 3 && skyRms > 14 * unit) why = $"The horizon of the terrain does not fit the skyline of the photo ({skyRms:0} pixels apart). Check the place, or mark points.";
-        else if (points.Count > 0 && pointRms > 25 * unit) why = $"The marked points do not fit the terrain ({pointRms:0} pixels apart). Check them.";
-        return new(cam, why == "", why, skyRms, pointRms, share, spread);
+        var (sure, refused, why) = Judge(new(cam.YawDeg, cam.HorizontalFieldDeg, skyRms / unit, pointRms / unit, points.Count, spread,
+            rival.P is null ? null : Camera.Angle360(rival.P[0])));
+        return new(cam, sure, why, skyRms, pointRms, share, spread, refused);
     }
 
     /// <summary>Middle-half RMS of the skyline (a fifth of the columns, the worst, left out) and RMS of the points, in pixels.</summary>

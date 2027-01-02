@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 namespace Fs.App.Tests;
 
 [TestClass]
+[DoNotParallelize] // one test changes the word for the device
 public sealed partial class DesktopWordsTests
 {
     private static readonly string[] Hints =
@@ -46,14 +47,41 @@ public sealed partial class DesktopWordsTests
     [DataRow(DesktopWords.ADDRESS_LABEL, "Desktop address")]
     [DataRow(DesktopWords.ADDRESS_PLACEHOLDER, "192.168.1.20")]
     [DataRow(DesktopWords.CONTINUE_BUSY, "Starting on this device…")]
-    [DataRow(DesktopWords.CONTINUE_FAILED, "This device could not start the run. Tap to try again.")]
-    [DataRow(DesktopWords.CLOSED_LINK_HELP, "Tap “Continue on this device” to run this scenario again here, from the start, with the fires and changes you marked. If this device cannot run the finer grid of this run, the button offers the standard detail instead. Until then the view keeps what the desktop had computed. Or open the menu (top left) and start a new scenario.")]
     public void Labels_OnScreen_ArePinned(string shown, string expected)
     {
         // Arrange
         // Act
         // Assert
         Assert.AreEqual(expected, shown);
+    }
+
+    /// <summary>
+    /// What:  the words of a failed continue and the help for a closed link, on a phone and on a computer.
+    /// Why:   a person with a mouse would be told to tap, or the words of a phone would change unseen.
+    /// ELI18: A phone says "Tap". A computer says "Click". The rest of the sentence is the same.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Desktop")]
+    [DataRow("phone", "Tap")]
+    [DataRow("computer", "Click")]
+    public void ClosedLinkWords_OnADevice_NameTheAction(string noun, string action)
+    {
+        // Arrange
+        var before = ThisDevice.Noun;
+        ThisDevice.Noun = noun;
+        try
+        {
+            // Act
+            var said = (DesktopWords.CONTINUE_FAILED, DesktopWords.CLOSED_LINK_HELP);
+
+            // Assert
+            Assert.AreEqual(($"This device could not start the run. {action} to try again.",
+                $"{action} “Continue on this device” to run this scenario again here, from the start, with the fires and changes you marked. If this device cannot run the finer grid of this run, the button offers the standard detail instead. Until then the view keeps what the desktop had computed. Or open the menu (top left) and start a new scenario."), said);
+        }
+        finally
+        {
+            ThisDevice.Noun = before;
+        }
     }
 
     /// <summary>

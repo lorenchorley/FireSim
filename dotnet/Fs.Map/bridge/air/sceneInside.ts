@@ -7,6 +7,7 @@ import type { FireField, FuelMap, SimSnapshot } from '../../../../src/core/types
 import type { LayerState } from '../../../../src/render/layers';
 import type { OverlayField } from '../../../../src/render/fields';
 import type { OverlayScale } from '../../../../src/render/legends';
+import type { CameraRig } from '../../../../src/render/cameraRig';
 import type { HeightField } from '../../../../src/render/heightfield';
 import type { FlameLayer } from '../../../../src/render/fireLayer';
 import type { SmokeLayer } from '../../../../src/render/smokeLayer';
@@ -20,6 +21,8 @@ export interface SceneInside {
   readonly scene: THREE.Scene;
   /** Uniforms shared by the materials: uVex, uViewport, uDpr, uExposure, uFogColour, uFogDensity. */
   readonly u: Record<string, THREE.IUniform>;
+  /** The camera; its controls hear the mouse and the fingers (middleDrag.ts). */
+  readonly rig: CameraRig;
   readonly motionQuery: MediaQueryList | null;
   readonly hf: HeightField | null;
   readonly terrainLayer: { readonly group: THREE.Object3D; setOverlay(field: OverlayField | null, scale: OverlayScale | null, fireDerived: boolean): void } | null;
@@ -50,7 +53,7 @@ export interface SceneInside {
   readonly measuring: boolean;
 }
 
-const NEEDED = ['renderer', 'scene', 'u', 'hf', 'terrainLayer', 'snap', 'fuel', 'layers', 'atmBase', 'heldStill', 'dirty', 'displayTime', 'timeFrom', 'timeTo', 'timeT0', 'timeDur', 'flames', 'smoke', 'embers', 'sky', 'vegetation', 'sampler', 'measuring'];
+const NEEDED = ['renderer', 'scene', 'u', 'rig', 'hf', 'terrainLayer', 'snap', 'fuel', 'layers', 'atmBase', 'heldStill', 'dirty', 'displayTime', 'timeFrom', 'timeTo', 'timeT0', 'timeDur', 'flames', 'smoke', 'embers', 'sky', 'vegetation', 'sampler', 'measuring'];
 
 export function insideOf(view: object): SceneInside {
   const missing = NEEDED.filter((k) => !(k in view));

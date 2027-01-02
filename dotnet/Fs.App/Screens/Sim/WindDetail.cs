@@ -81,7 +81,7 @@ public static class WindDetail
         "Where the ground rises or trees stand, the streaks bend around them, and small eddies are added behind them. These bends and eddies are added for looks, from the shape of the ground and the trees. The streaks also move faster than the real wind so that you can see them.";
     public const string EstimatedLine = "The fast tier's wind is estimated from the forecast and the shape of the ground. It is not simulated.";
     public static string StillLine => $"Your {ThisDevice.Noun} is set to reduce motion, so the streaks stand still.";
-    public const string PausedLine = "The streaks paused to save battery. Touch the screen to move them again.";
+    public static string PausedLine => $"The streaks paused to save battery. {ThisDevice.Say("Touch the screen", "Move the mouse")} to move them again.";
 
     private static string KindName(DetailKind k) => k switch
     {

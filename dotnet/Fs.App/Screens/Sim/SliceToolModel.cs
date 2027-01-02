@@ -397,8 +397,8 @@ public static class SliceToolModel
         {
             if (i.Verdict is { Why: { } why }) return PlaceWords(why, facts.MinLengthM, s.Candidate is not null);
             var place = PlaceLabel(placing);
-            if (s.Candidate is not null) return $"The mark shows where {placing} will go. Press {place}, or tap the map to move it.";
-            return $"Move the map until the cross is over {EndWord(placing)}, then press {place}. You can also tap the map.";
+            if (s.Candidate is not null) return $"The mark shows where {placing} will go. Press {place}, or {ThisDevice.Tap} the map to move it.";
+            return $"Move the map until the cross is over {EndWord(placing)}, then press {place}. You can also {ThisDevice.Tap} the map.";
         }
 
         if (facts.Issue is { } issue) return facts.Preset is { } preset ? PresetIssueWords(preset, issue, facts.MinLengthM, i.Fix) : IssueWords(issue, facts.MinLengthM, i.Fix);

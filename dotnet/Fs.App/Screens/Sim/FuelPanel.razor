@@ -18,7 +18,7 @@
         <p class="hint preset-about" aria-live="polite">@FuelPresets.PresetById(U.FuelPreset).Description</p>
         <Slider Label="Brush radius" Min="25" Max="400" Step="25" Value="U.BrushRadius" Format="@(v => $"{v} m")" ValueChanged="v => Ctx.Ui.Set(s => s with { BrushRadius = v })" />
         <Segmented TValue="string" Label="How" Options="Modes" Value="@(U.Drawing ? "paint" : "tap")" ValueChanged="SetMode" />
-        <p class="hint">@(U.Drawing ? "Paint over the area with your finger (the map is locked while painting)." : "Tap the map to brush a circle, or use the crosshair.")</p>
+        <p class="hint">@(U.Drawing ? $"{ThisDevice.Say("Paint over the area with your finger", "Hold the mouse button down and paint over the area")} (the map is locked while painting)." : $"{ThisDevice.TapTitle} the map to brush a circle, or use the crosshair.")</p>
         <Button Label="Brush at crosshair" Icon="crosshair" TestId="use-crosshair" OnClick="Crosshair" />
         <div class="edit-list">
             @if (Edits.Count > 0)
@@ -54,7 +54,7 @@
 </PanelShell>
 
 @code {
-    private static readonly IReadOnlyList<Option<string>> Modes = [new("tap", "Tap", Icon: "point"), new("paint", "Paint", Icon: "brush")];
+    private static readonly IReadOnlyList<Option<string>> Modes = [new("tap", ThisDevice.TapTitle, Icon: "point"), new("paint", "Paint", Icon: "brush")];
 
     [CascadingParameter] public SimContext Ctx { get; set; } = default!;
     [Parameter] public EventCallback OnClose { get; set; }
