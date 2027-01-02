@@ -81,7 +81,8 @@ public sealed partial class ThisDeviceTests
             ];
 
             // Assert
-            var typed = texts.Where(t => Hand().IsMatch(t)).Select(t => $"{Hand().Match(t).Value} in {t}").ToList();
+            // A literal that lost its "$" would show the name of the choice in place of the word.
+            var typed = texts.Where(t => Hand().IsMatch(t) || t.Contains("ThisDevice", StringComparison.Ordinal)).ToList();
             Assert.IsEmpty(typed, string.Join('\n', typed));
         }
         finally
