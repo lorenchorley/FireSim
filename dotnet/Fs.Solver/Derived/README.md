@@ -14,6 +14,20 @@ They are off. `SimulationOptions.Derived = new DerivedOptions { Ash = true, Leaf
 The layers exist only when the fields are on. A checkpoint holds a copy of each field, outside the byte count of the ring
 (at most 9 copies).
 
+The app turns them on only for a run that starts with the look H13 or H15 on (`Fs.App/LookNeeds.cs`).
+
+Extra time of both fields together, in % of the rest of the calculation (commit 261140e4, eight readings each, settled code,
+other work on the computer; single readings from 0.5 to 5.0 %):
+
+| Run | Extra time |
+|---|---|
+| Katoomba 3 km, fast, 30 minutes | 3.0 % |
+| Katoomba 6 km, fast, 2 hours | 3.0 % |
+| Warrumbungles 6 km, fast, 2 hours | 4.3 % |
+| Katoomba 3 km, standard, 2 hours | 0.7 % |
+
+The goal was 3 %. The Warrumbungles run is over it, so the fields stay off unless a look needs them.
+
 "Chosen" below means: no published source was found, the value is a judgement. "Not read" means: the number comes from a
 summary, a search result or another paper that quotes the source, not from the source itself.
 
