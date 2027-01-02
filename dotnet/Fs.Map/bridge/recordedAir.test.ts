@@ -9,7 +9,7 @@ const PICTURES = [7200, 7260, 7440, 7500, 7680, 7800];
 
 /** The slice of the air of the picture at `t`: the wind says which one it is. */
 const sliceOfPicture = (t: number): SliceData =>
-  makeSliceData({ columns: 4, rows: 3, a: [0, 0], b: [300, 0], zMin: 0, zMax: 200, topAsl: 200, ground: () => 0, modelGround: () => 0, wind: () => [t / 1000, 0, 0], airTime: t, shownTime: t });
+  makeSliceData({ kind: 'prognostic', columns: 4, rows: 3, a: [0, 0], b: [300, 0], zMin: 0, zMax: 200, topAsl: 200, ground: () => 0, modelGround: () => 0, wind: () => [t / 1000, 0, 0], airTime: t, shownTime: t });
 
 /** The recorder of the map after it was given every picture. */
 function recorded(): { rec: SliceRecorder; line: SliceData['line'] } {
@@ -30,7 +30,7 @@ describe('recordedAirDue', () => {
     // Act
     const due = recordedAirDue(PICTURES, 7620, 7500);
     // Assert
-    expect([due, rec.read(line, 7620, 'diagnosed', 7500, null)?.recordedAt ?? null]).toEqual([null, null]);
+    expect([due, rec.read(line, 7620, 'prognostic', 7500, null)?.recordedAt ?? null]).toEqual([null, null]);
   });
 
   /** What:  the answer for every half minute of the recording, against the real recorder.
@@ -44,7 +44,7 @@ describe('recordedAirDue', () => {
     // Act
     const due = shown.map((t) => recordedAirDue(PICTURES, t, keyframe(t)));
     // Assert
-    expect(due).toEqual(shown.map((t) => rec.read(line, t, 'diagnosed', keyframe(t), null)?.recordedAt ?? null));
+    expect(due).toEqual(shown.map((t) => rec.read(line, t, 'prognostic', keyframe(t), null)?.recordedAt ?? null));
   });
 
   /** What:  the answer when the recorder missed the picture at 7440.
@@ -59,7 +59,7 @@ describe('recordedAirDue', () => {
     // Act
     const due = recordedAirDue(PICTURES, 7470, 7200);
     // Assert
-    expect(due).not.toBe(rec.read(line, 7470, 'diagnosed', 7200, null)?.recordedAt ?? null);
+    expect(due).not.toBe(rec.read(line, 7470, 'prognostic', 7200, null)?.recordedAt ?? null);
   });
 });
 
