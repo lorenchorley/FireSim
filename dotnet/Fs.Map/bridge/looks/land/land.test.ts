@@ -8,6 +8,7 @@ import { flamesOf, FlameKind } from './plantFlames';
 import { inPicture, planPlants, ROOM_LIST, ROOM_SHADER } from './plantPlan';
 import { SPECIES_STEP } from './plantsGlsl';
 import { PlantStore } from './plantStore';
+import { PlantWind } from './plantWind';
 import { PlantPart, plantMesh } from './treeMaker';
 import { TreesLook } from './treesLook';
 import { DampMap } from './country';
@@ -249,7 +250,7 @@ describe('TreesLook', () => {
   it.each([[false, true], [true, false]])('TreesLook says that it is ready without plants only when the trees are hidden (shown: %s, rule 5)', (visible, expected) => {
     // Arrange
     const vegetation = { group: { visible }, style: 'natural', crownSource: () => ({ serial: 1, sets: () => [] }) };
-    const look = new TreesLook({ vegetation, snap: null, fuel: null } as unknown as SceneInside, new PlantStore(), new DampMap());
+    const look = new TreesLook({ vegetation, snap: null, fuel: null } as unknown as SceneInside, new PlantStore(), new DampMap(), new PlantWind());
     look.setOn(new Set(['g15'] as const));
     // Act
     const ready = look.prepare(null as unknown as THREE.WebGLRenderer, new THREE.PerspectiveCamera());

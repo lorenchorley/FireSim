@@ -13,6 +13,7 @@ import { VegGroup } from '../../../../../src/render/vegetationPlacement';
 import { Crown, NEVER } from './plantFire';
 import { lightOf } from './landInside';
 import { isLow, type PlantStore } from './plantStore';
+import type { PlantWind } from './plantWind';
 import { FLAMES_FRAG, FLAMES_VERT } from './plantFlamesGlsl';
 
 export const FlameKind = { Grass: 0, Shrub: 1, Bark: 2, Crown: 3 } as const;
@@ -64,7 +65,7 @@ export class PlantFlamesLook implements Look {
   private camera: THREE.Camera | null = null;
   flames = 0;
 
-  constructor(private readonly inside: SceneInside, private readonly store: PlantStore, view: Record<string, THREE.IUniform>, private readonly fields: LookFields, private readonly tier: 'low' | 'medium' | 'high' = 'high') {
+  constructor(private readonly inside: SceneInside, private readonly store: PlantStore, view: Record<string, THREE.IUniform>, private readonly fields: LookFields, wind: PlantWind, private readonly tier: 'low' | 'medium' | 'high' = 'high') {
     this.group.name = 'look-plant-flames';
     this.group.visible = false;
     const card = new THREE.PlaneGeometry(2, 1);
@@ -73,7 +74,7 @@ export class PlantFlamesLook implements Look {
     this.geometry.setAttribute('position', card.getAttribute('position'));
     this.geometry.setAttribute('aFlame', new THREE.InstancedBufferAttribute(new Float32Array(MOST[tier] * 4), 4));
     this.geometry.instanceCount = 0;
-    const uniforms = { ...store.u, uNoise: view.uNoise!, uLean: view.uLean!, uLookClock: view.uClock!, uLasts: { value: [...LASTS] } };
+    const uniforms = { ...store.u, ...wind.u, uNoise: view.uNoise!, uLean: view.uLean!, uLookClock: view.uClock!, uLasts: { value: [...LASTS] } };
     // No depth: written depth would cut the flames with volume (G4) with hard edges.
     this.material = new THREE.ShaderMaterial({
       vertexShader: FLAMES_VERT, fragmentShader: FLAMES_FRAG, uniforms, toneMapped: false, side: THREE.DoubleSide, transparent: true, depthWrite: false,

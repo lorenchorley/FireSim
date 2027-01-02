@@ -479,6 +479,23 @@ Where no species fits, the model of before stands: in a place that no source nam
 
 **Measuring.** The page of `build-looks-page.mjs` has the button "Measure the local trees": it switches K2 on and gives the longest wait of the page while the models are made, then compares the map without and with K2 in turn, with draw calls and triangles.
 
+**H18, wind in grass and trees, and G18, wind you can see** (G18 is a part of H18 and is off in every quality)
+
+| From the simulation | Decoration |
+|---|---|
+| Which way and how far a plant bends: the simulated wind near the ground (its 10 m wind) at the place of the plant, which the fire changes too in the standard and high detail. Without simulated air: the wind of the weather, the same everywhere | How far a tree bends for a wind (at most about a fifth of its height; grass and shrubs up to half), how fast it swings |
+| Gusts travel with the mean of that wind over the map | The gusts themselves: the simulation has no gusts of this size. A plant gets 0.45 to 1.55 times its usual bend, and its usual bend on average |
+| Plants whose leaves the fire took catch 30 % of the wind, burnt shrubs 15 %, brown crowns down to 75 % | These shares |
+| Waves run over open ground with grass, heath or open woodland in the map of fuels, and not where the fire has been | That a gust is pale and the grass between two gusts dark |
+| Leaves and dust move with the wind at the eye. They come from about 4 m/s on. Leaves where the map has trees, dust on dry open ground, none of them where the fire has been | Their number, size and single paths. They are not embers and not ash |
+| G18: a ribbon runs along the simulated wind, at its real speed, for 6 seconds | Where it starts, and that it runs 1.5 to 10 m above the ground. The wind is that of 10 m |
+
+A new result of the simulation comes in over 1.5 seconds, so no plant jumps. *Calm picture*, and a system that asks for less motion, stop all of it: the plants keep the bend of the simulated wind, the ribbons stand, there are no flying leaves. With a coloured layer or the plain ground on, waves, leaves, dust and ribbons are left out (rule 3); the plants still bend. The switch for swaying trees in the layers still stops the plants.
+
+The own trees of G15, K2, J11 and J15 bend with H18. With G15 off, today's trees sway as today. The flames of G4 lean by their own rule (J4).
+
+**How it is drawn.** `land/plantWind.ts` holds the wind as one small picture and the one function that bends a plant. The close mesh, the simple one, the far picture and the flames of a crown all use it. For this the far picture is a card in three parts, not one: about 28,000 triangles more for 7,000 far trees, also with H18 off. Speed: not measured yet.
+
 **G6, hot air** (`looks/camera/hotAirLook.ts`)
 
 | From the simulation | Decoration |

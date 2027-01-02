@@ -19,6 +19,8 @@ import type { FieldName, Look, LookFrame, TodayPart } from './lookTypes';
 import { cleanLooks, type LookId } from './looks';
 import { PlantFlamesLook } from './land/plantFlames';
 import { PlantStore } from './land/plantStore';
+import { PlantWind } from './land/plantWind';
+import { WindLook } from './land/windLook';
 import { GroundFirst } from './land/groundFirst';
 import { TreesLook } from './land/treesLook';
 import { DampMap } from './land/country';
@@ -94,6 +96,7 @@ export class LookHost {
   private readonly fields = new LookFields();
   private readonly plants = new PlantStore();
   private readonly damp = new DampMap();
+  private readonly wind = new PlantWind();
   private readonly groundFirst = new GroundFirst();
   private picture: THREE.WebGLRenderTarget | null = null;
   private joined: THREE.WebGLRenderTarget | null = null;
@@ -133,9 +136,10 @@ export class LookHost {
     this.volume = new VolumeLook(this.view, this.fields);
     this.add(this.volume);
     this.add(new GroundLook(inside, this.view, this.damp));
-    this.add(new TreesLook(inside, this.plants, this.damp, tier));
-    this.add(new UndergrowthLook(inside, this.damp, tier));
-    this.add(new PlantFlamesLook(inside, this.plants, this.view, this.fields, tier));
+    this.add(new TreesLook(inside, this.plants, this.damp, this.wind, tier));
+    this.add(new UndergrowthLook(inside, this.damp, this.wind, tier));
+    this.add(new PlantFlamesLook(inside, this.plants, this.view, this.fields, this.wind, tier));
+    this.add(new WindLook(inside, this.view, this.wind, tier));
     this.add(new EmberLook(this.view));
     this.add(new FineLook(this.view));
     this.add(new SkyLook(this.view, this.fields));
@@ -505,6 +509,7 @@ export class LookHost {
     for (const l of this.looks) l.dispose();
     this.fields.dispose();
     this.plants.dispose();
+    this.wind.dispose();
     this.groundFirst.dispose();
     if (this.compose) this.drop(this.compose);
     if (this.composeNext) this.drop(this.composeNext);

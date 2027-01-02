@@ -1,9 +1,12 @@
 /** Shader text of the flames at the plants (H3): cards that face the eye, with the shape of a flame from the shared noise. */
 import { FOG, TONEMAP } from '../../../../../src/render/glsl';
 import { PLANT_READ } from './plantsGlsl';
+import { WIND_BEND, WIND_READ } from './plantWind';
 
 export const FLAMES_VERT = /* glsl */ `
 ${PLANT_READ}
+${WIND_READ}
+${WIND_BEND}
 uniform float uVex; uniform float uTime; uniform float uClock; uniform float uPxPerRad;
 uniform vec2 uTopFade; uniform vec2 uLean; uniform float uLasts[4];
 uniform float uSway; uniform vec2 uWindDir; uniform vec3 uSwayAmp;
@@ -47,7 +50,11 @@ void main() {
   float lean = kind > 1.5 && kind < 2.5 ? 0.12 : 0.85;
   vec3 up = normalize(vec3(uLean.x * lean, 1.0, -uLean.y * lean));
   vec3 right = normalize(cross(up, toCam / dist));
-  if (kind > 2.5 && uSway > 0.5) foot.xz += uWindDir * uSwayAmp.x * pow(at.y / H, 1.7) * H;
+  if (kind > 2.5 && uSway > 0.5) {
+    // With the crown that it burns in.
+    if (uWindOn > 0.5) foot += windBend(place.xy, at.y / H, H, shape.yz, sailOf(uTime - fire.x, 1.0, 0.0, 1.0));
+    else foot.xz += uWindDir * uSwayAmp.x * pow(at.y / H, 1.7) * H;
+  }
   vec3 world = foot + right * position.x * wide + up * (position.y * 1.12 - 0.06) * high + toCam / dist * 0.25 * wide;
   vAt = vec2(position.x, position.y);
   vFlame = vec4(r1 * 7.0 + shape.y * 13.0 + aFlame.z, wide, high, strong);
