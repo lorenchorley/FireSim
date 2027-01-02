@@ -10,7 +10,7 @@
  * eye=EAST,NORTH,UP,AZIMUTH,DOWN (a free view: metres, metres over the ground, degrees)  view=level (the app's eye level, at this place, UP and DOWN are not used)
  */
 import { createMap } from '../bridge/bridge';
-import { cleanLooks, LOOKS } from '../bridge/looks/looks';
+import { cleanLooks, LOOKS, VIEWS } from '../bridge/looks/looks';
 import type { SceneView } from '../../../src/render/SceneView';
 import { fireLight, nearestFire } from '../bridge/looks/sky/fireLight';
 import { lossAt } from '../bridge/looks/sky/smokeShade';
@@ -34,6 +34,8 @@ const el = (id: string): HTMLElement => document.getElementById(id)!;
 const say = (text: string): void => void (el('facts').textContent = text);
 
 const params = new URLSearchParams(((window as any).__looksHash ?? location.hash).replace(/^#/, ''));
+/** Every look, without the other ways to see the map (heat camera, ...). */
+const EVERYTHING = cleanLooks(LOOKS.map((l) => l.id)).filter((id) => !VIEWS.has(id));
 
 async function main(): Promise<void> {
   const packed = __RUN__;
@@ -61,13 +63,14 @@ async function main(): Promise<void> {
   map.setLayers({ insightMarkers: false, isochroneMinutes: 0, wind: 'off', embers: params.get('embers') !== '0', vegetation: params.get('trees') !== '0', ...(params.get('overlay') ? { overlay: params.get('overlay') } : {}) } as any);
   view = (window as any).__firesim.view as SceneView;
   setSize(params.get('size') ?? '');
-  // The recorded runs start at noon.
+  // The recorded runs start at noon, those of four hours at 14:00 (summer time in the east of Australia).
+  const begins = (scenario.startTime / 3600e3 + 11) % 24;
   const setHour = (hour: number): void => {
-    view.setStartTime(scenario.startTime + (hour - 12) * 3600e3);
+    view.setStartTime(scenario.startTime + (hour - begins) * 3600e3);
     (el('hour') as HTMLInputElement).value = String(hour);
     el('clock').textContent = ` ${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`;
   };
-  setHour(12 + (params.get('night') ? 12 : Number(params.get('hours') ?? 0)));
+  setHour(begins + (params.get('night') ? 12 : Number(params.get('hours') ?? 0)));
   const snaps = await Promise.all(packed.snaps.map(async (s) => {
     const m = decodeValue(await open(s.data)) as any;
     const snap = m.snapshot ?? m;
@@ -169,7 +172,7 @@ async function main(): Promise<void> {
   };
 
   const names = map.looks();
-  const chosen = new Set((params.get('looks') ?? cleanLooks(LOOKS.map((l) => l.id)).join()).split(',').filter(Boolean));
+  const chosen = new Set((params.get('looks') ?? EVERYTHING.join()).split(',').filter(Boolean));
   for (const l of names.filter((n) => n.built)) {
     const label = document.createElement('label');
     const box = document.createElement('input');
@@ -215,7 +218,7 @@ async function main(): Promise<void> {
   const f = (v: number | null | undefined): string => (v === null || v === undefined ? '-' : v.toFixed(1));
   let measuring = false;
   // Today, flames (then with J1, J2, J4), smoke (then with J5), both without and with the smoke over the front (H4), everything of the page.
-  const MEASURED: any[] = [[], ['g4', 'h1'], ['g4', 'h1', 'j1', 'j2', 'j4'], ['g9', 'h6', 'h7', 'j7'], ['g9', 'h6', 'h7', 'j5', 'j7'], ['g4', 'h1', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'h4', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'j1', 'j2', 'j4', 'h4', 'g9', 'h6', 'h7', 'j5', 'j7'], cleanLooks(LOOKS.map((l) => l.id))];
+  const MEASURED: any[] = [[], ['g4', 'h1'], ['g4', 'h1', 'j1', 'j2', 'j4'], ['g9', 'h6', 'h7', 'j7'], ['g9', 'h6', 'h7', 'j5', 'j7'], ['g4', 'h1', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'h4', 'g9', 'h6', 'h7', 'j7'], ['g4', 'h1', 'j1', 'j2', 'j4', 'h4', 'g9', 'h6', 'h7', 'j5', 'j7'], EVERYTHING];
   setInterval(() => {
     if (measuring) return;
     const s = map.lookStats();

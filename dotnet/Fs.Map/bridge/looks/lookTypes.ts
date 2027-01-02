@@ -83,6 +83,8 @@ export interface Look {
    * and uSmokeNear. What it writes there is used by the smoke and by every look, not by the materials of src/render.
    */
   light?(view: Record<string, THREE.IUniform>, inside: SceneInside): void;
+  /** True: its `finish` replaces the whole picture now (the heat camera). The costly walk through flames and smoke is then left out. */
+  covers?(inside: SceneInside): boolean;
   /** Its own reduced picture, before the pieces are put together. */
   march?(frame: LookFrame): void;
   readonly compose?: ComposePiece;

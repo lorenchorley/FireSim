@@ -60,6 +60,10 @@
                      Focus="FocusToolsMenu" />
             <MapLegend Context="_panels!.Context" OnOpenLayers="() => SelectTool(ToolId.Layers)" />
             <WindDetailChip @ref="_windDetail" Context="_panels.Context" />
+            @if (_lookView is { } lookView)
+            {
+                <ViewKeyCard View="lookView" Hidden="ViewKey.Hidden(lookView.Id, _layers.Get())" OnClose="() => OpenLookView(null)" />
+            }
             <button type="button" class="map-credit tap" data-testid="map-credit" hidden="@(_credit.Length == 0)" title="@_credit" aria-label="@CreditLabel"
                     @onclick="() => Host.OpenDatasets()"><span class="map-credit-text">@_credit</span></button>
             <div class="panel-host">
@@ -161,6 +165,7 @@
     private bool _hasImagery;
     private (double X, double Y)? _user;
     private PictureControl? _picture;
+    private Fs.Map.MapLook? _lookView;
     private PictureNotice? _notice;
     private int _noticeId;
     private bool _hidden;
@@ -198,6 +203,8 @@
             await _view!.SetViewMode(m.Mode);
         }) { Icon = m.Icon, Toggle = true, Class = "view-btn", DataName = "mode", DataValue = m.Mode }).ToList();
         _viewItems.Add(new MapMenu.Item("fly-fire", "Fly to the fire", FlyToFire) { Icon = "flame", TestId = "fly-fire" });
+        foreach (var v in ViewKey.Offered(Host.Params.OnComputer, Host.Params.MapKind))
+            _viewItems.Add(new MapMenu.Item(v.Id, v.Name, () => OpenLookView(v)) { Icon = ViewKey.Icon(v.Id), Toggle = true, TestId = $"view-{v.Id}", On = () => _lookView?.Id == v.Id });
         _user = OnGround(Position);
         if (_user is { } me) _viewItems.Add(new MapMenu.Item("fly-me", "My position", () => FlyTo(me.X, me.Y, 1500)) { Icon = "gps", TestId = "fly-me" });
         _viewItems.Add(new MapMenu.Item("compass", "North up", () => _view!.SetHeading(0).AsTask()) { Custom = Needle, TestId = "compass" });
@@ -297,6 +304,23 @@
         StateHasChanged();
         _ = _panels.Restore();
         await _session.Start();
+    }
+
+    /// <summary>Opens another way to look at the map, or closes the one that is open: null, or the same one again.</summary>
+    private async Task OpenLookView(Fs.Map.MapLook? view)
+    {
+        if (_picture is null) return;
+        _lookView = view?.Id == _lookView?.Id ? null : view;
+        if (_lookView?.Id == ViewKey.Helicopter && U.ViewMode != "orbit")
+        {
+            // The flight is in the 3-D view: the top view and eye level hold the camera.
+            _ui.Set(s => s with { ViewMode = "orbit" });
+            await _view!.SetViewMode("orbit");
+        }
+
+        StateHasChanged();
+        await _picture.SwitchView(_lookView?.Id);
+        Host.Announce(_lookView is null ? "Back to the normal picture." : $"{_lookView.Name}. {_lookView.Text}");
     }
 
     private static LayerState With(LayerState l, StartLayers s) => l with { Flames = s.Flames, Smoke = s.Smoke, Embers = s.Embers, Vegetation = s.Vegetation };

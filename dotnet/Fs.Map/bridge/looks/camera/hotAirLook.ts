@@ -29,21 +29,23 @@ void main() {
   vec2 uv = (floor(gl_FragCoord.xy) + 0.5) / uLowSize;
   float dist;
   vec3 ro = uCameraPlace, rd = viewRay(uv, texelFetch(uDepth, ivec2(uv * uFullSize), 0).r, dist);
-  float lean = length(uLean) * 0.85, reach = min(3.2 * uTallest + 6.0, 90.0);
+  float leanMost = uLeanMost * 0.85, reach = min(3.2 * uTallest + 6.0, 90.0);
   float t = 0.0, end = min(dist, 3000.0), hot = 0.0, where = 0.0;
   vec2 bend = vec2(0.0);
   for (int i = 0; i < 30; i++) {
     if (t >= end) break;
     vec3 p = ro + rd * t;
     float h = p.z - groundAt(p.xy);
-    vec2 q = p.xy - uLean * max(h, 0.0) * 0.85;
-    float gap = freeAround(q) / (1.0 + lean);
+    // The lean of the flames at this place, and what stands below along it.
+    if (uLeanOn) freeAround(p.xy); else lean = uLean;
+    vec2 q = p.xy - lean * max(h, 0.0) * 0.85;
+    float gap = freeAround(q) / (1.0 + leanMost);
     if (gap <= 0.0) gap = (h - reach) * 0.6;
     if (gap > 0.0) { t += max(gap, 0.5 + 0.004 * t); continue; }
     vec2 at = (q - uFlamePlace.xy) / uFlamePlace.zw;
     vec4 a = textureLod(uFlameTime, at, 0.0), b = textureLod(uFlameBody, at, 0.0);
     float since = uTime - uFlameZero - a.x, tall = max(b.x, 0.3);
-    float here = smoothstep(0.5, 0.75, a.w) * smoothstep(0.0, 20.0, since) * (1.0 - smoothstep(a.z * 0.55, a.z * 1.35, since));
+    float here = smoothstep(0.0, 0.22, a.w) * smoothstep(0.0, 20.0, since) * (1.0 - smoothstep(a.z * 0.55, a.z * 1.35, since));
     float front = 1.0 - smoothstep(0.55, 1.35, since / clamp(a.y, 1.0, a.z * 0.9));
     float way = max(0.3 * (tall + 2.0), 0.02 * t);
     float air = here * (0.25 + 0.75 * front) * (0.4 + 0.6 * b.y) * smoothstep(0.0, 0.6 * tall, h) * exp(-max(h - tall, 0.0) / (1.3 * tall + 1.5)) * way / (tall + 3.0);

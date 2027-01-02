@@ -251,8 +251,8 @@ describe('LookHost', () => {
     // Arrange
     const v = fakeView();
     const host = new LookHost(v.inside);
-    host.add(plainLook({ ids: ['h20'], broken: true, prepare: () => false }));
-    (host as unknown as { on: Set<string> }).on = new Set(['h20']);
+    host.add(plainLook({ ids: ['h19'], broken: true, prepare: () => false })); // H19 is not built: no other look answers to it
+    (host as unknown as { on: Set<string> }).on = new Set(['h19']);
     // Act
     v.frame();
     await new Promise((done) => setTimeout(done, 40));

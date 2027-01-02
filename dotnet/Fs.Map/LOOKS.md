@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: what can be drawn has `built: true` in [`looks.ts`](bridge/looks/looks.ts), and the same in `MapLooks.cs`. The others are in the list as not built, so *Settings* does not show them.
+State: what can be drawn has `built: true` in [`looks.ts`](bridge/looks/looks.ts), and the same in `MapLooks.cs`. The others are in the list as not built, so *Settings* does not show them. The heat camera, the heat lens, the training lines and the helicopter (H20, J19, J20, J18) are opened in the *View* menu of the map, on a computer.
 
 ## The seam
 
@@ -412,6 +412,21 @@ Trees throw no beams: single trees are not in the simulation.
 
 **H19, storm made by the fire**: not built, because the simulation never gets there (measured on 26 December 2026). The simulation has its own test: the top of the plume (`plumeTopASL`) stands 500 m or more over the height where its air gives cloud (`plumeLclASL`); its warning card uses the same limit. In eight runs the plume never reached that height at all: Katoomba 3 km for 30 minutes in the weather `hot-nw-sw-change` and `catastrophic-black-summer`, and Katoomba and the Warrumbungles 6 km for 4 hours in these two and in `mild-spring-hr`, all in the fast tier. The strongest fire had 202 GW. The card "Fire thunderstorm possible" does appear in the recorded 30-minute runs, but it speaks of unstable air, not of a cloud that is there: it must not switch the look on. Before anybody builds H19, a run must pass the test, and the two heights must be added to the snapshot, which does not carry them.
 
+**J17, the wind change** (`sky/windTurn.ts`, `sky/windLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| When: the wind of the run now, against its wind one hour before. Dust starts at a turn of 15 degrees and is complete at 45. Without a turn there is none, however strong the wind | That there is dust: the simulation has none. Its thickness (a layer of about 14 m), and its colour |
+| Where: only at places whose own simulated wind has turned by more than 20 degrees | How far it drifts from the loose ground: 360 m |
+| How much: the gusts, the moisture of the dead fuel, rain (none), and the ground: ash where the fire passed more than ten minutes ago, else grass and bare ground, little under trees | How loose each kind of ground is |
+| Which way it runs, and how fast: the mean wind of the run | The streaks |
+
+- **No line of dust and cloud.** The first idea of J17 was a line that crosses the map. The simulation has no such line: in `hot-nw-sw-change` the weather turns from 310 to 230 degrees within an hour (half of it two hours after the start), and it turns everywhere at once. Measured on 27 December 2026 on `katoomba6-fast-4h` (every five minutes) and `katoomba3-standard-4h` (air in three dimensions; six times). At two hours the middle of all places has turned by 53 % at 10 m, 663 m and 2,794 m alike in the first run, and by 50 %, 49 % and 50 % in the second. The spread between places is the shape of the land: it is there before the change as well, and it is widest near the ground.
+- **Not low first, then high.** For the same reason the smoke does not turn near the ground first.
+- **The smoke swings round, and the long side of the fire becomes its front:** both are simulated and drawn by G9 and G4. In `katoomba6-fast-4h` 59 % of the power of the new fire ran to the east at 1 h 45 min, and 67 % to the north at 2 h 10 min.
+- **At most 32 % is hidden** of what lies behind the dust, 13 % at night: burnt ground must stay dark, because it can be a refuge. Coloured layers, zones and coded trees: no dust (rule 3).
+- The wind before comes from what was shown, or, after a jump in time, from the weather of the scenario. A change that a trainer adds is known only when the run was shown before it.
+
 While a coloured layer, the zones or coded trees are shown, G10 is off, and G19, H9 and J6 leave ground and trees as today draws them (rule 3). Only the sky and the smoke change.
 
 G19 is the one look that lights today's materials. It writes its light into the shared uniforms of the view just before the scene is drawn and puts today's values back right after (`SkyLook.light` and `SkyLook.march`). The setting *Night lighting* keeps its effect.
@@ -547,7 +562,49 @@ It moves places, it never changes a colour. What stands before the hot air stays
 - **Coloured lines** (wind streaks, wind arrows, particles of the air) are drawn after the camera while it is on, as embers and names are. Their colours stay those of the key, but smoke does not hide them.
 - **Less motion:** the exposure stays where it was when the camera was switched on.
 
-**Cost of the two.** Measured on the owner's computer (Intel Arc 140T) at 1024 x 576, commit 1521b285: G20 adds 0.8 ms to the joining, G6 0.3 to 0.8 ms to the smaller pictures. Together 1.1 to 1.9 ms in every view and detail; the limit is 3 ms at 0.78 million pixels. Both are on from *Balanced*.
+**H20, heat camera, and J19, heat lens** (`looks/camera/heatLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where the front is and when it came to each place; the flame height there | How ground cools: fast in the first minutes, then for hours. This is an assumption, the simulation has no temperature of the ground |
+| Flames: the same shape as G4, from the simulated flames | How hot each part of a flame looks |
+| Hidden hot places: only in cells that the simulation still counts as burning, also under smoke | Where in the cell the glowing spots are, and their size |
+| The height of the sun | Warmer slopes towards the sun, cooler plants, small differences of the ground, the grain of the picture |
+
+- **The scale has no degrees.** The key on the map says that it compares places.
+- **Smoke is not drawn:** heat goes through it. A real camera loses a little behind thick smoke.
+- **Embers** are drawn over the picture in their own colours, as names and icons are.
+- **The lens** follows the mouse. Without a mouse it stands in the middle and the map moves under it.
+- Under the full heat camera the walk through flames and smoke of G4 and G9 is left out (`covers` in `lookTypes.ts`).
+- The flames are the text of `volume/marchGlsl.ts`. A new value that this text reads must be given to the heat camera too; `views.test.ts` says so.
+
+**J20, real picture with training lines** (`looks/camera/linesLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Orange: the edge of the fire at the shown time. Pale: the same edge earlier, every 1 to 1,440 minutes, never more than about six lines. Both are lines of equal arrival time, blended between the cells as today's ground does | The width of the lines and their dark rim |
+
+- **With K1 on,** the edge of now is the line of K1 (orange where it burns, dark where it is out, also through smoke). J20 then draws only the earlier edges.
+- **"Where it may be next" is not drawn:** the simulation does not give it (rule 2).
+- Lines of the past are left out in cells at the edge that have not all burnt, and where they would run into each other.
+
+**H20, J19 and J20** are drawn after the film camera, so that exposure cannot change their colours. While a coloured layer is shown they are off (rule 3), and the key on the map says so.
+
+**J18, from the helicopter** (`looks/camera/helicopterLook.ts`, `frontFlight.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where it flies: cells that burn and lie beside ground that has not burnt. In each of 48 directions from the middle of the fire the strongest of them counts, and their places are evened out a little | How fast: 170 m in 12 seconds of real time, whatever the speed of the run, then a rest of 0.8 s |
+| From which side it looks: from where the wind of the run comes, so the smoke goes away from the eye | How high: 250 m over the front, 300 m beside it, higher where a hill or a cliff stands between |
+
+- **It draws nothing.** The smoke and its gaps are those of the map. So it flies over coloured layers too.
+- **The rest is needed:** the map places its trees anew only after the camera has stood still for 0.35 s.
+- **A hand on the map** stops the flight; it goes on 10 s later. "Fly to the fire", the top view and eye level stop it as well.
+- **Less motion** (a setting of the system): one still place over the front, no flight. **Nothing burns:** the camera does not move.
+
+**Flashing (rule 4).** Checked near the front at minute 24, with the 33 looks that were built on 27 December 2026 (commit 5df30323): 28 pictures at 12 per second, 480 x 270, in 16 x 9 blocks. A swing is a change of light of 10 % or more. The limit is 3 flashes (6 swings) in a second. Most swings in a second in one block: 1 by day, 2 at night; 2 with the heat camera (commit 0f15d665, before G5 and K1, which it covers). Saturated red was not checked on its own.
+
+**Cost of G6 and G20.** Measured on the owner's computer (Intel Arc 140T) at 1024 x 576, commit 1521b285: G20 adds 0.8 ms to the joining, G6 0.3 to 0.8 ms to the smaller pictures. Together 1.1 to 1.9 ms in every view and detail; the limit is 3 ms at 0.78 million pixels. Both are on from *Balanced*.
 
 ## How to add a look
 

@@ -95,14 +95,14 @@ public static class MapLooks
         new("j3", "The range at night", true, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "The fire lights smoke and cloud from below in red."),
         new("j6", "Copper light", true, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Smoke before the sun turns the day copper."),
         new("j16", "Cliff country at sunset", false, LookGroup.Sky, LookControl.Small, LookFrom.Light, "Orange rock walls and blue ridges."),
-        new("j17", "The wind change", false, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "A line of dust and cloud arrives with the new wind."),
+        new("j17", "The wind change", true, LookGroup.Sky, LookControl.Switch, LookFrom.Everything, "While the wind turns, dust and ash blow over open and burnt ground in the new direction."),
         // Camera
         new("g6", "Hot air", true, LookGroup.Camera, LookControl.Small, LookFrom.Light, "The view trembles above the flames."),
         new("g20", "Film camera", true, LookGroup.Camera, LookControl.Switch, LookFrom.Balanced, "Brightness that adapts to the flames, and glare."),
-        new("h20", "Heat camera", false, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "The view of a fire crew's heat camera."),
-        new("j18", "From the helicopter", false, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "A slow flight along the front."),
-        new("j19", "Heat lens", false, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "A round window shows the heat camera."),
-        new("j20", "Real picture with training lines", false, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "Lines on the ground show where the front is and was."),
+        new("h20", "Heat camera", true, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "The view of a fire crew's heat camera."),
+        new("j18", "From the helicopter", true, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "A slow flight along the front."),
+        new("j19", "Heat lens", true, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "A round window shows the heat camera."),
+        new("j20", "Real picture with training lines", true, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "Lines on the ground show where the front is and was."),
     ];
 
     /// <summary>The known, built looks of a saved list, each once, in the order of <see cref="All"/>; of two styles of one thing, the first; a part only with the looks that it needs. Anything else is left out.</summary>

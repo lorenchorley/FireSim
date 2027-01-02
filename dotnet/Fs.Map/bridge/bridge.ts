@@ -91,7 +91,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
   let stopMeasuring = false;
   const lookHost = (): LookHost => {
     if (looks) return looks;
-    looks = new LookHost(insideOf(view), view.renderQuality);
+    looks = new LookHost(insideOf(view), view.renderQuality, () => (scenario?.weather ? { series: scenario.weather, start: scenario.startTime } : null));
     picture?.tellLooks();
     return looks;
   };
