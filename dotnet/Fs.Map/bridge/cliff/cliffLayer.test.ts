@@ -24,6 +24,7 @@ function paint(): CliffPaint {
     depth: new Uint8Array(new Float32Array([500, 500, 500, 500]).buffer),
     depthWidth: 2,
     depthHeight: 2,
+    relief: new Uint8Array(4 * 4).fill(128),
   };
 }
 

@@ -24,6 +24,6 @@ public static class CliffArea
     {
         var c = p.Camera;
         double[] camera = [.. ((Vec3[])[c.Position, c.Right, c.Down, c.Forward]).SelectMany(v => (double[])[v.X, v.Y, v.Z])];
-        return new(camera, c.FocalPx, c.Width, c.Height, p.Marks, p.Depth, p.DepthWidth, p.DepthHeight);
+        return new(camera, c.FocalPx, c.Width, c.Height, p.Marks, p.Depth, p.DepthWidth, p.DepthHeight, p.Relief);
     }
 }

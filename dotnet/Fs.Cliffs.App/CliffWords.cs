@@ -12,7 +12,13 @@ public static class CliffWords
     public const string Tests =
         "In tests against cliffs of known shape, what was read from a photo did not make the walls reliably truer than the plain 10 m ground.";
 
-    public const string DrawingOnly = "It changes the drawing only: the walls keep their shape, and the fire is calculated without the photo.";
+    public const string DrawingOnly =
+        "It changes the drawing only: on the walls that the photo sees, ledges stick out and cracks go in by a few metres. " +
+        "The fire is calculated on its own 10 m ground, without the photo.";
+
+    public const string MeasuredAndGuessed =
+        "Measured: the walls, their height and their lean, from the 10 m height data. Read from the photo: where the ledges, overhangs, " +
+        "cracks and plants are. Guessed: how far they stick out or go in, how strong they look, and each shrub.";
 
     public const string MarkTitle = "Cliff detail read from a photo";
 
@@ -23,7 +29,7 @@ public static class CliffWords
     public static string Drawn(WallLines w) =>
         $"Drawn from the photo, where its camera sees a wall: {Count(w.Ledges.Count, "ledge")}, {Count(w.Overhangs.Count, "overhang")}, " +
         $"{Count(w.Cracks.Count, "crack")}, {Count(w.Regions.Count, "patch of plants or water", "patches of plants or water")}. " +
-        "Their places come from the photo; how strong they look is a choice of the program.";
+        "Their places come from the photo; how far they stick out or go in is a guess.";
 
     private static string Count(int n, string one, string? many = null) => $"{n} {(n == 1 ? one : many ?? one + "s")}";
 
@@ -31,7 +37,7 @@ public static class CliffWords
     public static string[] Mark(PhotoHeader photo) =>
     [
         MarkTitle,
-        "A likeness, not a measurement. The fire does not use it.",
+        "A likeness: places from the photo, depths guessed. The fire does not use it.",
         $"Photo: {(photo.Source == "unknown" ? "source not given" : photo.Source)}, {(photo.TakenOn == "unknown" ? "date not known" : photo.TakenOn)}",
     ];
 

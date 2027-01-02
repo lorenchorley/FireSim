@@ -252,6 +252,44 @@ public sealed class ScreenTests
     }
 
     /// <summary>
+    /// What:  above an overhang of the reading, the wall is asked to stand out.
+    /// Why:   without it the photo changes colour only and the outline stays flat.
+    /// ELI18: Where the photo has a roof of rock, the wall sticks out.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Cliffs")]
+    public void Make_WithAnOverhang_MovesTheWallOut()
+    {
+        // Arrange
+        var lines = Lines();
+
+        // Act
+        var paint = WallPaint.Make(Scene.Site("grose"), lines);
+
+        // Assert
+        Assert.IsGreaterThan(128 + 20, paint.Relief.Max());
+    }
+
+    /// <summary>
+    /// What:  under an overhang of the reading, the wall is asked to go in.
+    /// Why:   without it an overhang is a step outward with no hollow under it.
+    /// ELI18: Under a roof of rock, the wall goes back.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Cliffs")]
+    public void Make_WithAnOverhang_GoesInUnderIt()
+    {
+        // Arrange
+        var lines = Lines();
+
+        // Act
+        var paint = WallPaint.Make(Scene.Site("grose"), lines);
+
+        // Assert
+        Assert.IsLessThan(128 - 10, paint.Relief.Min());
+    }
+
+    /// <summary>
     /// What:  no mark stands where the camera sees the sky.
     /// Why:   a ridge behind the photo's sky line would get lines that the photo does not show.
     /// ELI18: The program does not draw on the sky.
