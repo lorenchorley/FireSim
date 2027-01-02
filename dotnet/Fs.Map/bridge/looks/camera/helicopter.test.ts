@@ -5,7 +5,7 @@ import { BurnState } from '../../../../../src/core/types';
 import type { SceneInside } from '../../air/sceneInside';
 import type { LookId } from '../looks';
 import { fingerprint, lineFire } from '../testRun';
-import { eyeFor, frontOf, nextPlace, type Front } from './frontFlight';
+import { eyeFor, frontOf, JOINED, nextPlace, type Front } from './frontFlight';
 import { FASTEST, HANDS_OFF_S, HelicopterLook } from './helicopterLook';
 
 /** A flat map with a fire that runs to the east, and the camera of the map without a browser. */
@@ -56,6 +56,40 @@ describe('frontOf', () => {
     // Assert
     expect(front).toBeNull();
   });
+
+  /** A long fire that burns only at its west end (20 m cells, 5 rows) and, in one row, at its east end. */
+  const twoEnds = () => {
+    const fire = lineFire({ n: 48, reached: 46, out: 47 });
+    const { nx, x0, cellSize } = fire.grid;
+    for (let k = 0; k < fire.burnState.length; k++) if (fire.burnState[k] === BurnState.BurntOut && k % nx < 4) fire.burnState[k] = BurnState.Burning;
+    const east = 24 * nx + 46;
+    fire.burnState[east] = BurnState.Burning;
+    return { fire, eastOf: x0 + 46 * cellSize, northOf: fire.grid.y0 + 24 * cellSize };
+  };
+
+  /** What:  burning places that are far apart do not become one way.
+   *  Why:   the flight would rest over ground that is out, with no fire in the picture.
+   *  ELI18: The fire burns at two far ends. The way must stay at one end. It must not cross the black ground. */
+  it('frontOf keeps the places of one way together when two ends of a fire burn', () => {
+    // Arrange
+    const { fire } = twoEnds();
+    // Act
+    const places = frontOf(fire)!.places;
+    // Assert
+    expect(places.every((p, i) => i === 0 || Math.hypot(p[0] - places[i - 1]![0], p[1] - places[i - 1]![1]) <= JOINED)).toBe(true);
+  });
+
+  /** What:  the way is the burning end where the flight is, also when the other end is longer.
+   *  Why:   the helicopter would fly to and fro between two fronts at each new snapshot.
+   *  ELI18: The camera is at one fire. It must stay there while this fire burns. */
+  it('frontOf gives the end where the flight is when the other end is longer', () => {
+    // Arrange
+    const { fire, eastOf, northOf } = twoEnds();
+    // Act
+    const places = frontOf(fire, [eastOf, northOf])!.places;
+    // Assert
+    expect(places).toEqual([[eastOf, northOf]]);
+  });
 });
 
 describe('nextPlace', () => {
@@ -83,6 +117,18 @@ describe('nextPlace', () => {
     const next = nextPlace(front, now, 1, 150);
     // Assert
     expect(next).toEqual({ place: [150, 0], way: -1 });
+  });
+
+  /** What:  the flight does not stop between two places that are farther apart than a leg.
+   *  Why:   the camera would rest over ground where nothing burns.
+   *  ELI18: There is a gap in the fire. The camera must fly over the gap and stop on the other side. */
+  it('nextPlace crosses a gap in one leg when the gap is longer than a leg', () => {
+    // Arrange
+    const gap: Front = { closed: false, places: [[0, 0], [250, 0], [300, 0]] }; // prettier-ignore
+    // Act
+    const next = nextPlace(gap, [0, 0], 1, 150);
+    // Assert
+    expect(next).toEqual({ place: [250, 0], way: 1 });
   });
 });
 

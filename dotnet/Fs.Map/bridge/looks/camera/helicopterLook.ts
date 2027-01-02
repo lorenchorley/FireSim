@@ -133,7 +133,7 @@ export class HelicopterLook implements Look {
   /** The next leg, from where the camera is now. False: nothing burns, or the map is not ready. */
   private begin(): boolean {
     const { snap, hf } = this.inside;
-    const front = snap && hf ? frontOf(snap.fire) : null;
+    const front = snap && hf ? frontOf(snap.fire, this.at) : null;
     if (!front) {
       this.wait = 1;
       return false;
