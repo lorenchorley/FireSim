@@ -14,7 +14,7 @@ function stage(layers: object = {}) {
   const n = fire.grid.nx * fire.grid.ny;
   const fuel = { grid: fire.grid, type: new Uint8Array(n).fill(FuelType.Grassland), canopyCover: new Float32Array(n) } as unknown as FuelMap;
   const v = (value: unknown): THREE.IUniform => ({ value });
-  const light = Object.fromEntries(['uVex', 'uExposure', 'uFogColour', 'uFogDensity', 'uSunColour', 'uSunI', 'uSkyAmb', 'uAmbI'].map((k) => [k, v(1)]));
+  const light = Object.fromEntries(['uVex', 'uExposure', 'uFogColour', 'uFogDensity', 'uSunColour', 'uSunI', 'uSkyAmb', 'uAmbI', 'uTime', 'uClock', 'uHasFire', 'uGlow', 'uGlowXf', 'uGlowGain', 'uSunDir', 'uGroundAmb', 'uMapNight'].map((k) => [k, v(1)]));
   const ground = { mesh: new THREE.Mesh(), material: { fragmentShader: 'x', uniforms: light }, uniforms: { ...light, uOverlayScale: v(new THREE.Vector4()), uPlainBase: v(0), uFireAux: v(null), uFireXf: v(null) } };
   const inside = {
     snap: { time: 3600, fire } as unknown as SimSnapshot, fuel, hf: { heightAt: () => 0 }, sampler: new AtmosphereSampler(smokyAir(), 0, null), scene: new THREE.Scene(), motionQuery: null, heldStill: false, measuring: false, u: light,
