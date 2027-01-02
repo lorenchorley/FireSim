@@ -511,6 +511,7 @@ public sealed class BehaviourTests
     [DataRow(HeathModel.Refit2024, "3860.6")]
     [DataRow(HeathModel.V1, "3495.8")]
     [TestCategory("FireModels")]
+    [DoNotParallelize] // the options are those of the whole process while the model runs
     public void Heath_BothForms_GiveTheSpecRate(HeathModel form, string expected)
     {
         // Arrange

@@ -92,6 +92,7 @@ public sealed class FireGoldenTests
     /// </summary>
     [TestMethod]
     [TestCategory("FireModels")]
+    [DoNotParallelize] // the options are those of the whole process while the model runs
     public void FireBehaviour_GeneratedInputs_HaveTheTypeScriptOutputs()
     {
         // Arrange
