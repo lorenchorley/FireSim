@@ -61,7 +61,8 @@ void main() {
   vec2 rim = min(vUv * uLightPlace.zw + 1.0e4 * uMapSides.xy, (1.0 - vUv) * uLightPlace.zw + 1.0e4 * uMapSides.zw);
   // An eye that is used to the dark sees weak light well: far from the flames the light is raised (decoration).
   float seenLight = 2.1 * pow(all, 0.85);
-  float kept = seenLight / (1.0 + seenLight / 6.0) * smoothstep(0.0, 400.0, min(rim.x, rim.y));
+  // Over about 2 rock and ground would be one flat yellow without a pattern.
+  float kept = seenLight / sqrt(1.0 + seenLight * seenLight / 4.84) * smoothstep(0.0, 400.0, min(rim.x, rim.y));
   result = vec4(sqrt(kept), way / max(all, 1.0e-5));
 }
 `;

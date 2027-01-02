@@ -339,6 +339,27 @@ It takes the place of today's glow around the fire, which has no direction. Ever
 
 **How it is drawn.** `src/render` has one shader for the ground, with the coloured layers in it. `ground/groundGlsl.ts` puts the burnt ground into the text of that shader, before the layers, and the mesh gets this material while a look is on. A test and the first use check that the places in the text are still there. When one is missing, the map keeps today's ground and the browser's console says why. A look that also changes the ground (G17) must put its text into the same material: only one can be on the mesh.
 
+**H17, the morning after** (adds to G16; the black trunks are part of G15)
+
+| From the simulation | Decoration |
+|---|---|
+| Where, and how long ago: from 2 hours after the fire on, complete after 4 to 5 hours | Which logs have burnt away and lie there as white shapes of ash |
+| How much fuel is gone: only there can a last thread of smoke stand | How many threads are left after hours, and where |
+| The wind: veils of haze only while it is weak (from 4.5 m/s on there are none) | The veils themselves. The simulated smoke is drawn by G9, not here |
+
+The low sun of the picture is the one of G19 at that hour. Green islands are cells that the fire did not reach.
+
+**J13, rain on the burnt ground**
+
+| From the simulation | Decoration |
+|---|---|
+| Whether it rains now and how hard (`stats.weather.precipitation`): without it there is no steam | How long the ground can still steam (it cools in about 40 minutes), the shape and number of the plumes and banks of steam |
+| How wet the ground is: the mean moisture of the dead fuel that has not burnt, which only rain lifts over 32 %. It dries as the model says | That burnt ground is as wet as this fuel: the model leaves burnt cells at their old value. How much darker wet ground is (pale ash most) and how much it mirrors; the patches with more and less water |
+
+**What the simulation does not have, and J13 therefore does not show:** the rain wets the fuel, so the fire spreads more slowly and can stop (10 mm in an hour did stop it in the run for the pictures), but a cell that burns goes on until its time is over. Embers and flames are drawn as without rain. There is no water that runs down the slope, and no falling rain is drawn.
+
+**Cost of H17 and J13.** No picture of their own; they use the ribbons and the ground shader of G16.
+
 **Cost of G5.** The light is worked out once for a snapshot, into a picture of 320 x 320, in 8 parts over 8 frames; after that the ground and the trees read one value. It keeps the switch of its own that the list gives it.
 
 **Cost of G16 and J12.** Both are cheap, for *Small extras*: no picture of their own, a few reads of noise in the pixels that show burnt ground, and thin ribbons. Measured on the owner's computer (4-hour run, 1024 x 576, time of a frame over today's, noise of 1 to 2 ms in it): G16 0.5 to 2 ms, J12 0.4 to 1.7 ms at detail 0. The limit for all looks of the ground together (G16, J12, G5, H17, J13) is 4 ms.
@@ -443,6 +464,8 @@ Everything is computed: there is no photo of a real cliff in it, because none wi
 | Soot and light only on steep rock above a burnt cell at most two cells away (`land/realGround.ts`). The edge is soft and fades out over up to two more cells | How high the soot goes: 2.2 times the simulated flame height. Its streaks |
 | When the light comes: the arrival of the fire. How strong and how high: the flame height | It fades within three minutes after the arrival. Its slow movement |
 | | The sparks against the wall. They are not the simulated embers |
+
+While G5 is drawn, it lights the rock from the same flames. H16 then adds only its soot and sparks, not its light.
 
 With a coloured layer or the plain ground on, both leave the ground as today (rule 3).
 

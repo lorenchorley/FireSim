@@ -39,10 +39,14 @@ for (const job of jobs) {
     while (Date.now() < end && !(looks.every((l) => p.map.lookStats()?.drawn.includes(l)) && !p.view.vegPending && !p.view.vegetation?.placing)) await sleep(100);
     await sleep(wait * 1000);
     p.view.renderNow();
-    return { png: p.view.renderer.domElement.toDataURL('image/png'), facts: { drawn: p.map.lookStats()?.drawn, late: Date.now() >= end } };
+    // The renderer does not say when a shader has a fault: its object is then missing from the picture without a word.
+    const gl = p.view.renderer.getContext();
+    const faults = p.view.renderer.info.programs.filter((x) => !gl.getProgramParameter(x.program, gl.LINK_STATUS)).map((x) => [x.name, gl.getProgramInfoLog(x.program), ...(gl.getAttachedShaders(x.program) ?? []).map((sh) => gl.getShaderInfoLog(sh))].filter(Boolean).join(' | ').slice(0, 800));
+    return { faults, png: p.view.renderer.domElement.toDataURL('image/png'), facts: { drawn: p.map.lookStats()?.drawn, late: Date.now() >= end } };
   }, [want.toString(), Number(process.env.WAIT ?? 2)]);
   writeFileSync(`${out}/${name}.png`, Buffer.from(got.png.split(',')[1], 'base64'));
   if (got.facts.late) bad++;
+  for (const f of got.faults) (bad++, console.log(name, 'SHADER FAULT', f));
   console.log(name, `${((Date.now() - t0) / 1000).toFixed(0)} s`, JSON.stringify(got.facts));
 }
 await browser.close();
