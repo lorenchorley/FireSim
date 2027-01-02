@@ -184,6 +184,18 @@ So flames alone cannot show this front from above. K1 draws it as a line.
 | **J2, fire in a gully:** where the model holds the flame to the slope (its layer `attach`), the flame leans up the slope. The shape of the ground alone does nothing | How far it leans when it is held fully: 1.1 m along the slope for each metre of height (`HELD` in `volume/flameLean.ts`) |
 | | Round the eye 3 to 16 m stay almost clear of flame, more for higher flames: a person in the fire then sees folds and gaps. In a real fire the view would be one bright surface |
 
+**H5, G3 and G2, the other ways to draw the flames** (`volume/flameStyles.ts`)
+
+Each is one choice in *Style of the flames*. All four styles go through the same function (`flame()` in `volume/marchGlsl.ts`). It reads the simulation, and a style only fills the room that it gives: where flames stand, their height, their lean, how long the front burns and the rule for flames seen from far away are the same as in the table of G4.
+
+| Style | Its decoration |
+|---|---|
+| H5, real flames, light version | The tongues of G4 with one size of folds in place of two. Half the steps, in a picture with three quarters of the side: a little coarser |
+| G3, layered flames | Three to four thin sheets of flame in the depth of the front, each with tongues of its own. A sheet stands where the fire came at about the same moment, so the sheets go on with the front. They bend a little, and some fire is left between them |
+| G2, painted flames | Brush strokes that rise, each with one of four warm colours and the marks of the bristles. Warmer colours stand lower. The colours are not a temperature |
+
+H1, J1, J2, J4 and H4 are parts of G4 only: with another style their switches are closed, and crowns, gullies and meeting fronts get no drawing of their own. The simulated height and the mean wind still show.
+
 **K1, the fire edge through smoke** (`edge/`)
 
 **K1 is a drawn aid, not a flame.** The look has no brightness, height or heat of a real fire. It is there because a trainee must always see where the fire is.
@@ -215,6 +227,19 @@ While a coloured layer with a key is shown, glow and ring are off: only the pixe
 | **J5, the long plume:** the smoke at the edge of the model, its height and its amount, and the direction of the mean wind | Beyond the edge of the model that smoke is drawn on along the wind, for up to 9 km in wind of 12 m/s or more, nothing below 6 m/s, and thinner on the way. **The simulation knows nothing there** |
 | | Smoke nearer than 700 m to the eye is drawn thinner, down to a small part of it at the eye. Drawn as it is, a person inside it would not see the fire |
 
+**H10 and G8, the other ways to draw the smoke** (`volume/smokeStyles.ts`)
+
+Each is one choice in *Style of the smoke*. Where smoke is, how much, its height, the sunlight in it and the shade on the ground are those of G9. A style only says where the billows take smoke away.
+
+| Style | Its decoration |
+|---|---|
+| H10, real smoke, light version | The billows of G9 without the smallest ones. For the shade between billows only the large ones are read again. About six tenths of the steps, in a smaller picture |
+| G8, soft smoke column | Soft round puffs of about 260 m and 115 m with a slightly rough edge. Each has a bright side to the sun and a dark side away from it. They move with the mean wind and do not roll |
+
+H6, H7, J5 and J7 are parts of G9 only, and H4 needs G4 and G9. Without H6 the smoke is dark where the simulated air is hot and pale where it has cooled, and does not show the fuel. H8 is a switch under G9 too.
+
+The quality *Light* draws H5 and H10; *Balanced* and *Everything* draw G4 and G9. G3, G2 and G8 are chosen by hand. A new style is prepared when it is first chosen: until then the style before stays in the picture. The time of a picture with each of them is not measured yet.
+
 How thick the smoke looks comes from the model's own smoke, with a physical estimate written in `volume/smokeField.ts` (`LOSS_PER_UNIT`). The fast detail has no smoke in its air. There the same estimated column as today is drawn, and `LookStats().Volume` says `estimated`.
 
 H1, J1, J2 and J4 need G4, H6, H7, J5 and J7 need G9, and H4 needs both: alone they draw nothing. They are parts of the same walk, so each alone costs nothing in a measurement. *Measure on this computer* therefore measures a part together with the looks that it needs, and takes their time away (`LookMeasurement.Plan`). H8 needs G9 or G10; in *Settings* it is a part of G9.
@@ -229,7 +254,7 @@ Not drawn on purpose: trees ahead of the front that catch fire like torches, as 
 | The way it moves: the simulated wind where it is, less today's fall through the air | Each one flies 2 to 4 seconds through its simulated place, then starts again, as in today's picture. The snapshot does not say which ember is which |
 | Colour: its temperature, yellow white while it flames, orange to dark red while it glows | A little cooling during the drawn flight, and its shape: a flake near the eye, a point from afar. Most are fine, one in twenty is a large flake, because the snapshot does not say of which kind each ember is |
 | | How it flies: some straight, some in wide turns, up to about 15 degrees beside the wind; quick ones have a long tail, some tumble and have nearly none |
-| Thick simulated smoke hides it, and dark smoke makes it redder, when G9 is on | The speed: 12 times the simulated one far away, down to 1.5 times near the eye. Today's is 16 times everywhere |
+| Thick simulated smoke hides it, and dark smoke makes it redder, when G9, H10 or G8 is on | The speed: 12 times the simulated one far away, down to 1.5 times near the eye. Today's is 16 times everywhere |
 
 **H11, embers that fly far**
 
@@ -335,7 +360,7 @@ It takes the place of today's glow around the fire, which has no direction. Ever
 | How much smoke stands between the eye and the sun: a small red sun, or none | Only 42 % of the loss counts as dark on the ground, because smoke throws most light forward |
 | | The eye opens under dark smoke, at most to one and a half times the light |
 
-With G9 on, H9 takes the place of the shade that G9 puts on the ground (`uSmokeShade`). With J6 on, sunlight inside the smoke turns red on its way down (`uSmokeRed`).
+With G9, H10 or G8 on, H9 takes the place of the shade that they put on the ground (`uSmokeShade`). With J6 on, sunlight inside the smoke turns red on its way down (`uSmokeRed`).
 
 **J16, cliff country at sunset** is the low sun of G19: orange rock walls and blue ridges come from its light and haze. Its own switch draws the sky of G19 only while the sun stands between 6 degrees under and 14 degrees over the horizon, for a computer that does without G19 in the day. It is not in Settings yet: the orange walls can be seen, but the land of a run of 3 km is too short for ridges to turn blue.
 
