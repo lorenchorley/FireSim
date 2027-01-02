@@ -29,7 +29,7 @@ function shrubs() {
   const material = meshes[0]!.material;
   /** As before a drawn frame; returns the arrival time at each shrub. */
   const draw = (): number[] => {
-    (made.group as THREE.LOD).update(new THREE.PerspectiveCamera());
+    (made.group).update(new THREE.PerspectiveCamera());
     const data = (material.uniforms.uPlantFire!.value as THREE.DataTexture).image.data as Float32Array;
     return [data[0]!, data[4]!];
   };
@@ -83,7 +83,7 @@ describe('makeShrubs', () => {
     // Arrange
     const { group } = shrubsAt();
     // Act
-    (group as THREE.LOD).update(eye(20, 2000));
+    group.update(eye(20, 2000));
     // Assert
     expect(drawn(group)).toEqual({ shrubs: 3, triangles: 54 });
   });
@@ -95,7 +95,7 @@ describe('makeShrubs', () => {
     // Arrange
     const { group } = shrubsAt();
     // Act
-    (group as THREE.LOD).update(eye(20, 10));
+    group.update(eye(20, 10));
     // Assert
     expect(drawn(group).triangles).toBeGreaterThan(200);
   });
@@ -114,7 +114,7 @@ function eye(x: number, south: number): THREE.Camera {
   return camera;
 }
 
-function drawn(group: THREE.Group): { shrubs: number; triangles: number } {
+function drawn(group: THREE.Object3D): { shrubs: number; triangles: number } {
   const seen = (group.children as THREE.Mesh<THREE.InstancedBufferGeometry>[]).filter((m) => m.visible);
   return {
     shrubs: seen.reduce((n, m) => n + m.geometry.instanceCount, 0),

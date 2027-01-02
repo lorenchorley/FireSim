@@ -89,7 +89,7 @@ class ShrubPlants extends PlantTable {
 }
 
 export interface Shrubs {
-  readonly group: THREE.Group;
+  readonly group: THREE.LOD;
   dispose(): void;
 }
 
