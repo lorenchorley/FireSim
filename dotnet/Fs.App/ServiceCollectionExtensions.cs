@@ -26,6 +26,7 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IPhoneStorage>(_ => new LocalData());
         services.TryAddScoped<RunReports>();
         services.TryAddScoped<OpenMap>();
+        services.TryAddScoped<LookNeeds>();
         services.TryAddSingleton<IPhoneWarmth, UnknownWarmth>();
         services.TryAddScoped<EventLog>();
         // The desktop engine (lane U6). A shell that knows more of itself registers its own DesktopShell first.

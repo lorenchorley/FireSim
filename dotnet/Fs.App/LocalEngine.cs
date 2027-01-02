@@ -9,11 +9,11 @@ using Build = Fs.Scenario;
 namespace Fs.App;
 
 /// <summary>"?mock=1" gives the demo builder and engine, anything else the real ones.</summary>
-public sealed class LocalServiceSource(IClock clock) : IServiceSource
+public sealed class LocalServiceSource(IClock clock, LookNeeds? looks = null) : IServiceSource
 {
     public Services Resolve(bool mock) => mock
         ? new MockServiceSource(clock).Resolve(true)
-        : new Services(new ScenarioBuilder(), new LocalControllerFactory(), "real", "real");
+        : new Services(new ScenarioBuilder(), new LocalControllerFactory(looks: looks), "real", "real");
 }
 
 public sealed class ScenarioBuilder : IScenarioBuilder
@@ -60,12 +60,12 @@ public sealed class ScenarioBuilder : IScenarioBuilder
         p.Datasets?.Select(d => new BuildDatasetProgress(d.Id, d.Requests, d.Failures, d.Bytes, d.NetworkBytes, d.NetworkUnmeasuredBytes, d.CacheBytes, d.PackBytes, d.BundledBytes)).ToList());
 }
 
-public sealed class LocalControllerFactory(int? threads = null) : ISimControllerFactory
+public sealed class LocalControllerFactory(int? threads = null, LookNeeds? looks = null) : ISimControllerFactory
 {
     /// <summary>Threads of one run: all cores but one, at most four. The results do not depend on it.</summary>
     public static int DefaultThreads => Math.Clamp(Environment.ProcessorCount - 1, 1, 4);
 
-    public ISimController CreateController() => new LocalEngine(threads ?? DefaultThreads);
+    public ISimController CreateController() => new LocalEngine(threads ?? DefaultThreads, looks: looks);
     public ISimController CreateLocalController() => CreateController();
 }
 
@@ -82,14 +82,18 @@ public sealed class LocalEngine : ISimController
     private readonly CancellationTokenSource _stop = new();
     private readonly PictureMemory _memory;
     private readonly SimClient _client;
+    private readonly SimulationOptions _options;
+    private readonly LookNeeds? _looks;
 
-    public LocalEngine(int threads = 1, PictureMemory? memory = null)
+    public LocalEngine(int threads = 1, PictureMemory? memory = null, LookNeeds? looks = null)
     {
+        _looks = looks;
+        _options = new SimulationOptions { ExplainFactory = InsightEngine.Create, Threads = threads };
         _memory = memory ?? PictureMemory.Shared;
         _client = new SimClient(new SimHostOptions
         {
             Clock = Clock,
-            Simulation = new SimulationOptions { ExplainFactory = InsightEngine.Create, Threads = threads },
+            Simulation = _options,
         });
         _memory.SessionStarted();
     }
@@ -100,7 +104,13 @@ public sealed class LocalEngine : ISimController
         return Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
     }
 
-    public Task<Insight[]> Init(ScenarioData scenario) => _client.Init(scenario);
+    public Task<Insight[]> Init(ScenarioData scenario)
+    {
+        // Asked now and not when the engine was made: an engine can wait for its run.
+        _options.Derived = _looks?.Derived;
+        return _client.Init(scenario);
+    }
+
     public void Run(double until) => _client.Run(until);
     public void Pause() => _client.Pause();
     public void Ignite(Ignition ignition) => _client.Ignite(ignition);
