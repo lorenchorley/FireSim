@@ -7,7 +7,10 @@
 import * as THREE from 'three';
 import type { SceneInside } from '../air/sceneInside';
 import { FilmLook } from './camera/filmLook';
+import { HeatLook } from './camera/heatLook';
+import { HelicopterLook } from './camera/helicopterLook';
 import { HotAirLook } from './camera/hotAirLook';
+import { LinesLook } from './camera/linesLook';
 import { composeMaterial } from './composePass';
 import { EdgeLook } from './edge/edgeLook';
 import { EmberLook } from './embers/emberLook';
@@ -17,9 +20,11 @@ import { LookFields } from './fields';
 import { GpuTimer } from './gpuTimer';
 import { GroundLook } from './ground/groundLook';
 import type { FieldName, Look, LookFrame, TodayPart } from './lookTypes';
-import { cleanLooks, type LookId } from './looks';
+import { cleanLooks, hasStyle, VIEWS, type LookId } from './looks';
 import { PlantFlamesLook } from './land/plantFlames';
 import { PlantStore } from './land/plantStore';
+import { PlantWind } from './land/plantWind';
+import { WindInPlantsLook } from './land/windInPlantsLook';
 import { GroundFirst } from './land/groundFirst';
 import { DryLook } from './land/dryLook';
 import { TreesLook } from './land/treesLook';
@@ -28,6 +33,8 @@ import { UndergrowthLook } from './land/undergrowthLook';
 import { prepareShaders } from './prepare';
 import { DetailControl } from './stepDown';
 import { SkyLook } from './sky/skyLook';
+import { WindChangeLook } from './sky/windChangeLook';
+import type { WeatherSeries } from '../../../../src/core/types';
 import { VolumeLook } from './volume/volumeLook';
 
 /** From this drawing order on, things lie over the smoke: arrows, names, icons (renderOrder in src/render). */
@@ -96,6 +103,7 @@ export class LookHost {
   private readonly fields = new LookFields();
   private readonly plants = new PlantStore();
   private readonly damp = new DampMap();
+  private readonly wind = new PlantWind();
   private readonly groundFirst = new GroundFirst();
   private picture: THREE.WebGLRenderTarget | null = null;
   private joined: THREE.WebGLRenderTarget | null = null;
@@ -118,7 +126,7 @@ export class LookHost {
   /** While measuring only the measured frames are drawn: a frame of the map's own loop in between would be waited for as well. */
   private turn: 'all' | 'none' | 'mine' = 'all';
 
-  constructor(private readonly inside: SceneInside, tier: 'low' | 'medium' | 'high' = 'high') {
+  constructor(private readonly inside: SceneInside, tier: 'low' | 'medium' | 'high' = 'high', weather: () => { series: WeatherSeries; start: number } | null = () => null) {
     const r = inside.renderer;
     const gl = r.getContext() as WebGL2RenderingContext;
     this.unavailable = !gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float') ? 'The graphics card cannot draw into a picture with fine steps.'
@@ -135,18 +143,25 @@ export class LookHost {
     this.volume = new VolumeLook(this.view, this.fields);
     this.add(this.volume);
     this.add(new GroundLook(inside, this.view, this.damp));
-    this.add(new TreesLook(inside, this.plants, this.damp, tier));
-    this.add(new UndergrowthLook(inside, this.damp, tier));
-    this.add(new PlantFlamesLook(inside, this.plants, this.view, this.fields, tier));
+    this.add(new TreesLook(inside, this.plants, this.damp, this.wind, tier));
+    this.add(new UndergrowthLook(inside, this.damp, this.wind, tier));
+    this.add(new PlantFlamesLook(inside, this.plants, this.view, this.fields, this.wind, tier));
+    this.add(new WindInPlantsLook(inside, this.view, this.wind, tier));
     this.add(new EmberLook(this.view));
     this.add(new FineLook(this.view));
     this.add(new DryLook());
     this.add(new AshLook(this.view));
+    // Before the sky: its haze and the shade of the smoke lie over the dust as well.
+    this.add(new WindChangeLook(this.fields, weather));
     this.add(new SkyLook(this.view, this.fields));
     this.add(new HotAirLook(this.view, this.fields));
     this.add(new FilmLook());
-    // Last: the line must show after the camera has set the brightness.
+    // After the camera has set the brightness: a drawn line must show, and the colours of the training lines and of the heat have a key.
     this.add(new EdgeLook(this.view));
+    this.add(new LinesLook());
+    // Last: an orange line on the picture of the heat would read as "hot".
+    this.add(new HeatLook(inside, this.view, this.fields));
+    this.add(new HelicopterLook(inside));
     const triangle = new THREE.BufferGeometry();
     triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.quad = new THREE.Mesh(triangle);
@@ -259,7 +274,8 @@ export class LookHost {
         view: this.view, fields: this.fields, detail: this.control.detail, drawn: new Set(drawn.flatMap((l) => l.ids.filter((id) => this.on.has(id)))), pass: (material, target) => this.pass(material, target),
       }; // prettier-ignore
       this.timer.time('march', () => {
-        for (const l of drawn) l.march?.(frame);
+        const covered = drawn.some((l) => l.covers?.(inside));
+        for (const l of drawn) if (!covered || l !== this.volume) l.march?.(frame);
       });
       this.timer.time('compose', () => {
         if (!compose.material) return;
@@ -433,7 +449,7 @@ export class LookHost {
       detail: c.index,
       drops: c.drops,
       tooSlow: c.tooSlow || (c.fixed !== null && c.slow),
-      volume: this.on.has('g4') || this.on.has('g9') ? this.volume.facts() : null,
+      volume: hasStyle(this.on, 'flames') || hasStyle(this.on, 'smoke') ? this.volume.facts() : null,
     };
   }
 
@@ -448,7 +464,7 @@ export class LookHost {
     const chosen = this.chosen;
     const fixed = this.control.fixed;
     if (more.detail !== undefined) this.control.fixed = more.detail;
-    const all = cleanLooks(this.looks.flatMap((l) => l.ids));
+    const all = cleanLooks(this.looks.flatMap((l) => l.ids)).filter((id) => !VIEWS.has(id));
     const gl = this.inside.renderer.getContext() as WebGL2RenderingContext;
     const pixel = new Uint8Array(4);
     const out: LookCost[] = [];
@@ -509,6 +525,7 @@ export class LookHost {
     for (const l of this.looks) l.dispose();
     this.fields.dispose();
     this.plants.dispose();
+    this.wind.dispose();
     this.groundFirst.dispose();
     if (this.compose) this.drop(this.compose);
     if (this.composeNext) this.drop(this.composeNext);

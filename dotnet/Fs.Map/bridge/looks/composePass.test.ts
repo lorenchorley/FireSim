@@ -17,6 +17,18 @@ describe('composeText', () => {
     expect(count(text, SHARED)).toBe(1);
   });
 
+  /** What:  lines and colours that are laid over the finished picture stay in their place where hot air moves the picture.
+   *  Why:   the edge of the fire and the rim of the heat lens would tremble, but only without the film camera.
+   *  ELI18: Hot air moves the picture a little. A line that we draw on top must not move with it. */
+  it('composeText gives the place on the screen to the last step when hot air bends the picture', () => {
+    // Arrange
+    const pieces = [{ glsl: 'vec2 hot(vec2 uv, float d) { return uv; } vec3 line(vec3 c, vec2 uv) { return c; }', uniforms: {}, bend: 'hot', finish: 'line' }];
+    // Act
+    const text = composeText(pieces);
+    // Assert
+    expect(text).toContain('c = line(c, vUv);');
+  });
+
   /** What:  the joined picture for the camera keeps what is brighter than the screen.
    *  Why:   flames would be cut to white before the camera sees them: no glare, and a wrong exposure.
    *  ELI18: Flames are brighter than the screen can show. The camera must still get the full brightness. */

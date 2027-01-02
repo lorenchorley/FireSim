@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { prepareShaders } from '../prepare';
 import type { SceneInside } from '../../air/sceneInside';
 import type { Look, LookFrame, TodayPart } from '../lookTypes';
-import type { LookId } from '../looks';
+import { hasStyle, type LookId } from '../looks';
 import { Batch, fillScreen, ORDER, PATH_PARTS, screenUniforms } from './batch';
 import { EMBER_FRAG, FINE_VERT } from './emberGlsl';
 import { EmberPaths, STRIDE, type Wind } from './emberPaths';
@@ -91,7 +91,7 @@ export class FineLook implements Look {
       }
       this.seen = { snap: inside.snap, hf: inside.hf, from: inside.timeFrom, key, x, y, clock };
     }
-    fillScreen(this.u, frame, this.on.has('g9'));
+    fillScreen(this.u, frame, hasStyle(this.on, 'smoke'));
     const share = Math.min(1, Math.pow(2 * frame.detail.scale, 1.3));
     for (const k of this.kinds) k.batch.show(this.on.has(k.id) && inside.layers.embers !== false, share);
     this.shown = this.kinds.some((k) => k.batch.mesh.visible);

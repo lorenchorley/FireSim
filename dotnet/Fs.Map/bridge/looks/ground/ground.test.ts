@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BurnState, type FuelMap, type SimSnapshot } from '../../../../../src/core/types';
 import { TerrainLayer } from '../../../../../src/render/terrainLayer';
 import type { SceneInside } from '../../air/sceneInside';
+import { realGroundText } from '../land/realGroundGlsl';
 import type { LookId } from '../looks';
 import { fingerprint, lineFire } from '../testRun';
 import { burnField, crowns, fuelGone, scorchHeight } from './burnField';
@@ -10,6 +11,7 @@ import { burntGroundText } from './groundGlsl';
 import { GroundLook } from './groundLook';
 import { DampMap } from '../land/country';
 import { threadPlaces } from './threads';
+import { WET_FROM, WET_FULL, wetness } from './wetField';
 
 const NOW = 3600;
 
@@ -27,11 +29,12 @@ function todaysGround(): TerrainLayer {
   return new TerrainLayer({ grid, elevation: flat() } as never, { grid, elevation: flat(), dzdx: flat(), dzdy: flat(), minElevation: 0, maxElevation: 1 } as never, {});
 }
 
-function look() {
+/** The state after some rain: how hard it rains now (mm/h) and the moisture of the dead fuel in every cell (%). */
+function look(rain = 0, moisture = 8) {
   const ground = todaysGround();
   const today = { material: ground.mesh.material as THREE.ShaderMaterial, aux: ground.uniforms.uFireAux!.value as unknown };
   const fire = lineFire();
-  const snap = { time: NOW, fire } as unknown as SimSnapshot;
+  const snap = { time: NOW, fire, moisture: new Float32Array(fire.arrivalTime.length).fill(moisture), stats: { weather: { precipitation: rain } } } as unknown as SimSnapshot;
   const inside = { terrainLayer: ground, scene: new THREE.Scene(), hf: { heightAt: () => 0 }, sampler: null, fuel: forest(fire), snap } as unknown as SceneInside;
   const it = new GroundLook(inside, { uClock: { value: 0 } }, new DampMap());
   const card = { getContext: () => ({ getExtension: () => null }), compile: () => undefined } as unknown as THREE.WebGLRenderer;
@@ -53,6 +56,18 @@ describe('burntGroundText', () => {
     const text = burntGroundText(today);
     // Assert
     expect([text.indexOf('gbGround(gbP, dt') > 0, text.indexOf('gbGround(gbP, dt') < text.indexOf('vec4 ov = overlayColour(')]).toEqual([true, true]);
+  });
+
+  /** What:  the light of H16 on the rock is off while the light of G5 is drawn.
+   *  Why:   rock above a fire would take the light of the same flames twice.
+   *  ELI18: Two looks can light the rock. Only one of them must do it at a time. */
+  it('realGroundText leaves out the light of H16 when the light of G5 is drawn (G5, H16)', () => {
+    // Arrange
+    const ground = burntGroundText(todaysGround().material.fragmentShader);
+    // Act
+    const text = realGroundText(ground);
+    // Assert
+    expect(text).toContain('glowLight += rgFire * (1.0 - uFireLit);');
   });
 
   /** What:  a shader without these places gives a clear error.
@@ -202,6 +217,39 @@ describe('threadPlaces', () => {
   });
 });
 
+/** The rain rate that the threads of smoke and steam work with. */
+function steamRain(inside: SceneInside): unknown {
+  const threads = inside.scene.getObjectByName('looks-threads') as THREE.Mesh;
+  return (threads.material as THREE.ShaderMaterial).uniforms.uRain!.value;
+}
+
+describe('wetness', () => {
+  /** What:  fuel that no rain has wetted gives dry ground.
+   *  Why:   damp night air alone would make the ground shine as after rain (rule 2).
+   *  ELI18: The air is damp, but it did not rain. The ground must look dry. */
+  it('wetness gives dry ground when the fuel is only as moist as the air makes it (rule 2)', () => {
+    // Arrange
+    const fire = lineFire();
+    // Act
+    const wet = wetness(fire, new Float32Array(fire.arrivalTime.length).fill(WET_FROM), NOW);
+    // Assert
+    expect(wet).toBe(0);
+  });
+
+  /** What:  only cells that have not burnt say how wet the ground is.
+   *  Why:   the model leaves burnt cells at their old dry value, and a large fire would look dry in heavy rain.
+   *  ELI18: The simulation does not wet burnt squares. We ask the other squares how wet it is. */
+  it('wetness leaves out the burnt cells when the rain has wetted the others (J13)', () => {
+    // Arrange
+    const fire = lineFire();
+    const moisture = Float32Array.from(fire.arrivalTime, (t) => (t <= NOW ? 4 : WET_FULL));
+    // Act
+    const wet = wetness(fire, moisture, NOW);
+    // Assert
+    expect(wet).toBe(1);
+  });
+});
+
 describe('GroundLook', () => {
   /** What:  switching the looks off gives back the material and the bytes of today.
    *  Why:   the map would stay changed for a person who has only tried a look.
@@ -250,7 +298,7 @@ describe('GroundLook', () => {
     const v = look();
     (v.ground.uniforms.uOverlayScale!.value as THREE.Vector4).z = 1;
     // Act
-    await v.show('g16');
+    await v.show('g16', 'h17', 'j13');
     // Assert
     expect(v.inside.scene.getObjectByName('looks-threads')?.visible).toBe(false);
   });
@@ -263,9 +311,45 @@ describe('GroundLook', () => {
     const v = look();
     const before = fingerprint(v.snap);
     // Act
-    await v.show('g16', 'j12');
+    await v.show('g16', 'j12', 'h17', 'j13');
     // Assert
     expect(fingerprint(v.snap)).toBe(before);
+  });
+
+  /** What:  no steam rises when the simulated weather has no rain.
+   *  Why:   a trainee would see rain that the simulation does not have (rule 2).
+   *  ELI18: It does not rain. Then there is no steam. */
+  it('GroundLook gives no rain to the steam when the simulated weather is dry (rule 2)', async () => {
+    // Arrange
+    const v = look(0);
+    // Act
+    await v.show('j13');
+    // Assert
+    expect(steamRain(v.inside)).toBe(0);
+  });
+
+  /** What:  the steam follows the simulated rain rate.
+   *  Why:   heavy and light rain would look the same.
+   *  ELI18: The simulation says how hard it rains. The steam uses this number. */
+  it('GroundLook gives the simulated rain to the steam when J13 is on (J13)', async () => {
+    // Arrange
+    const v = look(10);
+    // Act
+    await v.show('j13');
+    // Assert
+    expect(steamRain(v.inside)).toBe(10);
+  });
+
+  /** What:  the switch of J13 takes the steam away while it rains.
+   *  Why:   the look would go on after it is switched off.
+   *  ELI18: It rains, but the switch is off. The old picture must stay. */
+  it('GroundLook gives no rain to the steam when only G16 is on (J13)', async () => {
+    // Arrange
+    const v = look(10);
+    // Act
+    await v.show('g16');
+    // Assert
+    expect(steamRain(v.inside)).toBe(0);
   });
 
   /** What:  a ground that the look does not know keeps the material of today.

@@ -47,7 +47,7 @@ public sealed partial class MapLooksTests
     {
         // Arrange
         var script = File.ReadAllText(Path.Combine(RepositoryRoot(), "dotnet", "Fs.Map", "bridge", "looks", "volume", "volumeLook.ts"));
-        var ids = Regex.Match(script, @"ids: readonly LookId\[\] = \[([^\]]+)\]").Groups[1].Value.Split(',', StringSplitOptions.TrimEntries).Select(i => i.Trim('\'')).Except(["g4", "g9"]).ToArray();
+        var ids = Regex.Match(script, @"ids: readonly LookId\[\] = \[([^\]]+)\]").Groups[1].Value.Split(',', StringSplitOptions.TrimEntries).Select(i => i.Trim('\'')).Except(MapLooks.All.Where(l => l.Control == LookControl.Style).Select(l => l.Id)).ToArray();
 
         // Act
         var parts = MapLooks.All.Where(l => l.Control == LookControl.Part && l.Needs!.All(n => n is "g4" or "g9")).Select(l => l.Id).ToArray();

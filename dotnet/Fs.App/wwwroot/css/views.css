@@ -1,0 +1,12 @@
+/* The key of an open view (ViewKeyCard.razor): at the top of the map, on the side without the map buttons. */
+.view-key { position: absolute; z-index: 9; top: calc(var(--col-top, var(--map-top, var(--topbar-h))) + var(--sp-2)); left: calc(var(--edge) + var(--safe-left)); display: flex; align-items: flex-start; width: max-content; max-width: min(300px, calc(100% - 2 * var(--edge) - 72px)); padding: 8px 0 8px 12px; border-radius: var(--r-md); background: var(--surface); color: var(--text); box-shadow: var(--elev-2); font-size: var(--fs-xs); }
+.hand-left .view-key { left: auto; right: calc(var(--edge) + var(--safe-right)); }
+:root[data-contrast='high'] .view-key { box-shadow: inset 0 0 0 2px var(--outline); }
+.view-key-text { display: grid; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.view-key p { margin: 0; }
+.view-key-title { margin: 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.view-key-ramp { display: block; height: 10px; border-radius: var(--r-xs); box-shadow: inset 0 0 0 1px var(--divider); }
+.view-key-ends { display: flex; justify-content: space-between; }
+.view-key-line { display: flex; align-items: center; gap: 8px; }
+.view-key-line i { flex: none; width: 22px; height: 4px; border-radius: 2px; box-shadow: 0 0 0 1px rgb(0 0 0 / 55%); }
+.sheet-full .view-key { display: none; }

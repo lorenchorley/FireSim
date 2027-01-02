@@ -1,6 +1,7 @@
 /**
- * G16 [burnt ground], J12 [what the fire left] and G5 [light from the fire], and G17 [real ground and rock] with H16 [fire at the cliff] of
- * land/realGround.ts and the damp ground of J15 [green creeks]: one object, because all change the same ground. Today's ground keeps its mesh,
+ * G16 [burnt ground], J12 [what the fire left], G5 [light from the fire], H17 [the morning after] and J13 [rain on the burnt ground],
+ * and G17 [real ground and rock] with H16 [fire at the cliff] of land/realGround.ts and the damp ground of J15 [green creeks]:
+ * one object, because all change the same ground. Today's ground keeps its mesh,
  * its uniforms and its whole text; the material is changed for one with the text of groundGlsl.ts while a look is on, and put
  * back when it goes off. What is simulated and what is decoration is listed in LOOKS.md.
  */
@@ -18,9 +19,10 @@ import { FireLight } from './fireLight';
 import { burntGroundText } from './groundGlsl';
 import { fuelOf, groundOf, type GroundInside } from './groundInside';
 import { threadPlaces, Threads } from './threads';
+import { wetness } from './wetField';
 
 export class GroundLook implements Look {
-  readonly ids: readonly LookId[] = ['g16', 'j12', 'g5', 'g17', 'h16', 'j15'];
+  readonly ids: readonly LookId[] = ['g16', 'j12', 'g5', 'h17', 'j13', 'g17', 'h16', 'j15'];
   /** It changes the ground and the trees themselves and adds threads of smoke: the picture is not needed. */
   readonly plain = true;
   private on: ReadonlySet<LookId> = new Set();
@@ -39,6 +41,8 @@ export class GroundLook implements Look {
   /** Today's bytes for the trees, while ours stand in for them. */
   private auxToday: unknown = null;
   private readonly real: RealGround;
+  /** The snapshot whose wetness is in `uWet`: read only while J13 is on. */
+  private wetOf: SimSnapshot | null = null;
   private readonly threads: Threads;
   private burnt = 0;
 
@@ -46,8 +50,9 @@ export class GroundLook implements Look {
     this.real = new RealGround(damp);
     this.burn = bytes(new Uint8Array(4), 1, 1);
     this.aux = bytes(new Uint8Array(4), 1, 1);
-    this.u = { uBurn: { value: this.burn }, uBurntOn: { value: 0 }, uLeftOn: { value: 0 }, uMove: view.uClock!, ...this.real.u };
+    this.u = { uBurn: { value: this.burn }, uBurntOn: { value: 0 }, uLeftOn: { value: 0 }, uMove: view.uClock!, uWet: { value: 0 }, ...this.real.u };
     this.threads = new Threads(view.uClock!);
+    this.u.uAfterOn = this.threads.after;
     this.fireLight = new FireLight(inside, view);
     this.u.uFireLit = this.fireLight.lit;
   }
@@ -56,6 +61,8 @@ export class GroundLook implements Look {
     this.on = on;
     this.u.uBurntOn!.value = on.has('g16') ? 1 : 0;
     this.u.uLeftOn!.value = on.has('j12') ? 1 : 0;
+    this.threads.smoke.value = on.has('g16') ? 1 : 0;
+    this.threads.after.value = on.has('h17') ? 1 : 0;
     this.real.setOn(on);
     if (!this.ids.some((id) => on.has(id))) this.putBack();
   }
@@ -112,6 +119,7 @@ export class GroundLook implements Look {
     }
     if (this.seen) {
       this.real.fill(this.inside, this.seen);
+      this.rain(this.seen);
       this.putIn();
     }
     return true;
@@ -129,6 +137,16 @@ export class GroundLook implements Look {
     this.threads.set(hf ? threadPlaces(fire, snap.time, (x, y) => hf.heightAt(x, y)) : new Float32Array(0));
     const [u, v] = inside.sampler?.ambient ?? [0, 0];
     this.threads.wind.set(u, v);
+  }
+
+  /** J13: how wet the ground is and how hard it rains, both as simulated. */
+  private rain(snap: SimSnapshot): void {
+    const on = this.on.has('j13');
+    this.threads.rain.value = on ? (snap.stats?.weather.precipitation ?? 0) : 0;
+    const of = on ? snap : null;
+    if (of === this.wetOf) return;
+    this.wetOf = of;
+    this.u.uWet!.value = of ? wetness(of.fire, of.moisture, of.time) : 0;
   }
 
   private swap(old: THREE.DataTexture, data: Uint8Array<ArrayBuffer>, w: number, h: number): THREE.DataTexture {
@@ -154,7 +172,7 @@ export class GroundLook implements Look {
     }
     if (this.on.has('g5')) this.fireLight.putIn(uniforms);
     else this.fireLight.putBack(uniforms);
-    if (!this.on.has('g16')) this.threads.mesh.removeFromParent();
+    if (!this.on.has('g16') && !this.on.has('h17') && !this.on.has('j13')) this.threads.mesh.removeFromParent();
     else if (!this.threads.mesh.parent) this.inside.scene.add(this.threads.mesh);
     // As in groundGlsl.ts: nothing of the look lies over the colours of a layer.
     this.threads.mesh.visible = (uniforms.uOverlayScale!.value as THREE.Vector4).z < 0.5 && (uniforms.uPlainBase!.value as number) < 0.5;
@@ -179,7 +197,7 @@ export class GroundLook implements Look {
   }
 
   get moving(): boolean {
-    return ((this.on.has('g16') || this.on.has('h16')) && this.burnt > 0) || (this.on.has('g5') && this.fireLight.lamps > 0);
+    return ((this.on.has('g16') || this.on.has('h16') || this.on.has('h17') || this.threads.rain.value > 0) && this.burnt > 0) || (this.on.has('g5') && this.fireLight.lamps > 0);
   }
 
   dispose(): void {

@@ -153,6 +153,13 @@ public sealed class PictureControl : IDisposable
         return Apply();
     }
 
+    /// <summary>Opens this view alone (null: none). One change of the map, so no picture without a view is drawn in between.</summary>
+    public Task SwitchView(string? id)
+    {
+        _views.Clear();
+        return id is null ? Apply() : ShowView(id, true);
+    }
+
     /// <summary>Tells the map what the settings say now, as far as it is not drawn like that already.</summary>
     public async Task Apply()
     {

@@ -20,9 +20,9 @@ export interface LookEntry {
 
 export const LOOKS: readonly LookEntry[] = [
   { id: 'g4', name: 'Flames with volume', built: true, style: 'flames' },
-  { id: 'h5', name: 'Real flames, light version', built: false, style: 'flames' },
-  { id: 'g3', name: 'Layered flames', built: false, style: 'flames' },
-  { id: 'g2', name: 'Painted flames', built: false, style: 'flames' },
+  { id: 'h5', name: 'Real flames, light version', built: true, style: 'flames' },
+  { id: 'g3', name: 'Layered flames', built: true, style: 'flames' },
+  { id: 'g2', name: 'Painted flames', built: true, style: 'flames' },
   { id: 'h1', name: 'Crown fire', built: true },
   { id: 'h2', name: 'Fire whirl', built: false },
   { id: 'h3', name: 'Flames that fit the plants', built: true },
@@ -32,8 +32,8 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'j4', name: 'Two fronts meet', built: true },
   { id: 'k1', name: 'Show the fire edge through smoke', built: true },
   { id: 'g9', name: 'Smoke with volume', built: true, style: 'smoke' },
-  { id: 'h10', name: 'Real smoke, light version', built: false, style: 'smoke' },
-  { id: 'g8', name: 'Soft smoke column', built: false, style: 'smoke' },
+  { id: 'h10', name: 'Real smoke, light version', built: true, style: 'smoke' },
+  { id: 'g8', name: 'Soft smoke column', built: true, style: 'smoke' },
   { id: 'g10', name: 'Inside the smoke', built: true },
   { id: 'h6', name: 'Smoke that shows the fuel', built: true },
   { id: 'h7', name: 'Smoke in the valley', built: true },
@@ -50,14 +50,14 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'k2', name: 'Local trees and shrubs', built: true },
   { id: 'g16', name: 'Burnt ground', built: true },
   { id: 'g17', name: 'Real ground and rock', built: true },
-  { id: 'g18', name: 'Wind you can see', built: false },
+  { id: 'g18', name: 'Wind you can see', built: true },
   { id: 'h15', name: 'Leaves that dry before the fire', built: true },
   { id: 'h16', name: 'Fire at the cliff', built: true },
-  { id: 'h17', name: 'The morning after', built: false },
-  { id: 'h18', name: 'Wind in grass and trees', built: false },
+  { id: 'h17', name: 'The morning after', built: true },
+  { id: 'h18', name: 'Wind in grass and trees', built: true },
   { id: 'j11', name: 'Four kinds of country', built: true },
   { id: 'j12', name: 'What the fire left', built: true },
-  { id: 'j13', name: 'Rain on the burnt ground', built: false },
+  { id: 'j13', name: 'Rain on the burnt ground', built: true },
   { id: 'j15', name: 'Green creeks', built: true },
   { id: 'g5', name: 'Light from the fire', built: true },
   { id: 'g19', name: 'Real sky, sun and haze', built: true },
@@ -67,14 +67,17 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'j3', name: 'The range at night', built: true },
   { id: 'j6', name: 'Copper light', built: true },
   { id: 'j16', name: 'Cliff country at sunset', built: false },
-  { id: 'j17', name: 'The wind change', built: false },
+  { id: 'j17', name: 'The wind change', built: true },
   { id: 'g6', name: 'Hot air', built: true },
   { id: 'g20', name: 'Film camera', built: true },
-  { id: 'h20', name: 'Heat camera', built: false },
-  { id: 'j18', name: 'From the helicopter', built: false },
-  { id: 'j19', name: 'Heat lens', built: false },
-  { id: 'j20', name: 'Real picture with training lines', built: false },
+  { id: 'h20', name: 'Heat camera', built: true },
+  { id: 'j18', name: 'From the helicopter', built: true },
+  { id: 'j19', name: 'Heat lens', built: true },
+  { id: 'j20', name: 'Real picture with training lines', built: true },
 ];
+
+/** Other ways to look at the map: opened on the map, one at a time. They are in no quality and in no "everything". */
+export const VIEWS: ReadonlySet<LookId> = new Set<LookId>(['h20', 'j18', 'j19', 'j20']);
 
 /** The known, built looks of a list, each once, in the order of the list; of two styles of one thing, the first. Anything else (an old preference) is left out. */
 export function cleanLooks(ids: readonly unknown[] | null | undefined, list: readonly LookEntry[] = LOOKS): LookId[] {
@@ -86,3 +89,6 @@ export function cleanLooks(ids: readonly unknown[] | null | undefined, list: rea
     return true;
   }).map((l) => l.id);
 }
+
+/** One of the looks that draw the flames, or the smoke, in place of today's is on. */
+export const hasStyle = (on: ReadonlySet<LookId>, style: 'flames' | 'smoke'): boolean => LOOKS.some((l) => l.style === style && on.has(l.id));

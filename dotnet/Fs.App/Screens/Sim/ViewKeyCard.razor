@@ -1,0 +1,45 @@
+@* The key of the view that is open on the map (heat camera, heat lens, training lines, helicopter), with the button that closes it. New in .NET. *@
+@implements IDisposable
+<link rel="stylesheet" href="_content/Fs.App/css/views.css" />
+<section class="view-key" aria-label="@View.Name" data-testid="view-key" data-view="@View.Id">
+    <div class="view-key-text">
+        <h2 class="view-key-title">@View.Name</h2>
+        @if (Hidden)
+        {
+            <p data-testid="view-key-hidden">Not shown while a coloured layer is on. Switch the coloured layer off in Layers.</p>
+        }
+        else if (View.Id == ViewKey.Helicopter)
+        {
+            <p>Flies slowly along the burning edge of the fire, if something burns. Move the map to look around: the flight goes on ten seconds later.</p>
+        }
+        else if (View.Id == ViewKey.Lines)
+        {
+            <p class="view-key-line"><i style="background:@ViewKey.NowColour"></i>The edge of the fire now</p>
+            <p class="view-key-line"><i style="background:@ViewKey.PastColour"></i>@ViewKey.PastWords(Time)</p>
+        }
+        else
+        {
+            <span class="view-key-ramp" style="background:@ViewKey.HeatRamp"></span>
+            <p class="view-key-ends"><span>cool</span><span>hot</span></p>
+            <p>Compares places. It does not give temperatures.@(View.Id == ViewKey.Lens ? " The lens follows the mouse." : "")</p>
+        }
+    </div>
+    <IconButton Icon="close" Label="@($"Close: {View.Name}")" OnClick="OnClose" TestId="view-key-close" />
+</section>
+
+@code {
+    [CascadingParameter] public SimContext Ctx { get; set; } = default!;
+    [Parameter, EditorRequired] public Fs.Map.MapLook View { get; set; } = default!;
+    /// <summary>A coloured layer is on, so the map does not draw the view.</summary>
+    [Parameter] public bool Hidden { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private Action? _off;
+    /// <summary>The time of the shown state of the simulation (s).</summary>
+    private double Time => Ctx.Session.State.Get().Snapshot?.Time ?? 0;
+
+    protected override void OnInitialized() =>
+        _off = Ctx.Session.State.Subscribe((_, _) => _ = InvokeAsync(StateHasChanged), s => ViewKey.LineStep(s.Snapshot?.Time ?? 0));
+
+    public void Dispose() => _off?.Invoke();
+}

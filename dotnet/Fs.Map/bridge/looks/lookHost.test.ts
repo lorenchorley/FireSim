@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { SceneInside } from '../air/sceneInside';
+import { composeText } from './composePass';
 import type { Look } from './lookTypes';
 import type { SimSnapshot } from '../../../../src/core/types';
 import { LookHost } from './lookHost';
+import { WindInPlantsLook } from './land/windInPlantsLook';
+import { WindChangeLook } from './sky/windChangeLook';
 import { cleanLooks, LOOKS } from './looks';
 import { fingerprint, lineFire, smokyAir } from './testRun';
 
@@ -63,6 +66,9 @@ async function untilDrawn(host: LookHost, frame: () => void): Promise<void> {
   }
 }
 
+/** The looks that the host made, and the values that they share. */
+const insideHost = (host: LookHost): { looks: Look[]; view: Record<string, THREE.IUniform> } => host as unknown as { looks: Look[]; view: Record<string, THREE.IUniform> };
+
 const EVERYTHING = ['ground', 'trees', 'flames', 'smoke', 'embers', 'icons'];
 
 describe('LookHost', () => {
@@ -107,6 +113,38 @@ describe('LookHost', () => {
     v.frame();
     // Assert
     expect(v.drawn.flatMap((d) => d.visible)).toEqual(['ground', 'trees', 'smoke', 'embers', 'icons']);
+  });
+
+  /** What:  every other way to draw the flames also leaves out the flames of today.
+   *  Why:   with one of them two fires would stand in the same place.
+   *  ELI18: There are four ways to draw the new flames. With each way, the old flames must not show. */
+  it.each(['h5', 'g3', 'g2'])('LookHost leaves out the flames of today when the style %s is drawn', async (style) => {
+    // Arrange
+    const v = fakeView();
+    const host = new LookHost(v.inside);
+    host.setLooks([style]);
+    await untilDrawn(host, v.frame);
+    v.drawn.length = 0;
+    // Act
+    v.frame();
+    // Assert
+    expect(v.drawn.flatMap((d) => d.visible)).toEqual(['ground', 'trees', 'smoke', 'embers', 'icons']);
+  });
+
+  /** What:  every other way to draw the smoke also leaves out the smoke of today.
+   *  Why:   with one of them the smoke would be drawn twice, and hide twice as much of the fire.
+   *  ELI18: There are three ways to draw the new smoke. With each way, the old smoke must not show. */
+  it.each(['h10', 'g8'])('LookHost leaves out the smoke of today when the style %s is drawn', async (style) => {
+    // Arrange
+    const v = fakeView();
+    const host = new LookHost(v.inside);
+    host.setLooks([style]);
+    await untilDrawn(host, v.frame);
+    v.drawn.length = 0;
+    // Act
+    v.frame();
+    // Assert
+    expect(v.drawn.flatMap((d) => d.visible)).toEqual(['ground', 'trees', 'flames', 'embers', 'icons']);
   });
 
   /** What:  switching a look off brings back the frame of today, with every object.
@@ -219,8 +257,8 @@ describe('LookHost', () => {
     // Arrange
     const v = fakeView();
     const host = new LookHost(v.inside);
-    host.add(plainLook({ ids: ['h20'], broken: true, prepare: () => false }));
-    (host as unknown as { on: Set<string> }).on = new Set(['h20']);
+    host.add(plainLook({ ids: ['h19'], broken: true, prepare: () => false })); // H19 is not built: no other look answers to it
+    (host as unknown as { on: Set<string> }).on = new Set(['h19']);
     // Act
     v.frame();
     await new Promise((done) => setTimeout(done, 40));
@@ -269,5 +307,72 @@ describe('LookHost', () => {
     }
     // Assert
     expect(seen).toEqual(['true none', 'true none', 'true simulated']);
+  });
+
+  /** What:  each look that Settings or the View menu offers has a part of the map that draws it.
+   *  Why:   when the work of several people is joined, a look can get lost without a message: its switch would do nothing.
+   *  ELI18: Each switch must have a drawing behind it. */
+  it('LookHost has a part for each look when the look is built', () => {
+    // Arrange
+    const built = LOOKS.filter((l) => l.built).map((l) => l.id);
+    // Act
+    const served = new Set(insideHost(new LookHost(fakeView().inside)).looks.flatMap((l) => l.ids));
+    // Assert
+    expect(built.filter((id) => !served.has(id))).toEqual([]);
+  });
+
+  /** What:  with all looks on, the last pass declares no function and no value twice.
+   *  Why:   the graphics card refuses such a text, and then no look at all is drawn.
+   *  ELI18: Many people wrote parts of one program. Two parts must not use the same name. */
+  it('LookHost joins all looks without a name that is there twice', () => {
+    // Arrange
+    const { looks } = insideHost(new LookHost(fakeView().inside));
+    const text = composeText(looks.flatMap((l) => l.compose ?? [])).replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+    // Act
+    const values = [...text.matchAll(/^\s*uniform\s+(?:(?:highp|mediump|lowp)\s+)?\w+\s+(\w+)/gm)].map((m) => m[1]!);
+    const functions = [...text.matchAll(/^(?:void|bool|u?int|float|[iub]?vec[234]|mat[234])\s+(\w+)\s*\([^;{)]*\)\s*\{/gm)].map((m) => m[1]!);
+    const names = [...values, ...functions];
+    // Assert
+    expect([names.length > 100, names.filter((n, i) => names.indexOf(n) !== i)]).toEqual([true, []]);
+  });
+
+  /** What:  a value of the last pass that two looks name alike is the same value.
+   *  Why:   the look that comes last would silently win, and the other one would draw with a wrong number.
+   *  ELI18: Two looks use one name for a number. Then it must be the same number. */
+  it('LookHost gives no name to two different values when all looks are joined', () => {
+    // Arrange
+    const { looks, view } = insideHost(new LookHost(fakeView().inside));
+    const seen = new Map<string, THREE.IUniform>(Object.entries(view));
+    const twice: string[] = [];
+    // Act
+    for (const l of looks) {
+      for (const [name, value] of Object.entries(l.compose?.uniforms ?? {})) {
+        if (seen.has(name) && seen.get(name) !== value) twice.push(name);
+        seen.set(name, value);
+      }
+    }
+    // Assert
+    expect(twice).toEqual([]);
+  });
+
+  /** What:  the wind change (J17) and the wind in the plants (H18) are both given back at the end.
+   *  Why:   the two had the same name in the code once; the one that is forgotten keeps memory of the graphics card for good.
+   *  ELI18: The map closes. Both wind looks must clean up after themselves. */
+  it('LookHost ends both looks of the wind when the map closes', () => {
+    // Arrange
+    const host = new LookHost(fakeView().inside);
+    const both = insideHost(host).looks.filter((l) => l instanceof WindChangeLook || l instanceof WindInPlantsLook);
+    const ended: string[] = [];
+    for (const l of both) {
+      const dispose = l.dispose.bind(l);
+      l.dispose = () => {
+        ended.push(l.ids[0]!);
+        dispose();
+      };
+    }
+    // Act
+    host.dispose();
+    // Assert
+    expect(ended.sort()).toEqual(['h18', 'j17']);
   });
 });
