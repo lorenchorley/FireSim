@@ -21,8 +21,8 @@ const HIDES = ((1.5 / 300) * ((1 / 0.1e-3 - 1 / 2e-3) / Math.log(20))) / 1000;
 /** Ash on burnt ground shows this much less (chosen): black ground must stay black for the eye, it says where the fire was. */
 const ON_BURNT = 0.35;
 /** Flakes in the box around the eye, and its side (m). */
-const MOST = 2500;
-const BOX = 60;
+const MOST = 4000;
+const BOX = 40;
 /** New ash (g/m2 in a minute) with which all flakes are drawn. */
 const MANY = 2;
 /** Fall of a drawn flake (m/s): the middle of the settling speeds of the calculation. */
@@ -55,8 +55,8 @@ vec3 h13Surface(vec3 c, vec3 place, float dist) {
   cover *= 1.0 - smoothstep(0.8, 1.6, length(rise));
   float fine = 1.0 - smoothstep(60.0, 250.0, dist);
   cover = clamp(cover * (0.75 + 0.5 * simNoise(place.xy * 0.13) + fine * 0.5 * (simNoise(place.xy * 2.3) - 0.5)), 0.0, 1.0);
-  // What glows or burns shows through.
-  cover *= 1.0 - smoothstep(0.15, 0.4, c.r - c.b);
+  // What glows or burns shows through: far redder than the reddest soil and rock.
+  cover *= 1.0 - smoothstep(3.5, 6.0, c.r / max(c.b, 1e-3)) * smoothstep(0.08, 0.25, c.r);
   vec3 ash = vec3(0.44, 0.43, 0.41) * (0.55 * uSunLight + uSkyLight) * uLightExposure / 1.45;
   vec3 eye = vec3(0.30, 0.59, 0.11);
   // The shape below stays to be seen: what is dark between the leaves stays darker.
@@ -79,8 +79,8 @@ void main() {
   at += 0.25 * vec3(sin(turn * 0.7), 0.0, cos(turn * 0.6));
   float dist = length(at);
   vec4 v = viewMatrix * vec4(cameraPosition + at, 1.0);
-  float size = 0.008 + 0.022 * aSeed.w * aSeed.w, least = 0.8 * dist / uPxPerRad;
-  vPart = min(1.0, size / least) * smoothstep(0.8, 2.5, dist) * (1.0 - smoothstep(${0.3 * BOX}.0, ${0.5 * BOX}.0, dist));
+  float size = 0.012 + 0.030 * aSeed.w * aSeed.w, least = 0.8 * dist / uPxPerRad;
+  vPart = min(1.0, size / least) * smoothstep(0.8, 2.5, dist) * (1.0 - smoothstep(${0.35 * BOX}.0, ${0.5 * BOX}.0, dist));
   size = max(size, least);
   vec2 p = position.xy * vec2(size * (0.35 + 0.65 * abs(sin(turn))), size);
   float s = sin(turn * 0.5), c = cos(turn * 0.5);
