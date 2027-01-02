@@ -16,7 +16,7 @@ public sealed class ViewKeyTests
     public void Offered_OnAComputerWithThe3dMap_HasTheBuiltViews()
     {
         // Arrange
-        var expected = new[] { ViewKey.Heat, ViewKey.Lens, ViewKey.Lines };
+        var expected = new[] { ViewKey.Heat, ViewKey.Lens, ViewKey.Lines, ViewKey.Helicopter };
 
         // Act
         var ids = ViewKey.Offered(computer: true, "3d").Select(v => v.Id).ToArray();
@@ -89,6 +89,27 @@ public sealed class ViewKeyTests
 
         // Assert
         CollectionAssert.AreEqual(new[] { true, true, true, true }, shown);
+    }
+
+    /// <summary>
+    /// What:  a coloured layer hides the heat camera but not the helicopter.
+    /// Why:   the key would say that the flight is not shown while the camera flies.
+    /// ELI18: The heat camera has its own colours, so a coloured layer stops it. The helicopter only moves the camera, so it goes on.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    [DataRow(ViewKey.Heat, true)]
+    [DataRow(ViewKey.Helicopter, false)]
+    public void Hidden_WithAColouredLayer_IsTrueOnlyForViewsWithColours(string id, bool hidden)
+    {
+        // Arrange
+        var layers = new LayerState { Zones = true };
+
+        // Act
+        var now = ViewKey.Hidden(id, layers);
+
+        // Assert
+        Assert.AreEqual(hidden, now);
     }
 
     /// <summary>

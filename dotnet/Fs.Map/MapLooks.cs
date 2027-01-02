@@ -100,7 +100,7 @@ public static class MapLooks
         new("g6", "Hot air", true, LookGroup.Camera, LookControl.Small, LookFrom.Light, "The view trembles above the flames."),
         new("g20", "Film camera", true, LookGroup.Camera, LookControl.Switch, LookFrom.Balanced, "Brightness that adapts to the flames, and glare."),
         new("h20", "Heat camera", true, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "The view of a fire crew's heat camera."),
-        new("j18", "From the helicopter", false, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "A slow flight along the front."),
+        new("j18", "From the helicopter", true, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "A slow flight along the front."),
         new("j19", "Heat lens", true, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "A round window shows the heat camera."),
         new("j20", "Real picture with training lines", true, LookGroup.Camera, LookControl.View, LookFrom.OnlyByHand, "Lines on the ground show where the front is and was."),
     ];

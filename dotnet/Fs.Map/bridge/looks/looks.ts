@@ -71,7 +71,7 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'g6', name: 'Hot air', built: true },
   { id: 'g20', name: 'Film camera', built: true },
   { id: 'h20', name: 'Heat camera', built: true },
-  { id: 'j18', name: 'From the helicopter', built: false },
+  { id: 'j18', name: 'From the helicopter', built: true },
   { id: 'j19', name: 'Heat lens', built: true },
   { id: 'j20', name: 'Real picture with training lines', built: true },
 ];

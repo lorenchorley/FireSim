@@ -2,7 +2,7 @@
 
 The twelve looks that the owner chose are in [`GRAPHICS.md`](../../docs/plans/dotnet/GRAPHICS.md). This page says how they are built into the map, how to add one, and what in each of them is only decoration.
 
-State: what can be drawn has `built: true` in [`looks.ts`](bridge/looks/looks.ts), and the same in `MapLooks.cs`. The others are in the list as not built, so *Settings* does not show them. The heat camera, the heat lens and the training lines (H20, J19, J20) are opened in the *View* menu of the map, on a computer.
+State: what can be drawn has `built: true` in [`looks.ts`](bridge/looks/looks.ts), and the same in `MapLooks.cs`. The others are in the list as not built, so *Settings* does not show them. The heat camera, the heat lens, the training lines and the helicopter (H20, J19, J20, J18) are opened in the *View* menu of the map, on a computer.
 
 ## The seam
 
@@ -540,7 +540,19 @@ It moves places, it never changes a colour. What stands before the hot air stays
 - **"Where it may be next" is not drawn:** the simulation does not give it (rule 2).
 - Lines of the past are left out in cells at the edge that have not all burnt, and where they would run into each other.
 
-**All three** are drawn after the film camera, so that exposure cannot change their colours. While a coloured layer is shown they are off (rule 3), and the key on the map says so.
+**H20, J19 and J20** are drawn after the film camera, so that exposure cannot change their colours. While a coloured layer is shown they are off (rule 3), and the key on the map says so.
+
+**J18, from the helicopter** (`looks/camera/helicopterLook.ts`, `frontFlight.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where it flies: cells that burn and lie beside ground that has not burnt. In each of 48 directions from the middle of the fire the strongest of them counts, and their places are evened out a little | How fast: 170 m in 12 seconds of real time, whatever the speed of the run, then a rest of 0.8 s |
+| From which side it looks: from where the wind of the run comes, so the smoke goes away from the eye | How high: 250 m over the front, 300 m beside it, higher where a hill or a cliff stands between |
+
+- **It draws nothing.** The smoke and its gaps are those of the map. So it flies over coloured layers too.
+- **The rest is needed:** the map places its trees anew only after the camera has stood still for 0.35 s.
+- **A hand on the map** stops the flight; it goes on 10 s later. "Fly to the fire", the top view and eye level stop it as well.
+- **Less motion** (a setting of the system): one still place over the front, no flight. **Nothing burns:** the camera does not move.
 
 **Flashing (rule 4).** Checked near the front at minute 24, with the 33 looks that were built on 27 December 2026 (commit 5df30323): 28 pictures at 12 per second, 480 x 270, in 16 x 9 blocks. A swing is a change of light of 10 % or more. The limit is 3 flashes (6 swings) in a second. Most swings in a second in one block: 1 by day, 2 at night; 2 with the heat camera (commit 0f15d665, before G5 and K1, which it covers). Saturated red was not checked on its own.
 

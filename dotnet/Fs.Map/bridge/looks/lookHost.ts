@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import type { SceneInside } from '../air/sceneInside';
 import { FilmLook } from './camera/filmLook';
 import { HeatLook } from './camera/heatLook';
+import { HelicopterLook } from './camera/helicopterLook';
 import { HotAirLook } from './camera/hotAirLook';
 import { LinesLook } from './camera/linesLook';
 import { composeMaterial } from './composePass';
@@ -152,6 +153,7 @@ export class LookHost {
     this.add(new LinesLook());
     // Last: an orange line on the picture of the heat would read as "hot".
     this.add(new HeatLook(inside, this.view, this.fields));
+    this.add(new HelicopterLook(inside));
     const triangle = new THREE.BufferGeometry();
     triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.quad = new THREE.Mesh(triangle);
