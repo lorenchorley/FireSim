@@ -87,6 +87,34 @@ describe('flameField', () => {
     expect(step).toBeCloseTo((((per - 1) / per) * 20) / 0.2, 0);
   });
 
+  /** What:  at the side of the fire the outermost points have a low edge value.
+   *  Why:   the flames of a flank would end in a straight hard wall along the border of the squares.
+   *  ELI18: The fire goes east. Its north side does not move. The flames must get thin before the north border. */
+  it('flameField lets flames thin out towards the side when the fire does not move there (J1)', () => {
+    // Arrange
+    const fire = lineFire({ cell: 20 });
+    // Act
+    const f = flameField(fire, NOW, NOW);
+    // Assert
+    const per = f.width / (f.place[2] / 20);
+    const north = f.height - 2 * per - 1; // the last row of points inside the burning cells
+    expect(f.time[(north * f.width + 6 * per) * 4 + 3]!).toBeLessThan(0.4);
+  });
+
+  /** What:  at the head, where the front has not reached the border of its cell yet, the edge value is full.
+   *  Why:   the highest flames of the fire would get thin each time that the front comes near the next square.
+   *  ELI18: The front goes to the next square now. Its flames must stay high at the border. */
+  it('flameField keeps flames full at the border when the front has not reached it yet (J1)', () => {
+    // Arrange
+    const fire = lineFire({ cell: 20 });
+    // Act
+    const f = flameField(fire, NOW, NOW);
+    // Assert
+    const per = f.width / (f.place[2] / 20);
+    const east = f.width - 2 * per - 1; // the last column of points inside the burning cells
+    expect(f.time[((f.height >> 1) * f.width + east) * 4 + 3]!).toBe(1);
+  });
+
   /** What:  the fire field has the same bytes before and after.
    *  Why:   drawing could change the arrival times that the explanations and the records read.
    *  ELI18: The drawing reads the fire. It must not write to the fire. */
@@ -176,5 +204,42 @@ describe('flameField', () => {
       }
     }
     expect(most).toBeLessThanOrEqual(0.001);
+  });
+
+  /** What:  each cell knows the highest flame of the cells around it.
+   *  Why:   the walk along a ray would leap over a high flame beside low ones, and dark dots would show in the front.
+   *  ELI18: A high flame stands beside empty ground. The empty ground must know that the high flame is near. */
+  it('flameField gives the highest flame near by when one cell has a higher flame than its neighbours', () => {
+    // Arrange
+    const fire = lineFire();
+    const g = fire.grid;
+    const k = [...fire.arrivalTime.keys()].find((c) => fire.arrivalTime[c]! <= NOW && NOW - fire.arrivalTime[c]! < 60)!;
+    fire.flameHeight[k] = 77;
+    // Act
+    const f = flameField(fire, NOW, NOW);
+    // Assert
+    const x = Math.round((g.x0 + (k % g.nx) * g.cellSize - f.place[0]) / g.cellSize - 0.5);
+    const y = Math.round((g.y0 + Math.floor(k / g.nx) * g.cellSize - f.place[1]) / g.cellSize - 0.5);
+    const side = [-2, -1, 0, 1, 2].filter((d) => x + d >= 0 && x + d < f.nearW);
+    expect(side.map((d) => f.near[y * f.nearW + x + d])).toEqual(side.map(() => 77));
+  });
+
+  /** What:  a point just outside the burning cells has the values of the flame beside it.
+   *  Why:   the card blends neighbours: with zeros there, flames at the border of the fire shrink and break into specks.
+   *  ELI18: The card mixes two points that lie side by side. The point outside the fire must not be zero. Then the flame at the border keeps its height. */
+  it('flameField carries the flame height one texel out when a cell lies at the border of the fire', () => {
+    // Arrange
+    const fire = lineFire();
+    // Act
+    const f = flameField(fire, NOW, NOW);
+    // Assert
+    const empty: number[] = [];
+    for (let j = 0; j < f.height; j++) {
+      for (let i = 1; i < f.width; i++) {
+        const o = (j * f.width + i) * 4;
+        if (f.time[o + 3] === 0 && f.time[o - 1]! > 0 && !(f.body[o]! > 0)) empty.push(o);
+      }
+    }
+    expect(empty).toEqual([]);
   });
 });

@@ -8,6 +8,7 @@
   <Project Path="Fs.Explain/Fs.Explain.csproj" />
   <Project Path="Fs.Explain.Tests/Fs.Explain.Tests.csproj" />
   <Project Path="Fs.Cliffs/Fs.Cliffs.csproj" />
+  <Project Path="Fs.Cliffs.App/Fs.Cliffs.App.csproj" />
   <Project Path="Fs.Cliffs.Cli/Fs.Cliffs.Cli.csproj" />
   <Project Path="Fs.Cliffs.Tests/Fs.Cliffs.Tests.csproj" />
   <Project Path="Fs.Reference/Fs.Reference.csproj" />

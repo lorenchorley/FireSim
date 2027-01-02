@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { holdFirstPicture } from '../firstPicture';
 import { HAND_MS, pictureCap, PictureDriver, REST_MS, type Lowered, type PictureRequest } from './picture';
 
 const USUAL: PictureRequest = { detail: 0, lower: true, calm: false, maxFps: null, restFps: null, sharpness: 1 };
@@ -27,7 +28,7 @@ describe('pictureCap', () => {
 });
 
 /** A view without a graphics card: only the parts that the driver uses. */
-function fakeView() {
+function bareView() {
   const dpr = { dpr: 2, maxDpr: 2, minDpr: 1, next: null as number | null, caps: [] as (number | undefined)[], sample: (_dt: number, _fps: number, cap?: number): number | null => (dpr.caps.push(cap), dpr.next) };
   const view = {
     drawn: [] as number[],
@@ -46,7 +47,13 @@ function fakeView() {
     measuring: true,
     lastRender: 0,
     dirty: false,
+    displayTime: 0,
   };
+  return view;
+}
+
+function fakeView() {
+  const view = bareView();
   const lowered: Lowered[] = [];
   const driver = new PictureDriver(view, () => null, (what) => void lowered.push(what));
   return { view, driver, lowered };
@@ -65,6 +72,31 @@ describe('PictureDriver', () => {
     for (let i = 0; i < 60; i++) view.frame(start + (i * 1000) / 60);
     // Assert
     expect(view.drawn).toHaveLength(15);
+  });
+
+  /** What:  a fire that plays keeps the full number of pictures when nobody touches the map.
+   *  Why:   a person who watches the fire would see it stutter after ten seconds.
+   *  ELI18: The person watches and does not touch. The fire moves, so the map draws all pictures. */
+  it.each([
+    ['plays', 1, 60],
+    ['is paused', 0, 15],
+  ])('PictureDriver draws the right number of 60 pictures when the fire %s and nobody touches the map', (_words, step, expected) => {
+    // Arrange
+    const { view, driver } = fakeView();
+    driver.set({ ...USUAL, maxFps: 60, restFps: 15 });
+    const start = performance.now() + REST_MS + 100;
+    const second = (from: number): void => {
+      for (let i = 0; i < 60; i++) {
+        view.displayTime += step;
+        view.frame(from + (i * 1000) / 60);
+      }
+    };
+    second(start);
+    view.drawn.length = 0;
+    // Act
+    second(start + 1000);
+    // Assert
+    expect(view.drawn).toHaveLength(expected);
   });
 
   /** What:  a lower sharpness makes the drawn picture smaller.
@@ -131,5 +163,90 @@ describe('PictureDriver', () => {
     for (let i = 0; i < 60; i++) view.frame(start + (i * 1000) / 60);
     // Assert
     expect(view.drawn).toHaveLength(60);
+  });
+});
+
+/** The same view with what the wait for the first picture needs. */
+function waitingView() {
+  const view = Object.assign(bareView(), { scene: {}, rig: { camera: {} }, settleNow: false });
+  Object.assign(view.renderer, { extensions: { has: () => true }, compileAsync: () => new Promise(() => undefined) });
+  const wait = () => holdFirstPicture(document.createElement('div'), view)!;
+  const drive = () => {
+    const driver = new PictureDriver(view, () => null, () => undefined);
+    driver.set({ ...USUAL, maxFps: 15 });
+    return driver;
+  };
+  /** One second of a screen with 60 pictures: how many of them the map draws. */
+  const second = (): number => {
+    view.drawn.length = 0;
+    const start = performance.now() + HAND_MS + 100;
+    for (let i = 0; i < 60; i++) view.frame(start + (i * 1000) / 60);
+    return view.drawn.length;
+  };
+  return { wait, drive, second };
+}
+
+describe('PictureDriver and the wait for the first picture', () => {
+  beforeEach(() => {
+    const element = () => ({ dataset: {}, style: {}, setAttribute: () => undefined, append: () => undefined, appendChild: () => undefined, remove: () => undefined });
+    vi.stubGlobal('document', { createElement: element });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** What:  the number of pictures after a wait during which the driver was started.
+   *  Why:   the end of the wait would take the driver's step away, and the chosen number would be lost for the whole run.
+   *  ELI18: The map waits for its first picture. A helper that saves battery starts in this time. It must still work after the wait. */
+  it('PictureDriver keeps to 15 pictures per second when it was started during the wait', () => {
+    // Arrange
+    const { wait, drive, second } = waitingView();
+    const waiting = wait();
+    drive();
+    // Act
+    waiting.end();
+    // Assert
+    expect(second()).toBe(15);
+  });
+
+  /** What:  the number of pictures after a wait that began when the driver was already there.
+   *  Why:   the end of the wait would put back the bare map and not the driver.
+   *  ELI18: The helper is there first. The wait comes and goes. The helper must still work. */
+  it('PictureDriver keeps to 15 pictures per second when it was there before the wait', () => {
+    // Arrange
+    const { wait, drive, second } = waitingView();
+    drive();
+    const waiting = wait();
+    // Act
+    waiting.end();
+    // Assert
+    expect(second()).toBe(15);
+  });
+
+  /** What:  the drawing after the end of a driver that was started during a wait which is over.
+   *  Why:   the driver would put back the step of the wait, and the map would stand still for ever.
+   *  ELI18: The wait is over and then the helper stops. The map must draw every picture again. */
+  it('PictureDriver lets every picture through when it ends after the wait', () => {
+    // Arrange
+    const { wait, drive, second } = waitingView();
+    const waiting = wait();
+    const driver = drive();
+    waiting.end();
+    // Act
+    driver.dispose();
+    // Assert
+    expect(second()).toBe(60);
+  });
+
+  /** What:  the wait goes on when a driver that was there before it ends.
+   *  Why:   the first picture would be drawn at once and hold the page for seconds.
+   *  ELI18: The helper stops while the map still waits for its first picture. The map must go on waiting. */
+  it('PictureDriver leaves the wait in place when it ends during the wait', () => {
+    // Arrange
+    const { wait, drive, second } = waitingView();
+    const driver = drive();
+    wait();
+    // Act
+    driver.dispose();
+    // Assert
+    expect(second()).toBe(0);
   });
 });

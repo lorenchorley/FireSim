@@ -24,17 +24,17 @@ export interface PlantMesh {
 /** 0 close, 1 at some distance. From far away the look draws pictures of the close mesh (plantPictures.ts). */
 export type PlantDetail = 0 | 1;
 
-type V3 = [number, number, number];
-const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const mul = (a: V3, s: number): V3 => [a[0] * s, a[1] * s, a[2] * s];
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export type V3 = [number, number, number];
+export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const mul = (a: V3, s: number): V3 => [a[0] * s, a[1] * s, a[2] * s];
+export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const length = (a: V3): number => Math.hypot(a[0], a[1], a[2]);
-const unit = (a: V3): V3 => mul(a, 1 / (length(a) || 1));
-const clamp = (v: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, v));
+export const unit = (a: V3): V3 => mul(a, 1 / (length(a) || 1));
+export const clamp = (v: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, v));
 
-function numbers(seed: number): () => number {
+export function numbers(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -45,7 +45,7 @@ function numbers(seed: number): () => number {
 }
 
 /** Shape of a tree with a forking trunk. Lengths in unit space. */
-interface Shape {
+export interface Shape {
   seed: number;
   /** Trunk: radius at the foot, height of the first and the last fork. */
   thick: number;
@@ -68,9 +68,9 @@ interface Shape {
   crooked: number;
 }
 
-const TREE: Shape = { seed: 1, thick: 0.045, forkLow: 0.36, forkHigh: 0.62, limbs: 5, crownY: 0.7, crownR: 0.29, clumps: 17, clumpR: 0.17, flat: 0.62, leaves: 9, tile: LeafTile.Eucalypt, stems: 1, strips: 0, crooked: 0.03 };
+const TREE: Shape = { seed: 1, thick: 0.045, forkLow: 0.36, forkHigh: 0.62, limbs: 5, crownY: 0.7, crownR: 0.29, clumps: 17, clumpR: 0.155, flat: 0.62, leaves: 9, tile: LeafTile.Eucalypt, stems: 1, strips: 0, crooked: 0.03 };
 
-const SHAPES: Partial<Record<VegGroup, Shape>> = {
+export const SHAPES: Partial<Record<VegGroup, Shape>> = {
   [VegGroup.Stringybark]: { ...TREE, seed: 11, thick: 0.055, clumps: 19 },
   [VegGroup.Ribbonbark]: { ...TREE, seed: 23, thick: 0.04, forkLow: 0.44, forkHigh: 0.66, crownY: 0.74, crownR: 0.25, clumps: 15, strips: 16 },
   [VegGroup.SmoothGum]: { ...TREE, seed: 37, thick: 0.038, forkLow: 0.3, forkHigh: 0.6, clumps: 15, clumpR: 0.165, crooked: 0.05 },
@@ -87,9 +87,9 @@ export function plantMesh(group: VegGroup, detail: PlantDetail): PlantMesh {
   return forking(SHAPES[group]!, detail);
 }
 
-const empty = (): PlantMesh => ({ pos: [], nor: [], uv: [], mat: [], idx: [] });
+export const empty = (): PlantMesh => ({ pos: [], nor: [], uv: [], mat: [], idx: [] });
 
-function point(m: PlantMesh, p: V3, n: V3, u: number, v: number, part: number, light: number, order: number, clump: number): number {
+export function point(m: PlantMesh, p: V3, n: V3, u: number, v: number, part: number, light: number, order: number, clump: number): number {
   m.pos.push(...p);
   m.nor.push(...n);
   m.uv.push(u, v);
@@ -98,7 +98,7 @@ function point(m: PlantMesh, p: V3, n: V3, u: number, v: number, part: number, l
 }
 
 /** A round piece of wood along a line of points. */
-function wood(m: PlantMesh, line: V3[], radii: number[], sides: number, light: (p: V3) => number, thin: number): void {
+export function wood(m: PlantMesh, line: V3[], radii: number[], sides: number, light: (p: V3) => number, thin: number): void {
   let side: V3 | null = null;
   const rings: number[][] = [];
   line.forEach((c, i) => {
@@ -147,7 +147,7 @@ function bent(from: V3, to: V3, steps: number, crooked: number, rise: number, r:
 
 const taper = (from: number, to: number, n: number): number[] => Array.from({ length: n }, (_, i) => from + (to - from) * Math.pow(i / Math.max(1, n - 1), 0.8));
 
-function forking(s: Shape, detail: PlantDetail): PlantMesh {
+export function forking(s: Shape, detail: PlantDetail): PlantMesh {
   const m = empty();
   const r = numbers(s.seed);
   const close = detail === 0;
@@ -242,7 +242,7 @@ function forking(s: Shape, detail: PlantDetail): PlantMesh {
       const face = close ? unit([out[0] + (r() - 0.5) * 0.6, out[1] * 0.75 + 0.2, out[2] + (r() - 0.5) * 0.6]) : unit([Math.cos(a), q === 0 ? 0.9 : 0.25, Math.sin(a)]);
       const right = unit(cross([0, 1, 0], face));
       const up = cross(face, right);
-      const half = c.r * (close ? 0.72 + 0.25 * r() : 1.12);
+      const half = c.r * (close ? 0.66 + 0.24 * r() : 1.08);
       leaf(m, at, right, up, [half, half * (close ? 0.86 : s.flat * 1.15)], s.tile, normal, light, clamp(0.55 * low + 0.45 * r()), i + 1, r() < 0.5);
     }
   });

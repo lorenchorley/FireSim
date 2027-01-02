@@ -57,8 +57,9 @@ One line for each decision. The reasons and the alternatives are in section 3 of
 | D57 | Which of the twenty looks go into the application: keep G4, G5, G6, G9, G10, G12, G13, G15, G16, G17, G19, G20 ([list](dotnet/GRAPHICS.md)); maybe G2, G3, G8, G18; no G1, G7, G11, G14. A second selection of twenty follows, refined by these | Owner, 2026-12-26 | The twelve: being built. The second selection: being drawn |
 | D58 | Second selection of looks: keep H1, H3, H6, H7, H8, H9, H11, H13, H15, H16, H17, H18, H19, H20 ([list](dotnet/GRAPHICS.md)); maybe H2, H4, H10; no H12, H14; H5 without a mark. A third selection of twenty follows | Owner, 2026-12-26 | To be built after the first twelve. H13 and H15 need the simulation first |
 | D59 | Desktop: every look of the three selections, except those marked *No*, with a *Graphics* section in the settings to switch the costly ones. Phone: a selection of its own from what phones can carry, with a *Performance* section ([plan](dotnet/GRAPHICS.md)) | Owner, 2026-12-26 | In progress |
+| D60 | Local plants: all twenty models go into the map ("I want to keep all the plant models you made"), each where its vegetation and place fit ([models and sources](../../studies/plants/README.md)). Which species stands where is decoration; the simulation computes with the fuel type | Owner, 2026-12-27 | Being put into the map |
 
-The next free number is D57. Write a new decision here, with the date and the owner's words when there are any.
+The next free number is D61. Write a new decision here, with the date and the owner's words when there are any.
 
 **Taken on 2026-12-23:** D41 ("Accept all"), D42 ("Add all four"), D43 ("I want you do all the currently planned work").
 

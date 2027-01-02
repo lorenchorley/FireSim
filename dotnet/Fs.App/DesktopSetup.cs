@@ -11,15 +11,26 @@ public sealed class DesktopSetup(DesktopSlot slot, DesktopDetailChoice detail) :
 
     public string? ChosenDetailRefusal(double extentKm) => detail.ChosenDetailRefusal(extentKm);
 
-    public ScenarioRequest ApplyDetail(ScenarioRequest request, DesktopDetailLevel level) => DesktopDetailChoice.ApplyDetail(request, level);
+    public ScenarioRequest ApplyDetail(ScenarioRequest request, DesktopDetailLevel level)
+    {
+        var made = DesktopDetailChoice.ApplyDetail(request, level);
+        // A desktop engine takes the tier of Settings as it is; this program's own engine leaves out a tier that is too slow for the level.
+        if (detail.Own) made.Options!.Tier = OwnDetail.TierFor(detail.State.Get().Level, request.Extent / 1000, made.Options.Tier);
+        return made;
+    }
 
     public Task<bool> BeforeBuild(string? demoSiteId) => slot.Get().Host?.BeforeBuild(demoSiteId) ?? Task.FromResult(true);
 
-    public RenderFragment EngineRow(Func<Task> build, Func<string?> demoSiteId) => builder =>
+    public RenderFragment EngineRow(Func<Task> build, Func<string?> demoSiteId, Func<RunPlan> plan) => builder =>
     {
         builder.OpenComponent<EngineRow>(0);
         builder.AddComponentParameter(1, nameof(Screens.EngineRow.Build), build);
         builder.AddComponentParameter(2, nameof(Screens.EngineRow.SiteOf), demoSiteId);
+        builder.CloseComponent();
+        if (!detail.Own) return;
+        builder.OpenComponent<OwnDetailRow>(3);
+        builder.AddComponentParameter(4, nameof(OwnDetailRow.Build), build);
+        builder.AddComponentParameter(5, nameof(OwnDetailRow.Plan), plan);
         builder.CloseComponent();
     };
 

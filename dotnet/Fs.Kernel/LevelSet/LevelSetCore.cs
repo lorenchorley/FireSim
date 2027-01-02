@@ -4,10 +4,13 @@ using Fs.Kernel.Air;
 
 namespace Fs.Kernel.LevelSet;
 
-/// <summary>The numbers of <c>SPREAD_PARAMS.levelSet</c> (src/fire/spread/params.ts) that the kernels read. <c>BandCells</c>, <c>FarCells</c>, <c>SweepIterations</c> and <c>ReinitEvery</c> are whole numbers in the app (8, 9, 2, 10); here they are ints so that no float-to-integer conversion is needed.</summary>
+/// <summary>The numbers of <c>SPREAD_PARAMS.levelSet</c> (src/fire/spread/params.ts) that the kernels read. <c>BandCells</c>, <c>FarCells</c>, <c>SweepIterations</c> and <c>ReinitEvery</c> are whole numbers in the app (8, 9, 2, 10); here they are ints so that no float-to-integer conversion is needed.
+/// <c>SecondOrder</c> is not in the TypeScript: the one-sided slopes of phi take in the smaller of the two nearest second differences (ENO, Osher and Sethian 1988), and burnt cells follow
+/// the same equation as the others, so <c>BurntExtension</c> has no effect. Scalar form only.</summary>
 public sealed record LevelSetParams(
     double Nu = 0.2, double CflSafety = 0.9, double CflGuard = 1.0001, double RosMaxMs = 6, int BandCells = 8, int FarCells = 9, double LazyPrepareCells = 4,
-    int ReinitEvery = 10, bool BurntExtension = true, double BurntExtensionMaxExtraCells = 2, int SweepIterations = 2, double NormalEps = 1e-6);
+    int ReinitEvery = 10, bool BurntExtension = true, double BurntExtensionMaxExtraCells = 2, int SweepIterations = 2, double NormalEps = 1e-6,
+    bool SecondOrder = false);
 
 /// <summary>Callbacks from the core into the fire model (<c>LevelSetHooks</c>): the owner fills the speed coefficients of a cell, and receives arrivals.</summary>
 public interface ILevelSetHooks
@@ -163,6 +166,8 @@ public sealed class LevelSetCore
     public int MinParallelBox = 16384;
 
     readonly byte[] _edge;
+    /// <summary>Burnt cells keep falling at their arrival speed: never with <see cref="LevelSetParams.SecondOrder"/>.</summary>
+    readonly bool _ext;
     double[] _tend1, _tend2;
     float[] _r1, _n1x, _n1y;
     int[] _arrA;
@@ -188,6 +193,7 @@ public sealed class LevelSetCore
     public LevelSetCore(int nx, int ny, double cellSize, LevelSetParams? p = null)
     {
         P = p ?? new LevelSetParams();
+        _ext = P.BurntExtension && !P.SecondOrder;
         Nx = nx; Ny = ny; N = nx * ny; H = cellSize;
         int n = N;
         double far = P.FarCells * cellSize;
@@ -241,6 +247,7 @@ public sealed class LevelSetCore
         EnsureScratch();
         int count = BandCount;
         bool lazy = stage1 && Lazy && @out is not null;
+        if (P.SecondOrder) exec = exec with { Vector = false };
         if (!exec.Vector && exec.Threads < 2) return EvalRange<InlineHooks, LiteralEval>(0, count, src, @out, stage1, lazy);
         // the chunked and vector forms: ask for the speeds first (serial, band order), then compute with no hook in the loop
         if (lazy) RequestSpeeds(src);
@@ -273,7 +280,7 @@ public sealed class LevelSetCore
     void RequestSpeeds(double[] src)
     {
         int nx = Nx, ny = Ny;
-        bool ext = P.BurntExtension;
+        bool ext = _ext;
         double lazyH = P.LazyPrepareCells * H;
         int stamp = Stamp;
         var hooks = Hooks;
@@ -317,7 +324,7 @@ public sealed class LevelSetCore
     double EvalRange<THook, TM>(int a0, int a1, double[] src, double[]? @out, bool stage1, bool lazy) where THook : struct, IHookMode where TM : struct, IEvalOps
     {
         int nx = Nx;
-        bool ext = P.BurntExtension;
+        bool ext = _ext;
         double h = H;
         double inv = 1 / h;
         double half = 0.5 * inv;
@@ -328,6 +335,7 @@ public sealed class LevelSetCore
         double eps = P.NormalEps;
         double rMax = P.RosMaxMs;
         double lazyH = P.LazyPrepareCells * h;
+        bool second = P.SecondOrder;
         int stamp = Stamp;
         var hooks = Hooks;
         float[] r1 = _r1, n1x = _n1x, n1y = _n1y;
@@ -461,6 +469,7 @@ public sealed class LevelSetCore
             double dpx = (pr - p) * inv;
             double dmy = (p - pd) * inv;
             double dpy = (pu - p) * inv;
+            if (second && edge[k] == 0) SecondOrderSlopes(src, k, p, pl, pr, pd, pu, half, ref dmx, ref dpx, ref dmy, ref dpy);
             double g2 = TM.G2(dmx, dpx, dmy, dpy);
             double lap = TM.Lap(pl, pr, pd, pu, p, inv2);
             @out[a] = TM.Tend(R, g2, lap < 0 ? TM.Visc(nuH, R, lap) : 0);
@@ -473,6 +482,22 @@ public sealed class LevelSetCore
         }
         return maxC;
     }
+
+    /// <summary>Adds to each one-sided slope the half cell of curvature that it leaves out: the smaller of the second differences on its two sides, none when their signs differ.</summary>
+    void SecondOrderSlopes(double[] src, int k, double p, double pl, double pr, double pd, double pu, double half, ref double dmx, ref double dpx, ref double dmy, ref double dpy)
+    {
+        int nx = Nx;
+        int i = k % nx, j = k / nx;
+        if (i < 2 || j < 2 || i > nx - 3 || j > Ny - 3) return;
+        double xx = pr - 2 * p + pl, yy = pu - 2 * p + pd;
+        dmx += half * Smaller(xx, p - 2 * pl + src[k - 2]);
+        dpx -= half * Smaller(xx, src[k + 2] - 2 * pr + p);
+        dmy += half * Smaller(yy, p - 2 * pd + src[k - 2 * nx]);
+        dpy -= half * Smaller(yy, src[k + 2 * nx] - 2 * pu + p);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static double Smaller(double a, double b) => a * b <= 0 ? 0 : Math.Abs(a) < Math.Abs(b) ? a : b;
 
     // ------------------------------------------------------------------------------------------------------------------------------------------
     // evaluate, element-wise Vector128<double>: two band cells per vector
@@ -498,7 +523,7 @@ public sealed class LevelSetCore
     double EvalRangeVec(int a0, int a1, double[] src, double[]? @out, bool stage1)
     {
         int nx = Nx;
-        bool ext = P.BurntExtension;
+        bool ext = _ext;
         double h = H;
         double inv = 1 / h;
         double half = 0.5 * inv;
@@ -939,7 +964,7 @@ public sealed class LevelSetCore
         double h = H;
         double far = Far;
         double bandMax = P.BandCells * h;
-        bool ext = P.BurntExtension;
+        bool ext = _ext;
         double extraH = P.BurntExtensionMaxExtraCells * h;
         for (int i = _i0; i <= _i1; i++)
         {
@@ -953,7 +978,8 @@ public sealed class LevelSetCore
                 {
                     // Crossing cells keep their exact phi; a burnt one at most `extra` cells deeper than dx.
                     v = Phi[k];
-                    if (neg && ext && W(SBurnt, k) > 0 && v < -(h + extraH)) v = -(h + extraH);
+                    // With the second order this holds for every burnt cell: beside a barrier it would get deeper as long as the fire waits.
+                    if (neg && (P.SecondOrder || (ext && W(SBurnt, k) > 0)) && v < -(h + extraH)) v = -(h + extraH);
                 }
                 else if (!neg) v = d;
                 else if (ext && W(SBurnt, k) > 0)

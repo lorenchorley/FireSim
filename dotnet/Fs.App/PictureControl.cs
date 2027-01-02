@@ -2,6 +2,7 @@
 // was slow or the phone got warm, and the two measurements that Settings starts. It changes the picture, never the fire.
 using Fs.App.Contracts;
 using Fs.Map;
+using Fs.Solver.Core;
 using Microsoft.JSInterop;
 
 namespace Fs.App;
@@ -15,13 +16,15 @@ public interface IPictureMap
     Task<PictureCost[]> TestPicture(double[] sharpness, int ms);
     Task StopMeasuring();
     Task<string?> GraphicsChip();
+    /// <summary>The burning edge of the fire on the map now (km).</summary>
+    double BurningKm { get; }
     /// <summary>"detail", "sharpness" or "tooSlow"; may come on any thread.</summary>
     event Action<string>? Lowered;
     /// <summary>How many of the looks are measured, and of how many; may come on any thread.</summary>
     event Action<int, int>? Measured;
 }
 
-public sealed class ScenePictureMap(SceneView view) : IPictureMap
+public sealed class ScenePictureMap(SceneView view, Func<SimSnapshot?> fire) : IPictureMap
 {
     public Task SetLooks(string[] ids) => view.SetLooks(ids).AsTask();
     public Task SetPicture(MapPicture picture) => view.SetPicture(picture).AsTask();
@@ -29,6 +32,7 @@ public sealed class ScenePictureMap(SceneView view) : IPictureMap
     public Task<PictureCost[]> TestPicture(double[] sharpness, int ms) => view.TestPicture(sharpness, ms).AsTask();
     public Task StopMeasuring() => view.StopMeasuring().AsTask();
     public Task<string?> GraphicsChip() => view.GraphicsChip().AsTask();
+    public double BurningKm => LookMeasurement.BurningKm(fire());
     public event Action<string>? Lowered { add => view.PictureLowered += value; remove => view.PictureLowered -= value; }
     public event Action<int, int>? Measured { add => view.Measured += value; remove => view.Measured -= value; }
 }
@@ -72,6 +76,9 @@ public sealed record PictureStart(string[] Looks, MapPicture Picture, string? Ti
     }
 }
 
+/// <summary>A short notice on the map. OfferPlain: its button switches to the plain picture; otherwise it opens Settings.</summary>
+public sealed record PictureNotice(string Text, bool OfferPlain);
+
 public sealed class PictureControl : IDisposable
 {
     /// <summary>A map that has just been opened is slow for a moment while it gets ready: nothing is said in this time.</summary>
@@ -80,7 +87,7 @@ public sealed class PictureControl : IDisposable
     public const int LOOK_MS = 1500;
 
     public const string SLOWER = "The map got slow, so it now draws with less detail. The fire is the same.";
-    public const string STILL_SLOW = "The map is still slow. Lighter choices are in Settings, under Graphics.";
+    public const string STILL_SLOW = "The map is still slow with the least detail. The plain picture is faster. The fire is the same.";
     public static string Warm => $"The {ThisDevice.Noun} is warm, so the picture is simpler for now. The simulation goes on as before.";
 
     private readonly SettingsStore _settings;
@@ -89,11 +96,12 @@ public sealed class PictureControl : IDisposable
     private readonly IPhoneWarmth _warmth;
     private readonly IClock _clock;
     private readonly Action<StartLayers> _layers;
-    private readonly Action<string> _notice;
+    private readonly Action<PictureNotice> _notice;
     private readonly DateTimeOffset _opened;
     private readonly bool _computer;
     private readonly string? _guess;
     private readonly HashSet<string> _said = [];
+    private readonly HashSet<string> _lowered = [];
     private readonly HashSet<string> _views = [];
     private readonly Action _off;
     private PictureStart _sent;
@@ -103,7 +111,7 @@ public sealed class PictureControl : IDisposable
     /// <param name="start">What the map was made with.</param>
     /// <param name="layers">Called when a part of a phone's picture was switched on or off.</param>
     /// <param name="notice">Shows a short notice on the map. May be called on any thread.</param>
-    public PictureControl(SettingsStore settings, Prefs prefs, IPictureMap map, IPhoneWarmth warmth, IClock clock, bool computer, string? guess, PictureStart start, Action<StartLayers> layers, Action<string> notice)
+    public PictureControl(SettingsStore settings, Prefs prefs, IPictureMap map, IPhoneWarmth warmth, IClock clock, bool computer, string? guess, PictureStart start, Action<StartLayers> layers, Action<PictureNotice> notice)
     {
         (_settings, _prefs, _map, _warmth, _clock, _computer, _guess, _sent, _layers, _notice) = (settings, prefs, map, warmth, clock, computer, guess, start, layers, notice);
         _opened = clock.UtcNow;
@@ -121,6 +129,15 @@ public sealed class PictureControl : IDisposable
 
     /// <summary>The layers the settings draw on a phone; null on a computer.</summary>
     public StartLayers? Layers => _sent.Layers;
+
+    /// <summary>What the map has lowered by itself since it was last told how to draw: "detail", "sharpness", "tooSlow".</summary>
+    public IReadOnlyCollection<string> LoweredByItself
+    {
+        get
+        {
+            lock (_said) return [.. _lowered];
+        }
+    }
 
     /// <summary>The map as Settings measures it.</summary>
     public IPictureMap Map => _map;
@@ -144,6 +161,11 @@ public sealed class PictureControl : IDisposable
         if (_views.Count > 0) next = next with { Looks = MapLooks.Clean(next.Looks.Concat(_views)) };
         var before = _sent;
         _sent = next;
+        if (next.Picture != before.Picture || !next.Looks.SequenceEqual(before.Looks))
+        {
+            lock (_said) _lowered.Clear();
+        }
+
         try
         {
             if (next.Picture != before.Picture) await _map.SetPicture(next.Picture);
@@ -159,14 +181,17 @@ public sealed class PictureControl : IDisposable
 
     private void OnLowered(string what)
     {
-        if (!_computer || _clock.UtcNow - _opened < QUIET) return;
-        var text = what == "tooSlow" ? STILL_SLOW : SLOWER;
+        var tooSlow = what == "tooSlow";
+        lock (_said) _lowered.Add(what);
+        // "Too slow" comes only once and after every level was tried, so it is said also in the quiet time.
+        if (!_computer || (!tooSlow && _clock.UtcNow - _opened < QUIET)) return;
+        var text = tooSlow ? STILL_SLOW : SLOWER;
         lock (_said)
         {
             if (!_said.Add(text)) return; // once for each map
         }
 
-        _notice(text);
+        _notice(new(text, tooSlow));
     }
 
     private void OnWarmth()
@@ -174,9 +199,12 @@ public sealed class PictureControl : IDisposable
         var (was, now) = (_was, _warmth.Now);
         _was = now;
         if (_gone || _computer || !_settings.Get().Phone.LowerWhenWarm) return;
-        if (now is PhoneWarmth.Warm or PhoneWarmth.Hot && was is not (PhoneWarmth.Warm or PhoneWarmth.Hot)) _notice(Warm);
+        if (now is PhoneWarmth.Warm or PhoneWarmth.Hot && was is not (PhoneWarmth.Warm or PhoneWarmth.Hot)) _notice(new(Warm, false));
         _ = Apply();
     }
+
+    /// <summary>One tap on the notice of a map that stays too slow.</summary>
+    public void UsePlain() => _settings.Set(s => s with { Graphics = s.Graphics with { Quality = GraphicsQuality.Plain } });
 
     // ── the measurements ──
 
@@ -184,8 +212,9 @@ public sealed class PictureControl : IDisposable
     public async Task<LookMeasurement?> Measure()
     {
         var plan = LookMeasurement.Plan();
+        var fire = _map.BurningKm; // of the first pictures: the run may go on while it measures
         var costs = await _map.MeasureLooks([.. plan.Select(p => p.Looks)], LookMeasurement.DETAIL, LOOK_MS);
-        var measured = LookMeasurement.From(plan, costs, await _map.GraphicsChip(), BuildInfo.APP_VERSION);
+        var measured = LookMeasurement.From(plan, costs, await _map.GraphicsChip(), BuildInfo.APP_VERSION, fire);
         if (measured is null) return null;
         _prefs.SetPref(LookMeasurement.KEY, measured);
         await Apply();

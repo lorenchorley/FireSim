@@ -95,7 +95,8 @@ export class PlantFlamesLook implements Look {
 
   prepare(renderer: THREE.WebGLRenderer, camera: THREE.Camera): boolean {
     const { inside } = this;
-    if (!this.on || !inside.vegetation || !this.store.update(inside)) return false;
+    if (!this.on || !inside.vegetation) return false;
+    if (!this.store.update(inside)) return !inside.vegetation.group.visible; // as in treesLook.ts
     const light = lightOf(inside);
     if (!light) return false;
     this.camera = camera;

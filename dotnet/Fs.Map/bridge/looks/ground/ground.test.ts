@@ -8,6 +8,7 @@ import { fingerprint, lineFire } from '../testRun';
 import { burnField, crowns, fuelGone, scorchHeight } from './burnField';
 import { burntGroundText } from './groundGlsl';
 import { GroundLook } from './groundLook';
+import { DampMap } from '../land/country';
 import { threadPlaces } from './threads';
 
 const NOW = 3600;
@@ -32,7 +33,7 @@ function look() {
   const fire = lineFire();
   const snap = { time: NOW, fire } as unknown as SimSnapshot;
   const inside = { terrainLayer: ground, scene: new THREE.Scene(), hf: { heightAt: () => 0 }, sampler: null, fuel: forest(fire), snap } as unknown as SceneInside;
-  const it = new GroundLook(inside, { uClock: { value: 0 } });
+  const it = new GroundLook(inside, { uClock: { value: 0 } }, new DampMap());
   const card = { getContext: () => ({ getExtension: () => null }), compile: () => undefined } as unknown as THREE.WebGLRenderer;
   const show = async (...ids: LookId[]): Promise<void> => {
     it.setOn(new Set(ids));
@@ -51,7 +52,7 @@ describe('burntGroundText', () => {
     // Act
     const text = burntGroundText(today);
     // Assert
-    expect([text.indexOf('gbGround(p, dt') > 0, text.indexOf('gbGround(p, dt') < text.indexOf('vec4 ov = overlayColour(')]).toEqual([true, true]);
+    expect([text.indexOf('gbGround(gbP, dt') > 0, text.indexOf('gbGround(gbP, dt') < text.indexOf('vec4 ov = overlayColour(')]).toEqual([true, true]);
   });
 
   /** What:  a shader without these places gives a clear error.

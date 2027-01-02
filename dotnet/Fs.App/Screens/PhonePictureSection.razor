@@ -6,11 +6,13 @@
 @inject OpenMap OpenMap
 @inject IPhoneWarmth Warmth
 @inject IClipboard Clipboard
+@inject IJSRuntime Js
 
 @{
     var s = Settings.Get();
     var now = PhoneModel.Resolve(s, _test, Phone?.Tier);
     var p = now.Picture;
+    var lowered = GraphicsModel.LoweredText(OpenMap.Current?.LoweredByItself);
 }
 <link rel="stylesheet" href="_content/Fs.App/css/settings.css" />
 <CardSection Title="Performance" Icon="gauge" Id="settings-performance" TestId="phone-picture">
@@ -19,9 +21,11 @@
         <legend class="sr-only">Performance</legend>
         <Segmented TValue="PhoneQuality" Label="Quality" Options="Qualities(s.Phone, now.Quality)" Columns="2" Value="now.Quality" ValueChanged="@(q => Settings.Set(x => PhoneModel.Choose(x, q)))" TestId="phone-quality" />
         <p class="hint" data-testid="phone-why">@Why(now)</p>
+        <p class="hint" data-testid="phone-lowered" hidden="@(lowered is null)">@lowered</p>
         <Segmented TValue="int" Label="Pictures per second" Options="Rates" Value="p.Fps" ValueChanged="@(v => Change(now, x => x with { Fps = v }))" TestId="phone-fps" />
         <p class="hint">Fewer pictures save battery. While your finger moves the map there are more, so that it follows you.</p>
-        <Segmented TValue="int" Label="Sharpness" Options="Sharpnesses" Value="p.Sharpness" ValueChanged="@(v => Change(now, x => x with { Sharpness = v }))" TestId="phone-sharpness" />
+        <Segmented TValue="int" Label="Sharpness" Options="Sharpnesses(now.Tier ?? Phone?.Tier)" Value="p.Sharpness" ValueChanged="@(v => Change(now, x => x with { Sharpness = v }))" TestId="phone-sharpness" />
+        <p class="hint">The size of the picture in dots. Fewer dots are less work and look softer. The words on the screen stay sharp.</p>
         @foreach (var part in Enum.GetValues<PhonePart>())
         {
             var levels = PhoneLooks.Levels(part);
@@ -34,7 +38,7 @@
         <div class="list card-list">
             <Toggle Label="@($"Simpler picture when the {ThisDevice.Noun} gets warm")" Description="@WarmWords()" Value="s.Phone.LowerWhenWarm"
                     ValueChanged="@(on => Settings.Set(x => x with { Phone = x.Phone with { LowerWhenWarm = on } }))" TestId="phone-warm" />
-            <Toggle Label="Fewer pictures when you do not touch the map" Description="@($"{PhoneModel.REST_FPS} per second after ten seconds. A touch brings them back.")" Value="s.Phone.FewerUntouched"
+            <Toggle Label="Fewer pictures when you do not touch the map" Description="@($"{PhoneModel.REST_FPS} per second after ten seconds, while the fire is paused. A touch brings them back.")" Value="s.Phone.FewerUntouched"
                     ValueChanged="@(on => Settings.Set(x => x with { Phone = x.Phone with { FewerUntouched = on } }))" TestId="phone-rest" />
         </div>
     </fieldset>
@@ -69,8 +73,8 @@
     [Parameter] public PhoneGuess? Phone { get; set; }
 
     private static readonly IReadOnlyList<Option<int>> Rates = [.. PhoneModel.FPS.Select(v => new Option<int>(v, $"{v}"))];
-    private static readonly IReadOnlyList<Option<int>> Sharpnesses = [.. PhoneModel.SHARPNESS.Select(v => new Option<int>(v, $"{v} %"))];
 
+    private ScreenFacts? _screen;
     private PhoneTest? _test;
     private PictureControl? _testing;
     private bool _busy;
@@ -83,6 +87,23 @@
         OpenMap.Changed += Redraw;
         Warmth.Changed += Redraw;
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            await using var device = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Fs.App/js/device.js");
+            _screen = await device.InvokeAsync<ScreenFacts>("screenFacts");
+            StateHasChanged();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private IReadOnlyList<Option<int>> Sharpnesses(string? tier) =>
+        [.. PhoneModel.SHARPNESS.Select(v => new Option<int>(v, PhoneModel.SharpnessWord(v), _screen is null ? null : PhoneModel.DotsOf(_screen, tier, v)))];
 
     private void Redraw() => _ = InvokeAsync(StateHasChanged);
 

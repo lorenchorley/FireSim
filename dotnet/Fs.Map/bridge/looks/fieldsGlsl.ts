@@ -18,20 +18,29 @@ float groundAt(vec2 p) { return textureLod(uGround, (p - uGroundPlace.xy) / uGro
 `;
 
 export const FLAME_READ = /* glsl */ `
-uniform sampler2D uFlameTime;    // arrival, how long the high flame stands, life, burning
+uniform sampler2D uFlameTime;    // arrival, how long the high flame stands, life, 0 at the edge of the burning cells to 1 inside
 uniform sampler2D uFlameBody;    // height, heat, spread rate, in the crowns
-uniform sampler2D uFree;
+uniform sampler2D uFree;         // metres without flames around a place; with uLeanOn also the lean of the flames there, east and north, and the longest near by
+uniform sampler2D uNear;         // the highest flame within uNearReach metres
+uniform float uNearReach;
 uniform vec4 uFlamePlace;
 uniform float uFlameZero;
 uniform float uTallest;
 uniform float uFlameHeat;
 uniform float uLeastAngle;       // as today: a flame is never smaller on the screen than this
-uniform vec2 uLean;              // metres downwind per metre of height
+uniform vec2 uLean;              // metres downwind per metre of height, from the mean wind
+uniform bool uLeanOn;            // each place has its own
+uniform float uLeanMost;         // the longest of them
+vec2 lean;                       // of the last freeAround
+float leanNear;                  // and the longest lean of the flames that can reach that place
 /** Metres to the nearest place that can hold a flame, seen from above; 0 or less: here. */
 float freeAround(vec2 p) {
   vec2 half2 = uFlamePlace.zw * 0.5;
   vec2 away = max(abs(p - uFlamePlace.xy - half2) - half2, 0.0);
-  float out2 = length(away), edge = textureLod(uFree, (p - uFlamePlace.xy) / uFlamePlace.zw, 0.0).r;
+  vec4 here = textureLod(uFree, (p - uFlamePlace.xy) / uFlamePlace.zw, 0.0);
+  float out2 = length(away), edge = here.r;
+  lean = uLeanOn ? here.gb : uLean;
+  leanNear = uLeanOn ? here.a : uLeanMost;
   // Outside the picture the nearest flame is at least as far as the picture, and as what its edge says less the way to it.
   return out2 > 0.0 ? max(out2 + 1.0, edge - out2) : edge;
 }
@@ -54,6 +63,27 @@ vec4 smokeRead(vec3 p, out float above) {
   above = p.z - column.r;
   smokeStill = column.g;
   return textureLod(uSmoke, vec3(uv, sqrt(max(above, 0.0) / uSmokeTop)), 0.0);
+}
+`;
+
+/** H8: sunlight in the smoke, broken by the land (simulated) and by gaps in the smoke before the sun (decoration). Needs NOISE_READ. */
+export const BEAM_READ = /* glsl */ `
+uniform sampler2D uSunTop;       // height from which the sun is seen over the land
+uniform vec4 uSunTopPlace;
+uniform float uBeams;            // 0: no beams
+uniform vec3 uBeamEast;          // the plane that the sun looks at
+uniform vec3 uBeamUp;
+/**
+ * "sun" is the simulated part of the sunlight that comes through the smoke to p: only where it is broken can there be gaps.
+ * The answer is never more than "sun": the smoke between two beams gets darker, the beams themselves not brighter. Brighter smoke
+ * in front of the flames would hide them.
+ */
+float beamAt(vec3 p, float sun) {
+  if (uBeams <= 0.0) return sun;
+  float top = textureLod(uSunTop, (p.xy - uSunTopPlace.xy) / uSunTopPlace.zw, 0.0).r;
+  float n = textureLod(uNoise, vec3(dot(p, uBeamEast) / 400.0, dot(p, uBeamUp) / 400.0, uClock * 0.0035), 0.0).g;
+  float gaps = mix(1.0, mix(0.35, 1.0, smoothstep(0.38, 0.58, n)), smoothstep(0.01, 0.12, sun) * (1.0 - smoothstep(0.75, 0.98, sun)));
+  return sun * mix(1.0, smoothstep(-14.0, 14.0, p.z - top) * gaps, uBeams);
 }
 `;
 

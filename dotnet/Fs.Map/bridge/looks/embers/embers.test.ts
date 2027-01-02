@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { EmberParticles, SpotFire } from '../../../../../src/core/types';
-import { MARCH_FRAG } from '../volume/marchGlsl';
+import { SMOKE_FRAG } from '../volume/marchGlsl';
 import { fingerprint, lineFire } from '../testRun';
 import { SMOKE_THICK } from '../fieldsGlsl';
 import { EMBER_VERT, FINE_VERT } from './emberGlsl';
@@ -255,7 +255,7 @@ describe('the ember shaders', () => {
    *  ELI18: Three shaders use the same rule for smoke. This test finds the rule in all three texts. */
   it('the ember shaders use the thickness of the drawn smoke when smoke hides embers', () => {
     // Arrange
-    const texts = [MARCH_FRAG, EMBER_VERT, FINE_VERT];
+    const texts = [SMOKE_FRAG, EMBER_VERT, FINE_VERT];
     // Act
     const found = texts.map((t) => t.includes(SMOKE_THICK));
     // Assert

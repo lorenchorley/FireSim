@@ -15,6 +15,7 @@
 @inject OpenMap OpenMap
 @inject IPhoneWarmth Warmth
 @inject IClock Clock
+@inject OwnSpeeds Speeds
 
 <div class="screen sim-screen hand-right" data-testid="sim" data-tool="@ToolWord(U.Tool)" @ref="_root">
     <div class="scene-host" data-testid="scene" @ref="_host"></div>
@@ -50,6 +51,10 @@
                     </div>
                 </MapMenu>
                 <button type="button" class="fab fab-sm compass-fab" data-testid="compass-fab" aria-label="Turn the map north up" @onclick="() => _view!.SetHeading(0).AsTask()">@Needle</button>
+                @if (Cliffs is not null)
+                {
+                    <button type="button" class="fab fab-sm" data-testid="cliffs-fab" aria-label="Cliffs from a photo" aria-pressed="@(_cliffs ? "true" : "false")" @onclick="ToggleCliffs"><Icon Name="image" /></button>
+                }
             </div>
             <MapMenu Id="MenuId.Tools" Label="Tools" Text="Tools" Dial="true" TestId="tools-menu" CurrentIcon="@ToolNow.Icon" CurrentLabel="@ToolNow.Label" Pressed="@ToolWord(U.Tool)" Items="_toolItems"
                      Focus="FocusToolsMenu" />
@@ -75,13 +80,17 @@
                         case ToolId.Air: <AirPanel Context="_panels.Context" OnClose="ClosePanel" /> break;
                     }
                 }
+                @if (Cliffs is { } cliffs)
+                {
+                    <DynamicComponent Type="cliffs.Panel" Parameters="CliffParameters" />
+                }
             </div>
             <Dock OnShow="ShowInsight" OnPulse="PulseBadge" OnTabChanged="SheetTop" Focus="FocusOn" />
             <Scrubber @ref="_scrubber" />
             @if (_notice is not null)
             {
                 @* The map was slow, or the phone got warm: said once, and gone by itself. *@
-                <Snackbar @key="_noticeId" Text="@_notice" ActionLabel="Settings" OnAction="Host.OpenSettings" DurationMs="8000" OnDismiss="() => _notice = null" />
+                <Snackbar @key="_noticeId" Text="@_notice.Text" ActionLabel="@(_notice.OfferPlain ? "Use plain" : "Settings")" OnAction="NoticeAction" DurationMs="@(_notice.OfferPlain ? 20000 : 8000)" OnDismiss="() => _notice = null" />
             }
         </CascadingValue>
     }
@@ -110,6 +119,24 @@
     private ElementReference _root;
     private ElementReference _host;
     private Fs.Map.SceneView? _view;
+    // "Cliffs from a photo": only where the shell gives it (the desktop application). While it waits for a point, a tap is its own.
+    private bool _cliffs, _picking;
+    private Contracts.ICliffFeature? Cliffs => Provided.GetService(typeof(Contracts.ICliffFeature)) as Contracts.ICliffFeature;
+    private void ToggleCliffs()
+    {
+        // One panel at a time: the other tool's panel goes when this one opens.
+        if (!_cliffs) ClosePanel();
+        _cliffs = !_cliffs;
+    }
+
+    private Dictionary<string, object?> CliffParameters => new()
+    {
+        ["Scenario"] = Scenario,
+        ["View"] = _view,
+        ["Open"] = _cliffs && !U.PanelOpen,
+        ["OnClose"] = EventCallback.Factory.Create(this, () => _cliffs = false),
+        ["OnPicking"] = EventCallback.Factory.Create<bool>(this, p => _picking = p),
+    };
     private SessionView? _sessionView;
     private SimSession? _session;
     private RunWatch? _runWatch;
@@ -134,7 +161,7 @@
     private bool _hasImagery;
     private (double X, double Y)? _user;
     private PictureControl? _picture;
-    private string? _notice;
+    private PictureNotice? _notice;
     private int _noticeId;
     private bool _hidden;
     private bool _disposed;
@@ -221,7 +248,7 @@
         if (_disposed) return;
         var controller = Host.Services.Controllers.CreateController();
         _onDesktop = LinkSlot.Get() is { Run: not null, Host: not null };
-        _sessionView = new SessionView(view, Frames);
+        _sessionView = new SessionView(view, Frames, _layers.Get);
         _session = new SimSession(Scenario, controller, _sessionView, new TimerFrameClock(a => _ = InvokeAsync(a)),
             new SimSessionOptions { MaxBytes = budget, Post = a => _ = InvokeAsync(a), Hidden = () => _hidden });
         // The "Recent events" of the debug statistics: slow-run episodes, engine events, background and foreground.
@@ -257,8 +284,8 @@
         };
         if (view.Kind == "3d")
         {
-            _picture = new PictureControl(Settings, Prefs, new ScenePictureMap(view), Warmth, Clock, computer, guess, start,
-                layers => _ctx.SetLayers(l => With(l, layers)), text => _ = InvokeAsync(() => Notice(text)));
+            _picture = new PictureControl(Settings, Prefs, new ScenePictureMap(view, () => _session?.State.Get().Snapshot), Warmth, Clock, computer, guess, start,
+                layers => _ctx.SetLayers(l => With(l, layers)), notice => _ = InvokeAsync(() => Notice(notice)));
             OpenMap.Current = _picture;
         }
 
@@ -281,16 +308,28 @@
         return SettingsScreenModel.GuessPhone(await device.InvokeAsync<DeviceFacts>("deviceFacts")).Tier;
     }
 
-    private void Notice(string text)
+    private void NoticeAction()
+    {
+        if (_notice!.OfferPlain) _picture?.UsePlain();
+        else Host.OpenSettings();
+    }
+
+    private void Notice(PictureNotice notice)
     {
         if (_disposed) return;
-        _notice = text;
+        _notice = notice;
         _noticeId++;
         StateHasChanged();
     }
 
     private void Watch(SimSession session)
     {
+        // The speed of this run is the expected time of the next one on Setup.
+        _off.Add(() => Speeds.Keep(Scenario, session.State.Get().Snapshot));
+        _off.Add(session.State.Subscribe((s, prev) =>
+        {
+            if (prev.Computing && !s.Computing) Speeds.Keep(Scenario, s.Snapshot);
+        }, s => s.Computing));
         _off.Add(_ui.Subscribe((s, prev) =>
         {
             Modes(s, prev);
@@ -594,6 +633,7 @@
     [JSInvokable]
     public Task OnMapTap(MapMarkerData? marker, double[]? ground) => InvokeAsync(async () =>
     {
+        if (_picking) return;
         // In the Why tool an icon under the finger is what is asked about; the other tools keep the ground.
         var tool = U.PanelOpen ? U.Tool : ToolId.Why;
         var hit = MarkerWords.TapTargetOf(tool, marker, ground is null ? null : (ground[0], ground[1]));

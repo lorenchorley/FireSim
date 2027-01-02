@@ -3,6 +3,7 @@
  * The numbers come from the simulation through emberPaths.ts and smallFires.ts. What is decoration is listed in LOOKS.md.
  */
 import * as THREE from 'three';
+import { prepareShaders } from '../prepare';
 import type { SimSnapshot } from '../../../../../src/core/types';
 import type { SceneInside } from '../../air/sceneInside';
 import type { Look, LookFrame, TodayPart } from '../lookTypes';
@@ -48,7 +49,7 @@ export class EmberLook implements Look {
       this.compiling = 'yes';
       const scene = new THREE.Scene();
       for (const b of this.batches()) scene.add(new THREE.Mesh(b.mesh.geometry, b.mesh.material));
-      void renderer.compileAsync(scene, camera).then(() => (this.compiling = 'done'));
+      void prepareShaders(renderer, scene, camera).then(() => (this.compiling = 'done'));
     }
     return this.compiling === 'done';
   }
@@ -85,7 +86,8 @@ export class EmberLook implements Look {
     this.u.uPart!.value = span > 0 ? Math.min(1, Math.max(0, (inside.displayTime - inside.timeFrom) / span)) : 1;
     const embers = layers.embers !== false;
     this.u.uLandings!.value = this.on.has('h11') && embers;
-    this.u.uLights!.value = this.on.has('j9') && layers.flames !== false;
+    // While the light from the fire is drawn (G5) the small fires are lamps there: no second light.
+    this.u.uLights!.value = this.on.has('j9') && !frame.drawn.has('g5') && layers.flames !== false;
     this.embers.show(this.on.has('g12') && embers);
     this.flying.show(this.on.has('h11') && embers);
     this.marks.show(this.u.uLandings!.value === true || this.u.uLights!.value === true);

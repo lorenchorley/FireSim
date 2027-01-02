@@ -96,6 +96,8 @@ public sealed class FireSpreadCheckpoint
     public required FireSpreadScalars Scalars { get; set; }
     /// <summary>Growth numbers of the pass that is not over yet (<see cref="BuildParams.ByWidthAndFuel"/>); null without that rule.</summary>
     public GrowthPass? Growth { get; set; }
+    /// <summary>Cells that are giving heat or that the front has entered (<see cref="HeatParams.FollowsFront"/>); null without that rule.</summary>
+    public HeatPass? Heat { get; set; }
 }
 
 public sealed partial class FireSpreadModel
@@ -314,6 +316,7 @@ public sealed partial class FireSpreadModel
     private readonly Func<int, bool> _fireSource;
     private float[]? _junNx;
     private float[]? _junNy;
+    private int[]? _junAt;
 
     /// <summary>The solver's own arrays. To show or to explain a rate, an intensity or a flame height, read <see cref="Shown"/> instead.</summary>
     public FireField Field => _field;
@@ -437,6 +440,12 @@ public sealed partial class FireSpreadModel
         _byWidth = _p.Build.ByWidthAndFuel;
         _grow = _byWidth ? reg.Touched("grow", Filled(n, NoGrowth), NoGrowth) : [];
         _growT = _byWidth ? reg.Touched("growT", new double[n], 0.0) : [];
+        _followsFront = _p.Heat.FollowsFront;
+        _share = _followsFront ? new float[n] : [];
+        _caught = _followsFront ? new float[n] : [];
+        _toGive = _followsFront ? new float[n] : [];
+        _onRate = _followsFront ? new float[n] : [];
+        _entered = _followsFront ? new int[n] : [];
         // Arrival records.
         _fBase = reg.Touched("fBase", new float[n], 0f);
         _fWind = reg.Touched("fWind", Filled(n, 1f), 1f);
@@ -664,7 +673,9 @@ public sealed partial class FireSpreadModel
         }
         else
         {
-            sd = (x, y) => Geometry.SignedDistToPolygon(x, y, pts) - r;
+            if (_p.LevelSet.AreaAsDrawn && pts.Length > 2) r = AreaMargin(pts, ign.Radius ?? 0, r);
+            double margin = r;
+            sd = (x, y) => Geometry.SignedDistToPolygon(x, y, pts) - margin;
             if (!_byWidth) org = SpreadMath.LineIgnitionOrigin(ign.Time, Geometry.PolylineLength(pts, true), _p.Build);
         }
         double x0 = double.PositiveInfinity;

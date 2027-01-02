@@ -56,5 +56,8 @@ export default defineConfig(({ mode }) => ({
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts', 'desktop/**/*.test.ts'],
     environment: 'node',
     testTimeout: 60000,
+    // A limit on the wall clock fails on a busy machine and says nothing about the code: those tests run alone (npm run test:speed).
+    tags: [{ name: 'speed', description: 'A limit on the wall clock. Run alone: npm run test:speed', skip: process.env.FIRESIM_SPEED !== '1' }],
+    globalSetup: ['scripts/test-speed-notice.mjs'],
   },
 }));

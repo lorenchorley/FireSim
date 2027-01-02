@@ -7,24 +7,30 @@
         aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")" aria-label="@WindDetail.ChipLabel(_state.Level)" @onclick="Toggle">
     <Icon Name="wind" Size="18" /><span class="wd-label">Wind detail</span><WindDetailPips Level="_state.Level" />
 </button>
-<div class="tb-scrim" hidden="@(!_open)" aria-hidden="true" @onclick="Close"></div>
-<div @ref="_sheet" class="bottom-sheet tb-sheet tp tp-2col tp-wind-detail" data-testid="wind-detail-sheet" role="dialog" tabindex="-1" aria-label="@WindDetail.SheetTitle" hidden="@(!_open)">
-    <span class="bottom-sheet-grab" aria-hidden="true"></span>
-    <div class="bottom-sheet-head">
-        <h2 class="bottom-sheet-title">@WindDetail.SheetTitle</h2>
-        <button type="button" class="icon-btn" aria-label="Close" @onclick="Close"><Icon Name="close" /></button>
-    </div>
-    <div class="bottom-sheet-body tb-sheet-body">
-        @if (_words is { } w)
-        {
-            <div class="wd-head"><WindDetailPips Level="_state.Level" /><p class="wd-lead" data-testid="wind-detail-lead">@w.Lines.FirstOrDefault()</p></div>
-            <div class="wd-lines" data-testid="wind-detail-lines">
-                @foreach (var line in w.Lines.Skip(1))
+@* In the TypeScript the sheet hangs from the top bar, which is a layer above the map controls; here the same layer is made
+   for it, else the legend and the buttons are drawn over the sheet. *@
+<div style="position:absolute;inset:0;z-index:35;pointer-events:none" hidden="@(!_open)">
+    <div style="pointer-events:auto">
+        <div class="tb-scrim" hidden="@(!_open)" aria-hidden="true" @onclick="Close"></div>
+        <div @ref="_sheet" class="bottom-sheet tb-sheet tp tp-2col tp-wind-detail" data-testid="wind-detail-sheet" role="dialog" tabindex="-1" aria-label="@WindDetail.SheetTitle" hidden="@(!_open)">
+            <span class="bottom-sheet-grab" aria-hidden="true"></span>
+            <div class="bottom-sheet-head">
+                <h2 class="bottom-sheet-title">@WindDetail.SheetTitle</h2>
+                <button type="button" class="icon-btn" aria-label="Close" @onclick="Close"><Icon Name="close" /></button>
+            </div>
+            <div class="bottom-sheet-body tb-sheet-body">
+                @if (_words is { } w)
                 {
-                    <p class="wd-line">@line</p>
+                    <div class="wd-head"><WindDetailPips Level="_state.Level" /><p class="wd-lead" data-testid="wind-detail-lead">@w.Lines.FirstOrDefault()</p></div>
+                    <div class="wd-lines" data-testid="wind-detail-lines">
+                        @foreach (var line in w.Lines.Skip(1))
+                        {
+                            <p class="wd-line">@line</p>
+                        }
+                    </div>
                 }
             </div>
-        }
+        </div>
     </div>
 </div>
 

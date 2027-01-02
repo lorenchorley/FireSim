@@ -34,6 +34,9 @@ type View = {
   heldStill: boolean;
   frame(now: number): void;
   settleNow: boolean;
+  lastFrame: number;
+  /** (of slowLoop) how often the loop came round */
+  rounds?: number;
   activity: { setLimit(ms: number): void };
 };
 type Handle = { __firesim: { view: View; session: { play(): void; pause(): void; state: { get(): { snapshot: { atmosphere?: { kind?: string } } | null; headTime: number; playing: boolean } } } } };
@@ -67,6 +70,10 @@ const shot = (page: Page): Promise<string> =>
 /**
  * Let the loop through at most once in `everyMs` (a frame drawn by hand, `renderNow`, always goes through): the cadence the software GL gives the loop when the machine
  * is busy, because the next animation frame comes only after the last picture is on the screen. `0` puts the loop back.
+ *
+ * On a busy machine one picture can hold the page for longer than 5 s (30 s were seen for the one that finishes the forest). The view takes such a gap for a page that
+ * was in the background (STALL_MS in src/render/SceneView.ts): the time left alone counts again from there, the first picture drawn after it wakes the view, and two
+ * pictures drawn by hand differ. This loop comes every `everyMs` by definition, so a longer gap is told to the view as one of `everyMs`.
  */
 const slowLoop = (page: Page, everyMs: number): Promise<void> =>
   page.evaluate((ms) => {
@@ -74,9 +81,12 @@ const slowLoop = (page: Page, everyMs: number): Promise<void> =>
     if (!v.loopFrame) v.loopFrame = v.frame.bind(v);
     const real = v.loopFrame;
     let last = -Infinity;
+    v.rounds = 0;
     v.frame = (t: number): void => {
+      if (!v.settleNow) v.rounds!++;
       if (ms > 0 && !v.settleNow && t - last < ms) return;
       last = t;
+      if (ms > 0 && v.lastFrame && t - v.lastFrame > ms) v.lastFrame = t - ms;
       real(t);
     };
   }, everyMs);
@@ -146,17 +156,18 @@ test('slow frames: the view holds still after 3 s with the forest far from place
   const first = seen[0]!;
   expect(first.placing, `the forest is finished when the view first says it holds still (read: ${JSON.stringify(first)})`).toBe(false);
   expect(first.vegPending, 'and no placement is waiting for the camera to settle').toBe(0);
-  // It draws the picture with the finished forest, and then nothing: no frame in 3 s (polled, the last picture takes its time).
+  // It draws the picture with the finished forest, and then nothing: no frame in 3 s in which the loop came round (polled, the last picture takes its time).
+  const rounds = (): Promise<number> => page.evaluate(() => (window as unknown as Handle).__firesim.view.rounds!);
   await expect
     .poll(
       async () => {
-        const a = await frames(page);
+        const [a, n] = [await frames(page), await rounds()];
         await page.waitForTimeout(3000);
-        return (await frames(page)) - a;
+        return { drawn: (await frames(page)) - a, loopRan: (await rounds()) - n > 10 };
       },
       { message: 'the held view stops drawing', timeout: 120_000, intervals: [200] },
     )
-    .toBe(0);
+    .toEqual({ drawn: 0, loopRan: true });
   const end = await held(page);
   expect(end.placing).toBe(false);
   expect(end.frames - first.frames, `frames drawn from the hold to the stop (one picture, not one for each step of the placement: ${first.frames} to ${end.frames})`).toBeLessThanOrEqual(3);
