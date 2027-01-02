@@ -713,5 +713,25 @@ test.describe('with a mouse', () => {
     await expect(step).toBeVisible();
     expect(await dragged(page, step)).toContain('the map');
   });
+
+  /** What:  a short click on the map while the page stands still for a second.
+   *  Why:   the click would count as a long press and be lost, just when the map is busy and the person gets no sign of it.
+   *  ELI18: The map is busy and answers late. Your click is still a click, and "Why here?" opens. */
+  test('a short click on the map opens Why here? when the page stands still between press and release (beta 4 gate: it was lost)', async ({ page }) => {
+    // Arrange
+    await build(page);
+    const at = { x: 640, y: 380 };
+    await page.evaluate(({ x, y }) => {
+      const wait = (): void => {
+        const end = performance.now() + 1200;
+        while (performance.now() < end);
+      };
+      document.elementFromPoint(x, y)!.addEventListener('pointerdown', wait, { capture: true, once: true });
+    }, at);
+    // Act
+    await page.mouse.click(at.x, at.y);
+    // Assert
+    await expect(page.getByTestId('why-panel')).toBeVisible();
+  });
 });
 

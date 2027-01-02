@@ -294,7 +294,8 @@ export function create(root, map, dotnet) {
   }, { capture: true });
   listen(sceneHost, 'pointerdown', (e) => {
     // (this capture listener runs before the view's own: a flick of the map is still gliding if this press stops it)
-    downs.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), glide: map.gliding(), far: false });
+    // The time of the press itself, not of this call: on a busy map the two are seconds apart, and a short tap would count as a long one.
+    downs.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp, glide: map.gliding(), far: false });
     if (downs.size > 1) multi = true;
   }, { capture: true });
   listen(sceneHost, 'pointermove', (e) => {
@@ -308,7 +309,7 @@ export function create(root, map, dotnet) {
     if (downs.size === 0) multi = false;
     const dismissed = dismissing.delete(e.pointerId);
     if (!d || wasMulti || dismissed || d.glide || d.far) return;
-    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || performance.now() - d.t > 700) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || e.timeStamp - d.t > 700) return;
     const why = !state.panelOpen || state.tool === 'why';
     const marker = why ? map.pickMarker(e.clientX, e.clientY) : null;
     const ground = map.pickGround(e.clientX, e.clientY);
