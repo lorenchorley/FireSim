@@ -36,6 +36,9 @@ const OPENS_MOST = 1.5;
 const LOW_SUN = [-6, 14] as const;
 /** Smoke at the eye, as a part of the simulated thickness 1, from which on G10 begins and is complete. */
 const IN_SMOKE = [0.02, 0.12] as const;
+/** G10 is for a person on the ground. Between these heights of the eye over the ground (m) it thins to this part: from above, its pale banks hid the flames. */
+const FROM_ABOVE = [10, 50] as const;
+const LEFT_ABOVE = 0.25;
 /** Power of a fire (MW) that lights smoke and cloud as strongly as they are ever lit. */
 const GREAT_FIRE = 3000;
 
@@ -294,7 +297,9 @@ export class SkyLook implements Look {
     const fire = this.fire.light;
 
     // G10. Smoke over a coloured layer would change the colours of its key: then it stays as G9 draws it.
-    const around = this.inside && smoke && !coloured ? smoothstep(IN_SMOKE[0], IN_SMOKE[1], lossAt(smoke, eye.x, eye.y, eye.z) / DARKNESS) : 0;
+    const high = eye.z - (inside.hf?.heightAt(eye.x, eye.y) ?? eye.z);
+    const thin = 1 - (1 - LEFT_ABOVE) * smoothstep(FROM_ABOVE[0], FROM_ABOVE[1], high);
+    const around = this.inside && smoke && !coloured ? smoothstep(IN_SMOKE[0], IN_SMOKE[1], lossAt(smoke, eye.x, eye.y, eye.z) / DARKNESS) * thin : 0;
     this.inSmoke = Math.abs(around - this.inSmoke) < 0.01 ? around : this.inSmoke + (around - this.inSmoke) * (1 - Math.exp(-dt / USED_TO_S));
     if (this.inSmoke !== around) this.settling = true;
     this.u.uInside!.value = this.inSmoke;
