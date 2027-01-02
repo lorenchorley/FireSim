@@ -440,6 +440,8 @@ Everything is computed: there is no photo of a real cliff in it, because none wi
 | When the light comes: the arrival of the fire. How strong and how high: the flame height | It fades within three minutes after the arrival. Its slow movement |
 | | The sparks against the wall. They are not the simulated embers |
 
+While G5 is drawn, it lights the rock from the same flames. H16 then adds only its soot and sparks, not its light.
+
 With a coloured layer or the plain ground on, both leave the ground as today (rule 3).
 
 **How it is drawn.** `land/realGroundGlsl.ts` adds its text to the text of `ground/groundGlsl.ts`: one material, one object (`GroundLook`), one switch for each look. Where burnt ground or rock covers today's ground completely, the noise of today's ground is left out.

@@ -209,6 +209,6 @@ export function realGroundText(text: string): string {
     .replace(BEFORE_MAIN, () => PARTS + BEFORE_MAIN)
     .replace(FIRST, () => EARLY + FIRST)
     .replace(DETAIL, () => CALL + DETAIL)
-    .replace(LIGHT, () => `  glowLight += rgFire;\n${LIGHT}`)
+    .replace(LIGHT, () => `  glowLight += rgFire * (1.0 - uFireLit); // G5 already lights the rock from the same flames\n${LIGHT}`)
     .replace(GLOW, () => `  emit += rgSpark;\n${GLOW}`);
 }

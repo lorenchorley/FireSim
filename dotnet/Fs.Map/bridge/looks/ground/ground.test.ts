@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BurnState, type FuelMap, type SimSnapshot } from '../../../../../src/core/types';
 import { TerrainLayer } from '../../../../../src/render/terrainLayer';
 import type { SceneInside } from '../../air/sceneInside';
+import { realGroundText } from '../land/realGroundGlsl';
 import type { LookId } from '../looks';
 import { fingerprint, lineFire } from '../testRun';
 import { burnField, crowns, fuelGone, scorchHeight } from './burnField';
@@ -55,6 +56,18 @@ describe('burntGroundText', () => {
     const text = burntGroundText(today);
     // Assert
     expect([text.indexOf('gbGround(gbP, dt') > 0, text.indexOf('gbGround(gbP, dt') < text.indexOf('vec4 ov = overlayColour(')]).toEqual([true, true]);
+  });
+
+  /** What:  the light of H16 on the rock is off while the light of G5 is drawn.
+   *  Why:   rock above a fire would take the light of the same flames twice.
+   *  ELI18: Two looks can light the rock. Only one of them must do it at a time. */
+  it('realGroundText leaves out the light of H16 when the light of G5 is drawn (G5, H16)', () => {
+    // Arrange
+    const ground = burntGroundText(todaysGround().material.fragmentShader);
+    // Act
+    const text = realGroundText(ground);
+    // Assert
+    expect(text).toContain('glowLight += rgFire * (1.0 - uFireLit);');
   });
 
   /** What:  a shader without these places gives a clear error.
@@ -285,7 +298,7 @@ describe('GroundLook', () => {
     const v = look();
     (v.ground.uniforms.uOverlayScale!.value as THREE.Vector4).z = 1;
     // Act
-    await v.show('g16');
+    await v.show('g16', 'h17', 'j13');
     // Assert
     expect(v.inside.scene.getObjectByName('looks-threads')?.visible).toBe(false);
   });
