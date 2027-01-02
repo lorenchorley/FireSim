@@ -58,7 +58,10 @@ float flame(vec3 p, float ground, float t, out float heat, out float tall, out f
   vec2 uv = (q - uFlamePlace.xy) / uFlamePlace.zw;
   vec4 a = textureLod(uFlameTime, uv, 0.0), b = textureLod(uFlameBody, uv, 0.0);
   b.w *= uCrowns;
-  tall = max(max(b.x, 0.5), t * uLeastAngle * mix(0.3 + 0.7 * b.y, 0.12 + 0.88 * b.y * b.y, uRanks));
+  tall = max(max(b.x, 0.5), t * uLeastAngle * mix(0.3 + 0.7 * b.y, 0.25 + 0.75 * b.y * b.y, uRanks));
+  // From far away a low flame is drawn higher than it is, else nobody sees it. So far its front is also one even band, without the
+  // gaps between tongues, which are smaller than a pixel there: the same rule as today's flames (setView in fireLayer.ts).
+  float far = 1.0 - max(b.x, 0.5) / tall;
   float since = uTime - uFlameZero - a.x;
   float here = smoothstep(0.0, 0.22, a.w) * smoothstep(0.0, 20.0, since) * (1.0 - smoothstep(a.z * 0.55, a.z * 1.35, since));
   leap = 0.09 * tall;
@@ -70,7 +73,7 @@ float flame(vec3 p, float ground, float t, out float heat, out float tall, out f
   }
   h = max(h, 0.0);
   // The front: a high wall that stands as deep as it is tall, more or less. Behind it low flames, here and there.
-  float high = clamp(max(a.y, 0.75 * mix(1.0, mix(0.35, 1.0, smoothstep(0.02, 0.25, b.z)), uRanks) * tall / max(b.z, 0.003)), 1.0, a.z * 0.9);
+  float high = clamp(max(a.y, mix(0.75 * mix(1.0, mix(0.35, 1.0, smoothstep(0.02, 0.25, b.z)), uRanks), 1.2, far) * tall / max(b.z, 0.003)), 1.0, a.z * 0.9);
   // In the crowns (b.w, H1): a deeper wall without gaps up to three quarters of its height, with uneven tips.
   high *= 1.0 + 0.6 * b.w;
   float lead = 1.0 - smoothstep(0.55, 1.35, since / high);
@@ -78,15 +81,15 @@ float flame(vec3 p, float ground, float t, out float heat, out float tall, out f
   float k = log2(4.6 * sqrt(tall)), k0 = floor(k), part = k - k0;
   vec2 n = mix(folds(q, h, k0, h / tall), folds(q, h, k0 + 1.0, h / tall), part);
   // Towards a side of the fire that does not move now, tongues get lower and tear apart: no straight wall there.
-  float rim = smoothstep(0.05, 0.75, a.w + 1.6 * (n.y - 0.5));
+  float rim = mix(smoothstep(0.05, 0.75, a.w + 1.6 * (n.y - 0.5)), 1.0, 0.8 * far);
   float spots = smoothstep(0.50, 0.62, n.y);
   float top = tall * mix(0.30 * spots, 1.0 + b.w * clamp(1.6 * (n.y - 0.55), -0.35, 0.25), lead) * mix(0.25, 1.0, rim);
   leap = clamp((h - 1.5 * top) * 0.5, 0.05 * tall, 0.12 * tall);
   tall = max(top, 0.25 * tall);
   if (h > 1.5 * top) return 0.0;
   float u = h / max(top, 0.05);
-  float fold = 1.0 - abs(2.0 * n.x - 1.0) * 3.2;
-  float room = 1.0 - smoothstep(0.15, 1.15, u + 2.2 * (0.5 - n.y)) * 1.7 - (1.0 - here) * 1.2 - (1.0 - rim) * 0.7 + b.w * lead * 0.5 * (1.0 - smoothstep(0.55, 0.95, u));
+  float fold = mix(1.0 - abs(2.0 * n.x - 1.0) * 3.2, 0.6, 0.7 * far);
+  float room = 1.0 - smoothstep(0.15, 1.15, u + 2.2 * (0.5 - n.y) * (1.0 - 0.8 * far)) * 1.7 - (1.0 - here) * 1.2 - (1.0 - rim) * 0.7 + b.w * lead * 0.5 * (1.0 - smoothstep(0.55, 0.95, u));
   float g = clamp(fold + room * 0.7 - 0.70 + 0.25 * lead * (1.0 - smoothstep(0.0, 0.3, u)), 0.0, 1.0);
   heat = clamp(0.36 + 0.66 * g + 0.30 * (1.0 - u) * (1.0 - u) - 0.16 * u, 0.0, 1.15) * (0.86 + 0.14 * b.y) * (0.84 + 0.16 * lead);
   return g;
@@ -163,7 +166,7 @@ vec3 smokeColour(vec3 p, vec3 rd, vec4 s, float d, float above, float t, float w
   float shade = exp(-(d * 30.0 + toward * 95.0) * ${f(DARKNESS)});
   float mu = dot(rd, uToSun);
   float lit = beamAt(p, s.a);
-  float phase = 0.62 + (0.85 + 2.0 * uBeams) * pow(max(mu, 0.0), 6.0) + 0.22 * max(-mu, 0.0);
+  float phase = 0.62 + 0.85 * pow(max(mu, 0.0), 6.0) + 0.22 * max(-mu, 0.0);
   vec3 body = smokeBody(s.b);
   vec3 sun = dot(uSmokeRed, uSmokeRed) > 0.0 ? pow(vec3(max(lit, 0.004)), uSmokeRed) : vec3(lit);
   vec3 light = uSunLight * phase * sun * (shade + 0.14) + uSkyLight * (0.55 + 0.45 * s.a);
