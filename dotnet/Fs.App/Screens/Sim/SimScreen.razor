@@ -284,7 +284,7 @@
         };
         if (view.Kind == "3d")
         {
-            _picture = new PictureControl(Settings, Prefs, new ScenePictureMap(view), Warmth, Clock, computer, guess, start,
+            _picture = new PictureControl(Settings, Prefs, new ScenePictureMap(view, () => _session?.State.Get().Snapshot), Warmth, Clock, computer, guess, start,
                 layers => _ctx.SetLayers(l => With(l, layers)), notice => _ = InvokeAsync(() => Notice(notice)));
             OpenMap.Current = _picture;
         }

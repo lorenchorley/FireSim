@@ -109,6 +109,7 @@ test.describe('Graphics and the open map', () => {
     test.setTimeout(900_000);
     await openSettings(page, 'debug=1&device=computer');
     await radio(page, 'graphics-quality', 'Plain').check(); // the software drawing of the test machine is slow
+    await radio(page, 'picture-quality', 'Low').check(); // for the same reason: the land is drawn at least ten times for each look
     await closeSettings(page);
     await buildKatoomba(page);
     await expect.poll(() => told(page).then((t) => t.looks)).toEqual([]);
@@ -121,8 +122,8 @@ test.describe('Graphics and the open map', () => {
     const chosen = (await told(page)).looks;
 
     await page.getByTestId('measure-looks').click();
-    await page.setViewportSize({ width: 480, height: 320 }); // a small map: each look is drawn many times
-    await expect(page.getByTestId('measure-state')).toHaveText('Done. The costs are shown above.', { timeout: 600_000 });
+    await page.setViewportSize({ width: 200, height: 140 }); // a very small map: each look is drawn at least ten times
+    await expect(page.getByTestId('measure-state')).toHaveText(/^Done\. The costs are shown above\. They say little of a large fire: .* It takes 5 km\.$/, { timeout: 600_000 });
     await expect(page.getByTestId('style-flames').locator('.segmented-sub').first()).toHaveText(/^Cost: (light|medium|heavy)$/);
     await expect(page.getByTestId('look-small')).toContainText(/Cost of all together: (light|medium|heavy)\./);
     await expect(page.getByTestId('look-h1')).toContainText(/Cost: (light|medium|heavy)\./);

@@ -58,7 +58,7 @@ A look writes nothing back to the snapshot.
 | `Style` | `flames` or `smoke`. Of two looks with the same style only the first of the list is drawn |
 | `Needs` | For a `Part`: the looks without which it draws nothing. While one of them is off, the part is off and its switch is closed. When it comes on again, the part comes back as the person had it. No quality holds a part without them |
 
-Which quality gives what, the start value and the limits of light, medium and heavy are in `Fs.App/GraphicsModel.cs`. On a computer that is not measured, the map starts with *Balanced*.
+Which quality gives what, the start value and the limits of light, medium and heavy are in `Fs.App/GraphicsModel.cs`. On a computer that is not measured, the map starts with *Balanced*. It also does after a measurement with less than 5 km of burning edge on the map (`GraphicsModel.FIRE_FROM_KM`; the edge of the fire, but no more than its burning cells side by side): the costly looks draw little with a small fire, so a fast result says nothing about a large one. *Settings* says what was missing.
 
 ### How the settings of today and the new ones fit together
 

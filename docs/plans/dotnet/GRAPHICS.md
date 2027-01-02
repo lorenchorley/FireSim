@@ -131,11 +131,20 @@ Marks on the page: keep J1 to J5, J7 to J13, J15, J16, J17, J19, J20; maybe J6; 
 
 Rule 2 stays: H2 [fire whirl], H13 [ash fall], H15 [leaves that dry before the fire] and the line "where it may be next" of J20 are drawn only when the simulation computes them. That is a lane of its own; its additions to the simulation are off until checked.
 
+**K1, the fire edge through smoke, came later.** It is on none of the three pages: with the smoke of G9 and G10 the fire itself could no longer be seen from many places, and a trainee must always see where it is.
+
+| # | Part | Improvement | Realism | What it looks like |
+|---|---|---|---|---|
+| K1 | Fire | Fire edge through smoke | none: a drawn aid | A thin line where the fire edge is now, bright where it burns, dark where it is out. It shows through smoke, flames and trees, only ground hides it. A dashed ring marks a fire that is small in the picture |
+
+Where the line is and where it is bright comes from the simulation: the time of arrival, the burning cells and the rate of spread (rule 2). While a coloured layer with a key is shown, glow and ring are off (rule 3). It is on from *Balanced*, with a switch of its own: *Show the fire edge through smoke*. It costs 0.3 to 0.5 ms on the owner's graphics card. What of it is simulated and what is drawn is in `dotnet/Fs.Map/LOOKS.md`.
+
 ### Lanes of the desktop looks
 
 | Lane | Folder | Looks |
 |---|---|---|
 | Fire and smoke (G) | `looks/volume/` | G4, G9, H1, H4, H6, H7, J1, J2, J4, J5, J7; other styles: G2, G3, H5, G8, H10 |
+| Fire edge | `looks/edge/` | K1 |
 | Ground and light | `looks/ground/` | G5, G16, H17, J12, J13 |
 | Embers | `looks/embers/` | G12, G13, H11, J8, J9, J10; H13 when it is simulated |
 | Sky and air | `looks/sky/` | G10, G19, H8, H9, H19, J3, J6, J16, J17 |
@@ -145,7 +154,7 @@ Rule 2 stays: H2 [fire whirl], H13 [ash fall], H15 [leaves that dry before the f
 
 ### Settings, *Graphics* (computer)
 
-- **Quality:** *Everything*, *Balanced*, *Light*, *Plain (today's look)*, and *My own* as soon as one switch is changed. *Everything* is the start on a computer where the open map drew all looks fast enough when it was measured (never from the name of the card); otherwise *Balanced*. *Everything* does not promise the finest detail: with all looks on, the owner's computer needs 45 to 51 ms for a picture near and above a large fire, so the map lowers the detail. *Settings* then says so in one line.
+- **Quality:** *Everything*, *Balanced*, *Light*, *Plain (today's look)*, and *My own* as soon as one switch is changed. *Everything* is the start on a computer where the open map drew all looks fast enough when it was measured (never from the name of the card), with at least 5 km of burning edge on the map; otherwise *Balanced*. After a measurement with less fire the page says how much there was and how much it takes: with a small fire the costly looks have little to draw. *Everything* does not promise the finest detail: with all looks on, the owner's computer needs 45 to 51 ms for a picture near and above a large fire, so the map lowers the detail. *Settings* then says so in one line.
 - **One switch for each costly look**, in the groups fire, smoke, embers, land, sky, camera. The cheap ones have one common switch, *Small extras*.
 - Each switch shows its cost on this computer as *light*, *medium* or *heavy*, measured with *Measure on this computer* (not guessed; before that: "not measured yet").
 - **Style of the flames** (volume, light version, layered, painted) and **style of the smoke** (volume, light version, soft puffs): one choice each.
