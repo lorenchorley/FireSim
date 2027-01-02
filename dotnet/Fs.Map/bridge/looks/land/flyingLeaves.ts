@@ -8,7 +8,7 @@ import { GROUND_READ } from '../fieldsGlsl';
 import { WIND_READ } from './plantWind';
 
 /** Side of the square around the eye (m). */
-export const SQUARE_M = 64;
+export const SQUARE_M = 48;
 /** Parts of the speed of the wind that they move with. */
 const SPEEDS = [0.5, 0.7, 0.9] as const;
 /** Higher above the ground than this the eye sees none of them (m). */
@@ -50,7 +50,7 @@ void main() {
   } else {
     float a = t, b = t * 0.63;
     vec3 x = vec3(cos(a), sin(a), 0.0), y = vec3(-sin(a) * cos(b), cos(a) * cos(b), sin(b));
-    world = at + (x * position.x + y * position.y * 0.42) * (0.09 + 0.07 * rank) * shown;
+    world = at + (x * position.x + y * position.y * 0.42) * (0.13 + 0.08 * rank) * shown;
   }
   vAt = position.xy * 2.0; vDust = dust; vSeed = aSeed.w * 40.0; vPart = shown;
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
@@ -68,7 +68,7 @@ void main() {
   if (vDust > 0.5) {
     if (r >= 1.0) discard;
     a = 0.2 * (1.0 - r) * (1.0 - r) * vPart;
-    c = vec3(0.60, 0.49, 0.36);
+    c = vec3(0.74, 0.63, 0.48);
   } else {
     // Pointed at both ends.
     if (abs(vAt.y) > 1.0 - vAt.x * vAt.x) discard;
