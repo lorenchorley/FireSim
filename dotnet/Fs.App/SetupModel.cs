@@ -243,7 +243,7 @@ public static partial class SetupModel
 
         if (s.Where == WhereMode.Gps)
         {
-            return s.Gps is null ? new SetupCentre(Error: "No location yet — tap “Use my location”.") : new SetupCentre(s.Gps.Position, Name: "My location");
+            return s.Gps is null ? new SetupCentre(Error: $"No location yet — {ThisDevice.Tap} “Use my location”.") : new SetupCentre(s.Gps.Position, Name: "My location");
         }
 
         var p = MapsLink.ParseLocationText(s.ManualText);

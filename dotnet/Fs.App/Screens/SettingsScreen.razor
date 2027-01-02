@@ -35,7 +35,7 @@
             <Segmented TValue="PerformanceMode" Label="Performance of the simulation" Options="Performances" Value="s.Performance" ValueChanged="@(v => Set(x => x with { Performance = v }))" TestId="performance" />
             <p class="hint">@SettingsScreenModel.PerformanceHint(Host.Params.OnComputer)</p>
             <Segmented TValue="double" Label="Picture interval (time step)" Options="TimeSteps" Columns="3" Value="s.TimeStep" ValueChanged="@(v => Set(x => x with { TimeStep = v }))" TestId="time-step" />
-            <p class="hint">How much fire time each new picture covers, and how finely the timeline steps. Shorter shows more and computes more. With the 3-D atmosphere, 10 s and 30 s also make the calculation steps shorter, so the fire comes out a little different from the 1 minute run. Also in the time menu (tap the clock). Applies from the current time on.</p>
+            <p class="hint">How much fire time each new picture covers, and how finely the timeline steps. Shorter shows more and computes more. With the 3-D atmosphere, 10 s and 30 s also make the calculation steps shorter, so the fire comes out a little different from the 1 minute run. Also in the time menu (@ThisDevice.Tap the clock). Applies from the current time on.</p>
             <Segmented TValue="double" Label="Solver step limit (advanced)" Options="SolverSteps" Columns="2" Value="s.SolverStep" ValueChanged="@(v => Set(x => x with { SolverStep = v }))" TestId="solver-step" />
             <p class="hint">The longest step the fire and wind solvers may take inside one picture. Automatic is safe and fastest; a smaller limit is finer, slower and changes the result a little. A running model is recomputed from the time you are viewing.</p>
             <h3 class="section-header settings-sub">Danger cards</h3>
@@ -66,7 +66,7 @@
         </CardSection>
 
         <CardSection Title="Data and licences" Icon="book" Id="settings-data">
-            <p class="hint">Links are copied when you tap them, so you can open them later in your browser; the app never opens a web page by itself.</p>
+            <p class="hint">Links are copied when you @ThisDevice.Tap them, so you can open them later in your browser; the app never opens a web page by itself.</p>
             <ul class="list card-list no-lead attrib-list">
                 @foreach (var a in Content.ATTRIBUTIONS)
                 {

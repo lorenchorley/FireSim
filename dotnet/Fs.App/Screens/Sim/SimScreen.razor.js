@@ -160,8 +160,9 @@ export function create(root, map, dotnet) {
     const crowded = !colCovered && toolsTop < colBottom + 8 && toolsBeside;
     root.classList.toggle('fab-crowded', crowded);
 
-    const dockR = !dock || dock.hidden ? null : dock.getBoundingClientRect();
-    const slimDock = !!dockR && dockR.width > 0 && dockR.width < host.width * 0.6 && dockR.height < host.height * 0.4 ? dockR : null;
+    const low = (r) => (r && r.width > 0 && r.height > 0 && r.width < host.width * 0.6 && r.height < host.height * 0.4 ? r : null);
+    const slimDock = !dock || dock.hidden ? null : low(dock.getBoundingClientRect());
+    const slimPanel = panelEl ? low(panelEl.getBoundingClientRect()) : null;
     const menus = [
       { el: toolsEl, upward: true, id: 'tools', itemH: 44, itemW: 176, gap: 8 },
       { el: viewEl, upward: false, id: 'view', itemH: 48, itemW: 196, gap: 0 },
@@ -205,13 +206,16 @@ export function create(root, map, dotnet) {
       if (toolsOnLeft) colL = Math.max(colL, toolsR.right - host.left);
       else colR = Math.min(colR, toolsR.left - host.left);
     }
-    if (slimDock) {
-      const dl = slimDock.left - host.left;
-      const dr = slimDock.right - host.left;
+    // The credit line, the legend and the wind chip stand beside a low sheet or a low panel (the Air slice tool without a
+    // line), not on top of it: there they would lie across the middle of the map.
+    const beside = slimPanel ?? slimDock;
+    if (beside) {
+      const dl = beside.left - host.left;
+      const dr = beside.right - host.left;
       if (dl - colL > colR - dr) colR = Math.min(colR, dl);
       else colL = Math.max(colL, dr);
     }
-    const base = slimDock ? strip : bottom;
+    const base = beside ? strip : bottom;
     const place = (el, above) => {
       if (!el) return 0;
       el.style.bottom = `${Math.round(base + 12 + above)}px`;

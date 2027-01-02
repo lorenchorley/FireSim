@@ -449,10 +449,10 @@
 
     private static string Help(CliffSession s) => s.Picking switch
     {
-        Picking.Eye => "Tap the map where the camera stood.",
-        Picking.LookAt => "Tap the map at what is in the middle of the photo.",
+        Picking.Eye => $"{ThisDevice.TapTitle} the map where the camera stood.",
+        Picking.LookAt => $"{ThisDevice.TapTitle} the map at what is in the middle of the photo.",
         Picking.PhotoPoint => "Click a clear point in the photo above: a corner of a cliff, a summit.",
-        Picking.MapPoint => "Now tap the same point on the map.",
+        Picking.MapPoint => $"Now {ThisDevice.Tap} the same point on the map.",
         _ => "Show where the photo was taken and what it looks at. Matched points make the camera more sure.",
     };
 

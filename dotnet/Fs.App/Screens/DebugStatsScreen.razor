@@ -270,7 +270,7 @@
         _box = body;
         StateHasChanged();
         await _device!.InvokeVoidAsync("selectAll", _boxElement);
-        await Say($"This {ThisDevice.Noun} did not allow copying. Touch and hold to select, then Copy.");
+        await Say($"This {ThisDevice.Noun} did not allow copying. {ThisDevice.Say("Touch and hold to select, then Copy", "Select the text with the mouse, then press Ctrl+C")}.");
     }
 
     private async Task Say(string text)
