@@ -83,15 +83,15 @@ float billows(vec3 p, vec3 q, float t, float still, float left) {
   // A slow bend, so that no row of puffs shows.
   vec3 bent = q + 90.0 * (textureLod(uNoise, q / 2300.0, 0.0).bar - 0.5);
   puff = vec4(0.0);
-  puffs(bent / 330.0, 1.0);
-  puffs(bent.yzx / 140.0, 0.72);
+  puffs(bent / 260.0, 1.0);
+  puffs(bent.yzx / 115.0, 0.62);
   puff.xyz = puff.w > 0.0 ? puff.xyz : vec3(0.0);
-  float n = 0.18 + 0.82 * sqrt(max(puff.w, 0.0));
+  float n = pow(max(puff.w, 0.0), 0.75);
   return still > 0.02 ? mix(n, ${LAID}, still) : n;
 }
 `,
     shadeFrom: /* glsl */ `
-float shadeFrom(vec3 p, float t, float d) { return d * clamp(0.62 - 0.85 * dot(puff.xyz, uToSun), 0.0, 1.5); }
+float shadeFrom(vec3 p, float t, float d) { return d * clamp(1.1 - 2.4 * dot(puff.xyz, uToSun), 0.0, 3.2); }
 `,
   },
 };
