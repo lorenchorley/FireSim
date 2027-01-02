@@ -997,7 +997,7 @@ test('fast tier: the 3-D button sits directly under the chips, Set start, Set en
   await test.step('the Air slices tool, at three sizes', async () => {
     for (const [w, h] of [[412, 915], [390, 844], [360, 640], [844, 390]] as const) {
       await page.setViewportSize({ width: w, height: h });
-      await page.waitForTimeout(900);
+      await layoutSettled(page); // (the picture above the button gets its height a frame after the window's)
       await page.evaluate(() => ((document.querySelector('.slice-tool-body') as HTMLElement).scrollTop = 0));
       const at = await blockBoxes(page);
       console.log(

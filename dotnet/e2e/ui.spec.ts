@@ -721,6 +721,7 @@ test.describe('with a mouse', () => {
     // Arrange
     await build(page);
     const at = { x: 640, y: 380 };
+    await expect(page.locator('canvas.mock-scene')).toBeVisible();
     await page.evaluate(({ x, y }) => {
       const wait = (): void => {
         const end = performance.now() + 1200;
