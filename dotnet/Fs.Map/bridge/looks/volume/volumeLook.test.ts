@@ -33,6 +33,7 @@ describe('VolumeLook', () => {
     v.choose('g4');
     v.prepare();
     await v.finish();
+    v.prepare();
     v.choose('g3');
     // Act
     const ready = v.prepare();

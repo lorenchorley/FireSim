@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { EmberParticles, SpotFire } from '../../../../../src/core/types';
-import { SMOKE_FRAG } from '../volume/marchGlsl';
+import { smokeFrag } from '../volume/marchGlsl';
 import { fingerprint, lineFire } from '../testRun';
 import { SMOKE_THICK } from '../fieldsGlsl';
 import { EMBER_VERT, FINE_VERT } from './emberGlsl';
@@ -252,14 +252,14 @@ describe('EmberLook', () => {
 describe('the ember shaders', () => {
   /** What:  embers are hidden by the same thickness of smoke that the smoke look draws.
    *  Why:   after a change of the smoke, embers would shine through thick smoke or vanish in clear air.
-   *  ELI18: Three shaders use the same rule for smoke. This test finds the rule in all three texts. */
+   *  ELI18: These shaders use the same rule for smoke. This test finds the rule in each text. */
   it('the ember shaders use the thickness of the drawn smoke when smoke hides embers', () => {
     // Arrange
-    const texts = [SMOKE_FRAG, EMBER_VERT, FINE_VERT];
+    const texts = [smokeFrag('g9'), smokeFrag('h10'), smokeFrag('g8'), EMBER_VERT, FINE_VERT];
     // Act
     const found = texts.map((t) => t.includes(SMOKE_THICK));
     // Assert
-    expect(found).toEqual([true, true, true]);
+    expect(found).toEqual(texts.map(() => true));
   });
 
   /** What:  no ember shader reads a texture with an automatic level.
