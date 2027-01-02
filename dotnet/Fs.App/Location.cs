@@ -87,8 +87,8 @@ public static class Location
         return new(d.InNsw, accuracy > 50, d.NearDemo, d.NearDemoDistance);
     }
 
-    public static readonly ClipboardRead BLOCKED = new(false, Reason: "blocked",
-        Message: $"The {ThisDevice.Noun} did not let the app read the clipboard. Touch and hold the box, then choose Paste.");
+    public static ClipboardRead BLOCKED => new(false, Reason: "blocked",
+        Message: $"The {ThisDevice.Noun} did not let the app read the clipboard. {ThisDevice.Say("Touch and hold the box, then choose Paste", "Click in the box, then press Ctrl+V")}.");
 
     public static readonly ClipboardRead EMPTY = new(false, Reason: "empty",
         Message: "The clipboard is empty. Copy a link in Google Maps first (Share, then Copy).");

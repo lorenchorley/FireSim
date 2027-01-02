@@ -81,7 +81,7 @@
 
             <section class="lp-section" aria-label="Heat maps">
                 <SectionHeader Text="Heat maps" />
-                <p class="hint lp-hint">Colour the ground with one data set at a time. Tap a map to show it, tap it again to turn it off.</p>
+                <p class="hint lp-hint">Colour the ground with one data set at a time. @ThisDevice.TapTitle a map to show it, @ThisDevice.Tap it again to turn it off.</p>
                 @foreach (var g in _plan.Heat)
                 {
                     var shown = g.Rows.FirstOrDefault(r => r.Heat!.Overlay == s.OverlayWord);

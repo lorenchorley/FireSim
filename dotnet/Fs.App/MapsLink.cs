@@ -44,7 +44,8 @@ public static class LocationMessages
     public const string Zero = "Latitude 0, longitude 0 is a spot in the ocean off Africa. Check the numbers.";
     public const string Route = "This link is a route. Open the place and share that.";
     public const string KnowledgePanel = "This is a Google search link, not a Maps link. Open the place in Google Maps and share that.";
-    public const string NoCoordinates = "This link names a place but does not say where it is. Open it in Google Maps, touch and hold the spot to drop a pin, then share that.";
+    public static string NoCoordinates => "This link names a place but does not say where it is. Open it in Google Maps, "
+        + ThisDevice.Say("touch and hold the spot to drop a pin, then share that.", "right-click the spot, click the numbers at the top of the menu to copy them, then paste them here.");
     public const string NotMapLink = "That link is not from Google Maps. Open the place in Google Maps and share that link, or paste coordinates.";
     public const string ShortLink = "This is a short Google Maps link. The app has to ask Google where it leads.";
     public const string Swapped = "These looked like longitude first, so they were swapped.";

@@ -26,7 +26,7 @@
     <canvas class="weather-canvas" role="img" aria-label="Weather timeline: wind, temperature, humidity and litter moisture" style="@(_height > 0 ? $"height: {_height.ToString(CultureInfo.InvariantCulture)}px" : null)" @ref="_canvas"
             @onpointerdown="Point" @onpointermove="Point" @onpointerleave="Leave"></canvas>
 </div>
-<p class="hint wx-source">Source: @Ctx.Scenario.Weather.Source. Tap or drag the chart to read values; wind speed in @(Unit == SpeedUnit.Kmh ? "km/h" : "m/s") at 10 m.</p>
+<p class="hint wx-source">Source: @Ctx.Scenario.Weather.Source. @ThisDevice.TapTitle or drag the chart to read values; wind speed in @(Unit == SpeedUnit.Kmh ? "km/h" : "m/s") at 10 m.</p>
 <details class="wx-table">
     <summary @onclick="() => _table = !_table">Show as a table</summary>
     <div class="table-wrap">

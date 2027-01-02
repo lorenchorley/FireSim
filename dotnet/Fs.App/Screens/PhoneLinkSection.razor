@@ -29,7 +29,7 @@
                 <ul class="list card-list no-lead">
                     @foreach (var a in s.PageAddresses)
                     {
-                        <li @key="a"><ListRow Title="@a" Sub="Tap to copy" TestId="phone-link-address" OnClick="() => Copy(a)" /></li>
+                        <li @key="a"><ListRow Title="@a" Sub="@($"{ThisDevice.TapTitle} to copy")" TestId="phone-link-address" OnClick="() => Copy(a)" /></li>
                     }
                 </ul>
                 @if (s.PageAddresses.Count == 0)

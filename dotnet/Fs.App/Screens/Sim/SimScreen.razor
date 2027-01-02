@@ -22,7 +22,7 @@
     <div class="scene-host" data-testid="scene" @ref="_host"></div>
     <div class="map-dim" aria-hidden="true"></div>
     <svg class="annotations" aria-hidden="true"></svg>
-    <div class="draw-layer" data-testid="draw-layer" aria-label="Drawing area — drag your finger to draw" hidden="@(!U.Drawing)"></div>
+    <div class="draw-layer" data-testid="draw-layer" aria-label="@($"Drawing area — drag {ThisDevice.Say("your finger", "the mouse")} to draw")" hidden="@(!U.Drawing)"></div>
     <div class="crosshair" aria-hidden="true" hidden="@(!WantsCrosshair)"><Icon Name="crosshair" Size="44" /></div>
     @* SLOT U5/V "air-marks": marks of the air views over the map (they go with their own component, not into the U3 annotations svg). *@
     <SimSlot Name="air-marks" />
@@ -529,7 +529,7 @@
         if (s.Tool == id && (s.PanelOpen || id == ToolId.Why))
         {
             ClosePanel();
-            if (id == ToolId.Why) Host.Announce("Tap anywhere on the map to see why the fire behaves as it does there.");
+            if (id == ToolId.Why) Host.Announce($"{ThisDevice.TapTitle} anywhere on the map to see why the fire behaves as it does there.");
             return;
         }
 
