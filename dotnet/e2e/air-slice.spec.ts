@@ -26,6 +26,7 @@
 import type { CDPSession, Locator, Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
 import { acceptNotice, armPopupWatch, openMenu, popups, session, setSpeed, tapTimeline, watchPopups } from '../../e2e/helpers';
+import { recordedAirDue, timeThatReadsTheRecording } from './recordedAir';
 
 import { simReady } from './netKit';
 
@@ -1262,24 +1263,24 @@ async function recordFlow(page: Page, tier: 'diagnosed' | 'prognostic'): Promise
     const { from, to, spacingS } = (await recOf(page)).status!;
     const step = (await session(page)).timeStep;
     let recorded = 0;
+    const given = async (): Promise<number[]> => keptOf(await deliveredTimes(page)).filter((x) => x >= from!);
     for (const k of [0.25, 0.5, 0.75]) {
-      const t = insideSpan(from!, to!, k);
+      const t = timeThatReadsTheRecording(await given(), insideSpan(from!, to!, k));
       await scrubTo(page, t);
-      // The rule: the recorded air is read unless the picture's own air is already as new (a keyframe). The slice is recomputed a moment after the picture
-      // changes, so give it that moment before the rule is judged.
+      // The rule: the recorded air is read unless the picture's own air is already as new as the newest picture the recorder was given (recordedAir.ts: that is so at a
+      // keyframe, and after one until the next picture). The slice is recomputed a moment after the picture changes, so give it that moment before the rule is judged.
+      const due = (x: Rec, pictures: number[]): number | null => recordedAirDue(pictures, x.shownTime!, x.pictureAirTime);
       await expect
         .poll(
           async () => {
             const x = await recOf(page);
-            return x.recordedAt !== null || x.shownTime! - x.pictureAirTime! <= 0.5;
+            return (x.recordedAt !== null) === (due(x, await given()) !== null);
           },
-          { timeout: 10_000, message: `at ${t}: no recorded air, and the picture's own air is not exact either` },
+          { timeout: 10_000, message: `at ${t}: the recorded air is read exactly when it is newer than the picture's own` },
         )
         .toBe(true);
       const r = await recOf(page);
       if (r.recordedAt === null) {
-        // the 0.4.0 path: only where the picture's own air is as new as anything recorded (a keyframe)
-        expect(r.shownTime! - r.pictureAirTime!, `no recorded air at ${t}: the picture's own air is exact (${JSON.stringify(r)})`).toBeLessThanOrEqual(0.5);
         await expect(footer).not.toContainText('recorded');
         continue;
       }
@@ -1291,7 +1292,7 @@ async function recordFlow(page: Page, tier: 'diagnosed' | 'prognostic'): Promise
       // do not change), so the pictures are 60 s apart or more (in runs of this test beside another browser, 60, 120 and 180 s apart in every list taken, and a scrub into a
       // gap of 120 s read a sample 120 s old where the old bound said 90). So the rule is judged against what was delivered: with every picture kept, the sample read is the
       // newest delivered at or before the time shown; with the recording thinned, it is at most one thinned gap and one delivered gap behind.
-      const kept = keptOf(await deliveredTimes(page)).filter((x) => x >= from!);
+      const kept = await given();
       const newest = Math.max(...kept.filter((x) => x <= r.shownTime! + 0.5));
       if (spacingS === 0) expect(r.recordedAt, `the newest picture delivered at or before ${r.shownTime} (delivered: ${kept.filter((x) => Math.abs(x - r.shownTime!) < 400).join(', ')})`).toBe(newest);
       else expect(age, 'at most one gap behind').toBeLessThanOrEqual(2 * spacingS + Math.max(1.5 * step, ...kept.slice(1).map((x, i) => x - kept[i]!)));

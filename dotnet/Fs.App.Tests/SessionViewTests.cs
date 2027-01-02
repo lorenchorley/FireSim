@@ -114,9 +114,143 @@ public sealed class SessionViewTests
         CollectionAssert.Contains(asked, "clearSliceRecording");
     }
 
+    /// <summary>
+    /// What:  the recorder of the page holds the pictures of the history, from the moment the line is kept, in every order of events.
+    /// Why:   a person who keeps a line and finds a part missing has lost the run: the engine does not make the pictures again.
+    /// ELI18: You keep a line. You jump, you change the past, you play fast. The recorder still has every picture of the run.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    [DataRow("kept before the first picture")]
+    [DataRow("kept between two pictures")]
+    [DataRow("jump back, then play on")]
+    [DataRow("the past changes, the engine runs again")]
+    [DataRow("line kept while a past time is shown")]
+    [DataRow("many pictures at once at 300 x")]
+    [DataRow("pictures skipped by the engine")]
+    public async Task Record_AnyOrderOfEvents_RecorderHoldsThePicturesOfTheHistory(string order)
+    {
+        // Arrange
+        var (page, engine, session, keep) = await Run(1e9);
+        var since = 0.0;
+        void Kept(double next) => (since, _) = (next, keep());
+
+        // Act
+        switch (order)
+        {
+            case "kept before the first picture":
+                Kept(0);
+                engine.History(600);
+                break;
+            case "kept between two pictures":
+                engine.History(600);
+                engine.EmitStatus(630, true, 120, 1200);
+                Kept(660);
+                engine.Produced(660);
+                engine.Produced(720);
+                break;
+            case "jump back, then play on":
+                Kept(0);
+                engine.History(1200);
+                session.Seek(300);
+                session.Play();
+                engine.ProduceAll();
+                break;
+            case "the past changes, the engine runs again":
+                Kept(0);
+                engine.History(1200);
+                session.Seek(630);
+                session.Ignite(global::Fs.App.Tests.Make.Mark("late"));
+                engine.Rewind(630);
+                engine.Produced(660);
+                engine.Produced(720);
+                break;
+            case "line kept while a past time is shown":
+                engine.History(1200);
+                session.Seek(300);
+                Kept(1260);
+                session.Play();
+                engine.Produced(1260);
+                engine.Produced(1320);
+                break;
+            case "many pictures at once at 300 x":
+                Kept(0);
+                engine.Produced(0);
+                session.SetSpeed(300);
+                session.Play();
+                engine.ProduceAll();
+                break;
+            case "pictures skipped by the engine":
+                Kept(0);
+                foreach (var t in new double[] { 0, 60, 240, 300, 480, 600 }) engine.Produced(t);
+                break;
+        }
+
+        // Assert
+        var history = session.Snapshots.Times().Where(t => t >= since).ToArray();
+        Assert.IsGreaterThan(1, history.Length, "the order made pictures after the line was kept");
+        CollectionAssert.AreEqual(history, page.Recorded);
+    }
+
+    /// <summary>
+    /// What:  the recorder keeps its pictures when the history drops every second one to save memory.
+    /// Why:   the recording exists for the air between the pictures that the history keeps; it would go with them.
+    /// ELI18: The history is full and throws pictures away. The recorder does not lose them.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    public async Task Record_HistoryDropsPictures_RecorderKeepsThem()
+    {
+        // Arrange
+        var (page, engine, session, keep) = await Run(20_000);
+        keep();
+
+        // Act
+        engine.History(7200);
+
+        // Assert
+        Assert.IsGreaterThan(0, session.Snapshots.ThinnedCount, "the history dropped pictures");
+        Assert.HasCount(121, page.Recorded);
+    }
+
+    /// <summary>A session with the scripted engine on the real view of the map; keep() holds the line.</summary>
+    private static async Task<(Page Page, FakeEngine Engine, SimSession Session, Func<bool> Keep)> Run(double maxBytes)
+    {
+        var page = new Page();
+        var layers = new LayerState();
+        var engine = new FakeEngine();
+        var view = new SessionView(await SceneView.Create(page, new object(), new MapOptions()), new TimeOnly(), () => layers);
+        var session = new SimSession(global::Fs.App.Tests.Make.Scenario(), engine, view, new ManualFrames(), new SimSessionOptions { MaxBytes = maxBytes });
+        await session.Start();
+        return (page, engine, session, () => (layers = Held).CrossSection.Enabled);
+    }
+
+    /// <summary>A frame that holds only the time of the picture.</summary>
+    private sealed class TimeOnly : IFrameEncoder
+    {
+        public byte[] Encode(object value) =>
+            BitConverter.GetBytes((value.GetType().GetProperty("time") ?? value.GetType().GetProperty("Time"))?.GetValue(value) as double? ?? double.NaN);
+    }
+
     private sealed class Page : IJSRuntime
     {
         public List<string> Asked { get; } = [];
+
+        /// <summary>The times a recorder holds after these calls: a picture at t replaces every one at or after t.</summary>
+        public List<double> Recorded { get; } = [];
+
+        public void Ask(string identifier, object?[]? args)
+        {
+            Asked.Add(identifier);
+            if (identifier == "recordSlice")
+            {
+                var t = BitConverter.ToDouble((byte[])args![0]!);
+                Recorded.RemoveAll(x => x >= t);
+                Recorded.Add(t);
+            }
+            else if (identifier == "truncateSliceRecording") Recorded.RemoveAll(x => x > (double)args![0]!);
+            else if (identifier == "clearSliceRecording") Recorded.Clear();
+        }
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => ValueTask.FromResult((TValue)(object)new Reference(this));
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) => InvokeAsync<TValue>(identifier, args);
@@ -126,7 +260,7 @@ public sealed class SessionViewTests
     {
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
         {
-            page.Asked.Add(identifier);
+            page.Ask(identifier, args);
             return identifier == "createMap" ? ValueTask.FromResult((TValue)(object)new Reference(page)) : ValueTask.FromResult<TValue>(default!);
         }
 
