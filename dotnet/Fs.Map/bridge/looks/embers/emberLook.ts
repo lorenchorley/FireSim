@@ -7,7 +7,7 @@ import { prepareShaders } from '../prepare';
 import type { SimSnapshot } from '../../../../../src/core/types';
 import type { SceneInside } from '../../air/sceneInside';
 import type { Look, LookFrame, TodayPart } from '../lookTypes';
-import type { LookId } from '../looks';
+import { hasStyle, type LookId } from '../looks';
 import { Batch, fillScreen, ORDER, PATH_PARTS, screenUniforms } from './batch';
 import { EMBER_FRAG, EMBER_VERT, FLIGHT_VERT, MARK_FRAG, MARK_VERT } from './emberGlsl';
 import { EmberPaths, STRIDE } from './emberPaths';
@@ -80,7 +80,7 @@ export class EmberLook implements Look {
       this.seen = { snap: inside.snap, hf: inside.hf, from: inside.timeFrom };
       this.data(inside, inside.snap, frame.clock);
     }
-    fillScreen(this.u, frame, this.on.has('g9'));
+    fillScreen(this.u, frame, hasStyle(this.on, 'smoke'));
     this.u.uSwitch!.value = this.paths.switchAt;
     const span = inside.timeTo - inside.timeFrom;
     this.u.uPart!.value = span > 0 ? Math.min(1, Math.max(0, (inside.displayTime - inside.timeFrom) / span)) : 1;

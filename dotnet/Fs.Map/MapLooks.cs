@@ -44,9 +44,9 @@ public static class MapLooks
     [
         // Fire
         new("g4", "Flames with volume", true, LookGroup.Fire, LookControl.Style, LookFrom.Balanced, "Fire that fills space, with torn tips.", Flames),
-        new("h5", "Real flames, light version", false, LookGroup.Fire, LookControl.Style, LookFrom.Light, "Close to flames with volume, for less work.", Flames),
-        new("g3", "Layered flames", false, LookGroup.Fire, LookControl.Style, LookFrom.OnlyByHand, "Thin sheets of flame, one behind the other.", Flames),
-        new("g2", "Painted flames", false, LookGroup.Fire, LookControl.Style, LookFrom.OnlyByHand, "Flames made of brush strokes.", Flames),
+        new("h5", "Real flames, light version", true, LookGroup.Fire, LookControl.Style, LookFrom.Light, "Close to flames with volume, for less work.", Flames),
+        new("g3", "Layered flames", true, LookGroup.Fire, LookControl.Style, LookFrom.OnlyByHand, "Thin sheets of flame, one behind the other.", Flames),
+        new("g2", "Painted flames", true, LookGroup.Fire, LookControl.Style, LookFrom.OnlyByHand, "Flames made of brush strokes.", Flames),
         new("h1", "Crown fire", true, LookGroup.Fire, LookControl.Part, LookFrom.Everything, "A wall of flame where the fire burns the tops of the trees.", Needs: ["g4"]),
         new("h2", "Fire whirl", false, LookGroup.Fire, LookControl.Switch, LookFrom.Everything, "A turning column of flame and ash."),
         new("h3", "Flames that fit the plants", true, LookGroup.Fire, LookControl.Small, LookFrom.Light, "Low in grass, thick in shrubs, thin along bark."),
@@ -57,8 +57,8 @@ public static class MapLooks
         new("k1", "Show the fire edge through smoke", true, LookGroup.Fire, LookControl.Switch, LookFrom.Balanced, "A drawn line, not a flame: bright where the edge burns, dark where it is out."),
         // Smoke
         new("g9", "Smoke with volume", true, LookGroup.Smoke, LookControl.Style, LookFrom.Balanced, "Smoke in full depth, with sunlight inside it.", Smoke),
-        new("h10", "Real smoke, light version", false, LookGroup.Smoke, LookControl.Style, LookFrom.Light, "Close to smoke with volume, for less work.", Smoke),
-        new("g8", "Soft smoke column", false, LookGroup.Smoke, LookControl.Style, LookFrom.OnlyByHand, "Many soft puffs with a bright and a dark side.", Smoke),
+        new("h10", "Real smoke, light version", true, LookGroup.Smoke, LookControl.Style, LookFrom.Light, "Close to smoke with volume, for less work.", Smoke),
+        new("g8", "Soft smoke column", true, LookGroup.Smoke, LookControl.Style, LookFrom.OnlyByHand, "Many soft puffs with a bright and a dark side.", Smoke),
         new("g10", "Inside the smoke", true, LookGroup.Smoke, LookControl.Small, LookFrom.Light, "Banks of smoke drift past when you stand in the smoke."),
         new("h6", "Smoke that shows the fuel", true, LookGroup.Smoke, LookControl.Part, LookFrom.Balanced, "White, grey or black, from what burns.", Needs: ["g9"]),
         new("h7", "Smoke in the valley", true, LookGroup.Smoke, LookControl.Part, LookFrom.Everything, "In the evening the smoke sinks into the low ground.", Needs: ["g9"]),

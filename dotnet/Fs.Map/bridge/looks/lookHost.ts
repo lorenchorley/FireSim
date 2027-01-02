@@ -16,7 +16,7 @@ import { LookFields } from './fields';
 import { GpuTimer } from './gpuTimer';
 import { GroundLook } from './ground/groundLook';
 import type { FieldName, Look, LookFrame, TodayPart } from './lookTypes';
-import { cleanLooks, type LookId } from './looks';
+import { cleanLooks, hasStyle, type LookId } from './looks';
 import { PlantFlamesLook } from './land/plantFlames';
 import { PlantStore } from './land/plantStore';
 import { GroundFirst } from './land/groundFirst';
@@ -429,7 +429,7 @@ export class LookHost {
       detail: c.index,
       drops: c.drops,
       tooSlow: c.tooSlow || (c.fixed !== null && c.slow),
-      volume: this.on.has('g4') || this.on.has('g9') ? this.volume.facts() : null,
+      volume: hasStyle(this.on, 'flames') || hasStyle(this.on, 'smoke') ? this.volume.facts() : null,
     };
   }
 

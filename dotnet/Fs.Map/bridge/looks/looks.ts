@@ -20,9 +20,9 @@ export interface LookEntry {
 
 export const LOOKS: readonly LookEntry[] = [
   { id: 'g4', name: 'Flames with volume', built: true, style: 'flames' },
-  { id: 'h5', name: 'Real flames, light version', built: false, style: 'flames' },
-  { id: 'g3', name: 'Layered flames', built: false, style: 'flames' },
-  { id: 'g2', name: 'Painted flames', built: false, style: 'flames' },
+  { id: 'h5', name: 'Real flames, light version', built: true, style: 'flames' },
+  { id: 'g3', name: 'Layered flames', built: true, style: 'flames' },
+  { id: 'g2', name: 'Painted flames', built: true, style: 'flames' },
   { id: 'h1', name: 'Crown fire', built: true },
   { id: 'h2', name: 'Fire whirl', built: false },
   { id: 'h3', name: 'Flames that fit the plants', built: true },
@@ -32,8 +32,8 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'j4', name: 'Two fronts meet', built: true },
   { id: 'k1', name: 'Show the fire edge through smoke', built: true },
   { id: 'g9', name: 'Smoke with volume', built: true, style: 'smoke' },
-  { id: 'h10', name: 'Real smoke, light version', built: false, style: 'smoke' },
-  { id: 'g8', name: 'Soft smoke column', built: false, style: 'smoke' },
+  { id: 'h10', name: 'Real smoke, light version', built: true, style: 'smoke' },
+  { id: 'g8', name: 'Soft smoke column', built: true, style: 'smoke' },
   { id: 'g10', name: 'Inside the smoke', built: true },
   { id: 'h6', name: 'Smoke that shows the fuel', built: true },
   { id: 'h7', name: 'Smoke in the valley', built: true },
@@ -86,3 +86,6 @@ export function cleanLooks(ids: readonly unknown[] | null | undefined, list: rea
     return true;
   }).map((l) => l.id);
 }
+
+/** One of the looks that draw the flames, or the smoke, in place of today's is on. */
+export const hasStyle = (on: ReadonlySet<LookId>, style: 'flames' | 'smoke'): boolean => LOOKS.some((l) => l.style === style && on.has(l.id));

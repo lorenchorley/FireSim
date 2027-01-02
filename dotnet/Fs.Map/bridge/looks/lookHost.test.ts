@@ -109,6 +109,38 @@ describe('LookHost', () => {
     expect(v.drawn.flatMap((d) => d.visible)).toEqual(['ground', 'trees', 'smoke', 'embers', 'icons']);
   });
 
+  /** What:  every other way to draw the flames also leaves out the flames of today.
+   *  Why:   with one of them two fires would stand in the same place.
+   *  ELI18: There are four ways to draw the new flames. With each way, the old flames must not show. */
+  it.each(['h5', 'g3', 'g2'])('LookHost leaves out the flames of today when the style %s is drawn', async (style) => {
+    // Arrange
+    const v = fakeView();
+    const host = new LookHost(v.inside);
+    host.setLooks([style]);
+    await untilDrawn(host, v.frame);
+    v.drawn.length = 0;
+    // Act
+    v.frame();
+    // Assert
+    expect(v.drawn.flatMap((d) => d.visible)).toEqual(['ground', 'trees', 'smoke', 'embers', 'icons']);
+  });
+
+  /** What:  every other way to draw the smoke also leaves out the smoke of today.
+   *  Why:   with one of them the smoke would be drawn twice, and hide twice as much of the fire.
+   *  ELI18: There are three ways to draw the new smoke. With each way, the old smoke must not show. */
+  it.each(['h10', 'g8'])('LookHost leaves out the smoke of today when the style %s is drawn', async (style) => {
+    // Arrange
+    const v = fakeView();
+    const host = new LookHost(v.inside);
+    host.setLooks([style]);
+    await untilDrawn(host, v.frame);
+    v.drawn.length = 0;
+    // Act
+    v.frame();
+    // Assert
+    expect(v.drawn.flatMap((d) => d.visible)).toEqual(['ground', 'trees', 'flames', 'embers', 'icons']);
+  });
+
   /** What:  switching a look off brings back the frame of today, with every object.
    *  Why:   embers or icons could stay lost after a person has tried a look.
    *  ELI18: Switch the look on, then off. The map must be complete again. */
