@@ -17,6 +17,7 @@ public sealed class PictureControlTests
         public Task<LookCost[]> MeasureLooks(IReadOnlyList<string[]> sets, int detail, int maxMs) => Task.FromResult(Costs ?? [.. sets.Select((s, i) => new LookCost(s, 5 + (i * 0.1), 7 + (i * 0.1), null))]);
         public Task<PictureCost[]> TestPicture(double[] sharpness, int ms) => Task.FromResult(sharpness.Select(s => new PictureCost(s, 10, 12)).ToArray());
         public Task StopMeasuring() => Task.CompletedTask;
+        public double BurningKm { get; set; } = GraphicsModel.FIRE_FROM_KM;
         public Task<string?> GraphicsChip() => Task.FromResult<string?>("chip");
         public event Action<string>? Lowered;
         public event Action<int, int>? Measured { add { } remove { } }
@@ -314,6 +315,26 @@ public sealed class PictureControlTests
 
         // Assert
         Assert.AreEqual(0, rig.Map.Pictures.Single().Detail); // the finest detail belongs to "Everything" only
+    }
+
+    /// <summary>
+    /// What:  the fire on the map is saved with the measurement.
+    /// Why:   a fast measurement of a small fire would start the map with everything, too slow in a large fire.
+    /// ELI18: The program measures with a small fire. It remembers that the fire was small.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Looks")]
+    public async Task Measure_SmallFire_SavesItsLength()
+    {
+        // Arrange
+        var rig = new Rig(computer: true);
+        rig.Map.BurningKm = 1.5;
+
+        // Act
+        await rig.Control.Measure();
+
+        // Assert
+        Assert.AreEqual(1.5, LookMeasurement.Load(rig.Prefs)!.FireKm);
     }
 
     /// <summary>

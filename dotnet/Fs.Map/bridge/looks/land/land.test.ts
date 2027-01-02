@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { VegGroup, VEG_GROUP_COUNT } from '../../../../../src/render/vegetationPlacement';
+import { MAX_VEG_INSTANCES, VegGroup, VEG_GROUP_COUNT } from '../../../../../src/render/vegetationPlacement';
 import { crowns } from '../ground/burnField';
 import { fingerprint, lineFire } from '../testRun';
 import { Crown, FIRE_VALUES, NEVER, plantFire, type PlantPlaces } from './plantFire';
 import { flamesOf, FlameKind } from './plantFlames';
 import { inPicture, planPlants, ROOM_LIST, ROOM_SHADER } from './plantPlan';
+import { SPECIES_STEP } from './plantsGlsl';
 import { PlantStore } from './plantStore';
 import { PlantPart, plantMesh } from './treeMaker';
 import { TreesLook } from './treesLook';
@@ -149,6 +150,32 @@ describe('planPlants', () => {
     const lists = plan(distances, { close: 1, simple: 10 });
     // Assert
     expect([lists[0]![0], [...lists[0]![1]!].sort()]).toEqual([[1], [0, 2]]);
+  });
+
+  /** What:  far plants of two species stand in one list.
+   *  Why:   each species would be a call of its own for its far pictures, and many calls make the map slow.
+   *  ELI18: Two kinds of trees are far away. The program draws them together in one step. */
+  it('planPlants puts far plants of two kinds into one list when they are drawn together (K2)', () => {
+    // Arrange
+    const places = Float32Array.from([1500, 0, 0, 15, 1600, 0, 0, 15]);
+    // Act
+    const lists = planPlants({ count: 2, places, kinds: Uint8Array.from([0, 1]), far: [true, true], together: [0, 0], camera: [0, 0, 7.5], vex: 1, pxPerRad: 900 }, { close: 10, simple: 10 });
+    // Assert
+    expect([lists[0]![2], lists[1]![2]]).toEqual([[0, 1], []]);
+  });
+});
+
+describe('SPECIES_STEP', () => {
+  /** What:  the number of a plant and the number of its species fit into one number of the graphics card.
+   *  Why:   with more plants than the step, a plant would be drawn as another species at another place.
+   *  ELI18: One number holds two values. The first value must not reach into the second one. */
+  it('SPECIES_STEP is larger than the most plants of the placement when both are put into one number (K2)', () => {
+    // Arrange
+    const last = MAX_VEG_INSTANCES - 1;
+    // Act
+    const free = SPECIES_STEP - last;
+    // Assert
+    expect(free).toBeGreaterThan(0);
   });
 });
 

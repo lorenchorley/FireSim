@@ -12,6 +12,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fs.Reference\Fs.Reference.csproj" />
+    <!-- The application's engine, for the command compare. The reference itself does not use it. -->
+    <ProjectReference Include="..\Fs.Explain\Fs.Explain.csproj" />
   </ItemGroup>
 
 </Project>

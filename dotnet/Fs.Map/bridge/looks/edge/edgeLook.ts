@@ -10,9 +10,9 @@ import type { ComposePiece, Look, LookFrame, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
 import { prepareShaders } from '../prepare';
 import { EDGE_GLSL, LINE_FRAG, LINE_VERT, REACH } from './edgeGlsl';
-import { EdgeLine, PIECE } from './edgeLine';
+import { ARC, EdgeLine } from './edgeLine';
 
-/** A piece is laid on the ground in at most this many parts, and in fewer when the edge is long: then it is seen from far away. */
+/** An arc is laid on the ground in at most this many parts (LINE_VERT takes fewer far away). */
 const PARTS = 4;
 /** The heights of so many ends are looked up at most to know which part of the picture holds the line, and the room (m) left round them. */
 const LOOKED_UP = 500;
@@ -23,7 +23,6 @@ const RING_FULL = 90;
 /** The ring stands so far outside the line, and is never smaller than this (points). */
 const RING_ROOM = 24;
 const RING_LEAST = 58;
-const partsFor = (pieces: number): number => (pieces < 1500 ? PARTS : pieces < 4000 ? 2 : 1);
 
 /** The arrival times that today's ground has now (private in src/render, frozen), or null when nothing has burnt. */
 function arrivalOf(inside: SceneInside): ArrayLike<number> | null {
@@ -45,14 +44,14 @@ export class EdgeLook implements Look {
   private readonly camera = new THREE.Camera();
   private readonly material: THREE.RawShaderMaterial;
   private readonly mesh: THREE.Mesh;
-  private pieces: THREE.InstancedInterleavedBuffer | null = null;
+  private arcs: THREE.InstancedInterleavedBuffer | null = null;
   /** The line lies inside: local metres. */
   private readonly room = new THREE.Box3();
   private readonly clear = new THREE.Color();
   private readonly corner = new THREE.Vector4();
 
   constructor(view: Record<string, THREE.IUniform>) {
-    const own = { uK1Clip: { value: new THREE.Matrix4() }, uK1Size: { value: new THREE.Vector2(1, 1) }, uK1Point: { value: 1 }, uK1Parts: { value: PARTS } };
+    const own = { uK1Clip: { value: new THREE.Matrix4() }, uK1Size: { value: new THREE.Vector2(1, 1) }, uK1Point: { value: 1 }, uK1Cell: { value: 1 }, uK1Lens: { value: 1 } };
     this.material = new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3, vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, uniforms: { ...view, ...own }, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
       transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
@@ -91,7 +90,8 @@ export class EdgeLook implements Look {
     (m.uK1Clip!.value as THREE.Matrix4).multiplyMatrices(frame.camera.projectionMatrix, frame.camera.matrixWorldInverse);
     (m.uK1Size!.value as THREE.Vector2).set(frame.width, frame.height);
     m.uK1Point!.value = inside.renderer.getPixelRatio();
-    m.uK1Parts!.value = partsFor(this.line.count);
+    m.uK1Cell!.value = inside.snap!.fire.grid.cellSize;
+    m.uK1Lens!.value = (frame.camera.projectionMatrix.elements[5]! * frame.height) / 2;
     this.box(u.uK1Box!.value as THREE.Vector4, m.uK1Clip!.value as THREE.Matrix4, inside.u.uVex!.value as number, frame.width, frame.height, m.uK1Point!.value as number);
     this.ring(u.uK1Ring!.value as THREE.Vector4, u.uK1Box!.value as THREE.Vector4, m.uK1Point!.value as number, u.uK1Layers!.value as boolean);
     u.uK1Dot!.value = m.uK1Point!.value;
@@ -133,16 +133,16 @@ export class EdgeLook implements Look {
   private measureRoom(inside: SceneInside): void {
     const { data, count } = this.line;
     const { min, max } = this.room.makeEmpty();
-    for (let o = 0; o < count * PIECE; o += PIECE) {
-      min.x = Math.min(min.x, data[o]!, data[o + 2]!);
-      max.x = Math.max(max.x, data[o]!, data[o + 2]!);
-      min.y = Math.min(min.y, data[o + 1]!, data[o + 3]!);
-      max.y = Math.max(max.y, data[o + 1]!, data[o + 3]!);
+    for (let o = 0; o < count * ARC; o += ARC) {
+      min.x = Math.min(min.x, data[o + 2]!);
+      max.x = Math.max(max.x, data[o + 2]!);
+      min.y = Math.min(min.y, data[o + 3]!);
+      max.y = Math.max(max.y, data[o + 3]!);
     }
     const { hf } = inside;
     const step = Math.ceil(count / LOOKED_UP);
     for (let i = 0; hf && i < count; i += step) {
-      const z = hf.heightAt(data[i * PIECE]!, data[i * PIECE + 1]!);
+      const z = hf.heightAt(data[i * ARC + 2]!, data[i * ARC + 3]!);
       min.z = Math.min(min.z, z - ROOM * step);
       max.z = Math.max(max.z, z + ROOM * step);
     }
@@ -158,25 +158,31 @@ export class EdgeLook implements Look {
     this.line.at(displayTime);
     this.measureRoom(inside);
     const { data, count } = this.line;
-    if (this.pieces?.array !== data) {
+    if (this.arcs?.array !== data) {
       this.mesh.geometry.dispose();
       this.mesh.geometry = this.geometryFor();
     }
-    this.pieces!.clearUpdateRanges();
-    this.pieces!.addUpdateRange(0, count * PIECE);
-    this.pieces!.needsUpdate = true;
+    this.arcs!.clearUpdateRanges();
+    this.arcs!.addUpdateRange(0, count * ARC);
+    this.arcs!.needsUpdate = true;
     (this.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = count;
   }
 
-  /** A strip of rectangles for each piece, over the numbers of the line. */
+  /** A strip of rectangles for each arc, over the numbers of the line. */
   private geometryFor(): THREE.InstancedBufferGeometry {
     const g = new THREE.InstancedBufferGeometry();
     const corners: number[] = [];
-    for (let part = 0; part < PARTS; part++) for (const [end, side] of [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]] as const) corners.push(part, end, side); // prettier-ignore
+    const index: number[] = [];
+    for (let part = 0; part < PARTS; part++) {
+      corners.push(part, 0, -1, part, 1, -1, part, 1, 1, part, 0, 1);
+      index.push(...[0, 1, 2, 0, 2, 3].map((i) => part * 4 + i));
+    }
     g.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
-    this.pieces = new THREE.InstancedInterleavedBuffer(this.line.data, PIECE).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('aEnds', new THREE.InterleavedBufferAttribute(this.pieces, 4, 0));
-    g.setAttribute('aLive', new THREE.InterleavedBufferAttribute(this.pieces, 2, 4));
+    g.setIndex(index);
+    this.arcs = new THREE.InstancedInterleavedBuffer(this.line.data, ARC).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('aFrom', new THREE.InterleavedBufferAttribute(this.arcs, 4, 0));
+    g.setAttribute('aTo', new THREE.InterleavedBufferAttribute(this.arcs, 2, 4));
+    g.setAttribute('aLive', new THREE.InterleavedBufferAttribute(this.arcs, 3, 6));
     g.instanceCount = 0;
     return g;
   }

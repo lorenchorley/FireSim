@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fs.App\Fs.App.csproj" />
+    <!-- for /dev/cliffs only: this host registers no desktop part -->
+    <ProjectReference Include="..\Fs.Cliffs.App\Fs.Cliffs.App.csproj" />
   </ItemGroup>
 
 </Project>

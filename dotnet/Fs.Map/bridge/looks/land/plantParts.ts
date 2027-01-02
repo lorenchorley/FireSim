@@ -4,7 +4,7 @@ import { leafAtlas } from '../../../../../src/render/treeTextures';
 import { landLeaves } from './landLeaves';
 import type { PlantMesh } from './treeMaker';
 
-function sheet(img: { width: number; height: number; mips: { data: Uint8Array; width: number; height: number }[] }): THREE.DataTexture {
+export function sheet(img: { width: number; height: number; mips: { data: Uint8Array; width: number; height: number }[] }): THREE.DataTexture {
   const t = new THREE.DataTexture(img.mips[0]!.data as Uint8Array<ArrayBuffer>, img.width, img.height, THREE.RGBAFormat, THREE.UnsignedByteType);
   t.mipmaps = img.mips.map((m) => ({ data: m.data as Uint8Array<ArrayBuffer>, width: m.width, height: m.height }));
   t.minFilter = THREE.LinearMipmapLinearFilter;

@@ -22,6 +22,7 @@ const say = (ok, text) => {
 async function open(hash) {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
   page.on('pageerror', (e) => say(false, e.message));
+  page.on('console', (m) => m.type() === 'error' && say(false, m.text().slice(0, 1500)));
   await page.goto(`${pathToFileURL(page0).href}#bar=0&embers=0&${hash}`);
   await page.waitForFunction(() => { const s = window.__looksPage?.map.lookStats(); return s && s.drawn.length > 0 && s.drawn.length === s.on.length; }, null, { timeout: 180_000 });
   return page;
@@ -83,8 +84,10 @@ const save = (name, png) => writeFileSync(`${out}/${name}.png`, Buffer.from(png.
   await page.close();
 }
 {
-  // J12 leaves ground and layers as they are and is on in both, so the same drawing is compared.
+  // J12 leaves ground and layers as they are and is on in both, so the same drawing is compared. Alone it would go straight to the
+  // screen, without the full-screen pass (`plain`), and a few values would then be rounded another way: both go through the pass here.
   const page = await open('looks=j12,k1&view=wide&overlay=slope&trees=0');
+  await page.evaluate(() => { window.__firesimLooks.looks.find((l) => l.ids.includes('j12')).plain = false; }); // prettier-ignore
   const draw = async (looks) => {
     await page.evaluate((ids) => window.__looksPage.map.setLooks(ids), looks);
     await page.waitForFunction((n) => window.__looksPage.map.lookStats().drawn.length === n, looks.length, { timeout: 60_000 });

@@ -469,7 +469,7 @@ export class LookHost {
         more.onStep?.(n, todo.length);
         const set = this.setLooks(asked);
         const until = performance.now() + 120_000;
-        while (!set.every((id) => this.drawn.some((l) => l.ids.includes(id)) || this.looks.some((l) => l.broken && l.ids.includes(id)))) {
+        while (!set.every((id) => this.drawn.some((l) => l.ids.includes(id)) || this.looks.some((l) => l.broken && l.ids.includes(id))) || this.looks.some((l) => l.making && !l.broken)) {
           if (this.disposed || more.stop?.()) return [];
           if (performance.now() > until) throw new Error(`The look ${set.join(', ')} was not ready after two minutes.`);
           draw();

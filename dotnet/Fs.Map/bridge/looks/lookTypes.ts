@@ -74,6 +74,8 @@ export interface Look {
   replaces(on: ReadonlySet<LookId>): readonly TodayPart[];
   /** Prepare a few milliseconds of work; true when the look can be drawn. Until then today's look stays on the screen. */
   prepare(renderer: THREE.WebGLRenderer, camera: THREE.Camera): boolean;
+  /** Drawn already, but a part of it is still being prepared: a measurement waits for it. */
+  readonly making?: boolean;
   /** Values of the simulation that its shaders read, for the switches that are on. */
   needs?(): readonly FieldName[];
   /**

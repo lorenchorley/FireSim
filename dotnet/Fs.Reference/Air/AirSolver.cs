@@ -34,6 +34,9 @@ public sealed record AirOptions
     /// <summary>Smagorinsky-Lilly closure: filter length (m), 0 = off. It belongs to the case, not to the grid (DESIGN.md 2.6).</summary>
     public double FilterLength { get; init; }
     public double SmagorinskyConstant { get; init; } = 0.18;
+
+    /// <summary>The mixing length becomes smaller near the ground (Mason and Thomson 1992). Off only for the study of DESIGN.md section 12.</summary>
+    public bool WallLength { get; init; } = true;
     public double TurbulentPrandtl { get; init; } = 1.0 / 3;
     public double Roughness { get; init; } = 0.1;
 

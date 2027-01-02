@@ -2,6 +2,7 @@
 // was slow or the phone got warm, and the two measurements that Settings starts. It changes the picture, never the fire.
 using Fs.App.Contracts;
 using Fs.Map;
+using Fs.Solver.Core;
 using Microsoft.JSInterop;
 
 namespace Fs.App;
@@ -15,13 +16,15 @@ public interface IPictureMap
     Task<PictureCost[]> TestPicture(double[] sharpness, int ms);
     Task StopMeasuring();
     Task<string?> GraphicsChip();
+    /// <summary>The burning edge of the fire on the map now (km).</summary>
+    double BurningKm { get; }
     /// <summary>"detail", "sharpness" or "tooSlow"; may come on any thread.</summary>
     event Action<string>? Lowered;
     /// <summary>How many of the looks are measured, and of how many; may come on any thread.</summary>
     event Action<int, int>? Measured;
 }
 
-public sealed class ScenePictureMap(SceneView view) : IPictureMap
+public sealed class ScenePictureMap(SceneView view, Func<SimSnapshot?> fire) : IPictureMap
 {
     public Task SetLooks(string[] ids) => view.SetLooks(ids).AsTask();
     public Task SetPicture(MapPicture picture) => view.SetPicture(picture).AsTask();
@@ -29,6 +32,7 @@ public sealed class ScenePictureMap(SceneView view) : IPictureMap
     public Task<PictureCost[]> TestPicture(double[] sharpness, int ms) => view.TestPicture(sharpness, ms).AsTask();
     public Task StopMeasuring() => view.StopMeasuring().AsTask();
     public Task<string?> GraphicsChip() => view.GraphicsChip().AsTask();
+    public double BurningKm => LookMeasurement.BurningKm(fire());
     public event Action<string>? Lowered { add => view.PictureLowered += value; remove => view.PictureLowered -= value; }
     public event Action<int, int>? Measured { add => view.Measured += value; remove => view.Measured -= value; }
 }
@@ -215,8 +219,9 @@ public sealed class PictureControl : IDisposable
     public async Task<LookMeasurement?> Measure()
     {
         var plan = LookMeasurement.Plan();
+        var fire = _map.BurningKm; // of the first pictures: the run may go on while it measures
         var costs = await _map.MeasureLooks([.. plan.Select(p => p.Looks)], LookMeasurement.DETAIL, LOOK_MS);
-        var measured = LookMeasurement.From(plan, costs, await _map.GraphicsChip(), BuildInfo.APP_VERSION);
+        var measured = LookMeasurement.From(plan, costs, await _map.GraphicsChip(), BuildInfo.APP_VERSION, fire);
         if (measured is null) return null;
         _prefs.SetPref(LookMeasurement.KEY, measured);
         await Apply();

@@ -6,6 +6,7 @@
  * cover=80 humidity=90 (other weather for the sky only: clouds and humidity in per cent)  view=under (on the ground, downwind of the fire)
  * views=near,wide (the views that are measured)  view=smoke (on the ground inside the smoke)
  * overlay=slope (a coloured layer of the map on the ground)
+ * sets=g15.j11.j15~g15.j11.j15.k2 repeat=6 (what "Measure the local trees" compares, in turn; at the shown place, or at views=)
  * eye=EAST,NORTH,UP,AZIMUTH,DOWN (a free view: metres, metres over the ground, degrees)  view=level (the app's eye level, at this place, UP and DOWN are not used)
  */
 import { createMap } from '../bridge/bridge';
@@ -249,8 +250,56 @@ async function main(): Promise<void> {
     (el('result') as HTMLElement).style.display = 'block';
     return result;
   };
+  // One set of looks against another, in turn, so that other work of the computer falls on both. First: how long the page waits while the plants are made.
+  const measureTrees = async (): Promise<unknown> => {
+    measuring = true;
+    const sets = (params.get('sets') ?? 'g15.g17.j11.j15~g15.g17.j11.j15.k2').split('~').map((s) => s.split('.') as any);
+    const counts = (): any => ({ ...view.scene.getObjectByName('look-plants')?.userData.counts });
+    const frame = (): Promise<number> => new Promise((done) => requestAnimationFrame(done));
+    const lines: any[] = [];
+    const making = { seconds: 0, longestWait: 0, over33: 0, already: !!counts().place };
+    try {
+      say('Making the plants ...');
+      map.setLooks(sets[0]);
+      for (let i = 0; i < 120; i++) await frame();
+      map.setLooks(sets[sets.length - 1]);
+      const from = performance.now();
+      for (let last = await frame(); !counts().place && last - from < 120e3; ) {
+        const now = await frame();
+        making.longestWait = Math.max(making.longestWait, now - last);
+        if (now - last > 33.5) making.over33++;
+        last = now;
+      }
+      making.seconds = (performance.now() - from) / 1000;
+      for (const kind of params.get('views')?.split(',') ?? ['']) {
+        if (kind) look(kind);
+        for (let n = 0; n < Number(params.get('repeat') ?? 6); n++) for (const set of sets) {
+          say(`Measuring ${kind} ${n + 1}: ${set.join(' ')} ...`);
+          const [cost] = await map.measureLooks(Number(params.get('frames') ?? 40), [set], 0);
+          map.setLooks(set);
+          for (let i = 0; i < 3; i++) await frame();
+          lines.push({ view: kind || 'shown', ...cost, plants: counts() });
+        } // prettier-ignore
+      }
+    } finally {
+      measuring = false;
+    }
+    const middle = (v: number[]): number => v.sort((a, b) => a - b)[v.length >> 1] ?? NaN;
+    const short = [...new Set(lines.map((l) => `${l.view} ${l.looks.join(' ')}`))].map((key) => {
+      const of = lines.filter((l) => `${l.view} ${l.looks.join(' ')}` === key);
+      const { calls, triangles, close, simple, far } = of[of.length - 1].plants;
+      return { set: key, sceneMs: middle(of.map((l) => l.sceneMs)), sceneMsAll: of.map((l) => l.sceneMs), frameMs: middle(of.map((l) => l.frameMs)), cpuMs: middle(of.map((l) => l.cpuMs)), calls, triangles, close, simple, far };
+    });
+    const cv = view.renderer.domElement as HTMLCanvasElement;
+    const result = { run: packed.run, picture: `${cv.width}x${cv.height}`, place: counts().place, longestPieceMs: counts().longest, making, short };
+    (window as any).__treesMeasured = result;
+    el('result').textContent = JSON.stringify(result, null, 1);
+    (el('result') as HTMLElement).style.display = 'block';
+    return result;
+  };
   el('measure').onclick = () => void measure();
-  (window as any).__looksPage = { map, view, show, look, measure };
+  el('trees').onclick = () => void measureTrees();
+  (window as any).__looksPage = { map, view, show, look, measure, measureTrees };
   if (params.get('measure')) void measure();
 }
 

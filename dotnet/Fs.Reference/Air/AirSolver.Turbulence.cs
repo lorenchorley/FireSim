@@ -87,7 +87,7 @@ public sealed partial class AirSolver
                             double dth = k == 0 ? (th[o + rs] - th[o]) / g.DZW[1] : k == nz - 1 ? (th[o] - th[o - rs]) / g.DZW[k] : (th[o + rs] - th[o - rs]) / (g.ZC[k + 1] - g.ZC[k - 1]);
                             double n2 = Physics.G / th[o] * dth / jac;
                             double wall = Karman * (g.CentreHeight(i, j, k) - g.H[g.Map(i, j)] + Options.Roughness), far = Options.SmagorinskyConstant * Options.FilterLength;
-                            double l2 = 1 / (1 / (far * far) + 1 / (wall * wall));
+                            double l2 = Options.WallLength ? 1 / (1 / (far * far) + 1 / (wall * wall)) : far * far;
                             nu += l2 * Math.Sqrt(Math.Max(0, strain - n2 / Options.TurbulentPrandtl));
                         }
                         double dz = g.DZ[k] * jac;

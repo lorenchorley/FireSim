@@ -188,9 +188,10 @@ public static class ModelInfo
     public const string VALIDATION_SUMMARY =
         "The validation scenarios of the specification (§15: slope ratios, wind and slope together, ridge crests, night slowdown, " +
         "slope winds, spotting distances, lee-slope spread, gullies, wind changes, recent burns, junctions, plumes, determinism and " +
-        "rewind) were run with the earlier version of this app. Two of them have a known gap: the speed targets were missed for " +
-        "very large fires (about 3 000–5 000 ha, V20), and the 3-D wind on flat ground matches the forecast to about 1 % on average " +
-        "but up to about 4 % in single cells (V21). The others passed. They hold the app to its own specification, not to real fires. " +
+        "rewind) were run with this version of the app. One of them has a known gap: the 3-D wind on flat ground matches the forecast to " +
+        "about 1 % on average but up to about 4 % in single cells (V21). The others passed. The speed targets (V20) were missed by the " +
+        "earlier version for very large fires (about 3 000–5 000 ha), and this version has not been timed on them. " +
+        "The scenarios hold the app to its own specification, not to real fires. " +
         "The larger faults are listed above, under “Not known, or known to be wrong”.";
 
     // ── small formatters (never print undefined or NaN) ──

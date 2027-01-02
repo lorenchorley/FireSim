@@ -90,7 +90,10 @@ describe('detailed streaks rebuild cost', () => {
     expect(worstFirst, 'a slice of the first two rebuilds stops within a line of its budget').toBeLessThanOrEqual(BUDGET_MS + 2);
   });
 
-  it('the cold start on the wall clock: the typical slice of the first six rebuilds is near its budget (the worst is only reported)', () => {
+  /** What:  the median slice of the first six rebuilds of the streaks, against its budget plus 10 ms.
+   *  Why:   slices that do not stop on the clock would freeze the first pictures.
+   *  ELI18: The test draws the streaks for the first time. A usual part of the work must stop in time. */
+  it('the cold start on the wall clock: the typical slice of the first six rebuilds is near its budget (the worst is only reported)', { tags: ['speed'] }, () => {
     const sc = heavy();
     const b = createDetailBuilder('high');
     const firsts: string[] = [];
@@ -108,7 +111,10 @@ describe('detailed streaks rebuild cost', () => {
     expect(median(all)).toBeLessThan(BUDGET_MS + 10);
   });
 
-  it('a warm rebuild of the High cap: a few slices of 3.4 ms, the slice p95 within its budget plus one check interval', () => {
+  /** What:  the number of slices, the p95 of a slice and the median of a whole rebuild of the streaks.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test draws many streaks again and again. Each part of the work must stay below its limit. */
+  it('a warm rebuild of the High cap: a few slices of 3.4 ms, the slice p95 within its budget plus one check interval', { tags: ['speed'] }, () => {
     const sc = heavy();
     const b = createDetailBuilder('high');
     for (let r = 0; r < 60; r++) buildAll(b, { ...sc.input, now });
@@ -141,7 +147,10 @@ describe('detailed streaks rebuild cost', () => {
     expect(median(whole)).toBeLessThan(10); // measured about 2 ms here (the contract's estimate was 4); five times that is a slowdown, not a busy machine
   });
 
-  it('a phone-size rebuild (a model cell of 150 px: about 100 lines) is a fraction of the High cap', () => {
+  /** What:  the median time of a rebuild on a phone screen, against 3 ms.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test draws the lines of a small screen. The time must stay below 3 ms. */
+  it('a phone-size rebuild (a model cell of 150 px: about 100 lines) is a fraction of the High cap', { tags: ['speed'] }, () => {
     const sc = phone();
     const b = createDetailBuilder('high');
     for (let r = 0; r < 60; r++) buildAll(b, { ...sc.input, now });
@@ -156,7 +165,10 @@ describe('detailed streaks rebuild cost', () => {
     expect(median(whole)).toBeLessThan(3); // measured about 0.2 ms
   });
 
-  it('the lattice walk of an orbit view that sees the whole 12 km stays in a few slices', () => {
+  /** What:  the median time to look for streaks over the whole 12 km, against its limit.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test looks at the full area from a low camera. The time must stay below the limit. */
+  it('the lattice walk of an orbit view that sees the whole 12 km stays in a few slices', { tags: ['speed'] }, () => {
     // Facing north from 150 m up and 800 m back, the top of the screen near the horizon: the box is the whole domain at a 32 m lattice.
     const cam = makeCamera({ eye: [0, 150, 800], target: [0, 0, 0], ...BIG });
     const sc = makeDetailScenario({ n: 90, cell: 133, field: swirl, camera: cam, maxRangeM: 20000 });
@@ -244,7 +256,28 @@ function compare(plain: DetailInput, withRelief: DetailInput, rounds: number): {
 }
 
 describe('the relief costs', () => {
-  it('a warm rebuild of the High cap with a canopy, 700 crowns, a plume and rolling ground costs under three times the rebuild without the relief (the contract: 2.4 to 7 ms), and its slices keep their budget', () => {
+  /** What:  700 crowns on the screen change the lines and keep at least nine in ten of them. No clock.
+   *  Why:   the lines could go straight through the trees, or vanish there, while only the speed checks compare the two pictures.
+   *  ELI18: The test draws lines with tree crowns and without them. The two pictures must be different, and the lines must stay. */
+  it('the crowns bend the lines and keep them (the same input without the crowns is another picture)', () => {
+    // Arrange
+    const sc = relieved();
+    const bent = createDetailBuilder('high');
+    const without = createDetailBuilder('high');
+    const noCrowns: DetailInput = { ...sc.input, crowns: undefined, now };
+    // Act
+    buildAll(bent, { ...sc.input, now });
+    buildAll(without, noCrowns);
+    // Assert
+    expect(bent.out.lines).toBeGreaterThan(300);
+    expect(bent.out.lines, 'the crowns move seeds onto their rims and keep the lines').toBeGreaterThan(0.9 * without.out.lines);
+    expect(detailBytes(bent.out).equals(detailBytes(without.out)), 'the crowns bend the lines').toBe(false);
+  });
+
+  /** What:  the crowns bend the lines, and the rebuild costs under three times the one without the relief.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test draws lines with trees and without trees. The trees must not make the work three times longer. */
+  it('a warm rebuild of the High cap with a canopy, 700 crowns, a plume and rolling ground costs under three times the rebuild without the relief (the contract: 2.4 to 7 ms), and its slices keep their budget', { tags: ['speed'] }, () => {
     const sc = relieved();
     const { relief: _r, canopy: _c, crowns: _k, plumes: _p, ...plain } = sc.input;
     const c = compare(plain, sc.input, 120);
@@ -266,7 +299,10 @@ describe('the relief costs', () => {
     expect(quantile(all, 0.95)).toBeLessThan(BUDGET_MS * 3 + 1);
   });
 
-  it('a phone picture with the relief (a canopy, 300 crowns, rolling ground) costs under four times the picture without it', () => {
+  /** What:  the rebuild of a phone picture with trees costs under four times the one without.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test draws a small screen with trees and without trees. The trees must not make the work four times longer. */
+  it('a phone picture with the relief (a canopy, 300 crowns, rolling ground) costs under four times the picture without it', { tags: ['speed'] }, () => {
     const sc = makeDetailScenario({ field: swirl, camera: topDownCamera(133, 1000, 0, 0, {}, 800), ground: bumpy, groundCell: 10 });
     const input: DetailInput = { ...sc.input, relief: DETAIL_RELIEF, canopy: canopyOf(sc), crowns: [forestOf(300, 55, 115)] };
     const c = compare(sc.input, input, 150);
@@ -300,7 +336,10 @@ describe('the relief costs', () => {
     expect(reads[4]!).toBeLessThan(reads[2]!);
   });
 
-  it('passing over 60,000 placed trees (the whole forest of the app, almost all of it off the screen) costs under 2.5 ms warm over the same picture made from the few trees near it', () => {
+  /** What:  the extra time to pass over the trees off the screen, against 2.5 ms.
+   *  Why:   a change that makes it several times slower would reach the phone unseen.
+   *  ELI18: The test adds many trees that are not on the screen. The extra time must stay below 2.5 ms. */
+  it('passing over 60,000 placed trees (the whole forest of the app, almost all of it off the screen) costs under 2.5 ms warm over the same picture made from the few trees near it', { tags: ['speed'] }, () => {
     const sc = makeDetailScenario({ field: swirl, camera: topDownCamera(133, 300, 0, 0, {}, 0) });
     const all = forestOf(60000, 6000, 6000);
     // The same trees that are within 500 m of the middle, as a set of their own: the same crowns, none of the passing over.

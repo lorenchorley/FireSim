@@ -9,7 +9,7 @@ public sealed record Options
         FireSim.exe [options]
 
           --data=FOLDER     keep preferences, downloads and the web view's files here
-                            (default: FireSim in the user's local application data)
+                            (default: FireSim in the user's local application data; a beta: FireSim-beta)
           --query=TEXT      parameters of the start page, for example  theme=dark&debug=1
           --size=WxH        size of the window, in pixels of the screen (the size is then not remembered)
           --phone-bind=IP   the phone link, when it is switched on, listens on this address only (default: every network)
@@ -24,10 +24,10 @@ public sealed record Options
     public int PhonePort { get; init; } = Cli.DefaultPort;
     public bool Help { get; init; }
 
-    /// <summary>Throws <see cref="ArgumentException"/> for an option that is not known.</summary>
-    public static Options Parse(IReadOnlyList<string> args)
+    /// <summary>Throws <see cref="ArgumentException"/> for an option that is not known. A beta never touches the data of the normal program.</summary>
+    public static Options Parse(IReadOnlyList<string> args, bool beta)
     {
-        var o = new Options { DataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FireSim") };
+        var o = new Options { DataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), beta ? "FireSim-beta" : "FireSim") };
         foreach (var arg in args)
         {
             var eq = arg.IndexOf('=');

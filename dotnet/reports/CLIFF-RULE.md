@@ -62,15 +62,34 @@ For the "words" lane. The first two are wrong today, with or without the rule.
 
 The sentence "Steep slopes that trees are known to cover are not walls" is true only when the rule is on. Leave it out until then.
 
+## The fires with the cliffs opened
+
+The fires of the cliff study, in C#, built with `OpenWoodedWalls` off and on: three sites, two starts each just below a cliff, wind up to the cliff or along it, 2 hours, standard detail, embers on, 3 seeds. The starts were chosen where a cliff should matter most. Study: `CliffFireStudy`. The last two columns are the TypeScript study with the same rule (3 to 8 seeds).
+
+Burnt area after 2 hours in hectares, mean (smallest to largest). For the opened runs, ground that was a cliff is left out, so that opening it does not add area by itself.
+
+| Site, start, wind | Cliffs closed | Opened | Times | Reaches 300 m past the top, closed / opened | TypeScript, closed | TypeScript, opened |
+|---|---|---|---|---|---|---|
+| Katoomba 1, up | 387 (337 to 415) | 219 (58 to 373) | 0.57 | 2 / 0 of 3 | 396 (59 to 625) | 269 (72 to 535) |
+| Katoomba 1, along | 147 (136 to 166) | 190 (184 to 199) | 1.30 | 0 / 0 | 158 | 190 |
+| Katoomba 2, up | 449 (214 to 572) | 1,012 (913 to 1,146) | **2.25** | **0 / 3** (18 to 20 min) | 567 (107 to 783) | 1,011 (902 to 1,148) |
+| Katoomba 2, along | 579 (575 to 586) | 634 (600 to 666) | 1.10 | 0 / 0 | 577 | 626 |
+| Kanangra 1, up | 281 (270 to 291) | 328 (295 to 390) | 1.17 | 0 / 1 | 279 | 317 |
+| Kanangra 1, along | 744 (724 to 756) | 763 (736 to 777) | 1.03 | 0 / 0 | 743 | 758 |
+| Kanangra 2, up | 1,226 (1,184 to 1,279) | 1,255 (1,230 to 1,268) | 1.02 | 3 / 3 | 1,230 | 1,262 |
+| Kanangra 2, along | 499 (495 to 502) | 690 (668 to 710) | **1.38** | **0 / 3** (about 2 h) | 512 | 742 |
+| Grose 1, up | 33 | 32 | 0.98 | 0 / 0 | 33 | 33 |
+| Grose 1, along | 73 | 76 | 1.04 | 0 / 0 | 74 | 77 |
+| Grose 2, up | 56 | 62 (55 to 78) | 1.11 | 0 / 0 | 147 (57 to 778) | 191 (55 to 737) |
+| Grose 2, along | 364 | 365 | 1.00 | 0 / 0 | 370 | 368 |
+
+- In most places little changes. In two of the twelve cases the fire gets over the cliff on the ground, and burns 1.4 to 2.3 times the area.
+- Katoomba 1 with the wind up the cliff burns less in these runs. In three of the four sets of runs there (both programs, closed and opened) the largest fire is 6 to 11 times the smallest, by the chance of the embers, so three seeds do not show a real difference.
+- This compares two rules of the same model. It does not say which is nearer to a real fire.
+
 ## Joining it to the scenario builder
 
-Not done: `Fs.Scenario/Build.cs` belongs to another lane. **Until this is done the rule changes nothing in the app.** In `RunBuild`, after the canopy step and before the vegetation step:
+Done in `Fs.Scenario/Build.cs`, after the canopy step and before the vegetation step. `ScenarioRequest.OpenWoodedWalls` turns it on. It is false by default, and then the scenario is that of the TypeScript.
 
-```csharp
-if (req.OpenWoodedWalls && canopy.Canopy is { } trees)
-    terrain = CliffRule.OpenWalls(terrain, trees.Cover, trees.Valid, new TerrainHiRes { Grid = hi.Dem.Grid, Elevation = hi.Dem.Elevation }).Terrain;
-```
-
-- `req.OpenWoodedWalls` is a new field of `ScenarioRequest`, false by default for the comparison with the TypeScript. The app sets it to true.
-- `derived` stays the one that was calculated before: heights and slopes do not change.
-- The rule must run once, at the build. Never during a run: the walls would change under the fire.
+- **Still to do, by the application:** nothing sets the field yet. Switch it on when the words above are on the screens. `Fs.App/Contracts/ScenarioRequest.cs` is a separate record and has no such field.
+- The rule runs once, at the build. Never during a run: the walls would change under the fire.

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Looks for the phone</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #eef0ea; --card: #fbfcf9; --ink: #1d241e; --soft: #55604f; --line: #cdd3c5; --ember: #b23a08; --on-ember: #fff;
+  --keep: #2c6b3a; --maybe: #7c5a06; --no: #5c625a; --on-choice: #fff; --shade: rgb(20 26 20 / .55); --case: #1b1f1b;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --paper: #141814; --card: #1d231e; --ink: #e9ede4; --soft: #a9b4a3; --line: #384137; --ember: #ff9158; --on-ember: #1b0d05;
+  --keep: #83cf95; --maybe: #e6bd57; --no: #b4bbb0; --on-choice: #10140f; --shade: rgb(0 0 0 / .72); --case: #3a423a;
+} }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 4.5rem; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+button, input { font: inherit; }
+:focus-visible { outline: 3px solid var(--ember); outline-offset: 2px; }
+.wrap { max-width: 80rem; margin: 0 auto; padding: 0 1rem; }
+header.wrap { padding-top: 1.6rem; }
+h1 { font-size: clamp(1.7rem, 4.5vw, 2.6rem); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 .6rem; text-wrap: balance; }
+h2 { font-size: 1.35rem; margin: 2.4rem 0 .8rem; letter-spacing: -.01em; }
+h3 { font-size: 1.05rem; line-height: 1.3; margin: 0; }
+p { margin: .5rem 0; max-width: 62ch; }
+.truth { font-weight: 650; border-left: 4px solid var(--ember); padding: .1rem 0 .1rem .8rem; }
+.soft { color: var(--soft); } .small { font-size: .9rem; }
+.top { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); margin-top: 1rem; }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; padding-top: .5rem; padding-bottom: .5rem; }
+.tally { font-variant-numeric: tabular-nums; margin-right: auto; }
+.btn { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: .4rem; padding: .45rem .8rem; min-height: 2.75rem; cursor: pointer; }
+.btn:hover { border-color: var(--ink); } .btn[aria-pressed=true], .btn.main { background: var(--ember); border-color: var(--ember); color: var(--on-ember); font-weight: 600; }
+a.btn { display: inline-grid; place-items: center; text-decoration: none; } .btn:disabled { opacity: .5; cursor: default; }
+.stage { display: grid; gap: 1.4rem 2rem; margin-top: 1.2rem; grid-template-columns: minmax(0, 1fr); }
+.stage h2 { margin: 0 0 .6rem; }
+.phone { justify-self: center; width: min(100%, 23rem); }
+.case { background: var(--case); border-radius: 2rem; padding: .7rem; } .case canvas { display: block; width: 100%; aspect-ratio: 9 / 16; border-radius: 1.35rem; background: #2a2f29; touch-action: pan-y; }
+.now { min-height: 3rem; margin: .5rem .3rem 0; font-size: .9rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+@media (min-width: 62rem) { .stage { grid-template-columns: minmax(0, 1fr) 21rem minmax(0, 1.25fr); } .phone { grid-column: 2; grid-row: 1; } .scene { grid-column: 1; grid-row: 1; } .settings { grid-column: 3; grid-row: 1; } }
+/* On a phone the picture stays at the top while the settings move under it */
+@media (max-width: 61.99rem) { .phone { position: sticky; top: 0; z-index: 4; width: 100%; background: var(--paper); padding: .4rem 0; } .case { padding: 0; background: none; } .case canvas { border-radius: .8rem; aspect-ratio: auto; height: 46dvh; object-fit: cover; object-position: 50% 62%; } .now { margin: .3rem 0 0; min-height: 2.7rem; font-size: .85rem; line-height: 1.35; } .top { position: static; } html { scroll-padding-top: 1rem; } }
+@media (max-width: 34rem) { .tally { flex-basis: 100%; } } @media (hover: none) { .keys { display: none; } }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.set { display: grid; gap: .25rem; margin: 0 0 .8rem; } .set > legend { padding: 0; margin-bottom: .25rem; font-weight: 600; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr)); gap: .35rem; }
+.five .opts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .opts.wide { grid-template-columns: repeat(auto-fit, minmax(7.6rem, 1fr)); }
+.pick { position: relative; } .pick input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.pick span { display: grid; place-items: center; text-align: center; line-height: 1.2; min-height: 2.75rem; padding: .3rem .4rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--card); }
+.pick input:hover + span { border-color: var(--ink); } .pick input:focus-visible + span { outline: 3px solid var(--ember); outline-offset: 2px; }
+.pick input:checked + span { color: var(--on-ember); background: var(--ember); font-weight: 650; border-color: transparent; }
+.pick input[value=keep]:checked + span { background: var(--keep); color: var(--on-choice); } .pick input[value=maybe]:checked + span { background: var(--maybe); color: var(--on-choice); } .pick input[value=no]:checked + span { background: var(--no); color: var(--on-choice); }
+.five { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0 1.2rem; }
+.check { display: flex; gap: .6rem; align-items: center; min-height: 2.75rem; cursor: pointer; } .check input { width: 1.4rem; height: 1.4rem; accent-color: var(--ember); flex: none; }
+.use { display: grid; gap: .7rem; margin: .6rem 0; } .use > div { display: grid; grid-template-columns: 1fr auto; gap: .1rem .8rem; } .use b { font-weight: 600; }
+.use .track { grid-column: 1 / -1; position: relative; height: .8rem; border-radius: .4rem; background: var(--line); overflow: hidden; } .use .track i { position: absolute; inset: 0 auto 0 0; background: var(--keep); } .use .track[data-state=much] i { background: var(--ember); }
+.use .track::after { content: ''; position: absolute; top: 0; bottom: 0; left: var(--aim); width: 2px; background: var(--ink); }
+.grid { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.card[data-choice=no] .view { filter: grayscale(.85); opacity: .55; }
+.view { position: relative; aspect-ratio: 5 / 6; background: #2a2f29; display: block; width: 100%; padding: 0; border: 0; cursor: zoom-in; overflow: hidden; }
+.view:focus-visible { outline-offset: -4px; } .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; }
+.tag { position: absolute; left: .5rem; top: .5rem; background: rgb(0 0 0 / .72); color: #fff; font-size: .82rem; padding: .1rem .5rem; border-radius: .3rem; }
+.body { padding: .8rem .9rem .9rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; } .body p { margin: 0; }
+.num { color: var(--soft); font-weight: 500; margin-right: .3rem; }
+.facts { font-size: .88rem; color: var(--soft); display: grid; gap: .3rem; margin-top: auto; } .facts span { display: block; }
+.facts table { border-collapse: collapse; font-variant-numeric: tabular-nums; width: 100%; } .facts td, .facts th { text-align: left; font-weight: 400; padding: .05rem .6rem .05rem 0; } .facts td + td { white-space: nowrap; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; } .row > fieldset { flex: 1 1 11rem; } .choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; }
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+dialog { border: 0; padding: 0; background: var(--card); color: var(--ink); width: min(56rem, 100vw - 1.5rem); max-height: calc(100dvh - 1.5rem); border-radius: .7rem; overflow: auto; }
+dialog::backdrop { background: var(--shade); } dialog h2 { margin: 0; } dialog .view { cursor: default; aspect-ratio: 9 / 16; height: min(78dvh, 44rem); width: auto; max-width: 100%; margin: 0 auto; }
+.both { display: grid; } @media (min-width: 46rem) { .both { grid-template-columns: auto minmax(0, 1fr); } dialog .facts { margin-top: 0; } } @media (max-width: 45.99rem) { dialog .view { height: 56dvh; } }
+textarea { width: 100%; min-height: 14rem; font: .9rem/1.45 ui-monospace, Consolas, monospace; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: .4rem; padding: .6rem; }
+.note { min-height: 1.5rem; } progress { width: 100%; height: 1rem; accent-color: var(--ember); }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; }
+footer { padding-top: 1.5rem; padding-bottom: 3rem; }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Looks for the phone</h1>
+  <p class="truth">Sketches. The fire here is drawn, not simulated.</p>
+  <p>Twenty proposals that a phone can carry, and the settings that would go with them. Mark each proposal Keep, Maybe or No.</p>
+  <p class="soft">None of these looks or settings changes the fire itself: the simulation computes the same fire with all of them on or off.</p>
+</header>
+<div class="top"><div class="wrap">
+  <span class="tally" id="tally"></span>
+  <a class="btn" href="#test">Test this phone</a>
+  <button class="btn" id="motion" type="button" aria-pressed="true">Motion</button>
+  <button class="btn main" id="copy" type="button">Copy my choices</button>
+</div></div>
+<main class="wrap">
+  <p class="note" id="note" role="status">Getting the pictures ready.</p>
+  <div id="copied" hidden><label for="text">Your choices as text</label><textarea id="text" readonly></textarea></div>
+  <section class="stage" aria-label="A phone with its settings">
+    <div class="phone"><div class="case"><canvas id="phone" width="270" height="480" role="img" aria-label="The map on a phone, with the looks of the settings"></canvas></div><p class="now" id="now"></p></div>
+    <div class="scene"><h2>What you look at</h2><div id="scene"></div><p class="small soft" id="drawn"></p></div>
+    <div class="settings"><h2>Settings: Performance</h2><div id="settings"></div>
+      <h3>How much of the time for one picture this uses</h3>
+      <div class="use" id="use"></div>
+      <p class="small soft">This counts the looks only, not the drawing of the land under them. The black line is the aim: at most 12 of 33 ms. The land, the simulation and a cool phone need the rest. “At most” means: worked out for another number of dots than was measured, so the real figure can be lower. The three kinds of phone are an <strong>estimate</strong> until a phone has been tested: the time on your computer, times 2.1 for a strong phone that is warm, times 5.7 for a mid-range phone, and times 14 for an old phone, which is a guess.</p>
+    </div>
+  </section>
+  <div id="parts"></div>
+  <section id="test"><h2>Test this phone</h2><div class="panel">
+    <p>This measures the device that shows this page now: each look, then the three ready-made settings. It takes about half a minute. Open this file on your phone and press the button there. Keep the page in front while it runs.</p>
+    <div class="row"><button class="btn main" id="go" type="button" disabled>Start the test</button><button class="btn" id="stop" type="button" hidden>Stop</button></div>
+    <p class="note" id="testing" role="status"></p><progress id="bar" max="1" value="0" hidden aria-label="How far the test is"></progress>
+    <div id="result" hidden><label for="report">The result as text</label><textarea id="report" readonly></textarea><div class="row"><button class="btn" id="copyReport" type="button">Copy the result</button></div></div>
+  </div></section>
+</main>
+<footer class="wrap soft"><p>Your choices, settings and the test result stay in this browser, on this device. Nothing is sent.</p></footer>
+<dialog id="big" aria-labelledby="bigName"><div class="both">
+  <div class="view" id="bigView"><canvas id="bigCanvas" width="360" height="640"></canvas><span class="tag" id="bigTag" hidden>Off</span></div>
+  <div class="body"><h2 id="bigName"></h2><p id="bigText"></p><div id="bigFacts" class="facts"></div><div class="row" id="bigRow"></div>
+    <div class="row"><button class="btn" id="bigOff" type="button" autofocus aria-pressed="false">Off, to compare</button><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next</button><button class="btn" id="shut" type="button">Close</button></div>
+    <p class="soft small keys">Keys: O off, arrows for the next one, K keep, M maybe, N no, Esc close.</p></div>
+</div></dialog>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+/*PHONE*/
+</script>
+<script>
+'use strict';
+const D = JSON.parse(document.getElementById('data').textContent), $ = (id) => document.getElementById(id), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const STORE = 'phone-looks-', load = (k, or) => { try { return JSON.parse(localStorage.getItem(STORE + k)) ?? or; } catch { return or; } }, keep = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch { /* no storage: it lasts as long as the page */ } };
+const WORD = { keep: 'Keep', maybe: 'Maybe', no: 'No' }, byId = Object.fromEntries(D.sketches.map((s) => [s.id, s])), ms1 = (x) => (x < 0.095 ? x.toFixed(2) : x < 9.95 ? x.toFixed(1) : String(Math.round(x)));
+const PHONES = [['Strong phone', 2.1, 'warm'], ['Mid-range phone', 5.7, ''], ['Old phone', 14, 'a guess']], AIM = 12;
+const note = (t) => { $('note').textContent = t; };
+let choices = load('choices', {}), tested = load('test-2', null), engine = null, moving = !matchMedia('(prefers-reduced-motion: reduce)').matches, testing = false, lost = false;
+
+// ---- the settings
+const SETS = {
+  save: { name: 'Save battery', rich: 0, rate: 15, sharp: 'low', fire: 1, smoke: 1, embers: 0, land: 1, light: 0 },
+  balanced: { name: 'Balanced', rich: 0, rate: 30, sharp: 'middle', fire: 2, smoke: 1, embers: 1, land: 2, light: 1 },
+  best: { name: 'Best picture', rate: 30, sharp: 'all', fire: 2, smoke: 2, embers: 2, land: 2, light: 2, rich: 1 },
+};
+// Width of the picture in dots. "All": every dot of the screen, at most 1080. The three kinds of phone in the bars are taken as 1080 wide.
+const WIDE = 1080, HERE = Math.max(360, Math.min(WIDE, 2 * Math.round(Math.min(screen.width, screen.height) * devicePixelRatio / 2))), STEPS = ['low', 'middle', 'all'], wideOf = (sharp, all) => ({ low: 180, middle: 270 })[sharp] ?? all;
+const S = Object.assign({ quality: 'balanced', ...SETS.balanced, warm: true, rest: true }, load('settings-2', {})), V = { view: 'near', night: 0, day: 'clear', mode: 'normal' }; let hot = false, touched = performance.now();
+const automatic = () => (tested?.advice in SETS ? tested.advice : 'balanced');
+function applySet() { const k = S.quality === 'auto' ? automatic() : S.quality; if (SETS[k]) { const { name, ...v } = SETS[k]; Object.assign(S, v); } }
+applySet();
+// Which looks a setting means, for the place, the hour and the weather that are shown
+function looksOf(s, v) {
+  const on = {}, put = (id, q) => { if (q) on[id] = q; }; if (v.mode === 'heat') return { P19: 2 };
+  const top = (x) => (x > 1 && s.rich ? 3 : x);                                   // 3: more flames, embers and puffs, only in "Best picture"
+  put(v.view === 'near' ? 'P1' : 'P3', top(s.fire)); if (s.fire > 1) put('P2', top(2)); if (!s.land) put('P4', s.fire);
+  put(v.day === 'wind' ? 'P6' : 'P5', top(s.smoke)); if (s.smoke > 1) put('P7', 2); if (v.day === 'valley') put('P8', s.smoke);
+  put('P9', top(s.embers)); if (s.embers > 1) put('P10', top(2));
+  put('P15', s.land); put('P16', s.land); if (s.land > 1) put('P17', 2);
+  put('P11', s.light); if (v.night) put('P13', s.light); if (v.day === 'dark' && !v.night) put('P12', s.light); if (v.day === 'storm') put('P14', s.light); if (v.day === 'rain') put('P18', s.light);
+  if (v.mode === 'lines') put('P20', 2); return on;
+}
+const lower = (list, x) => list[Math.max(0, list.indexOf(x) - 1)];
+function effective() { // after "warm" and "at rest"
+  let rate = S.rate, sharp = S.sharp; const why = []; if (hot && S.warm) { rate = lower([15, 30, 60], rate); sharp = lower(STEPS, sharp); why.push('The phone is warm: the picture is simpler, the simulation goes on as before.'); } else if (hot) why.push('The phone is warm: it slows down everything, the simulation too.');
+  if (S.rest && performance.now() - touched > 8000) { rate = Math.max(10, rate / 2); why.push('Nobody touches the map: fewer pictures.'); } return { rate, sharp, why };
+}
+let group = 0;
+function choose(name, options, get, set, wide) { // big buttons, one of them on
+  const id = `g${group++}`, box = el('div', { className: `opts${wide ? ' wide' : ''}` }), f = el('fieldset', { className: 'set' }, el('legend', { textContent: name }), box);
+  for (const [v, text] of options) { const i = el('input', { type: 'radio', name: id, value: String(v) }); i.addEventListener('change', () => { set(v); refresh(); }); i.sync = () => { i.checked = get() === v; }; box.append(el('label', { className: 'pick' }, i, el('span', { textContent: text }))); }
+  return f;
+}
+const own = (k) => [() => S[k], (v) => { S[k] = v; S.quality = 'own'; }], look = (k) => (v) => { V[k] = v; };
+const LEVEL = [[0, 'Off'], [1, 'Simple'], [2, 'Full']];
+function check(text, get, set) { const i = el('input', { type: 'checkbox' }); i.addEventListener('change', () => { set(i.checked); refresh(); }); i.sync = () => { i.checked = get(); }; return el('label', { className: 'check' }, i, text); }
+$('settings').append(
+  choose('Quality', [['auto', 'Automatic'], ['save', 'Save battery'], ['balanced', 'Balanced'], ['best', 'Best picture'], ['own', 'My own']], () => S.quality, (v) => { S.quality = v; applySet(); }, true), el('p', { className: 'small soft', id: 'autoNote' }),
+  el('div', { className: 'five' }, choose('Pictures per second', [[15, '15'], [30, '30'], [60, '60']], ...own('rate')), choose('Sharpness', [['low', 'Low'], ['middle', 'Middle'], ['all', 'All dots']], ...own('sharp')),
+    choose('Fire', LEVEL, ...own('fire')), choose('Smoke', LEVEL, ...own('smoke')), choose('Embers', LEVEL, ...own('embers')), choose('Land and trees', LEVEL, ...own('land')), choose('Light and sky', LEVEL, ...own('light'))),
+  check('When the phone gets warm: lower the picture first, never the simulation', () => S.warm, (v) => { S.warm = v; }), check('When you do not touch the map: fewer pictures', () => S.rest, (v) => { S.rest = v; }));
+$('scene').append(
+  choose('Place', [['near', 'Near the fire'], ['far', 'Far away']], () => V.view, look('view'), true), choose('Time', [[0, 'Day'], [1, 'Night']], () => V.night, look('night'), true),
+  choose('Weather and smoke', [['clear', 'Clear day'], ['wind', 'Strong wind'], ['valley', 'Smoke in the valley'], ['dark', 'Smoke over the sun'], ['storm', 'Storm cloud'], ['rain', 'Rain']], () => V.day, look('day'), true),
+  choose('Way to look', [['normal', 'Normal'], ['heat', 'Heat camera'], ['lines', 'Training lines']], () => V.mode, look('mode'), true),
+  check('Pretend that the phone is warm', () => hot, (v) => { hot = v; }));
+// What this place and weather need, and what is switched off or not there
+function hint(on) {
+  if (V.mode === 'heat') return ' The heat camera replaces all other looks.'; const need = { valley: ['smoke', 'Smoke'], dark: ['light', 'Light and sky'], storm: ['light', 'Light and sky'], rain: ['light', 'Light and sky'], wind: ['smoke', 'Smoke'] }[V.day];
+  if (need && !S[need[0]]) return ` To see this weather, switch on “${need[1]}”.`; if (V.day === 'dark' && V.night) return ' Smoke over the sun shows by day only.'; if (V.day === 'valley' && V.view === 'near') return ' Smoke in the valley shows best from far away.'; return '';
+}
+
+// ---- how much time that takes
+const RICH = ['P1', 'P2', 'P3', 'P5', 'P6', 'P9', 'P10'], costOf = (id, q, from) => { // the richer level of "Best picture": as measured, or twice the full one
+  if (q > 2) { const c = from ? from[id]?.[2] : byId[id].msRich; if (c != null) return c; const full = costOf(id, 2, from); return full == null ? null : 2 * full; }
+  if (from) return from[id] ? (q > 1 ? from[id][0] : from[id][1] ?? from[id][0]) : null; const s = byId[id]; return s.ms == null ? null : q > 1 ? s.ms : s.msSimple ?? s.ms; };
+const seen = (on) => Object.entries(on).filter(([id]) => !(['P5', 'P7'].includes(id) && on.P6 || id === 'P7' && on.P5)); // P5 and P6 take the colours of P7 themselves
+// ms for one picture of "wide" dots. from: the test of this device, or the figures of the computer in list-phone.json.
+// A ready-made setting was measured as a whole; what the weather or the night adds to it, and "My own", are sums of the single looks.
+function total(on, wide, from) {
+  const looks = from ? from.looks : null, k = S.quality === 'auto' ? automatic() : S.quality, set = (from ?? D.measured).sets?.[k], at = (from ?? D.measured).wide?.[k], size = (w) => (wide > w ? (wide / w) ** 2 : wide / w); let t = 0, more = false, plain = {};
+  if (SETS[k] && V.mode !== 'heat') { if (set == null) return null; t = set * size(at); more = wide !== at; plain = { ...looksOf(S, { view: 'near', night: 0, day: 'clear' }), ...looksOf(S, { view: 'far', night: 0, day: 'clear' }) }; if (on.P6) plain.P6 = 1; }
+  for (const [id, q] of seen(on)) { if (id in plain) continue; const c = costOf(id, q, looks); if (c == null) return null; t += c * size(360); more ||= wide !== 360; } return { ms: t, more };
+}
+function paintUse() {
+  const e = effective(), on = looksOf(S, V), room = 1000 / e.rate, rows = PHONES.map(([n, k, more]) => [n + (more ? ` (${more})` : ''), total(on, wideOf(e.sharp, WIDE)), k, 'an estimate']); if (tested) rows.push(['This device', total(on, wideOf(e.sharp, HERE), tested), 1, 'measured']);
+  $('use').replaceChildren(...rows.map(([name, t, k, how]) => {
+    const ms = t == null ? null : t.ms * k, much = ms != null && ms > AIM * room / 33.4, track = el('div', { className: 'track' }, el('i')); track.style.setProperty('--aim', '36%'); track.firstChild.style.width = ms == null ? '0' : `${Math.min(100, 100 * ms / room)}%`; track.dataset.state = much ? 'much' : 'fits';
+    return el('div', {}, el('b', { textContent: name }), el('span', { textContent: ms == null ? 'not measured yet' : `${t.more ? 'at most ' : ''}${ms1(ms)} of ${Math.round(room)} ms, ${t.more && how === 'measured' ? 'worked out' : how}: ${ms > room ? 'far too much' : much ? 'too much' : 'fits'}` }), track);
+  }));
+}
+let shown = '';
+function paintNow() {
+  const e = effective(), text = `${e.rate} pictures a second, ${wideOf(e.sharp, HERE)} x ${Math.round(wideOf(e.sharp, HERE) * 16 / 9)} dots.${e.why.map((w) => ` ${w}`).join('')}`; if (text !== shown) { shown = text; $('now').textContent = text; paintUse(); }
+}
+function refresh() {
+  for (const i of document.querySelectorAll('.stage input')) i.sync?.(); keep('settings-2', S); touched = performance.now(); const on = looksOf(S, V), names = Object.keys(on).filter((id) => !(id === 'P5' && on.P6)).map((id) => `${byId[id].name} (${id}${on[id] > 2 ? ', rich' : on[id] > 1 ? '' : ', simple'})`);
+  $('drawn').textContent = `Drawn now: ${names.length ? names.join(', ') : 'only the map'}.${hint(on)}`; $('autoNote').textContent = S.quality === 'auto' ? (tested ? `The test proposes “${SETS[automatic()].name}” for this device.` : 'Automatic measures the phone once. Until you press “Test this phone” it is the same as Balanced.') : ''; shown = ''; paintNow(); still();
+}
+
+// ---- choices
+function paint() {
+  const n = { keep: 0, maybe: 0, no: 0 }; for (const s of D.sketches) if (choices[s.id] in n) n[choices[s.id]]++;
+  $('tally').textContent = `${n.keep} keep, ${n.maybe} maybe, ${n.no} no, ${D.sketches.length - n.keep - n.maybe - n.no} still to choose`;
+  for (const r of document.querySelectorAll('input[data-id]')) r.checked = choices[r.dataset.id] === r.value; for (const c of document.querySelectorAll('.card')) c.dataset.choice = choices[c.dataset.id] || '';
+}
+function save() { keep('choices', choices); paint(); }
+function picker(s) {
+  const name = `c${group++}`, f = el('fieldset', { className: 'choice' }, el('legend', { className: 'hide', textContent: `Your choice for ${s.name}` }));
+  for (const v of ['keep', 'maybe', 'no']) { const i = el('input', { type: 'radio', name, value: v }); i.dataset.id = s.id; i.addEventListener('change', () => { choices[s.id] = v; save(); }); i.addEventListener('click', () => { if (i.was) { delete choices[s.id]; save(); } }); i.addEventListener('pointerdown', () => { i.was = i.checked; }); i.addEventListener('keydown', () => { i.was = false; }); f.append(el('label', { className: 'pick' }, i, el('span', { textContent: WORD[v] }))); }
+  return f;
+}
+async function copyText(t, area) { area.value = t; try { await navigator.clipboard.writeText(t); return true; } catch { area.select(); try { return document.execCommand('copy'); } catch { return false; } } }
+function asText() {
+  const lines = ['My choices for the looks on the phone']; for (const v of ['keep', 'maybe', 'no', undefined]) { const l = D.sketches.filter((s) => choices[s.id] === v || (!v && !WORD[choices[s.id]])); if (l.length) lines.push('', `${v ? WORD[v] : 'Not chosen yet'}:`, ...l.map((s) => `- ${s.id} ${s.name}`)); }
+  const L = ['off', 'simple', 'full']; lines.push('', `Settings as I left them: ${S.quality === 'auto' ? 'Automatic' : SETS[S.quality]?.name ?? 'My own'}, ${S.rate} pictures a second, sharpness ${S.sharp === 'all' ? 'all dots' : S.sharp}, fire ${L[S.fire]}, smoke ${L[S.smoke]}, embers ${L[S.embers]}, land and trees ${L[S.land]}, light and sky ${L[S.light]}`);
+  return lines.join('\n');
+}
+$('copy').addEventListener('click', async () => { $('copied').hidden = false; note(await copyText(asText(), $('text')) ? 'Your choices are copied. Paste them where you want.' : 'The browser did not allow the copy. Take the text below.'); $('note').scrollIntoView({ block: 'center' }); });
+
+// ---- the twenty proposals
+function facts(s, into) {
+  const rows = s.ms == null ? [] : PHONES.map(([n, k, more]) => { const full = s.ms * k, simple = (s.msSimple ?? s.ms) * k; return el('tr', {}, el('td', { textContent: n + (more === 'a guess' ? ' (a guess)' : '') }), el('td', { textContent: `about ${ms1(full)} ms` }), el('td', { textContent: full <= 1.5 ? 'full' : simple <= 1.5 ? 'simple' : 'better off' })); });
+  into.replaceChildren(el('span', { textContent: s.ms == null ? 'Cost: not measured yet.' : `Cost: ${s.ms < 0.02 ? 'about 0.01' : s.ms.toFixed(2)} ms on your computer, measured at 360 x 640 dots. On a phone, an estimate:` }), ...(rows.length ? [el('table', {}, el('tbody', {}, ...rows))] : []), el('span', { textContent: `The simulation has this today: ${s.simulated}` })); return into;
+}
+const cards = [], eye = new IntersectionObserver((l) => { for (const e of l) { const c = cards.find((x) => x.box === e.target); if (c) c.seen = e.isIntersecting; } still(); }, { threshold: 0.2 });
+const sceneOf = (s, off) => ({ view: s.show.view, night: s.show.night, shift: s.show.shift, on: Object.fromEntries([...s.show.with, ...(off ? [] : [s.id])].map((k) => [k, 2])) });
+function card(s) {
+  const canvas = el('canvas', { width: 270, height: 480 }), tag = el('span', { className: 'tag', textContent: 'Off', hidden: true }), box = el('button', { type: 'button', className: 'view' }, canvas, tag), c = { s, box, canvas, off: false, seen: false, when: 0 }; box.setAttribute('aria-label', `${s.name}: make it large`); box.addEventListener('click', () => open(s.id));
+  const off = el('button', { type: 'button', className: 'btn', textContent: 'Off', ariaPressed: 'false', title: 'The same picture without this look' }); off.setAttribute('aria-label', `Show the picture without ${s.name}`); off.addEventListener('click', () => { c.off = !c.off; off.ariaPressed = String(c.off); tag.hidden = !c.off; c.when = 0; still(); });
+  cards.push(c); eye.observe(box); const a = el('article', { className: 'card' }, box, el('div', { className: 'body' }, el('h3', {}, el('span', { className: 'num', textContent: s.id }), s.name), el('p', { textContent: s.text }), facts(s, el('div', { className: 'facts' })), el('div', { className: 'row' }, off, picker(s)))); a.dataset.id = s.id; return a;
+}
+$('parts').append(el('h2', { textContent: 'The twenty proposals' }), el('p', { className: 'soft', textContent: 'Press a picture to make it large. “Off” shows the same picture without that look.' }));
+for (const p of D.parts) $('parts').append(el('h2', { textContent: p }), el('div', { className: 'grid' }, ...D.sketches.filter((s) => s.part === p).map(card)));
+const big = $('big'), B = { s: null, off: false, when: 0 };
+function open(id) { const s = byId[id]; Object.assign(B, { s, off: false, when: 0 }); $('bigName').textContent = `${s.id} ${s.name}`; $('bigText').textContent = s.text; facts(s, $('bigFacts')); $('bigRow').replaceChildren(picker(s)); $('bigOff').ariaPressed = 'false'; $('bigTag').hidden = true; $('bigCanvas').setAttribute('role', 'img'); $('bigCanvas').setAttribute('aria-label', s.text); paint(); if (!big.open) big.showModal(); big.scrollTop = 0; still(); }
+const step = (n) => open(D.sketches[(D.sketches.indexOf(B.s) + n + D.sketches.length) % D.sketches.length].id), flip = () => { B.off = !B.off; $('bigOff').ariaPressed = String(B.off); $('bigTag').hidden = !B.off; still(); };
+$('bigOff').addEventListener('click', flip); $('prev').addEventListener('click', () => step(-1)); $('next').addEventListener('click', () => step(1)); $('shut').addEventListener('click', () => big.close()); big.addEventListener('click', (e) => { if (e.target === big) big.close(); });
+document.addEventListener('keydown', (e) => { if (!big.open || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(), v = { k: 'keep', m: 'maybe', n: 'no' }[k]; if (k === 'o') flip(); else if (v) { choices[B.s.id] = v; save(); } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.type !== 'radio') { step(e.key === 'ArrowRight' ? 1 : -1); e.preventDefault(); } });
+
+// ---- drawing: one hidden canvas for all pictures, one after the other
+const sheet = document.createElement('canvas'), begin = performance.now(), phone = $('phone'); let sync = null, last = 0, running = false;
+function put(canvas, scene) { engine.draw(scene); if (canvas.width !== sheet.width || canvas.height !== sheet.height) { canvas.width = sheet.width; canvas.height = sheet.height; } canvas.getContext('2d').drawImage(sheet, 0, 0); }
+const drawPhone = (time) => put(phone, { ...V, time, on: looksOf(S, V), scale: wideOf(effective().sharp, HERE) / 360 });
+const drawCard = (c, time) => { c.drawn = true; put(c.canvas, { ...sceneOf(c.s, c.off), time, scale: 0.75 }); }, drawBig = (time) => put($('bigCanvas'), { ...sceneOf(B.s, B.off), time, scale: 1 });
+function early() { const c = cards.find((x) => !x.drawn && !x.seen); if (c && !lost && !testing && engine) { drawCard(c, c.s.show.at); if (!moving) setTimeout(early, 60); } } // no card stays empty while you scroll
+let asked = false; function still() { // without motion: each picture once
+  if (moving || !engine || asked || testing) return; asked = true; requestAnimationFrame(() => { asked = false; if (moving || lost) return; if (big.open) drawBig(B.s.show.at); drawPhone(11); for (const c of cards) if (c.seen) drawCard(c, c.s.show.at); paintNow(); early(); });
+}
+function frame(now) {
+  if (!moving || lost || testing || document.hidden) { running = false; return; } requestAnimationFrame(frame); const gl = engine.gl;
+  if (sync) { if (gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) return; gl.deleteSync(sync); sync = null; }
+  const time = (now - begin) / 1000 + 9, e = effective(); let drew = false;
+  if (big.open) { if (now - B.when > 30) { B.when = now; drawBig(time); drew = true; } }
+  else {
+    if (phoneSeen && now - last > 1000 / e.rate - 4) { last = now; drawPhone(time); drew = true; paintNow(); }
+    const due = cards.filter((c) => c.seen && now - c.when > 45).sort((a, b) => a.when - b.when).slice(0, phoneSeen ? 1 : 2); for (const c of due) { c.when = now; drawCard(c, time); drew = true; } if (!due.length && !drew) early();
+  }
+  if (drew) { sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
+}
+let phoneSeen = true; new IntersectionObserver((l) => { phoneSeen = l.at(-1).isIntersecting; }).observe(phone); for (const k of ['pointermove', 'pointerdown', 'touchmove']) phone.addEventListener(k, () => { touched = performance.now(); }, { passive: true });
+function wake() { if (engine && moving && !running && !lost && !testing) { running = true; requestAnimationFrame(frame); } still(); }
+function setMotion(on) { moving = on; $('motion').ariaPressed = String(on); $('motion').textContent = on ? 'Motion on' : 'Motion off'; wake(); }
+$('motion').addEventListener('click', () => setMotion(!moving)); document.addEventListener('visibilitychange', wake); matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => setMotion(!e.matches));
+
+// ---- the test
+let stopped = false; $('stop').addEventListener('click', () => { stopped = true; });
+$('go').addEventListener('click', async () => {
+  testing = true; stopped = false; $('go').disabled = true; $('stop').hidden = false; $('bar').hidden = false; const pause = (n) => new Promise((r) => setTimeout(r, n)), looks = {}, sets = {}, t0 = performance.now(), jobs = D.sketches.length * 2 + RICH.length + 10; let done = 0, by = ''; await pause(200);
+  const run = async (scene, text) => { $('testing').textContent = text; $('bar').value = done++ / jobs; await pause(20); const r = await engine.measure({ time: 11, scale: 1, ...scene }, 7); if (r.by !== 'nothing drawn') by = r.by; return r.ms; };
+  try {
+    for (const s of D.sketches) for (const q of RICH.includes(s.id) ? [2, 1, 3] : [2, 1]) { if (stopped) throw new Error('stopped'); const ms = await run({ view: s.show.view, night: s.show.night, shift: s.show.shift, on: { [s.id]: q } }, `${s.id} ${s.name}, ${q > 2 ? 'rich' : q > 1 ? 'full' : 'simple'}`); (looks[s.id] ??= [])[q > 2 ? 2 : 2 - q] = +ms.toFixed(3); }
+    for (const [k, v] of Object.entries(SETS)) for (const view of ['near', 'far']) { if (stopped) throw new Error('stopped'); const ms = await run({ view, night: 0, on: looksOf(v, { ...V, view, night: 0, day: 'clear', mode: 'normal' }), scale: wideOf(v.sharp, HERE) / 360 }, `${v.name}, ${view === 'near' ? 'near the fire' : 'far away'}`); sets[k] = Math.max(sets[k] ?? 0, +ms.toFixed(3)); }
+    const more = {}; for (const w of [360, 540, 720, 1080]) { if (stopped) throw new Error('stopped'); more[w] = +(await run({ view: 'near', night: 0, on: looksOf(SETS.best, { view: 'near', night: 0, day: 'clear' }), scale: w / 360 }, `Best picture, ${w} dots wide`)).toFixed(3); }
+    const warm = 1.9, fits = (k) => sets[k] * warm <= AIM, advice = fits('best') ? 'best' : fits('balanced') ? 'balanced' : 'save'; tested = { looks, sets, wide: Object.fromEntries(Object.entries(SETS).map(([k, v]) => [k, wideOf(v.sharp, HERE)])), more, advice, by, chip: engine.name, screen: `${screen.width} x ${screen.height}, ${+devicePixelRatio.toFixed(2)} dots for each point`, seconds: Math.round((performance.now() - t0) / 1000) }; keep('test-2', tested); $('testing').textContent = `Done. For this device: “${SETS[advice].name}”. ${advice === 'save' && !fits('save') ? 'Even that is heavy here.' : 'That leaves room for a phone that gets warm and slower.'}`; report();
+  } catch (e) { $('testing').textContent = stopped ? 'The test was stopped. Nothing was kept.' : `The test did not work: ${e.message}`; }
+  testing = false; $('go').disabled = false; $('go').textContent = 'Test again'; $('stop').hidden = true; $('bar').hidden = true; applySet(); refresh(); wake();
+});
+function report() {
+  if (!tested) return; $('result').hidden = false; const T = tested;
+  $('report').value = ['Test of the phone looks', `Chip: ${T.chip}`, `Screen: ${T.screen}`, `Measured with: ${T.by === 'timer' ? 'the timer of the graphics card' : 'many pictures in a row, less exact'}, in ${T.seconds} seconds, single looks at 360 x 640 dots, without the land`, `Proposal: ${SETS[T.advice].name}`, '', 'The ready-made settings, ms for one picture (the slower of near and far):', ...Object.entries(T.sets).map(([k, x]) => `- ${SETS[k].name}: ${x.toFixed(2)} (${T.wide[k]} dots wide)`), '', 'Best picture near the fire, by width in dots:', ...Object.entries(T.more).map(([w, x]) => `- ${w}: ${x.toFixed(2)}`), '', 'Each look, ms full / simple (/ rich, only in Best picture):', ...Object.entries(T.looks).map(([id, l]) => `- ${id} ${byId[id].name}: ${l.map((x) => x.toFixed(2)).join(' / ')}`)].join('\n');
+}
+$('copyReport').addEventListener('click', async () => { $('testing').textContent = await copyText($('report').value, $('report')) ? 'The result is copied. Paste it where you want.' : 'The browser did not allow the copy. Take the text below.'; });
+
+paint(); report(); refresh(); setMotion(moving);
+sheet.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; $('go').disabled = true; note('The graphics card stopped the pictures. Load the page again to restart them.'); });
+(async () => {
+  engine = await PHONE.makeEngine(sheet, PHONE.BASE, [...PHONE.FIRE, ...PHONE.SMOKE, ...PHONE.LAND], PHONE.TOGETHER); await Promise.all([PHONE.smokeReady, engine.ready()]); $('go').disabled = false; note(''); wake();
+})().catch((e) => { console.error(e); note(typeof DecompressionStream === 'undefined' ? 'This browser is too old for the moving pictures. You can still read the proposals and choose.' : `This browser cannot draw the pictures: ${e.message} You can still read the proposals and choose.`); });
+</script>
+</body>
+</html>

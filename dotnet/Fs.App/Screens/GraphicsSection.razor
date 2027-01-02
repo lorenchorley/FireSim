@@ -1,5 +1,6 @@
 @* Settings, "Graphics": the picture of the map on a computer. New in .NET (docs/plans/dotnet/GRAPHICS.md). What each choice
    gives is in GraphicsModel; the map hears of it through PictureControl. *@
+@using System.Globalization
 @using Fs.Map
 @implements IAsyncDisposable
 @inject SettingsStore Settings
@@ -166,6 +167,7 @@
         { Chosen: true, Quality: GraphicsQuality.Own } => "My own: you changed a switch.",
         { Chosen: true } => "Change one switch below, and this becomes “My own”.",
         _ when _measured is null => "Balanced is the start on a computer that is not measured yet.",
+        _ when _measured.FireMissing() is { } missing => $"Balanced is the start. The measurement could not choose: {missing}. Let the fire grow, then measure again.",
         { Quality: GraphicsQuality.Everything } => "Chosen for you, from what was measured on this computer. In a large fire the map draws with less detail to keep up.",
         _ => "Chosen for you, from what was measured on this computer.",
     };
@@ -175,7 +177,7 @@
         var made = _measured is { } m ? $"Measured{(m.Chip is null ? "" : $" on {m.Chip}")}. " : "Not measured yet. ";
         return made + (OpenMap.Current is null
             ? "To measure, open a map with a fire on it first, then come back here."
-            : "Measuring takes about two seconds for each look. Have a fire on the map: without one there is little to draw.");
+            : string.Create(CultureInfo.InvariantCulture, $"Measuring takes about two seconds for each look. Have a large fire in view, with {GraphicsModel.FIRE_FROM_KM:0.#} km of burning edge or more: with a small one there is little to draw."));
     }
 
     private async Task Measure()
@@ -187,7 +189,7 @@
         {
             var measured = await map.Measure();
             _measured = measured ?? _measured;
-            _said = measured is not null ? "Done. The costs are shown above." : _said ?? "The graphics chip of this computer cannot draw these looks.";
+            _said = measured is not null ? $"Done. The costs are shown above.{(measured.FireMissing() is { } missing ? $" They say little of a large fire: {missing}." : "")}" : _said ?? "The graphics chip of this computer cannot draw these looks.";
         }
         catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
         {

@@ -1,9 +1,8 @@
 {
   "release": "0.10.0",
   "run": {
-    "ranAt": "2026-12-23T17:17:25.943Z",
-    "node": "v24.20.0",
-    "platform": "linux x64"
+    "ranAt": "2026-12-26",
+    "commit": "a8f27708"
   },
   "claims": {
     "total": 65,
@@ -13,9 +12,13 @@
     "knownGap": 11
   },
   "properties": {
-    "total": 15,
-    "hold": 14,
+    "total": 19,
+    "hold": 18,
     "findings": 1
+  },
+  "scenarios": {
+    "total": 60,
+    "hold": 60
   },
   "goldens": {
     "total": 6,
@@ -26,16 +29,7 @@
     ]
   },
   "fuzz": {
-    "cases": 560,
-    "findings": 13
-  },
-  "engines": {
-    "same": false,
-    "scenariosIdentical": 5,
-    "scenarios": 6,
-    "marks": 19,
-    "browser": "Chromium 153.0.8010.12",
-    "maxRelativePct": 0
+    "cases": 560
   },
   "convergence": [
     {
@@ -75,7 +69,7 @@
   "tiers": {
     "compared": 12,
     "leastPct": 1,
-    "mostPct": 101
+    "mostPct": 104
   },
   "fires": [
     "Grass fires: the speed formula agrees with the mean speed of 120 measured fires (typical error 24 %, no lean to fast or slow). Against the full speed that the researchers worked out for the same fires, it is about 15 % too slow. These fires were used to make the formula, so this shows that it is applied well, not that it predicts new fires. A whole run does not agree: it is much too slow from the start (see “Not known, or known to be wrong”)."

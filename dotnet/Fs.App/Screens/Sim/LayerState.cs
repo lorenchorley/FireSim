@@ -25,8 +25,9 @@ public sealed record CrossSection
     public Dictionary<string, object?> ToWire()
     {
         var o = new Dictionary<string, object?> { ["enabled"] = Enabled, ["azimuth"] = Azimuth, ["centre"] = new[] { Centre.X, Centre.Y } };
-        if (A is { } a) o["a"] = new[] { a.X, a.Y };
-        if (B is { } b) o["b"] = new[] { b.X, b.Y };
+        // The view merges a change into the section it holds, so an end left out would keep the old one: a dropped line says null.
+        o["a"] = A is { } a ? new[] { a.X, a.Y } : null;
+        o["b"] = B is { } b ? new[] { b.X, b.Y } : null;
         o["preset"] = Preset;
         if (Field is not null) o["field"] = Field;
         return o;

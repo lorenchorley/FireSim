@@ -32,7 +32,7 @@ public sealed class AirBoxes
             var grid = new AirGrid(nx, ny, cell, cell, faces, AirGrid.CubicDecay(decay),
                 (i, j) => ground.At((i + 0.5) * cell - margin, (j + 0.5) * cell - margin, cell) - ground.Lowest);
             // the top fifth damps vertical motion (Klemp, Dudhia and Hassiotis 2008)
-            var air = new AirSolver(grid, new Shifted(c.Sounding, ground.Lowest), new AirOptions { FilterLength = filterLength, GroundDrag = true, Roughness = c.Roughness, DampingFrom = decay, DampingRate = 0.05, MaxThreads = threads });
+            var air = new AirSolver(grid, new Shifted(c.Sounding, ground.Lowest), new AirOptions { FilterLength = filterLength, SmagorinskyConstant = c.SmagorinskyConstant, WallLength = c.WallLength, GroundDrag = c.GroundDrag, Roughness = c.Roughness, DampingFrom = decay, DampingRate = 0.05, MaxThreads = threads });
             air.Set(null, (x, y, z) => c.Wind(Math.Max(0, z - (ground.At(x - margin, y - margin, cell) - ground.Lowest))));
             return air;
         }

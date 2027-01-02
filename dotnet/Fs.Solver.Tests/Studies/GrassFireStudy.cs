@@ -20,7 +20,17 @@ public sealed class GrassFireStudy
         ["fault-wind"] = p => p.NoFireWindWhereNoSpread = true,
         ["fault-checkpoint"] = p => p.KeepFarDistances = true,
         ["ground"] = p => p.RatesAlongGround = true,
+        ["closing"] = p => p.Junction.OnlyClosing = true,
+        ["front"] = Front,
+        ["rule-front"] = p => { p.Build.ByWidthAndFuel = true; Front(p); },
+        ["all"] = p => { p.Build.ByWidthAndFuel = p.LevelSet.AreaAsDrawn = p.NoFireWindWhereNoSpread = p.KeepFarDistances = true; Front(p); },
+        ["heat"] = p => p.Heat.FollowsFront = true,
+        ["everything"] = p => { p.Build.ByWidthAndFuel = p.LevelSet.AreaAsDrawn = p.NoFireWindWhereNoSpread = p.KeepFarDistances = p.Heat.FollowsFront = true; Front(p); },
+        ["none-front"] = p => { p.Build.MinBuild = 1; Front(p); },
     };
+
+    /// <summary>The two corrections of the front: no junction inside one fire, and slopes of second order without the shortcut for burnt cells.</summary>
+    internal static void Front(SpreadParams p) => p.Junction.OnlyClosing = p.LevelSet.SecondOrder = true;
 
     internal static List<Dictionary<string, string>> Table(string file)
     {
@@ -111,10 +121,26 @@ public sealed class GrassFireStudy
     [DataRow("point", 10, "none")]
     [DataRow("point", 30, "today")]
     [DataRow("point", 30, "rule")]
+    [DataRow("line", 30, "closing")]
+    [DataRow("line", 30, "front")]
+    [DataRow("line", 30, "rule-front")]
+    [DataRow("line", 10, "closing")]
+    [DataRow("line", 10, "front")]
+    [DataRow("line", 10, "rule-front")]
+    [DataRow("point", 10, "closing")]
+    [DataRow("point", 10, "front")]
+    [DataRow("point", 10, "rule-front")]
+    [DataRow("point", 10, "none-front")]
+    [DataRow("point", 30, "front")]
+    [DataRow("point", 30, "rule-front")]
+    [DataRow("line", 30, "everything")]
+    [DataRow("line", 10, "everything")]
+    [DataRow("point", 10, "everything")]
     public void Advance_CsiroGrassFires_WritesTheSpeeds(string kind, int cell, string rule)
     {
         // Arrange
         StudyOut.Folder();
+        StudyOut.Only($"{kind} {cell} {rule}");
         var fires = Table(kind == "line" ? StudyOut.StudyFile("simulation-validity", "annaburroo", "fires.csv") : StudyOut.StudyFile("simulation-validity", "fire-start", "point-fires.csv"));
         string? study = null;
         try { study = StudyOut.StudyFile("simulation-validity", "fire-start", "runs", $"{kind}-{cell}-{rule}.csv"); }

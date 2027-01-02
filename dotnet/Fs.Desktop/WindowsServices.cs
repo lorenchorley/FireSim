@@ -45,6 +45,18 @@ public sealed class FilePreferences : MemoryPreferenceStore
     {
         base.Set(key, value);
         _ = _page?.Invoke("setPref", key, value);
+        Save();
+    }
+
+    public override void Remove(string key)
+    {
+        base.Remove(key);
+        _ = _page?.Invoke("removePref", key);
+        Save();
+    }
+
+    private void Save()
+    {
         try
         {
             // A program that ends while it writes must not leave half a file.

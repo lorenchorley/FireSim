@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SceneInside } from '../../air/sceneInside';
 import type { LookFields } from '../fields';
 import type { LookId } from '../looks';
@@ -153,6 +153,29 @@ describe('SkyLook', () => {
     for (let i = 0; i < 3; i++) s.look.light(s.view, s.inside);
     // Assert
     expect(s.uniforms.uInside!.value > 0).toBe(expected);
+  });
+
+  /** What:  in the same smoke, an eye high over the ground gets less smoke around it than an eye near the ground (G10).
+   *  Why:   pale banks of smoke would again cover the flames in every view from above.
+   *  ELI18: A person on the ground sees smoke all around. From high up, the smoke must not hide the fire. */
+  it('SkyLook draws less smoke around the eye when the eye is high over the ground (G10)', () => {
+    // Arrange
+    const around = (ground: number): number => {
+      const s = stage({ on: ['g10'] });
+      (s.view.uCameraPlace.value as THREE.Vector3).z = 800;
+      (s.inside.hf as unknown as { heightAt: () => number }).heightAt = () => ground;
+      const clock = vi.spyOn(performance, 'now');
+      for (let i = 0; i < 100; i++) {
+        clock.mockReturnValue(i * 100);
+        s.look.light(s.view, s.inside);
+      }
+      clock.mockRestore();
+      return s.uniforms.uInside!.value as number;
+    };
+    // Act
+    const [onGround, fromAbove] = [around(798), around(700)];
+    // Assert
+    expect(fromAbove / onGround).toBeCloseTo(0.25, 5);
   });
 
   /** What:  no smoke is added around the eye while a coloured layer is shown (GRAPHICS.md rule 3).

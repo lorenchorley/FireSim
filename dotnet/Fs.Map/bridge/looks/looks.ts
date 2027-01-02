@@ -9,7 +9,7 @@ export type LookId =
   | 'g9' | 'h10' | 'g8' | 'g10' | 'h6' | 'h7' | 'j5' | 'j7' | 'g12' | 'g13' | 'h11'
   | 'h13' | 'j8' | 'j9' | 'j10' | 'g15' | 'g16' | 'g17' | 'g18' | 'h15' | 'h16' | 'h17'
   | 'h18' | 'j11' | 'j12' | 'j13' | 'j15' | 'g5' | 'g19' | 'h8' | 'h9' | 'h19' | 'j3'
-  | 'j6' | 'j16' | 'j17' | 'g6' | 'g20' | 'h20' | 'j18' | 'j19' | 'j20' | 'k1';
+  | 'j6' | 'j16' | 'j17' | 'g6' | 'g20' | 'h20' | 'j18' | 'j19' | 'j20' | 'k1' | 'k2';
 
 export interface LookEntry {
   readonly id: LookId;
@@ -47,6 +47,7 @@ export const LOOKS: readonly LookEntry[] = [
   { id: 'j9', name: 'Small fires join', built: true },
   { id: 'j10', name: 'Embers over the edge', built: true },
   { id: 'g15', name: 'Trees that burn', built: true },
+  { id: 'k2', name: 'Local trees and shrubs', built: true },
   { id: 'g16', name: 'Burnt ground', built: true },
   { id: 'g17', name: 'Real ground and rock', built: true },
   { id: 'g18', name: 'Wind you can see', built: false },

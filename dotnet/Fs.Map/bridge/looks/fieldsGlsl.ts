@@ -73,13 +73,17 @@ uniform vec4 uSunTopPlace;
 uniform float uBeams;            // 0: no beams
 uniform vec3 uBeamEast;          // the plane that the sun looks at
 uniform vec3 uBeamUp;
-/** "sun" is the simulated part of the sunlight that comes through the smoke to p: only where it is broken can there be gaps. */
+/**
+ * "sun" is the simulated part of the sunlight that comes through the smoke to p: only where it is broken can there be gaps.
+ * The answer is never more than "sun": the smoke between two beams gets darker, the beams themselves not brighter. Brighter smoke
+ * in front of the flames would hide them.
+ */
 float beamAt(vec3 p, float sun) {
   if (uBeams <= 0.0) return sun;
   float top = textureLod(uSunTop, (p.xy - uSunTopPlace.xy) / uSunTopPlace.zw, 0.0).r;
   float n = textureLod(uNoise, vec3(dot(p, uBeamEast) / 400.0, dot(p, uBeamUp) / 400.0, uClock * 0.0035), 0.0).g;
-  float gaps = mix(1.0, 0.08 + 2.2 * smoothstep(0.42, 0.60, n), smoothstep(0.01, 0.12, sun) * (1.0 - smoothstep(0.75, 0.98, sun)));
-  return min(sun * mix(1.0, smoothstep(-14.0, 14.0, p.z - top) * gaps, uBeams), 1.0);
+  float gaps = mix(1.0, mix(0.35, 1.0, smoothstep(0.38, 0.58, n)), smoothstep(0.01, 0.12, sun) * (1.0 - smoothstep(0.75, 0.98, sun)));
+  return sun * mix(1.0, smoothstep(-14.0, 14.0, p.z - top) * gaps, uBeams);
 }
 `;
 
