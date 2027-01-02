@@ -27,6 +27,7 @@ import { LookHost } from './looks/lookHost';
 import { cleanLooks, LOOKS, type LookId } from './looks/looks';
 import { chipName, PictureDriver, type PictureRequest } from './looks/picture';
 import { holdFirstPicture } from './firstPicture';
+import { middleDrag } from './middleDrag';
 
 export { sliceDraw, slicePanelModel, driverColour };
 export { modelLayers, siteNames } from './modelLayers';
@@ -116,6 +117,8 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
     const w = window as unknown as { __firesim?: Record<string, unknown> };
     w.__firesim = { ...w.__firesim, view, scenario, snapshot, ignitions, insights };
   };
+
+  const offMiddle = kind === '3d' ? middleDrag(insideOf(view).rig.controls) : null;
 
   const resizer = new ResizeObserver(() => view.resize());
   resizer.observe(container);
@@ -304,6 +307,7 @@ export function createMap(container: HTMLElement, opts: MapOptions, dotnet: DotN
       first?.end();
       air?.dispose();
       offSlice?.();
+      offMiddle?.();
       resizer.disconnect();
       window.removeEventListener('resize', onWindowResize);
       container.removeEventListener('pointerdown', onDown);

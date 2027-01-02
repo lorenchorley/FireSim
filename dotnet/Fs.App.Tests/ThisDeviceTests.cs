@@ -90,4 +90,32 @@ public sealed partial class ThisDeviceTests
             ThisDevice.Noun = before;
         }
     }
+
+    /// <summary>
+    /// What:  the way back that Help names: the Escape key on a computer, the Back button on a phone.
+    /// Why:   the Windows program has no Back button, and a person would look for one.
+    /// ELI18: Help tells you how to close a panel. On a computer, you press the Escape key.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    [DataRow("computer", "the Escape key closes")]
+    [DataRow("phone", "the Back button closes")]
+    public void HelpSteps_TheWayBack_NamesWhatTheDeviceHas(string noun, string words)
+    {
+        // Arrange
+        var before = ThisDevice.Noun;
+        ThisDevice.Noun = noun;
+        try
+        {
+            // Act
+            var found = HelpContent.HELP_STEPS.Count(s => s.Text.StartsWith(words, StringComparison.Ordinal));
+
+            // Assert
+            Assert.AreEqual(1, found);
+        }
+        finally
+        {
+            ThisDevice.Noun = before;
+        }
+    }
 }

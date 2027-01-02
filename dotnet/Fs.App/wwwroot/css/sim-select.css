@@ -11,3 +11,9 @@
   -webkit-user-select: text;
   user-select: text;
 }
+
+/* While a tool waits for a point (the cross shows), a click on the credit line is a click on the map under it. The line stays
+   readable, and the keyboard still opens it. */
+.crosshair:not([hidden]) ~ .map-credit {
+  pointer-events: none;
+}
