@@ -35,6 +35,8 @@ for (const job of jobs) {
     p.view.displayTime = p.view.timeTo;
     if (q.cam) p.cams[q.cam](q);
     else p.look(q.view ?? 'near');
+    // still=1: nothing moves, so two pictures of the same things are the same to the last point.
+    if (q.still) Object.defineProperty(p.view.u.uClock, 'value', { get: () => 7, set() {}, configurable: true });
     const end = Date.now() + 100_000;
     while (Date.now() < end && !(looks.every((l) => p.map.lookStats()?.drawn.includes(l)) && !p.view.vegPending && !p.view.vegetation?.placing)) await sleep(100);
     await sleep(wait * 1000);
