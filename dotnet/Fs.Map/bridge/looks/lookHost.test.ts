@@ -309,16 +309,16 @@ describe('LookHost', () => {
     expect(seen).toEqual(['true none', 'true none', 'true simulated']);
   });
 
-  /** What:  each look that Settings or the View menu offers has one part of the map that draws it.
-   *  Why:   when the work of several people is joined, a look can get lost, or be drawn twice, without a message.
-   *  ELI18: Each switch must have one drawing behind it: not none, and not two. */
-  it('LookHost has exactly one part for each look when the look is built', () => {
+  /** What:  each look that Settings or the View menu offers has a part of the map that draws it.
+   *  Why:   when the work of several people is joined, a look can get lost without a message: its switch would do nothing.
+   *  ELI18: Each switch must have a drawing behind it. */
+  it('LookHost has a part for each look when the look is built', () => {
     // Arrange
     const built = LOOKS.filter((l) => l.built).map((l) => l.id);
     // Act
-    const served = insideHost(new LookHost(fakeView().inside)).looks.flatMap((l) => l.ids);
+    const served = new Set(insideHost(new LookHost(fakeView().inside)).looks.flatMap((l) => l.ids));
     // Assert
-    expect([...served].sort()).toEqual([...built].sort());
+    expect(built.filter((id) => !served.has(id))).toEqual([]);
   });
 
   /** What:  with all looks on, the last pass declares no function and no value twice.

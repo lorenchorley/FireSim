@@ -23,6 +23,12 @@ const LENS = 0.22;
 /** Pictures of the grain in a second. */
 const GRAIN_FPS = 9;
 
+/** A program for one style of the flames. */
+interface Program {
+  readonly material: THREE.RawShaderMaterial;
+  ready: boolean;
+}
+
 export class HeatLook implements Look {
   readonly ids: readonly LookId[] = ['h20', 'j19'];
   readonly compose: ComposePiece;
@@ -34,7 +40,7 @@ export class HeatLook implements Look {
   /** The style of the flames in use (today's flames: that of G4), and the one that is drawn: the one before stays until the new one is prepared. */
   private style: FlameStyle = 'g4';
   private drawnStyle: FlameStyle | null = null;
-  private readonly programs = new Map<FlameStyle, { readonly material: THREE.RawShaderMaterial; ready: boolean }>();
+  private readonly programs = new Map<FlameStyle, Program>();
   private readonly fire = new FireRead();
   private readonly lifted = new LiftedLines();
   private readonly target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
@@ -86,7 +92,8 @@ export class HeatLook implements Look {
     let program = this.programs.get(this.style);
     if (!program) {
       const material = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULL_SCREEN_VERT, fragmentShader: heatFrag(this.style), uniforms: this.u, depthTest: false, depthWrite: false });
-      const made = (program = { material, ready: false });
+      const made: Program = { material, ready: false };
+      program = made;
       this.programs.set(this.style, made);
       const scene = new THREE.Scene();
       scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
