@@ -8,6 +8,12 @@ import { BurnState, type FireField } from '../../../../../src/core/types';
 const DIRECTIONS = 48;
 /** So many directions without a burning edge are bridged: small gaps in one front. */
 const BRIDGED = 3;
+/**
+ * Two places that follow each other belong to one front when they are no farther apart than this (m): the flight then always looks at
+ * a point within 150 m of the fire, and the fire stays in the picture. Places within EVENED metres of each other are evened out.
+ */
+export const JOINED = 300;
+const EVENED = 120;
 /** The eye: metres beside the place that it looks at, on the side that the wind comes from, and metres over the ground. */
 const BESIDE = 300;
 const ABOVE = 250;
@@ -24,8 +30,10 @@ export interface Front {
   readonly closed: boolean;
 }
 
-/** Null: nothing burns at the edge of the fire. */
-export function frontOf(fire: FireField): Front | null {
+const away = (a: Place, b: Place): number => Math.hypot(b[0] - a[0], b[1] - a[1]);
+
+/** The part of the front that the flight is at (`now`), otherwise its longest part. Null: nothing burns at the edge of the fire. */
+export function frontOf(fire: FireField, now: Place | null = null): Front | null {
   const { nx, ny, cellSize, x0, y0 } = fire.grid;
   const { burnState, intensity } = fire;
   let count = 0;
@@ -51,33 +59,47 @@ export function frontOf(fire: FireField): Front | null {
       if (best[d]! < 0 || intensity[k]! > intensity[best[d]!]!) best[d] = k;
     }
   }
-  // The longest row of directions with a burning edge.
-  let from = -1;
-  let long = 0;
-  for (let start = 0; start < DIRECTIONS; start++) {
-    if (best[start]! < 0) continue;
-    let end = start;
-    for (let d = start + 1, gap = 0; d < start + DIRECTIONS && gap <= BRIDGED; d++) {
-      if (best[d % DIRECTIONS]! >= 0) [end, gap] = [d, 0];
-      else gap++;
-    }
-    if (end - start + 1 > long) [from, long] = [start, end - start + 1];
+  // The directions with a burning edge, in order, cut where there is a gap or the next place is far away.
+  const all: { d: number; p: Place }[] = [];
+  for (let d = 0; d < DIRECTIONS; d++) if (best[d]! >= 0) all.push({ d, p: [x0 + (best[d]! % nx) * cellSize, y0 + Math.floor(best[d]! / nx) * cellSize] });
+  const n = all.length;
+  if (n === 0) return null;
+  const cutAfter = all.map((a, i) => {
+    const b = all[(i + 1) % n]!;
+    return ((b.d - a.d + DIRECTIONS) % DIRECTIONS || DIRECTIONS) > BRIDGED + 1 || away(a.p, b.p) > JOINED;
+  });
+  const cut = cutAfter.indexOf(true);
+  if (cut < 0) return { closed: n > 3, places: evened(all.map((a) => a.p), n > 3) }; // prettier-ignore
+  const rows: Place[][] = [[]];
+  for (let i = 1; i <= n; i++) {
+    const k = (cut + i) % n;
+    rows[rows.length - 1]!.push(all[k]!.p);
+    if (cutAfter[k] && i < n) rows.push([]);
   }
-  if (from < 0) return null;
-  const raw: Place[] = [];
-  for (let d = from; d < from + long; d++) {
-    const k = best[d % DIRECTIONS]!;
-    if (k >= 0) raw.push([x0 + (k % nx) * cellSize, y0 + Math.floor(k / nx) * cellSize]);
-  }
-  const closed = long >= DIRECTIONS - BRIDGED && raw.length > 3;
-  const n = raw.length;
-  const at = (i: number): Place => raw[closed ? (i + n) % n : Math.min(n - 1, Math.max(0, i))]!;
-  return { closed, places: raw.map((p, i) => [(at(i - 1)[0] + 2 * p[0] + at(i + 1)[0]) / 4, (at(i - 1)[1] + 2 * p[1] + at(i + 1)[1]) / 4]) };
+  const here = now && rows.map((r) => Math.min(...r.map((p) => away(p, now))));
+  const nearest = here ? here.indexOf(Math.min(...here)) : -1;
+  const row = here && here[nearest]! <= JOINED ? rows[nearest]! : rows.reduce((a, b) => (b.length > a.length ? b : a));
+  return { closed: false, places: evened(row, false) };
 }
 
-const away = (a: Place, b: Place): number => Math.hypot(b[0] - a[0], b[1] - a[1]);
+/** Each place a little towards its two neighbours, if they are near. */
+function evened(raw: readonly Place[], closed: boolean): Place[] {
+  const n = raw.length;
+  return raw.map((p, i) => {
+    const side = (k: number): Place => {
+      const q = raw[closed ? (k + n) % n : Math.min(n - 1, Math.max(0, k))]!;
+      return away(p, q) <= EVENED ? q : p;
+    };
+    const a = side(i - 1);
+    const b = side(i + 1);
+    return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4];
+  });
+}
 
-/** The next place to look at: `step` metres along the front from the part that is nearest to `now`. At an end the flight turns round. */
+/**
+ * The next place to look at: `step` metres along the front from the part that is nearest to `now`. At an end the flight turns round.
+ * It does not stop between two places that are farther apart than `step`, because nothing may burn there: it stops before, then crosses.
+ */
 export function nextPlace(front: Front, now: Place, way: 1 | -1, step: number): { place: Place; way: 1 | -1 } {
   const { places, closed } = front;
   const n = places.length;
@@ -90,6 +112,7 @@ export function nextPlace(front: Front, now: Place, way: 1 | -1, step: number): 
     const k = closed ? (i + way + n) % n : i + way;
     if (k < 0 || k >= n) return { place: places[i]!, way };
     const d = away(places[i]!, places[k]!);
+    if (d > step) return { place: places[i === near ? k : i]!, way };
     if (d > 0 && d >= left) {
       const part = left / d;
       return { place: [places[i]![0] + (places[k]![0] - places[i]![0]) * part, places[i]![1] + (places[k]![1] - places[i]![1]) * part], way };
