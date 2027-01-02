@@ -23,6 +23,12 @@ and lean, and the photo gives only what the 10 m terrain cannot hold: ledges, re
 
 Horizontal shifts keep the height of every point. So a wall can overhang, and a fall line can never cross itself.
 
+**When the camera is used** (2026-12-27; `PoseSolver.Judge`, pixels of a picture 1200 wide). Sure: skyline 7 px or less. Not sure, the user
+may go on: over 7 and up to 12 px, or a direction uncertain by 1 to 3 degrees, or marked points 25 to 40 px off. Refused, nothing is drawn
+and nothing is sent: beyond those, two directions that fit about as well, or two very different widths of view that fit about as well. The
+limits come from three runs with one real photo (4.8 px right, 15.9 px wrong, 3.5 px wrong in width): a choice from few cases, not a
+measured rate. Without a width from the file (EXIF) or the user, one search starts from each of 35, 50, 65 and 85 degrees.
+
 ## 2. How sure: one class for each vertex
 
 | Value | Name | Rule |

@@ -11,6 +11,7 @@ uniform sampler2D uFsMarks; uniform sampler2D uFsDepth;
 uniform vec3 uFsEye, uFsRight, uFsDown, uFsForward;
 uniform vec2 uFsFocal; // focal length in picture widths and heights
 uniform float uFsShown, uFsBySight;
+varying vec3 vFsBend; // how the moved wall turns the light (cliffRelief.ts); zero on the ground
 `;
 
 const BODY = /* glsl */ `// ── Marks of the photo on the walls (Fs.Map bridge/cliff).
@@ -29,15 +30,26 @@ const BODY = /* glsl */ `// ── Marks of the photo on the walls (Fs.Map bridg
       vec4 fsm = textureLod(uFsMarks, fsuv, 0.0) * fsw;
       // Bush on a wall is clumps with rock between them: the rock layers stay to be seen.
       float fsClump = smoothstep(0.42, 0.62, 0.6 * fsNoise(vec2(p.x + p.y, vZ * 1.6) / 9.0) + 0.4 * fsNoise(vec2(p.x - p.y, vZ) / 2.5));
-      base = mix(base, vec3(0.040, 0.066, 0.026) * (0.6 + 0.8 * fsNoise(p / 3.0 + vZ)), 0.8 * fsClump * fsm.b);
+      // The shrubs stand there as plants (cliffRelief.ts): the paint only darkens the rock around them.
+      base = mix(base, vec3(0.040, 0.066, 0.026) * (0.6 + 0.8 * fsNoise(p / 3.0 + vZ)), 0.35 * fsClump * fsm.b);
       base = mix(base, vec3(0.42, 0.50, 0.56), 0.9 * fsm.a);
       base *= 1.0 - 0.8 * fsm.r;
       base = mix(base, base * 1.8 + vec3(0.075, 0.052, 0.026), fsm.g);
+      n = normalize(n + vFsBend);
       if (uFsBySight > 0.5) base = mix(base, vec3(0.80, 0.34, 0.0), 0.75 * fsw);
     }
   }
 
   `;
+
+/** The vertex shader of the ground, with the turn of the moved wall handed on. The ground has no such attribute: it reads zero. */
+export function movedGround(source: string): string {
+  const at = 'vLocal = position.xy;';
+  if (!source.includes(at) || !source.includes('uniform float uVex;')) throw new Error(`The ground's shader has changed: "${at}" not found.`);
+  return source
+    .replace('void main() {', () => 'attribute vec3 aFsBend; varying vec3 vFsBend;\nvoid main() {')
+    .replace(at, () => `${at}\n  vFsBend = vec3(aFsBend.x, aFsBend.z / uVex, -aFsBend.y);`);
+}
 
 export function markedGround(source: string): string {
   for (const needed of ['void main() {', ANCHOR, 'vec3 n = normalize(', 'float slope = ', 'vec2 grad = ']) {
