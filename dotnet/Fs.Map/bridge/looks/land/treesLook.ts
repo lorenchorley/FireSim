@@ -16,7 +16,7 @@ import { cellAt, Country, countryOf, DAMP_PLANTS, dampOf, greener, modelOf, type
 import { lightOf } from './landInside';
 import { areaOf, speciesAt, speciesIn } from './localPlants';
 import { MODELS } from './plantModels';
-import { withPlants } from './plantParts';
+import { drawCard, withPlants } from './plantParts';
 import { CLOSE_PX, inPicture, planPlants, type PlanLimits } from './plantPlan';
 import { SPECIES_STEP } from './plantsGlsl';
 import { PlantStock, type Drawn } from './plantStock';
@@ -60,6 +60,8 @@ export class TreesLook implements Look {
   private usual: PlantStock | null = null;
   private more: PlantStock | null = null;
   private camera: THREE.Camera | null = null;
+  /** H18: the cards of far plants bend, in three parts. */
+  private bends = false;
   /** The species of the place that the map shows. */
   private species: { area: string; stock: SpeciesStock } | null = null;
   private sheets: SpeciesSheets | null = null;
@@ -91,6 +93,8 @@ export class TreesLook implements Look {
     this.country = on.has('j11');
     this.creeks = on.has('j15');
     this.local = this.on && on.has('k2');
+    if (this.bends !== on.has('h18')) this.planned = null;
+    this.bends = on.has('h18');
   }
 
   /** The other styles of today's trees are for reading values: they stay as they are (rule 3). */
@@ -257,7 +261,7 @@ export class TreesLook implements Look {
       m.visible = count > 0;
       c[(['close', 'simple', 'far'] as const)[level]!] += count;
       if (count > 0) c.calls++;
-      c.triangles += (count * m.geometry.getIndex()!.count) / 3;
+      c.triangles += count * (level === 2 ? drawCard(m.geometry, this.bends) : m.geometry.getIndex()!.count / 3);
     });
   }
 

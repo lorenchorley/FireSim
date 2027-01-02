@@ -8,7 +8,7 @@ import { hexToRgb, srgbToLinear } from '../../../../../src/render/palette';
 import { prepareShaders } from '../prepare';
 import { PLANTS_FIRST } from './groundFirst';
 import type { LeafSheet, PlantModel } from './plantModels';
-import { geometryOf, landSheet, todaySheet, withPlants } from './plantParts';
+import { farCard, geometryOf, landSheet, todaySheet, withPlants } from './plantParts';
 import { PlantPictures } from './plantPictures';
 import { FAR_FRAG, FAR_VERT, PLANT_FRAG, PLANT_VERT } from './plantsGlsl';
 
@@ -36,8 +36,7 @@ export abstract class Stock {
   protected readonly bases: THREE.BufferGeometry[] = [];
   protected readonly textures: THREE.Texture[] = [];
   private readonly materials: THREE.ShaderMaterial[] = [];
-  /** In three parts up its height: a far plant bends on the same curve as its mesh (plantWind.ts). */
-  protected readonly card = new THREE.PlaneGeometry(1, 1, 1, 3);
+  protected readonly card = farCard();
   protected pictures: PlantPictures | null = null;
 
   /** `uniforms`: light, fog, wind and the pictures that hold the plants; read by the shaders, never written here. */
