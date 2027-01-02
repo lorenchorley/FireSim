@@ -56,7 +56,7 @@ vec3 h13Surface(vec3 c, vec3 place, float dist) {
   float fine = 1.0 - smoothstep(60.0, 250.0, dist);
   cover = clamp(cover * (0.75 + 0.5 * simNoise(place.xy * 0.13) + fine * 0.5 * (simNoise(place.xy * 2.3) - 0.5)), 0.0, 1.0);
   // What glows or burns shows through: far redder than the reddest soil and rock.
-  cover *= 1.0 - smoothstep(3.5, 6.0, c.r / max(c.b, 1e-3)) * smoothstep(0.08, 0.25, c.r);
+  cover *= 1.0 - smoothstep(3.0, 4.5, c.r / max(c.b, 1e-3)) * smoothstep(0.08, 0.25, c.r);
   vec3 ash = vec3(0.44, 0.43, 0.41) * (0.55 * uSunLight + uSkyLight) * uLightExposure / 1.45;
   vec3 eye = vec3(0.30, 0.59, 0.11);
   // The shape below stays to be seen: what is dark between the leaves stays darker.
@@ -177,7 +177,8 @@ export class AshLook implements Look {
     this.shown.value = on ? 1 : 0;
     const eye = frame.view.uCameraPlace!.value as THREE.Vector3;
     const above = Math.max(1, eye.z - (hf?.heightAt(eye.x, eye.y) ?? 0));
-    this.falling = on ? flakesShown(this.rateAt(eye.x, eye.y), above) : 0;
+    // Calm picture, or a system that asks for less motion: no flakes, the pale ground stays.
+    this.falling = on && !inside.motionQuery?.matches ? flakesShown(this.rateAt(eye.x, eye.y), above) : 0;
     const dt = Math.min(0.1, Math.max(0, clock - this.clock));
     this.clock = clock;
     if (this.falling === 0) return;

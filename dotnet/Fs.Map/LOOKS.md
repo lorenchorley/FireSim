@@ -295,6 +295,16 @@ A snapshot names the embers that lit a fire only afterwards. Which ember in the 
 | Where: the ground drops at least 14 m over 18 m, downwind of a flame and at most 70 m from it | Each fine ember. At most 1200, none farther than 2200 m |
 | The wind that carries them out. They go up again only where the simulated air rises at the wall | About a third of them go up, 2.5 times as fast as the simulated air rises; the others sink a little faster than the air carries them |
 
+**H13, falling ash** (`embers/ashLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where ash lies and how much: the field `ash` (g/m²), from the fuel that burnt, the plume and the simulated wind (`Fs.Solver/Derived/README.md`) | How pale that makes the ground: one gram hides 0.0158 m², from the sizes and the density of the flakes. Small patches inside a cell. On burnt ground it shows 0.35 times as much, so that black ground stays black |
+| When flakes fall at the eye: only where the ash at that place grew between the last two pictures, and more of them where it grew faster | Each flake. At most 9000 in a box of 40 m around the eye, 1 to 4 cm wide: far larger than the calculated ones (0.1 to 2 mm), which no one would see. They sink at 1 m/s with the simulated wind. None with the eye more than 250 m above the ground, and none with *Calm picture* |
+| No ash where the calculation has none | None on rock walls (from 40 to 60 degrees), on water and on the cut side of the map |
+
+The amount is an estimate: the share of the fuel that becomes ash comes from one study, the sizes of the flakes are chosen. It is not made stronger for the eye. On pale sand it hardly shows, on dark ground and on plants it does. In the recorded run of Katoomba (3 km, 30 minutes) only 45 unburnt cells have more than 10 g/m². Flakes are grey, have no glow and start no fire. The line of the fire (K1) and all that glows show through the ash.
+
 **Cost of the embers.** All are drawings of small rectangles without a picture of their own, and work on the processor only when a snapshot arrives (the fine ones also when the eye has moved 25 m). G12, H11 and J9 each took 0.7 to 2.5 ms over today's map on the owner's computer, the copy of the picture included (659 x 754 points at 1.25), so they are *Small extras*. G13, J8 and J10 have a switch each; their limit is 2 ms together, not measured yet on a graphics card. Coarser detail draws fewer of them. The time of all embers is not in `SceneMs`, `MarchMs` or `ComposeMs` (they are drawn after the camera): only the time of the whole frame, `MeasureLooks()`, has it.
 
 **Real or decoration, for a trainee.** Every ember that G12 and H11 draw is a simulated one and can start a fire, or has done so: it has a glow around it. The fine embers of G13, J8 and J10 are half as large near the eye on average (the largest of them overlap with the smallest simulated ones), have no glow around them at any distance, and fade before they land (J8: they roll and fade). None of them starts a fire.
@@ -462,6 +472,21 @@ No tree is missing at the edge of the picture while the camera turns: a test tur
 All of it is made in pieces of about 6 ms for each frame, and today's trees stand until it is ready.
 
 **Cost.** Measured on the owner's computer (Intel Arc 140T, 1024 x 576, minute 24, near, detail 0) at commit edd07cbd: the scene takes 14.1 ms on the graphics card with G15, 9.0 with H3 alone. The whole frame takes 19.6 ms with G15 and 11.8 with today's trees. Inside the forest and in the wide view the difference is 0 to 6 ms, with much noise. The limit for all looks of the land together is 5 ms more than today's trees and ground, at 0.78 million pixels.
+
+**H15, leaves that dry before the fire** (`land/dryLook.ts`)
+
+| From the simulation | Decoration |
+|---|---|
+| Where leaves turn brown, and how far: the field `leafBrown`, the share of the leaf water that the heat of the front has boiled off (`Fs.Solver/Derived/README.md`). It is up to 30 s old | That a leaf without water is brown, and the tone of the brown |
+| Only ahead of the front, within 8 cells of it | Near the eye some twigs turn before others. Farther than 600 m the whole crown has the mean colour |
+
+It changes the colour of what is green in the finished picture, leaves and grass alike. So it works with today's plants, G15, K2, J11 and J15 and changes none of them. Rock, bark and black ground keep their colour.
+
+- **No steam.** The idea had steam over the drying leaves. Thin white threads ahead of the front look like the smoke of a spot fire, and a trainee would report them. The brown itself is the sign.
+- **After the front.** The field keeps its last value. A crown that J12 leaves green can be brown with H15 on, because it dried before the front came. J12 reckons from the scorch height, H15 from the heat on the leaf: two calculations that do not know each other.
+- Leaves and trunks between the flames and a leaf hold nothing back in the calculation: in dense forest it dries too much.
+
+**For H13 and H15 together.** The simulation computes the two fields only for a run that *starts* with the look on (`Fs.App/LookNeeds.cs`): a run that is under way, a recording without the fields and a simulation that another computer does show nothing. *Settings* says so. They change nothing in the fire. With a coloured layer on they are left out (rule 3).
 
 **G17, real ground and rock**
 

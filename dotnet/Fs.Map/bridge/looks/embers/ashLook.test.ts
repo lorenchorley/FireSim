@@ -66,6 +66,20 @@ describe('AshLook', () => {
     expect(it.look.falling).toBe(0);
   });
 
+  /** What:  no flakes fall in the calm picture, although the ash at the eye grows.
+   *  Why:   a person who asked for less motion would still get thousands of moving dots.
+   *  ELI18: The person wants a calm picture. So nothing moves in the air. */
+  it('AshLook shows no flakes when the picture is calm (H13)', () => {
+    // Arrange
+    const it = setup();
+    const calm = { motionQuery: { matches: true } };
+    it.show(snapOf(3540, 1), calm);
+    // Act
+    it.show(snapOf(3600, 3), calm);
+    // Assert
+    expect(it.look.falling).toBe(0);
+  });
+
   /** What:  the pale ground is off while a coloured layer is shown.
    *  Why:   the colours of a layer are numbers; ash over them gives a wrong number.
    *  ELI18: The colours of a layer have a meaning. The ash must not change them. */
