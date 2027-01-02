@@ -4,6 +4,7 @@ import { BurnState, type FuelMap, type SimSnapshot } from '../../../../../src/co
 import { TerrainLayer } from '../../../../../src/render/terrainLayer';
 import type { SceneInside } from '../../air/sceneInside';
 import { realGroundText } from '../land/realGroundGlsl';
+import type { LookFrame } from '../lookTypes';
 import type { LookId } from '../looks';
 import { fingerprint, lineFire } from '../testRun';
 import { burnField, crowns, fuelGone, scorchHeight } from './burnField';
@@ -301,6 +302,26 @@ describe('GroundLook', () => {
     await v.show('g16', 'h17', 'j13');
     // Assert
     expect(v.inside.scene.getObjectByName('looks-threads')?.visible).toBe(false);
+  });
+
+  /** What:  the light of G5 leaves the ground when a coloured layer is switched on.
+   *  Why:   orange light beside the fire would change the colours of the layer, which have a meaning.
+   *  ELI18: The fire lights the ground. It must not light the colours of a layer. */
+  it('GroundLook puts back the glow of today when a coloured layer is shown while G5 is lit (rule 3)', async () => {
+    // Arrange
+    const v = look();
+    Object.assign(v.inside, { heldStill: true, hf: { heightAt: () => 0, grid: lineFire().grid } });
+    const glow = v.ground.uniforms.uGlow!;
+    const today = glow.value as unknown;
+    await v.show('g5');
+    v.look.march({ inside: v.inside, dt: 0.1, pass: () => undefined } as unknown as LookFrame);
+    await v.show('g5');
+    const lit = glow.value as unknown;
+    (v.ground.uniforms.uOverlayScale!.value as THREE.Vector4).z = 1;
+    // Act
+    await v.show('g5');
+    // Assert
+    expect([lit === today, glow.value === today]).toEqual([false, true]);
   });
 
   /** What:  the snapshot has the same bytes before and after.

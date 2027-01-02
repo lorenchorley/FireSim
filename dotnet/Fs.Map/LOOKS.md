@@ -360,6 +360,8 @@ The low sun of the picture is the one of G19 at that hour. Green islands are cel
 
 **Cost of H17 and J13.** No picture of their own; they use the ribbons and the ground shader of G16.
 
+With a coloured layer or the plain ground on, today's glow comes back: no light of G5 falls on the colours of a layer (rule 3).
+
 **Cost of G5.** The light is worked out once for a snapshot, into a picture of 320 x 320, in 8 parts over 8 frames; after that the ground and the trees read one value. It keeps the switch of its own that the list gives it.
 
 **Cost of G16 and J12.** Both are cheap, for *Small extras*: no picture of their own, a few reads of noise in the pixels that show burnt ground, and thin ribbons. Measured on the owner's computer (4-hour run, 1024 x 576, time of a frame over today's, noise of 1 to 2 ms in it): G16 0.5 to 2 ms, J12 0.4 to 1.7 ms at detail 0. The limit for all looks of the ground together (G16, J12, G5, H17, J13) is 4 ms.
