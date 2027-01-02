@@ -21,7 +21,7 @@ const HIDES = ((1.5 / 300) * ((1 / 0.1e-3 - 1 / 2e-3) / Math.log(20))) / 1000;
 /** Ash on burnt ground shows this much less (chosen): black ground must stay black for the eye, it says where the fire was. */
 const ON_BURNT = 0.35;
 /** Flakes in the box around the eye, and its side (m). */
-const MOST = 4000;
+const MOST = 9000;
 const BOX = 40;
 /** New ash (g/m2 in a minute) with which all flakes are drawn. */
 const MANY = 2;
