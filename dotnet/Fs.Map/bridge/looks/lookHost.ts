@@ -28,6 +28,8 @@ import { UndergrowthLook } from './land/undergrowthLook';
 import { prepareShaders } from './prepare';
 import { DetailControl } from './stepDown';
 import { SkyLook } from './sky/skyLook';
+import { WindLook } from './sky/windLook';
+import type { WeatherSeries } from '../../../../src/core/types';
 import { VolumeLook } from './volume/volumeLook';
 
 /** From this drawing order on, things lie over the smoke: arrows, names, icons (renderOrder in src/render). */
@@ -118,7 +120,7 @@ export class LookHost {
   /** While measuring only the measured frames are drawn: a frame of the map's own loop in between would be waited for as well. */
   private turn: 'all' | 'none' | 'mine' = 'all';
 
-  constructor(private readonly inside: SceneInside, tier: 'low' | 'medium' | 'high' = 'high') {
+  constructor(private readonly inside: SceneInside, tier: 'low' | 'medium' | 'high' = 'high', weather: () => { series: WeatherSeries; start: number } | null = () => null) {
     const r = inside.renderer;
     const gl = r.getContext() as WebGL2RenderingContext;
     this.unavailable = !gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float') ? 'The graphics card cannot draw into a picture with fine steps.'
@@ -140,6 +142,8 @@ export class LookHost {
     this.add(new PlantFlamesLook(inside, this.plants, this.view, this.fields, tier));
     this.add(new EmberLook(this.view));
     this.add(new FineLook(this.view));
+    // Before the sky: its haze and the shade of the smoke lie over the dust as well.
+    this.add(new WindLook(this.fields, weather));
     this.add(new SkyLook(this.view, this.fields));
     this.add(new HotAirLook(this.view, this.fields));
     this.add(new FilmLook());

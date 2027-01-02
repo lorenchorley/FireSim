@@ -63,13 +63,14 @@ async function main(): Promise<void> {
   map.setLayers({ insightMarkers: false, isochroneMinutes: 0, wind: 'off', embers: params.get('embers') !== '0', vegetation: params.get('trees') !== '0', ...(params.get('overlay') ? { overlay: params.get('overlay') } : {}) } as any);
   view = (window as any).__firesim.view as SceneView;
   setSize(params.get('size') ?? '');
-  // The recorded runs start at noon.
+  // The recorded runs start at noon, those of four hours at 14:00 (summer time in the east of Australia).
+  const begins = (scenario.startTime / 3600e3 + 11) % 24;
   const setHour = (hour: number): void => {
-    view.setStartTime(scenario.startTime + (hour - 12) * 3600e3);
+    view.setStartTime(scenario.startTime + (hour - begins) * 3600e3);
     (el('hour') as HTMLInputElement).value = String(hour);
     el('clock').textContent = ` ${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`;
   };
-  setHour(12 + (params.get('night') ? 12 : Number(params.get('hours') ?? 0)));
+  setHour(begins + (params.get('night') ? 12 : Number(params.get('hours') ?? 0)));
   const snaps = await Promise.all(packed.snaps.map(async (s) => {
     const m = decodeValue(await open(s.data)) as any;
     const snap = m.snapshot ?? m;
