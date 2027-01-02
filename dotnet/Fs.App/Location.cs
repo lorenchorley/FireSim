@@ -60,7 +60,7 @@ public static class Location
 
     /// <summary>
     /// Inside NSW or not, and the demo site whose bundled 9 km square holds the position well inside. <c>SouthHint</c>: the
-    /// position is in NSW once its latitude is made negative ("33.7, 150.3" typed without the minus sign).
+    /// position is in NSW or the ACT once its latitude is made negative ("33.7, 150.3" typed without the minus sign).
     /// </summary>
     public static PlaceDescription DescribePlace(LatLon p)
     {
@@ -78,7 +78,7 @@ public static class Location
 
         var covers = best < DemoSites.DemoExtentM / 2 - 1500;
         var inNsw = Nsw.IsInNsw(p);
-        return new(inNsw, covers ? nearDemo : null, best, !inNsw && p.Lat > 0 && Nsw.IsInNsw(new LatLon { Lat = -p.Lat, Lon = p.Lon }));
+        return new(inNsw, covers ? nearDemo : null, best, p.Lat > 0 && Nsw.IsInNswOrAct(new LatLon { Lat = -p.Lat, Lon = p.Lon }));
     }
 
     public static FixDescription DescribeFix(LatLon p, double accuracy)

@@ -6,7 +6,7 @@ namespace Fs.App;
 
 public static partial class Nsw
 {
-    /// <summary>[lon, lat] vertices of a coarse NSW/ACT outline, clockwise from the north-west corner. A hint, not a legal boundary.</summary>
+    /// <summary>[lon, lat] vertices of a coarse outline of NSW with the ACT inside it, clockwise from the north-west corner. A hint, not a legal boundary.</summary>
     public static readonly IReadOnlyList<(double X, double Y)> NSW_OUTLINE =
     [
         (141.0, -29.0), // Cameron Corner
@@ -47,6 +47,44 @@ public static partial class Nsw
         (141.0, -34.0),
     ];
 
+    /// <summary>
+    /// [lon, lat] vertices of the Australian Capital Territory, which is not in NSW, clockwise from its northern point. Drawn by hand
+    /// from known places and the four extreme points of the territory, with no boundary data set: expect errors of a few kilometres,
+    /// so a place that near to the border can come out on the wrong side. A hint, not a legal boundary.
+    /// </summary>
+    public static readonly IReadOnlyList<(double X, double Y)> ACT_OUTLINE =
+    [
+        (149.08, -35.124), // northern point, beyond Hall
+        (149.15, -35.15),
+        (149.21, -35.20),
+        (149.25, -35.23),
+        (149.32, -35.28),
+        (149.399, -35.317), // eastern point, Kowen
+        (149.32, -35.335),
+        (149.25, -35.33),
+        (149.22, -35.338), // Oaks Estate, beside Queanbeyan
+        (149.19, -35.355),
+        (149.18, -35.40),
+        (149.15, -35.45),
+        (149.135, -35.50),
+        (149.14, -35.56), // Williamsdale
+        (149.10, -35.60),
+        (149.09, -35.66),
+        (149.09, -35.73),
+        (149.05, -35.79),
+        (148.99, -35.87),
+        (148.92, -35.921), // southern point
+        (148.88, -35.87),
+        (148.89, -35.76),
+        (148.82, -35.72),
+        (148.765, -35.65), // western side, Mount Bimberi
+        (148.77, -35.53), // Mount Ginini
+        (148.78, -35.45),
+        (148.81, -35.39),
+        (148.805, -35.31), // Mount Coree
+        (148.90, -35.23),
+    ];
+
     /// <summary>Ray-casting point-in-polygon on (x, y) vertices.</summary>
     public static bool PointInPolygon(double x, double y, IReadOnlyList<(double X, double Y)> poly)
     {
@@ -61,7 +99,11 @@ public static partial class Nsw
         return inside;
     }
 
-    public static bool IsInNsw(LatLon p) => PointInPolygon(p.Lon, p.Lat, NSW_OUTLINE);
+    /// <summary>In NSW, and so where its fuel, fire-history and vegetation data are. The Australian Capital Territory is not.</summary>
+    public static bool IsInNsw(LatLon p) => IsInNswOrAct(p) && !PointInPolygon(p.Lon, p.Lat, ACT_OUTLINE);
+
+    /// <summary>In the outline with the ACT inside it: "is this the part of the country where the app is used?".</summary>
+    public static bool IsInNswOrAct(LatLon p) => PointInPolygon(p.Lon, p.Lat, NSW_OUTLINE);
 
     public static bool IsValidLatLon(double lat, double lon) =>
         double.IsFinite(lat) && double.IsFinite(lon) && Math.Abs(lat) <= 90 && Math.Abs(lon) <= 180;
