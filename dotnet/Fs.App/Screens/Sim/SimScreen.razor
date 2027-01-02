@@ -18,10 +18,11 @@
 @inject OwnSpeeds Speeds
 
 <div class="screen sim-screen hand-right" data-testid="sim" data-tool="@ToolWord(U.Tool)" @ref="_root">
+    <link rel="stylesheet" href="_content/Fs.App/css/sim-select.css" />
     <div class="scene-host" data-testid="scene" @ref="_host"></div>
     <div class="map-dim" aria-hidden="true"></div>
     <svg class="annotations" aria-hidden="true"></svg>
-    <div class="draw-layer" data-testid="draw-layer" aria-label="Drawing area — drag your finger to draw" hidden="@(!U.Drawing)"></div>
+    <div class="draw-layer" data-testid="draw-layer" aria-label="@($"Drawing area — drag {ThisDevice.Say("your finger", "the mouse")} to draw")" hidden="@(!U.Drawing)"></div>
     <div class="crosshair" aria-hidden="true" hidden="@(!WantsCrosshair)"><Icon Name="crosshair" Size="44" /></div>
     @* SLOT U5/V "air-marks": marks of the air views over the map (they go with their own component, not into the U3 annotations svg). *@
     <SimSlot Name="air-marks" />
@@ -284,7 +285,7 @@
         };
         if (view.Kind == "3d")
         {
-            _picture = new PictureControl(Settings, Prefs, new ScenePictureMap(view), Warmth, Clock, computer, guess, start,
+            _picture = new PictureControl(Settings, Prefs, new ScenePictureMap(view, () => _session?.State.Get().Snapshot), Warmth, Clock, computer, guess, start,
                 layers => _ctx.SetLayers(l => With(l, layers)), notice => _ = InvokeAsync(() => Notice(notice)));
             OpenMap.Current = _picture;
         }
@@ -528,7 +529,7 @@
         if (s.Tool == id && (s.PanelOpen || id == ToolId.Why))
         {
             ClosePanel();
-            if (id == ToolId.Why) Host.Announce("Tap anywhere on the map to see why the fire behaves as it does there.");
+            if (id == ToolId.Why) Host.Announce($"{ThisDevice.TapTitle} anywhere on the map to see why the fire behaves as it does there.");
             return;
         }
 

@@ -1009,7 +1009,7 @@ public static class ModelInfo
             "layers", "Layers and what they show", "Every map layer: drawn on the ground, as objects, or through the air, and how fine it is.",
             [new CardLayers(input.Layers?.Dimensions ?? [], input.Layers?.Groups ?? [])], false));
         sections.Add(new ModelSection(
-            "engine", "Speed and memory right now", mode == "live" ? "Four live numbers; the full statistics are one tap away." : "Live values appear here during a run.",
+            "engine", "Speed and memory right now", mode == "live" ? $"Four live numbers; the full statistics are one {ThisDevice.Tap} away." : "Live values appear here during a run.",
             EngineFacts(input, e), mode == "live"));
         sections.Add(new ModelSection("words", "Words used", "The technical words on this page in plain English.", [new CardGlossary([.. GLOSSARY])], false));
         var subtitle = mode switch

@@ -270,7 +270,7 @@ public sealed class MapsLinkTests
     [TestMethod]
     [TestCategory("MapLinks")]
     [DataRow("https://www.google.com/maps/dir/Sydney/Katoomba/", "This link is a route. Open the place and share that.", null)]
-    [DataRow("https://www.google.com/maps/place/Mount+Tomah/data=!4m2!3m1!1s0x6b:0x50", LocationMessages.NoCoordinates, "Mount Tomah")]
+    [DataRow("https://www.google.com/maps/place/Mount+Tomah/data=!4m2!3m1!1s0x6b:0x50", "This link names a place but does not say where it is. Open it in Google Maps, touch and hold the spot to drop a pin, then share that.", "Mount Tomah")]
     [DataRow("-33,5447 150,4097", LocationMessages.CommaDecimals, null)]
     [DataRow("-33,5447; 150,4097", LocationMessages.CommaDecimals, null)]
     [DataRow("the shed behind the hall", LocationMessages.NotRecognised, null)]

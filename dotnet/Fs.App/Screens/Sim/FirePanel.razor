@@ -14,7 +14,7 @@
             <Segmented TValue="string" Label="Size of the fire now" HideLabel="true" Options="Sizes" Value="@U.FirePointRadius.ToString(CultureInfo.InvariantCulture)"
                        ValueChanged="v => Ctx.Ui.Set(s => s with { FirePointRadius = double.Parse(v, CultureInfo.InvariantCulture) })" />
         }
-        <p class="hint">@(U.FireInput == FireInput.Point ? "Tap the map where the fire is (size across), or aim the crosshair." : "Draw along the fire edge with your finger. The map is locked while drawing.")</p>
+        <p class="hint">@(U.FireInput == FireInput.Point ? $"{ThisDevice.TapTitle} the map where the fire is (size across), or aim the crosshair." : $"{ThisDevice.Say("Draw along the fire edge with your finger", "Hold the mouse button down and draw along the fire edge")}. The map is locked while drawing.")</p>
         @if (U.FireInput == FireInput.Point)
         {
             <Button Label="Mark at crosshair" Icon="crosshair" TestId="use-crosshair" OnClick="Crosshair" />
@@ -60,7 +60,7 @@
     private static readonly IReadOnlyList<Option<IgnitionOrigin>> Origins =
         [new(IgnitionOrigin.Observed, "Fire now"), new(IgnitionOrigin.Spot, "Spot fire"), new(IgnitionOrigin.Backburn, "Back burn")];
     private static readonly IReadOnlyList<Option<FireInput>> Inputs =
-        [new(FireInput.Point, "Tap a point", Icon: "point"), new(FireInput.Line, "Draw a line", Icon: "line")];
+        [new(FireInput.Point, $"{ThisDevice.TapTitle} a point", Icon: "point"), new(FireInput.Line, "Draw a line", Icon: "line")];
     private static readonly IReadOnlyList<Option<string>> Sizes = [new("20", "≈ 40 m"), new("40", "≈ 80 m"), new("100", "≈ 200 m")];
 
     [CascadingParameter] public SimContext Ctx { get; set; } = default!;

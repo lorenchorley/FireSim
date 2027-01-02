@@ -1,8 +1,11 @@
 // Settings, "Graphics" (a computer): which looks and which detail each quality gives, what one press changes, and what the
 // measurement says. Pure functions on the list of Fs.Map/MapLooks.cs. No TypeScript behind it (docs/plans/dotnet/GRAPHICS.md).
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Fs.Map;
+using Fs.Solver.Core;
 
 namespace Fs.App;
 
@@ -39,6 +42,9 @@ public static class GraphicsModel
     public const double HEAVY_FROM_MS = 8.3;
     /// <summary>"Everything" is the start value when one picture with all looks at the finest detail takes no longer than this (ms): three quarters of the 33 ms, the rest is for the screens and new pictures of the fire.</summary>
     public const double EVERYTHING_UP_TO_MS = 25;
+    /// <summary>A measurement chooses the start value only with this much burning edge on the map (km). With a small fire the costly looks have little to draw. The studied demo fires have
+    /// 2.5 km of edge while they are still small and 16 km or more when they are large (studies/adaptive-simulation-quality, hours 1 and 2); 5 km lies between.</summary>
+    public const double FIRE_FROM_KM = 5;
 
     /// <summary>The detail of the looks: 0 is the finest, 3 the coarsest (bridge/looks/stepDown.ts).</summary>
     public static int DetailOf(GraphicsQuality quality) => quality switch { GraphicsQuality.Everything => 0, GraphicsQuality.Light => 2, _ => 1 };
@@ -61,9 +67,9 @@ public static class GraphicsModel
         return offered;
     }
 
-    /// <summary>The start value: "Everything" on a computer whose measured speed allows it, otherwise "Balanced".</summary>
+    /// <summary>The start value: "Everything" on a computer whose measured speed with enough fire allows it, otherwise "Balanced".</summary>
     public static GraphicsQuality Start(LookMeasurement? measured) =>
-        measured?.EverythingMs is { } ms && ms <= EVERYTHING_UP_TO_MS ? GraphicsQuality.Everything : GraphicsQuality.Balanced;
+        measured is { EnoughFire: true, EverythingMs: <= EVERYTHING_UP_TO_MS } ? GraphicsQuality.Everything : GraphicsQuality.Balanced;
 
     /// <param name="older">The list of the older preference "looks", null without one. It holds as long as nothing was chosen here.</param>
     public static GraphicsNow Resolve(GraphicsChoice choice, LookMeasurement? measured, IReadOnlyList<string>? older = null, IReadOnlyList<MapLook>? list = null)
@@ -207,6 +213,8 @@ public sealed record LookMeasurement
     public double PlainMs { get; init; }
     /// <summary>One picture with all looks at the finest detail (ms).</summary>
     public double? EverythingMs { get; init; }
+    /// <summary>How much burning edge was on the map (km, <see cref="BurningKm"/>); null when it is not known.</summary>
+    public double? FireKm { get; init; }
     /// <summary>What each look adds to a picture (ms), by its id; a part: what it adds to the looks that it needs; the small extras together under <see cref="GraphicsModel.SMALL"/>.</summary>
     public IReadOnlyDictionary<string, double> MoreMs { get; init; } = new Dictionary<string, double>();
 
@@ -239,13 +247,13 @@ public sealed record LookMeasurement
     }
 
     /// <summary>Null when the map did not answer every line of the plan: it was stopped, or it cannot draw the looks.</summary>
-    public static LookMeasurement? From(IReadOnlyList<MeasureStep> plan, IReadOnlyList<LookCost> costs, string? chip, string version)
+    public static LookMeasurement? From(IReadOnlyList<MeasureStep> plan, IReadOnlyList<LookCost> costs, string? chip, string version, double? fireKm = null)
     {
         if (costs.Count != plan.Count || plan.Where((p, i) => !p.Looks.SequenceEqual(costs[i].Looks)).Any()) return null;
         var ms = plan.Select((p, i) => (p.Key, costs[i].FrameMs)).ToDictionary(x => x.Key, x => x.FrameMs);
         return new LookMeasurement
         {
-            Chip = chip, Version = version, PlainMs = ms[PLAIN], EverythingMs = ms[EVERYTHING],
+            Chip = chip, Version = version, FireKm = fireKm, PlainMs = ms[PLAIN], EverythingMs = ms[EVERYTHING],
             MoreMs = plan.Where(p => p.Key is not (PLAIN or EVERYTHING)).ToDictionary(p => p.Key, p => Math.Round(Math.Max(0, ms[p.Key] - ms[p.Over]), 2)),
         };
     }
@@ -257,6 +265,17 @@ public sealed record LookMeasurement
         if (m is null || m.MoreMs is null || m.Version != BuildInfo.APP_VERSION) return null;
         return chip is null || m.Chip is null || m.Chip == chip ? m : null;
     }
+
+    /// <summary>There was enough fire on the map to choose a quality from this.</summary>
+    [JsonIgnore]
+    public bool EnoughFire => FireKm >= GraphicsModel.FIRE_FROM_KM;
+
+    /// <summary>The burning edge of the fire (km): the length of its whole edge, but no more than its burning cells side by side, because an edge that is burnt out draws no flames.</summary>
+    public static double BurningKm(SimSnapshot? fire) => fire is null ? 0 : Math.Min(fire.Stats.PerimeterKm, fire.Stats.BurningCells * fire.Fire.Grid.CellSize / 1000);
+
+    /// <summary>What was missing, null when there was enough fire.</summary>
+    public string? FireMissing() => EnoughFire ? null : string.Create(CultureInfo.InvariantCulture,
+        $"{(FireKm is not { } km ? "it is not known how much fire was on the map" : km <= 0 ? "no fire was burning on the map" : $"the fire was too small, {(km < 0.1 ? "less than 0.1" : $"about {Math.Floor(km * 10) / 10:0.#}")} km of burning edge")}. It takes {GraphicsModel.FIRE_FROM_KM:0.#} km");
 
     public double? MoreOf(string key) => MoreMs.TryGetValue(key, out var ms) ? ms : null;
 }

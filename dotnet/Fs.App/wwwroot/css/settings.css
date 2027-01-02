@@ -3,4 +3,7 @@
 .settings-plain[disabled] { opacity: 0.6; }
 .settings-parts { margin: var(--sp-2) 0 0 var(--sp-4); padding-left: var(--sp-2); border-left: 2px solid var(--outline-variant); }
 .settings-parts .toggle:has(input:disabled) { opacity: 0.6; }
+/* The parts of a switch stand inside its list, between two switches. */
+.card-list > .settings-parts { margin-top: 0; background: transparent; }
+.card-list > .settings-parts + .toggle { border-top: 1px solid var(--divider); }
 .settings-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-2) 0; }

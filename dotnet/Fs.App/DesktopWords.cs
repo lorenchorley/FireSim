@@ -26,9 +26,9 @@ public static partial class DesktopWords
         $"This device would not build the {(level == DesktopDetailLevel.Finer ? "Finer" : "Finest")} level: it runs the standard detail.";
     public const string RESTARTED_HERE = "Running on this device again, from the start.";
     public const string CONTINUE_BUSY = "Starting on this device…";
-    public const string CONTINUE_FAILED = "This device could not start the run. Tap to try again.";
-    public const string CLOSED_LINK_HELP =
-        "Tap “Continue on this device” to run this scenario again here, from the start, with the fires and changes you marked. If this device cannot run the finer grid of this run, the button offers the standard detail instead. Until then the view keeps what the desktop had computed. Or open the menu (top left) and start a new scenario.";
+    public static string CONTINUE_FAILED => $"This device could not start the run. {ThisDevice.TapTitle} to try again.";
+    public static string CLOSED_LINK_HELP =>
+        $"{ThisDevice.TapTitle} “Continue on this device” to run this scenario again here, from the start, with the fires and changes you marked. If this device cannot run the finer grid of this run, the button offers the standard detail instead. Until then the view keeps what the desktop had computed. Or open the menu (top left) and start a new scenario.";
 
     /// <summary>The sentence under the Engine chips.</summary>
     public static class ENGINE_HINT
