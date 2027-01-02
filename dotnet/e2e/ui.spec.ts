@@ -706,6 +706,9 @@ test.describe('with a mouse', () => {
     expect(await dragged(page, page.getByTestId('play'), onMap), 'from a button').toBe('');
 
     await page.getByTestId('tab-help').click();
+    await page.getByTestId('sheet-grip').click();
+    await page.getByTestId('sheet-grip').click();
+    await expect(page.getByTestId('dock')).toHaveAttribute('data-detent', 'full');
     const step = page.locator('#panel-help .howto li').first();
     await expect(step).toBeVisible();
     expect(await dragged(page, step)).toContain('the map');
