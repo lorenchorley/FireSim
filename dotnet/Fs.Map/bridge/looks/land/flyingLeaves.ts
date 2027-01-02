@@ -8,7 +8,7 @@ import { GROUND_READ } from '../fieldsGlsl';
 import { WIND_READ } from './plantWind';
 
 /** Side of the square around the eye (m). */
-export const SQUARE_M = 110;
+export const SQUARE_M = 64;
 /** Parts of the speed of the wind that they move with. */
 const SPEEDS = [0.5, 0.7, 0.9] as const;
 /** Higher above the ground than this the eye sees none of them (m). */
@@ -67,14 +67,14 @@ void main() {
   vec3 c;
   if (vDust > 0.5) {
     if (r >= 1.0) discard;
-    a = 0.13 * (1.0 - r) * (1.0 - r) * vPart;
+    a = 0.2 * (1.0 - r) * (1.0 - r) * vPart;
     c = vec3(0.60, 0.49, 0.36);
   } else {
     // Pointed at both ends.
     if (abs(vAt.y) > 1.0 - vAt.x * vAt.x) discard;
     a = 1.0;
     float one = fract(vSeed * 3.7);
-    c = one < 0.5 ? vec3(0.20, 0.085, 0.03) : one < 0.75 ? vec3(0.30, 0.20, 0.085) : vec3(0.10, 0.12, 0.04);
+    c = one < 0.5 ? vec3(0.34, 0.16, 0.06) : one < 0.75 ? vec3(0.46, 0.33, 0.15) : vec3(0.17, 0.19, 0.07);
   }
   c = fsDisplay(c * (uSunColour * uSunI * 0.55 + uSkyAmb * uAmbI) / LIGHT_REF);
   gl_FragColor = vec4(fsFog(c, vDist), a);
