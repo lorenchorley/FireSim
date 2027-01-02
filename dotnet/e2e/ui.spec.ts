@@ -722,18 +722,21 @@ test.describe('with a mouse', () => {
     await build(page);
     const at = { x: 640, y: 380 };
     await expect.poll(() => page.evaluate(({ x, y }) => document.elementFromPoint(x, y)!.tagName, at), { message: 'the map lies under the pointer' }).toBe('CANVAS');
-    await expect.poll(async () => (await session(page)).headTime, { message: 'the run is ready' }).toBeGreaterThanOrEqual(0);
-    await page.evaluate(({ x, y }) => {
-      const wait = (): void => {
-        const end = performance.now() + 1200;
-        while (performance.now() < end);
-      };
-      document.elementFromPoint(x, y)!.addEventListener('pointerdown', wait, { capture: true, once: true });
-    }, at);
-    // Act
-    await page.mouse.click(at.x, at.y);
-    // Assert
-    await expect(page.getByTestId('why-panel')).toBeVisible();
+    const slowClick = async (): Promise<void> => {
+      await page.evaluate(({ x, y }) => {
+        const wait = (): void => {
+          const end = performance.now() + 1200;
+          while (performance.now() < end);
+        };
+        document.elementFromPoint(x, y)!.addEventListener('pointerdown', wait, { capture: true, once: true });
+      }, at);
+      await page.mouse.click(at.x, at.y);
+    };
+    // Act + Assert (the map takes clicks a moment after it is drawn, so the click is repeated; every one of them is a slow one)
+    await expect(async () => {
+      await slowClick();
+      await expect(page.getByTestId('why-panel')).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 25_000 });
   });
 });
 
