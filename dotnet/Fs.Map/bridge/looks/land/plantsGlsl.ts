@@ -5,6 +5,7 @@
 import { FOG, NOISE, TONEMAP } from '../../../../../src/render/glsl';
 import { LEAF_TILES } from '../../../../../src/render/treeTextures';
 import { ROOM_SHADER } from './plantPlan';
+import { WIND_BEND, WIND_READ } from './plantWind';
 import { SHEET_SIDE, SpeciesTile } from './species/leafSheet';
 
 /** Width of the pictures that hold the plants. */
@@ -71,6 +72,8 @@ uniform vec3 uSwayAmp;
 
 /** Whole plants that are left out: outside the picture, in front of the eye, or in the way of a map seen from above. They go one by one. */
 const LEFT_OUT = /* glsl */ `
+${WIND_READ}
+${WIND_BEND}
 float shown(vec3 base, float H, float W, vec3 toCam, float dist, float chance) {
   vec4 cv = viewMatrix * vec4(base + vec3(0.0, 0.5 * H, 0.0), 1.0);
   float depth = -cv.z, rad = float(${ROOM_SHADER[0]}) * max(H, W);
@@ -84,8 +87,10 @@ float shown(vec3 base, float H, float W, vec3 toCam, float dist, float chance) {
   if (nearR > 0.0) all = min(all, smoothstep(0.45 * nearR, nearR, dist));
   return smoothstep(0.0, 0.12, all * 1.12 - chance);
 }
-vec3 leanOf(vec3 base, float h01, float H, vec2 chance) {
+/** With H18 the wind of the place of the plant; without it that of today: one wind for the whole map. */
+vec3 leanOf(vec3 base, float h01, float H, vec2 chance, float sail) {
   if (uSway < 0.5) return vec3(0.0);
+  if (uWindOn > 0.5) return windBend(vec2(base.x, -base.z), h01, H, chance, sail);
   float gust = uSwayAmp.y + uSwayAmp.z > 0.0 ? 0.65 + 0.35 * sin(uClock * 0.41 + base.x * 0.013 + base.z * 0.011) : 0.825;
   float swing = sin(uClock * (0.75 + 0.4 * chance.y) + chance.x * 40.0 + base.x * 0.02);
   vec2 d = uWindDir * (uSwayAmp.x * gust + uSwayAmp.y * swing * gust) * pow(clamp(h01, 0.0, 1.0), 1.7) * H;
@@ -166,10 +171,12 @@ void main() {
   n = normalize(vec3(n.x / W, n.y / H, n.z / W) * min(W, H));
   n = vec3(cs * n.x - sn * n.z, n.y, sn * n.x + cs * n.z);
   if (part < 0.5) sp.y -= 0.5 * (1.0 - smoothstep(0.0, 0.03, lp.y));                          // roots: no gap where the ground dips
-  sp += leanOf(base, lp.y, H, chance);
+  float sail = sailOf(b.age, b.crown, uLow, b.scorch);
+  sp += leanOf(base, lp.y, H, chance, sail);
   if (leaves && uSway > 0.5) {
-    float f = uSwayAmp.z * W * 0.8;
-    sp += vec3(sin(uClock * 3.3 + position.x * 21.0 + chance.x * 9.0), 0.4 * sin(uClock * 2.3 + position.y * 17.0), sin(uClock * 2.9 + position.z * 19.0 + chance.y * 7.0)) * f;
+    float f = uSwayAmp.z * W * 0.8, clock = uClock;
+    if (uWindOn > 0.5) { f = uWindMoves * 0.04 * windPull(1.6 * length(windAt(place.xy))) * (0.4 + gustAt(place.xy)) * W * sail; clock = uWindClock; }
+    sp += vec3(sin(clock * 3.3 + position.x * 21.0 + chance.x * 9.0), 0.4 * sin(clock * 2.3 + position.y * 17.0), sin(clock * 2.9 + position.z * 19.0 + chance.y * 7.0)) * f;
   }
   vec3 world = base + sp;
   vN = n;
@@ -430,7 +437,7 @@ void main() {
   vec3 sp = right * (c.x * tile.x * H * wide) + up * (c.y * tile.y * H) + vec3(0.0, 0.5 * H, 0.0);
   sp *= all;
   if (low > 0.5 && b.age > 0.0) sp.y *= mix(1.0, 0.62, smoothstep(10.0, 90.0, b.age));
-  vec3 lean = leanOf(base, clamp(sp.y / H, 0.0, 1.0), H, chance), world = base + sp + lean;
+  vec3 lean = leanOf(base, clamp(sp.y / H, 0.0, 1.0), H, chance, sailOf(b.age, b.crown, low, b.scorch)), world = base + sp + lean;
   vCard = c;
   vUv = (vec2(side + float(row) * 4.0, tile.z) + 0.5 + 0.5 * c * vec2(chance.y > 0.5 ? 1.0 : -1.0, 1.0)) / uTiles;
   vec3 tint = pow(colour.rgb, vec3(2.2));

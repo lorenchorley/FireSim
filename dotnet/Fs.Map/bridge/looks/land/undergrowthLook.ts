@@ -16,6 +16,7 @@ import { inPicture } from './plantPlan';
 import { geometryOf, landSheet, withPlants } from './plantParts';
 import { PLANT_FRAG, PLANT_VERT } from './plantsGlsl';
 import { PlantTable } from './plantStore';
+import type { PlantWind } from './plantWind';
 import { fernClump, grassPatch, strapClump, tussock, twigClump } from './smallPlants';
 import { undergrowthSteps, type UnderAsk } from './undergrowth';
 
@@ -88,8 +89,9 @@ export class UndergrowthLook implements Look {
   /** For the measuring page. */
   readonly counts = { plants: 0, drawn: 0, triangles: 0 };
 
-  constructor(private readonly inside: SceneInside, private readonly damp: DampMap, private readonly tier: 'low' | 'medium' | 'high' = 'high') {
+  constructor(private readonly inside: SceneInside, private readonly damp: DampMap, wind: PlantWind, private readonly tier: 'low' | 'medium' | 'high' = 'high') {
     this.group.name = 'look-undergrowth';
+    Object.assign(this.u, wind.u);
     this.group.visible = false;
   }
 

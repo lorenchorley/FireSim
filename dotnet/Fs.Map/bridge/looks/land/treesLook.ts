@@ -21,6 +21,7 @@ import { CLOSE_PX, inPicture, planPlants, type PlanLimits } from './plantPlan';
 import { SPECIES_STEP } from './plantsGlsl';
 import { PlantStock, type Drawn } from './plantStock';
 import type { PlantStore } from './plantStore';
+import type { PlantWind } from './plantWind';
 import { SPECIES } from './species/speciesModels';
 import { SPECIES_CLOSE_PX, SpeciesSheets, SpeciesStock } from './speciesStock';
 
@@ -77,8 +78,9 @@ export class TreesLook implements Look {
   /** For the measuring page, which finds it at the group: calls and triangles of the last picture, the place of the species that stand, the longest piece of work (ms). */
   readonly counts = { close: 0, simple: 0, far: 0, triangles: 0, calls: 0, place: null as string | null, longest: 0 };
 
-  constructor(private readonly inside: SceneInside, private readonly store: PlantStore, private readonly damp: DampMap, private readonly tier: 'low' | 'medium' | 'high' = 'high') {
+  constructor(private readonly inside: SceneInside, private readonly store: PlantStore, private readonly damp: DampMap, wind: PlantWind, private readonly tier: 'low' | 'medium' | 'high' = 'high') {
     this.group.name = 'look-plants';
+    Object.assign(this.u, wind.u);
     // The page for measuring reads the counts; pictures from a slow browser give more time for each frame.
     Object.assign(this.group.userData, { look: this, counts: this.counts, workMs: WORK_MS });
     this.group.visible = false;

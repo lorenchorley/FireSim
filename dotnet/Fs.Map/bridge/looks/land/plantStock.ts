@@ -36,7 +36,8 @@ export abstract class Stock {
   protected readonly bases: THREE.BufferGeometry[] = [];
   protected readonly textures: THREE.Texture[] = [];
   private readonly materials: THREE.ShaderMaterial[] = [];
-  protected readonly card = new THREE.PlaneGeometry(1, 1);
+  /** In three parts up its height: a far plant bends on the same curve as its mesh (plantWind.ts). */
+  protected readonly card = new THREE.PlaneGeometry(1, 1, 1, 3);
   protected pictures: PlantPictures | null = null;
 
   /** `uniforms`: light, fog, wind and the pictures that hold the plants; read by the shaders, never written here. */
