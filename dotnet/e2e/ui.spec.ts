@@ -695,11 +695,11 @@ test.describe('with a mouse', () => {
 
   test('a drag from a panel onto the map marks no words, and the Help words can still be marked', async ({ page }) => {
     await build(page);
-    await pickTool(page, 'why');
+    await pickTool(page, 'fire');
     const scene = (await page.getByTestId('scene').boundingBox())!;
     const onMap = { x: scene.x + scene.width * 0.5, y: scene.y + scene.height * 0.3 };
-    expect(await dragged(page, page.getByTestId('why-panel').locator('.hint').first(), onMap), 'from a panel').toBe('');
-    await page.getByTestId('why-panel').getByRole('button', { name: 'Close' }).click();
+    expect(await dragged(page, page.getByTestId('fire-panel').locator('.hint').first(), onMap), 'from a panel').toBe('');
+    await page.getByTestId('fire-panel').getByRole('button', { name: 'Close tool' }).click();
     expect(await dragged(page, page.getByTestId('tab-help'), onMap), 'from a button').toBe('');
 
     await page.getByTestId('tab-help').click();
