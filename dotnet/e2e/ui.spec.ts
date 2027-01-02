@@ -714,3 +714,4 @@ test.describe('with a mouse', () => {
     expect(await dragged(page, step)).toContain('the map');
   });
 });
+
