@@ -381,6 +381,6 @@ public sealed class ScreenTests
         var lines = CliffWords.Mark(photo);
 
         // Assert
-        CollectionAssert.AreEqual(new[] { "Cliff detail read from a photo", "A likeness, not a measurement. The fire does not use it.", "Photo: A. Walker, 2026-01-15" }, lines);
+        CollectionAssert.AreEqual(new[] { "Cliff detail read from a photo", "A likeness: places from the photo, depths guessed. The fire does not use it.", "Photo: A. Walker, 2026-01-15" }, lines);
     }
 }
