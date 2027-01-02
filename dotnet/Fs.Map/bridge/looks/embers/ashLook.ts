@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { FuelType, type SimSnapshot } from '../../../../../src/core/types';
 import { hash01 } from '../../../../../src/render/fields';
 import { coloursShown } from '../camera/cameraInside';
+import { GROUND_READ } from '../fieldsGlsl';
 import type { ComposePiece, Look, LookFrame, TodayPart } from '../lookTypes';
 import type { LookId } from '../looks';
 import { prepareShaders } from '../prepare';
@@ -47,6 +48,11 @@ vec3 h13Surface(vec3 c, vec3 place, float dist) {
   if (uH13On < 0.5) return c;
   float cover = simLayer(uH13Ash, uH13Box, place.xy);
   if (cover < 0.004) return c;
+  // It lies on ground and plants, not on a rock wall and not on the cut side of the map.
+  float ground = groundAt(place.xy);
+  if (place.z < ground - 12.0) return c;
+  vec2 rise = vec2(groundAt(place.xy + vec2(5.0, 0.0)) - groundAt(place.xy - vec2(5.0, 0.0)), groundAt(place.xy + vec2(0.0, 5.0)) - groundAt(place.xy - vec2(0.0, 5.0))) / 10.0;
+  cover *= 1.0 - smoothstep(0.8, 1.6, length(rise));
   float fine = 1.0 - smoothstep(60.0, 250.0, dist);
   cover = clamp(cover * (0.75 + 0.5 * simNoise(place.xy * 0.13) + fine * 0.5 * (simNoise(place.xy * 2.3) - 0.5)), 0.0, 1.0);
   // What glows or burns shows through.
@@ -113,7 +119,7 @@ export class AshLook implements Look {
   /** Part of the flakes that is drawn now. */
   falling = 0;
   readonly compose: ComposePiece = {
-    glsl: [SIM_LAYER_GLSL, ASH_GLSL], surface: 'h13Surface',
+    glsl: [GROUND_READ, SIM_LAYER_GLSL, ASH_GLSL], surface: 'h13Surface',
     uniforms: { uH13Ash: this.layer.texture, uH13Box: { value: this.layer.box }, uH13On: this.shown },
   }; // prettier-ignore
 
