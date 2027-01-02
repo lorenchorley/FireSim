@@ -1,4 +1,4 @@
-@* The Settings screen (src/ui/screens/settings.ts): display, simulation, data and transparency, safety, data and
+@* The Settings screen (src/ui/screens/settings.ts): display, the picture of the map, simulation, data and transparency, safety, data and
    licences, research references and about. The worked-out texts are in SettingsScreenModel. *@
 @implements IOverlayScreen
 @implements IAsyncDisposable
@@ -21,13 +21,19 @@
             <Segmented TValue="Handedness" Label="Tools menu for" Options="Hands" Value="s.Handedness" ValueChanged="@(v => Set(x => x with { Handedness = v }))" TestId="handedness" />
         </CardSection>
 
+        @* The picture of the map: one section on a computer, another on a phone. *@
+        @if (Host.Params.OnComputer)
+        {
+            <GraphicsSection Phone="_phone" />
+        }
+        else
+        {
+            <PhonePictureSection Phone="_phone" />
+        }
+
         <CardSection Title="Simulation" Icon="speed" Id="settings-simulation">
-            <Segmented TValue="PerformanceMode" Label="Performance" Options="Performances" Value="s.Performance" ValueChanged="@(v => Set(x => x with { Performance = v }))" TestId="performance" />
-            <p class="hint">@SettingsScreenModel.PerformanceHint()</p>
-            <Segmented TValue="PictureQuality" Label="Picture quality" Options="Qualities" Columns="2" Value="s.PictureQuality" ValueChanged="@(v => Set(x => x with { PictureQuality = v }))" TestId="picture-quality" />
-            <p class="hint">@SettingsScreenModel.PICTURE_QUALITY_HINT</p>
-            @{ var note = _phone is null ? null : SettingsScreenModel.PictureQualityNote(s.PictureQuality, s.Performance, _phone); }
-            <p class="hint" data-testid="picture-quality-note" aria-live="polite" hidden="@(note is null)">@note</p>
+            <Segmented TValue="PerformanceMode" Label="Performance of the simulation" Options="Performances" Value="s.Performance" ValueChanged="@(v => Set(x => x with { Performance = v }))" TestId="performance" />
+            <p class="hint">@SettingsScreenModel.PerformanceHint(Host.Params.OnComputer)</p>
             <Segmented TValue="double" Label="Picture interval (time step)" Options="TimeSteps" Columns="3" Value="s.TimeStep" ValueChanged="@(v => Set(x => x with { TimeStep = v }))" TestId="time-step" />
             <p class="hint">How much fire time each new picture covers, and how finely the timeline steps. Shorter shows more and computes more. With the 3-D atmosphere, 10 s and 30 s also make the calculation steps shorter, so the fire comes out a little different from the 1 minute run. Also in the time menu (tap the clock). Applies from the current time on.</p>
             <Segmented TValue="double" Label="Solver step limit (advanced)" Options="SolverSteps" Columns="2" Value="s.SolverStep" ValueChanged="@(v => Set(x => x with { SolverStep = v }))" TestId="solver-step" />
@@ -124,8 +130,6 @@
     private static readonly IReadOnlyList<Option<Handedness>> Hands = [new(Handedness.Right, "Right hand"), new(Handedness.Left, "Left hand")];
     private static readonly IReadOnlyList<Option<PerformanceMode>> Performances =
         [new(PerformanceMode.Battery, "Saver"), new(PerformanceMode.Auto, "Balanced"), new(PerformanceMode.Quality, "Detail")];
-    private static readonly IReadOnlyList<Option<PictureQuality>> Qualities =
-        [new(PictureQuality.Auto, "Auto"), new(PictureQuality.Low, "Low"), new(PictureQuality.Medium, "Medium"), new(PictureQuality.High, "High")];
     private static readonly IReadOnlyList<Option<double>> TimeSteps =
         [.. SettingsModel.TIME_STEPS.Select(sec => new Option<double>(sec, Format.FormatStepLabel(sec)))];
     private static readonly IReadOnlyList<Option<double>> SolverSteps =
@@ -163,7 +167,7 @@
         var build = BuildInfo.BuildId();
         return
         [
-            new("Version", BuildInfo.APP_VERSION),
+            new("Version", BuildInfo.VersionText(BuildInfo.Beta)),
             new("Build", build == "development" ? "Development server" : $"{build} ({BuildInfo.BUILD_MODE})"),
             new("Simulation engine", Host.Services.SimSource == "real" ? "Full model" : "Demo engine (mock)"),
             new("3-D view", Host.Params.MapKind == "3d" ? "Three.js (WebGL)" : "2-D map (mock or no WebGL)"),

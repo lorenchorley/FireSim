@@ -39,6 +39,23 @@ public interface IScreenAwake
     void Set(bool on);
 }
 
+/// <summary>How warm the phone is. NotKnown: this device does not say.</summary>
+public enum PhoneWarmth { NotKnown, Cool, Warm, Hot }
+
+/// <summary>The warmth of the phone, as its system reports it. The shell of a phone registers one; elsewhere it is not known.</summary>
+public interface IPhoneWarmth
+{
+    PhoneWarmth Now { get; }
+    /// <summary>May come on any thread.</summary>
+    event Action? Changed;
+}
+
+public sealed class UnknownWarmth : IPhoneWarmth
+{
+    public PhoneWarmth Now => PhoneWarmth.NotKnown;
+    public event Action? Changed { add { } remove { } }
+}
+
 /// <summary>
 /// This program runs the finer grids (20 m and 10 m cells) with its own engine. Only the Windows program registers one: a phone and a
 /// web page keep their limits.

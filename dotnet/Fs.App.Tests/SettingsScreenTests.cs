@@ -98,7 +98,7 @@ public sealed class SettingsScreenTests
     /// </summary>
     [TestMethod]
     [TestCategory("Screens")]
-    [DataRow("Auto picks from this phone's cores and memory; Detail also asks for High.")]
+    [DataRow("Auto picks from this computer's cores and memory; Detail also asks for High.")]
     [DataRow("High draws more terrain and trees and needs more memory")]
     [DataRow("lowers its resolution by itself if the frame rate stays under 30")]
     [DataRow("Applies to the next model you build.")]
@@ -179,6 +179,28 @@ public sealed class SettingsScreenTests
 
         // Assert
         Assert.AreEqual(package.RootElement.GetProperty("version").GetString(), version);
+    }
+
+    /// <summary>
+    /// What:  the version text of a trial version has its number and its day; a normal version has the number of the version only.
+    /// Why:   a report of a fault from a trial could not be told from one of the released program.
+    /// ELI18: A beta says that it is a beta, and from which day it is.
+    /// </summary>
+    [TestMethod]
+    [TestCategory("Screens")]
+    [DataRow("1", "2026-12-27", " beta 1, 27 December 2026")]
+    [DataRow("2", "", " beta 2")]
+    [DataRow(null, null, "")]
+    public void VersionText_BetaNumberAndDay_SaysBetaOnlyForABeta(string? number, string? day, string added)
+    {
+        // Arrange
+        var beta = BuildInfo.BetaText(number, day);
+
+        // Act
+        var text = BuildInfo.VersionText(beta);
+
+        // Assert
+        Assert.AreEqual(BuildInfo.APP_VERSION + added, text);
     }
 
     /// <summary>

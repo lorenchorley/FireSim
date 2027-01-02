@@ -1,0 +1,233 @@
+@* Settings, "Graphics": the picture of the map on a computer. New in .NET (docs/plans/dotnet/GRAPHICS.md). What each choice
+   gives is in GraphicsModel; the map hears of it through PictureControl. *@
+@using System.Globalization
+@using Fs.Map
+@implements IAsyncDisposable
+@inject SettingsStore Settings
+@inject Prefs Prefs
+@inject OpenMap OpenMap
+@inject IJSRuntime Js
+
+@{
+    var s = Settings.Get();
+    var choice = s.Graphics;
+    var now = GraphicsModel.Resolve(choice, _measured, Prefs.GetPref<string[]?>(MapLooks.PreferenceKey, null));
+    var busy = _progress is not null;
+    var lowered = GraphicsModel.LoweredText(OpenMap.Current?.LoweredByItself);
+}
+<link rel="stylesheet" href="_content/Fs.App/css/settings.css" />
+<CardSection Title="Graphics" Icon="image" Id="settings-graphics" TestId="graphics">
+    <p class="hint" data-testid="graphics-truth">These settings change the picture, never the fire. How finely the fire is calculated is set below, in Simulation.</p>
+    <fieldset class="settings-plain" disabled="@busy">
+        <legend class="sr-only">Graphics</legend>
+        <Segmented TValue="GraphicsQuality" Label="Quality" Options="Qualities(choice, now)" Columns="2" Value="now.Quality" ValueChanged="@(q => Set(c => c with { Quality = q }))" TestId="graphics-quality" />
+        <p class="hint" data-testid="graphics-why">@Why(now)</p>
+        <p class="hint" data-testid="graphics-lowered" hidden="@(lowered is null)">@lowered</p>
+
+        @foreach (var group in Enum.GetValues<LookGroup>())
+        {
+            var style = StyleOf(group);
+            var styles = GraphicsModel.Shown(LookControl.Style).Where(l => l.Style == style && l.Group == group).ToList();
+            var switches = GraphicsModel.Shown(LookControl.Switch).Where(l => l.Group == group).ToList();
+            if (styles.Count + switches.Count == 0) continue;
+            <h3 class="section-header settings-sub">@GraphicsModel.GroupTitle(group)</h3>
+            @if (styles.Count > 0)
+            {
+                <Segmented @key="style" TValue="string" Label="@(style == MapLooks.Flames ? "Style of the flames" : "Style of the smoke")" Options="Styles(styles)" Columns="2"
+                           Value="@(styles.FirstOrDefault(l => now.Looks.Contains(l.Id))?.Id ?? PLAIN)" ValueChanged="@(id => Set(c => GraphicsModel.Style(c, now, style!, id == PLAIN ? null : id)))" TestId="@($"style-{style}")" />
+            }
+            @foreach (var look in styles)
+            {
+                if (GraphicsModel.PartsOf(look.Id) is not { Count: > 0 } parts) continue;
+                <div class="list card-list settings-parts" role="group" aria-label="@($"Parts of: {look.Name}")" data-testid="@($"parts-{look.Id}")" @key="@($"parts-{look.Id}")">
+                    @foreach (var part in parts)
+                    {
+                        var missing = GraphicsModel.Missing(part, now.Looks);
+                        <Toggle @key="part.Id" Label="@part.Name" Value="now.Looks.Contains(part.Id)" Disabled="missing.Count > 0" TestId="@($"look-{part.Id}")"
+                                Description="@($"{part.Text} {(missing.Count > 0 ? $"Only with: {GraphicsModel.Names(missing).ToLowerInvariant()}." : $"Cost: {Cost(part.Id)}.")}")"
+                                ValueChanged="@(on => Set(c => GraphicsModel.Switch(c, now, part.Id, on)))" />
+                    }
+                </div>
+            }
+            @if (switches.Count > 0)
+            {
+                <div class="list card-list">
+                    @foreach (var look in switches)
+                    {
+                        <Toggle @key="look.Id" Label="@look.Name" Description="@($"{look.Text} Cost: {Cost(look.Id)}.")" Value="now.Looks.Contains(look.Id)"
+                                ValueChanged="@(on => Set(c => GraphicsModel.Switch(c, now, look.Id, on)))" TestId="@($"look-{look.Id}")" />
+                    }
+                </div>
+            }
+        }
+
+        <h3 class="section-header settings-sub">General</h3>
+        <div class="list card-list">
+            @if (GraphicsModel.Shown(LookControl.Small) is { Count: > 0 } small)
+            {
+                <Toggle Label="Small extras" Description="@($"{GraphicsModel.Names(small)}. Cost of all together: {Cost(GraphicsModel.SMALL)}.")" Value="small.Any(l => now.Looks.Contains(l.Id))"
+                        ValueChanged="@(on => Set(c => GraphicsModel.Switch(c, now, GraphicsModel.SMALL, on)))" TestId="look-small" />
+            }
+            <Toggle Label="Lower the detail when the map gets slow" Description="The map does it by itself, and a short notice says so."
+                    Value="choice.LowerWhenSlow" ValueChanged="@(on => Set(c => c with { LowerWhenSlow = on }))" TestId="lower-when-slow" />
+            <Toggle Label="Calm picture" Description="@(_calm ? "No trembling and no flicker. It is on because this computer is set to reduce motion." : "No trembling and no flicker.")"
+                    Value="_calm || choice.Calm" ValueChanged="@(on => Set(c => c with { Calm = on }))" Disabled="_calm" TestId="calm-picture" />
+        </div>
+        <Segmented TValue="PictureQuality" Label="Detail of the land" Options="Lands" Columns="2" Value="s.PictureQuality" ValueChanged="@(v => Settings.Set(x => x with { PictureQuality = v }))" TestId="picture-quality" />
+        <p class="hint">@SettingsScreenModel.PICTURE_QUALITY_HINT</p>
+        @{ var note = Phone is null ? null : SettingsScreenModel.PictureQualityNote(s.PictureQuality, s.Performance, Phone, "computer"); }
+        <p class="hint" data-testid="picture-quality-note" aria-live="polite" hidden="@(note is null)">@note</p>
+    </fieldset>
+
+    <h3 class="section-header settings-sub">Cost on this computer</h3>
+    <p class="hint">@CostHint()</p>
+    @if (busy)
+    {
+        <Button Label="Stop" Variant="tonal" OnClick="Stop" TestId="measure-stop" />
+    }
+    else
+    {
+        <Button Label="Measure on this computer" Icon="gauge" Variant="tonal" OnClick="Measure" Disabled="OpenMap.Current is null" TestId="measure-looks" />
+    }
+    <p class="hint" role="status" data-testid="measure-state">@(_progress ?? _said)</p>
+</CardSection>
+
+@code {
+    /// <summary>What the page says of the phone or computer; null until it is known.</summary>
+    [Parameter] public PhoneGuess? Phone { get; set; }
+
+    private const string PLAIN = "plain";
+    private static readonly IReadOnlyList<Option<PictureQuality>> Lands =
+        [new(PictureQuality.Auto, "Auto"), new(PictureQuality.Low, "Low"), new(PictureQuality.Medium, "Medium"), new(PictureQuality.High, "High")];
+
+    private sealed record Facts(string? Chip, bool Calm);
+
+    private LookMeasurement? _measured;
+    private PictureControl? _measuring;
+    private bool _calm;
+    private string? _progress;
+    private string? _said;
+    private bool _gone;
+
+    protected override void OnInitialized()
+    {
+        _measured = LookMeasurement.Load(Prefs);
+        OpenMap.Changed += Redraw;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        Facts facts;
+        try
+        {
+            await using var device = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Fs.App/js/device.js");
+            facts = await device.InvokeAsync<Facts>("picture");
+        }
+        catch (JSDisconnectedException)
+        {
+            return;
+        }
+
+        _calm = facts.Calm;
+        // Another graphics chip than the one that was measured: its numbers say nothing here.
+        if (_measured is not null && LookMeasurement.Load(Prefs, facts.Chip) is null)
+        {
+            _measured = null;
+            Prefs.SetPref<LookMeasurement?>(LookMeasurement.KEY, null);
+            if (OpenMap.Current is { } map) await map.Apply();
+        }
+
+        StateHasChanged();
+    }
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    private void Set(Func<GraphicsChoice, GraphicsChoice> change) => Settings.Set(x => x with { Graphics = change(x.Graphics) });
+
+    private static string? StyleOf(LookGroup group) => group switch { LookGroup.Fire => MapLooks.Flames, LookGroup.Smoke => MapLooks.Smoke, _ => null };
+
+    private string Cost(string key) => GraphicsModel.WeightWord(GraphicsModel.Weight(_measured?.MoreOf(key)));
+
+    private IReadOnlyList<Option<string>> Styles(IReadOnlyList<MapLook> styles) =>
+        [.. styles.Select(l => new Option<string>(l.Id, GraphicsModel.StyleWord(l.Id), $"Cost: {Cost(l.Id)}")), new(PLAIN, "Plain", "No extra cost")];
+
+    private static IReadOnlyList<Option<GraphicsQuality>> Qualities(GraphicsChoice choice, GraphicsNow now) => [.. GraphicsModel.Offered(choice, now.Quality).Select(q => q switch
+    {
+        GraphicsQuality.Everything => new Option<GraphicsQuality>(q, "Everything", "All looks, for a fast computer"),
+        GraphicsQuality.Balanced => new(q, "Balanced", "The main looks"),
+        GraphicsQuality.Light => new(q, "Light", "Cheap looks only"),
+        GraphicsQuality.Plain => new(q, "Plain", "The simple map"),
+        _ => new(q, "My own", "Your own switches"),
+    })];
+
+    private string Why(GraphicsNow now) => now switch
+    {
+        { Chosen: true, Quality: GraphicsQuality.Everything } => "Everything is a lot of work. In a large fire the map draws with less detail to keep up.",
+        { Chosen: true, Quality: GraphicsQuality.Own } => "My own: you changed a switch.",
+        { Chosen: true } => "Change one switch below, and this becomes “My own”.",
+        _ when _measured is null => "Balanced is the start on a computer that is not measured yet.",
+        _ when _measured.FireMissing() is { } missing => $"Balanced is the start. The measurement could not choose: {missing}. Let the fire grow, then measure again.",
+        { Quality: GraphicsQuality.Everything } => "Chosen for you, from what was measured on this computer. In a large fire the map draws with less detail to keep up.",
+        _ => "Chosen for you, from what was measured on this computer.",
+    };
+
+    private string CostHint()
+    {
+        var made = _measured is { } m ? $"Measured{(m.Chip is null ? "" : $" on {m.Chip}")}. " : "Not measured yet. ";
+        return made + (OpenMap.Current is null
+            ? "To measure, open a map with a fire on it first, then come back here."
+            : string.Create(CultureInfo.InvariantCulture, $"Measuring takes about two seconds for each look. Have a large fire in view, with {GraphicsModel.FIRE_FROM_KM:0.#} km of burning edge or more: with a small one there is little to draw."));
+    }
+
+    private async Task Measure()
+    {
+        if (OpenMap.Current is not { } map) return;
+        (_measuring, _progress, _said) = (map, "Measuring…", null);
+        map.Map.Measured += Step;
+        try
+        {
+            var measured = await map.Measure();
+            _measured = measured ?? _measured;
+            _said = measured is not null ? $"Done. The costs are shown above.{(measured.FireMissing() is { } missing ? $" They say little of a large fire: {missing}." : "")}" : _said ?? "The graphics chip of this computer cannot draw these looks.";
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException or ObjectDisposedException)
+        {
+            Console.Error.WriteLine($"The looks could not be measured: {e.Message}");
+            _said = "That did not work. Nothing was changed.";
+        }
+        finally
+        {
+            map.Map.Measured -= Step;
+            (_measuring, _progress) = (null, null);
+        }
+    }
+
+    private void Step(int done, int of) => _ = InvokeAsync(() =>
+    {
+        if (_progress is null) return;
+        _progress = $"Measuring {done + 1} of {of}…";
+        StateHasChanged();
+    });
+
+    private async Task Stop()
+    {
+        _said = "Stopped. Nothing was changed.";
+        if (_measuring is { } map) await map.Map.StopMeasuring();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_gone) return;
+        _gone = true;
+        OpenMap.Changed -= Redraw;
+        if (_measuring is not { } map) return;
+        try
+        {
+            await map.Map.StopMeasuring();
+        }
+        catch (Exception e) when (e is JSDisconnectedException or ObjectDisposedException)
+        {
+        }
+    }
+}

@@ -26,6 +26,9 @@ public sealed class SimContext
     /// <summary>Hands the focus to an element of the screen (a CSS selector).</summary>
     public required Func<string, Task> Focus { get; init; }
 
+    /// <summary>The layers a run starts with on a phone (Settings, Performance); null on a computer.</summary>
+    public Func<StartLayers?> StartLayers { get; init; } = () => null;
+
     /// <summary>Epoch ms of a simulation time.</summary>
     public double AbsTime(double t) => Scenario.StartTime + t * 1000;
 
@@ -45,7 +48,7 @@ public sealed class SimContext
 }
 
 /// <summary>The session's view of the map: frames go to JavaScript, one snapshot in flight at a time.</summary>
-public sealed class SessionView(Fs.Map.SceneView view, IFrameEncoder frames) : ISessionView
+public sealed class SessionView(Fs.Map.SceneView view, IFrameEncoder frames, Func<LayerState> layers) : ISessionView, ISliceRecording
 {
     private SimSnapshot? _latest;
     private bool _sending;
@@ -81,6 +84,39 @@ public sealed class SessionView(Fs.Map.SceneView view, IFrameEncoder frames) : I
         {
             _sending = false;
         }
+    }
+
+    public ISliceRecording SliceRecording => this;
+
+    public void SetHistoryBudget(double maxBytes)
+    {
+        if (!Closed) _ = view.SetSliceRecordingBudget(maxBytes);
+    }
+
+    /// <summary>
+    /// The recorder of the map sees every picture of the engine, also those that the screen skips. Only a line that is held is
+    /// recorded, so only then does a picture cross to the page, with no more than the recorder reads.
+    /// </summary>
+    public void Record(SimSnapshot snapshot)
+    {
+        if (Closed || layers().CrossSection is not { Enabled: true, Preset: null, A: not null, B: not null }) return;
+        _ = view.RecordSlice(frames.Encode(new
+        {
+            time = snapshot.Time,
+            atmosphere = snapshot.Atmosphere,
+            fire = new { grid = snapshot.Fire.Grid },
+            stats = new { weather = snapshot.Stats.Weather },
+        }));
+    }
+
+    public void TruncateAfter(double t)
+    {
+        if (!Closed) _ = view.TruncateSliceRecording(t);
+    }
+
+    public void Clear()
+    {
+        if (!Closed) _ = view.ClearSliceRecording();
     }
 
     public void SetInsights(IReadOnlyList<Insight> insights)

@@ -1,6 +1,7 @@
 // The services of the phone: the preferences the Capacitor application wrote, the location service, the clipboard, the
-// share sheet for a file, and the screen kept lit.
+// share sheet for a file, the screen kept lit, and how warm the phone is.
 using Android.Content;
+using Android.OS;
 using Fs.App;
 using Fs.App.Contracts;
 
@@ -102,4 +103,48 @@ public sealed class ShareFileSave : IFileSave
 public sealed class KeepScreenOn : IScreenAwake
 {
     public void Set(bool on) => MainActivity.KeepLit(on);
+}
+
+/// <summary>
+/// The thermal status of PowerManager (API 29). Its own words: at "moderate" the use of the phone is "not largely impacted", at
+/// "severe" it is. A refused call gives "not known", never an exception.
+/// </summary>
+public sealed class AndroidWarmth : Java.Lang.Object, IPhoneWarmth, PowerManager.IOnThermalStatusChangedListener
+{
+    private volatile PhoneWarmth _now = PhoneWarmth.NotKnown;
+
+    public AndroidWarmth()
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(29)) return;
+        try
+        {
+            if (Android.App.Application.Context.GetSystemService(Context.PowerService) is not PowerManager power) return;
+            _now = Of(power.CurrentThermalStatus);
+            power.AddThermalStatusListener(this); // for the life of the application; the system calls it on the main thread
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine($"The phone does not say how warm it is: {e.Message}");
+        }
+    }
+
+    public PhoneWarmth Now => _now;
+    public event Action? Changed;
+
+    public void OnThermalStatusChanged(ThermalStatus status)
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(29)) return;
+        var next = Of(status);
+        if (next == _now) return;
+        _now = next;
+        Changed?.Invoke();
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("android29.0")]
+    private static PhoneWarmth Of(ThermalStatus status) => status switch
+    {
+        ThermalStatus.None or ThermalStatus.Light => PhoneWarmth.Cool,
+        ThermalStatus.Moderate => PhoneWarmth.Warm,
+        _ => PhoneWarmth.Hot,
+    };
 }

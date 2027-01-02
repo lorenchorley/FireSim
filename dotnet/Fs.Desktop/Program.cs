@@ -16,10 +16,11 @@ public static class Program
     public static int Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        BuildInfo.Beta = BuildInfo.BetaText(Written("FireSimBeta"), Written("FireSimBetaDay")); // before any text is made
         Options options;
         try
         {
-            options = Options.Parse(args);
+            options = Options.Parse(args, BuildInfo.Beta is not null);
         }
         catch (ArgumentException e)
         {
@@ -85,6 +86,10 @@ public static class Program
         return 0;
     }
 
+    /// <summary>What the build wrote into this program under that name (Fs.Desktop.csproj).</summary>
+    private static string? Written(string name) =>
+        System.Reflection.CustomAttributeExtensions.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>(typeof(Program).Assembly).FirstOrDefault(a => a.Key == name)?.Value;
+
     private static bool HasWebView()
     {
         try
@@ -104,7 +109,7 @@ public static class Program
             var log = TextWriter.Synchronized(new StreamWriter(new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.ReadWrite)) { AutoFlush = true });
             Console.SetOut(log);
             Console.SetError(log);
-            log.WriteLine($"FireSim {BuildInfo.APP_VERSION} ({BuildInfo.BuildId()}), started {DateTime.Now:yyyy-MM-dd HH:mm:ss}, WebView2 {CoreWebView2Environment.GetAvailableBrowserVersionString()}");
+            log.WriteLine($"FireSim {BuildInfo.VersionText(BuildInfo.Beta)} ({BuildInfo.BuildId()}), started {DateTime.Now:yyyy-MM-dd HH:mm:ss}, WebView2 {CoreWebView2Environment.GetAvailableBrowserVersionString()}");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

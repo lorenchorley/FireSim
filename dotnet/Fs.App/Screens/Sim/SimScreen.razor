@@ -12,6 +12,9 @@
 @inject DesktopSlot LinkSlot
 @inject IServiceProvider Provided
 @inject Prefs Prefs
+@inject OpenMap OpenMap
+@inject IPhoneWarmth Warmth
+@inject IClock Clock
 @inject OwnSpeeds Speeds
 
 <div class="screen sim-screen hand-right" data-testid="sim" data-tool="@ToolWord(U.Tool)" @ref="_root">
@@ -84,6 +87,11 @@
             </div>
             <Dock OnShow="ShowInsight" OnPulse="PulseBadge" OnTabChanged="SheetTop" Focus="FocusOn" />
             <Scrubber @ref="_scrubber" />
+            @if (_notice is not null)
+            {
+                @* The map was slow, or the phone got warm: said once, and gone by itself. *@
+                <Snackbar @key="_noticeId" Text="@_notice.Text" ActionLabel="@(_notice.OfferPlain ? "Use plain" : "Settings")" OnAction="NoticeAction" DurationMs="@(_notice.OfferPlain ? 20000 : 8000)" OnDismiss="() => _notice = null" />
+            }
         </CascadingValue>
     }
 </div>
@@ -152,6 +160,9 @@
     private string _fuelKey = "";
     private bool _hasImagery;
     private (double X, double Y)? _user;
+    private PictureControl? _picture;
+    private PictureNotice? _notice;
+    private int _noticeId;
     private bool _hidden;
     private bool _disposed;
     private bool _publishing;
@@ -206,11 +217,17 @@
     private async Task Start()
     {
         var settings = Settings.Get();
+        var computer = Host.Params.OnComputer;
+        var guess = computer ? null : await PhoneGuess();
+        if (_disposed) return;
+        var start = PictureStart.Of(settings, Prefs, computer, guess, Warmth.Now);
         var view = await Fs.Map.SceneView.Create(Js, _host, new Fs.Map.MapOptions
         {
             Kind = Host.Params.MapKind,
-            Quality = SettingsModel.ResolveRenderQuality(settings.PictureQuality, settings.Performance),
+            Quality = start.Tier,
             Debug = Host.Params.Debug || Host.Params.Mock,
+            Looks = start.Looks,
+            Picture = start.Picture,
         });
         if (_disposed)
         {
@@ -222,7 +239,7 @@
         var attribution = await view.SetScenario(Frames.Encode(Host.Services.ScenarioSource == "real" ? new { scenario = Scenario, photo = true, demoSiteId = Host.DemoSiteId } : (object)new { scenario = Scenario }));
         _hasImagery = attribution is not null;
         var profile = SettingsModel.PerformanceProfileOf(settings.Performance);
-        _layers.Set(l => l with { Smoke = profile.Smoke, Vegetation = profile.Vegetation, Imagery = _hasImagery });
+        _layers.Set(l => With(l, start.Layers ?? new StartLayers(Smoke: profile.Smoke, Vegetation: profile.Vegetation)) with { Imagery = _hasImagery });
         await view.SetLayers(Layers.Wire(_layers.Get()));
         if (_user is { } me) await view.SetUserLocation(me.X, me.Y);
 
@@ -231,7 +248,7 @@
         if (_disposed) return;
         var controller = Host.Services.Controllers.CreateController();
         _onDesktop = LinkSlot.Get() is { Run: not null, Host: not null };
-        _sessionView = new SessionView(view, Frames);
+        _sessionView = new SessionView(view, Frames, _layers.Get);
         _session = new SimSession(Scenario, controller, _sessionView, new TimerFrameClock(a => _ = InvokeAsync(a)),
             new SimSessionOptions { MaxBytes = budget, Post = a => _ = InvokeAsync(a), Hidden = () => _hidden });
         // The "Recent events" of the debug statistics: slow-run episodes, engine events, background and foreground.
@@ -263,15 +280,46 @@
             PickCrosshair = PickCrosshair,
             User = _user,
             Focus = FocusOn,
+            StartLayers = () => _picture?.Layers,
         };
+        if (view.Kind == "3d")
+        {
+            _picture = new PictureControl(Settings, Prefs, new ScenePictureMap(view, () => _session?.State.Get().Snapshot), Warmth, Clock, computer, guess, start,
+                layers => _ctx.SetLayers(l => With(l, layers)), notice => _ = InvokeAsync(() => Notice(notice)));
+            OpenMap.Current = _picture;
+        }
+
         _panels = SimPanels.For(_ctx, Prefs, () => _ = InvokeAsync(StateHasChanged));
-        _report = new SimRunReport(_session, view, SettingsModel.PictureQualityAsk(settings.PictureQuality, settings.Performance), LinkSlot);
+        _report = new SimRunReport(_session, view, start.Ask, LinkSlot);
         Reports.Current = _report;
         Watch(_session);
         Credit();
         StateHasChanged();
         _ = _panels.Restore();
         await _session.Start();
+    }
+
+    private static LayerState With(LayerState l, StartLayers s) => l with { Flames = s.Flames, Smoke = s.Smoke, Embers = s.Embers, Vegetation = s.Vegetation };
+
+    /// <summary>What the cores and the memory of the phone suggest for the picture.</summary>
+    private async Task<string> PhoneGuess()
+    {
+        await using var device = await Js.InvokeAsync<IJSObjectReference>("import", SetupScreen.Script);
+        return SettingsScreenModel.GuessPhone(await device.InvokeAsync<DeviceFacts>("deviceFacts")).Tier;
+    }
+
+    private void NoticeAction()
+    {
+        if (_notice!.OfferPlain) _picture?.UsePlain();
+        else Host.OpenSettings();
+    }
+
+    private void Notice(PictureNotice notice)
+    {
+        if (_disposed) return;
+        _notice = notice;
+        _noticeId++;
+        StateHasChanged();
     }
 
     private void Watch(SimSession session)
@@ -298,6 +346,7 @@
         {
             var tier = s.Performance == PerformanceMode.Battery ? QualityTier.Fast : s.Performance == PerformanceMode.Quality ? QualityTier.High : QualityTier.Standard;
             session.Controller.SetQuality(tier);
+            if (!Host.Params.OnComputer) return; // on a phone the parts of the picture have their own settings (PictureControl)
             var p = SettingsModel.PerformanceProfileOf(s.Performance);
             _ctx!.SetLayers(l => l with { Smoke = p.Smoke, Vegetation = p.Vegetation });
         }, s => s.Performance));
@@ -773,6 +822,8 @@
         _disposed = true;
         if (_sessionView is not null) _sessionView.Closed = true;
         foreach (var off in _off) off();
+        _picture?.Dispose();
+        if (ReferenceEquals(OpenMap.Current, _picture)) OpenMap.Current = null;
         _runWatch?.Stop();
         // A new screen may have taken the place already.
         if (ReferenceEquals(Reports.Current, _report)) Reports.Current = null;

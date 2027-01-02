@@ -48,17 +48,24 @@ export function holdFirstPicture(container: HTMLElement, view: object, longestMs
   if (typeof draw !== 'function' || !v.renderer?.extensions?.has('KHR_parallel_shader_compile')) return null;
   const compile = (): Promise<unknown> => v.renderer.compileAsync(v.scene, v.rig.camera).catch(() => undefined);
   const el = sign(container);
-  // The loop calls `this.frame`: an own property stands in front of the method until the end.
-  v.frame = (now) => {
-    if (v.settleNow) draw.call(v, now);
-  };
+  // The loop calls `this.frame`: an own property stands in front of the method until the end. Another part of the bridge may stand
+  // there too (looks/picture.ts), before this one or after it: this one goes only from its own place, and lets every frame through
+  // when somebody still calls it after the end.
+  const own = Object.hasOwn(v, 'frame');
   let ended = false;
+  const held = (now: number): void => {
+    if (ended || v.settleNow) draw.call(v, now);
+  };
+  v.frame = held;
   let over = (): void => undefined;
   const end = (): void => {
     if (ended) return;
     ended = true;
     over();
-    delete v.frame;
+    if (v.frame === held) {
+      if (own) v.frame = draw;
+      else delete v.frame;
+    }
     v.dirty = true;
     el.remove();
   };

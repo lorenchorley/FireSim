@@ -129,6 +129,11 @@ async function layoutDamage(page: Page): Promise<string[]> {
 
 // ───────────── entry points, Back order, focus, inert ─────────────
 
+// Software draws the 3-D picture here: at the phone's pixel ratio it starves the page, and this long walk through the
+// screens then runs out of its time. Nothing in it looks at pixels. (Same as app.spec.ts and originals.config.ts.)
+test.describe('drawn at one pixel per point', () => {
+test.use({ deviceScaleFactor: 1 });
+
 test('every way into Data sets and How this simulation works, in Setup and in the run; Back closes the top-most thing first; focus returns; the stage is inert behind a screen', async ({ page }) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
@@ -315,6 +320,7 @@ test('every way into Data sets and How this simulation works, in Setup and in th
   expect((await session(page)).playing).toBe(true);
 
   expect(errors).toEqual([]);
+});
 });
 
 // ───────────── reviewers' follow-ups ─────────────
