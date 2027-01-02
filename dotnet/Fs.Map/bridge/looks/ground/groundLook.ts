@@ -170,12 +170,13 @@ export class GroundLook implements Look {
       this.auxToday = aux.value;
       aux.value = this.aux;
     }
-    if (this.on.has('g5')) this.fireLight.putIn(uniforms);
+    // As in groundGlsl.ts: nothing of the look lies over the colours of a layer, and no light of ours changes them.
+    const free = (uniforms.uOverlayScale!.value as THREE.Vector4).z < 0.5 && (uniforms.uPlainBase!.value as number) < 0.5;
+    if (this.on.has('g5') && free) this.fireLight.putIn(uniforms);
     else this.fireLight.putBack(uniforms);
     if (!this.on.has('g16') && !this.on.has('h17') && !this.on.has('j13')) this.threads.mesh.removeFromParent();
     else if (!this.threads.mesh.parent) this.inside.scene.add(this.threads.mesh);
-    // As in groundGlsl.ts: nothing of the look lies over the colours of a layer.
-    this.threads.mesh.visible = (uniforms.uOverlayScale!.value as THREE.Vector4).z < 0.5 && (uniforms.uPlainBase!.value as number) < 0.5;
+    this.threads.mesh.visible = free;
   }
 
   private auxBack(): void {

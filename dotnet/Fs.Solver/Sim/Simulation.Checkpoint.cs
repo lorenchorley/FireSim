@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
+using Fs.Solver.Derived;
 using Fs.Solver.Fire.Spread;
 using Fs.Solver.Fuel.Moisture;
 
@@ -58,6 +59,8 @@ public sealed partial class Simulation
         public required double PlumeTopAGL;
         public required bool MoistureDirty;
         public required CheckpointArrays Arrays;
+        /// <summary>Set after the byte count, so that the ring keeps the same checkpoints with and without the derived fields.</summary>
+        public DerivedFields.State? Derived;
     }
 
     SimCheckpoint MakeCheckpoint()
@@ -119,6 +122,7 @@ public sealed partial class Simulation
             },
         };
         cp.Bytes = TypedBytes(cp, 0);
+        cp.Derived = _derivedFields?.Checkpoint();
         return cp;
     }
 
@@ -165,6 +169,7 @@ public sealed partial class Simulation
         _atm.Restore(cp.Atm);
         _embers.Restore(cp.Embers);
         _explain.Restore(cp.Explain);
+        if (cp.Derived is not null) _derivedFields?.Restore(cp.Derived);
         _lastNightMs = cp.LastNightMs;
         _stampIdx = cp.StampIdx;
         _nextSolar = cp.NextSolar;

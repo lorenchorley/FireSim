@@ -171,6 +171,13 @@ public sealed partial class Simulation
             Lap("embers");
         }
 
+        // Fields for the looks of the map: they read what this step made and change nothing.
+        if (_derivedFields is not null)
+        {
+            _derivedFields.Step(dt, _fire, env, _windFn);
+            Lap("derived");
+        }
+
         // 9 minute tasks, diagnostics, detectors
         if (tEnd >= _nextMinute - Eps)
         {
