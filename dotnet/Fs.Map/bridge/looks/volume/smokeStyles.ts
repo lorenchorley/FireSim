@@ -86,7 +86,8 @@ float billows(vec3 p, vec3 q, float t, float still, float left) {
   puffs(bent / 260.0, 1.0);
   puffs(bent.yzx / 115.0, 0.62);
   puff.xyz = puff.w > 0.0 ? puff.xyz : vec3(0.0);
-  float n = pow(max(puff.w, 0.0), 0.75);
+  // Not quite round: a puff of smoke has a rough edge.
+  float n = clamp(pow(max(puff.w, 0.0), 0.75) + 0.55 * (textureLod(uNoise, (q - uDrift * 0.35).yzx / 290.0, 0.0).g - 0.5), 0.0, 1.0);
   return still > 0.02 ? mix(n, ${LAID}, still) : n;
 }
 `,

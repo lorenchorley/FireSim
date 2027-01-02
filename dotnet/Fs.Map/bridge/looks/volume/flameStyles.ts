@@ -79,7 +79,9 @@ float sheetWas = -1.0;           // place between the sheets at the step before
 float sheetsTo(float s) { return floor(s) + smoothstep(0.24, 0.76, fract(s)); }
 float shape(Fire f, out float heat, inout float tall, out float leap) {
   heat = 0.0;
-  float s = SHEETS * f.since / f.high, wide = sheetWas < 0.0 ? 0.3 : clamp(abs(s - sheetWas), 0.12, 2.0);
+  // A slow bend: else the sheets show from above as even rings around the place where the fire began.
+  float bend = textureLod(uNoise, vec3(f.q / (9.0 * exp2(floor(tongues(f)))), 0.3), 0.0).r - 0.5;
+  float s = max(SHEETS * f.since / f.high + 2.2 * bend, 0.0), wide = sheetWas < 0.0 ? 0.3 : clamp(abs(s - sheetWas), 0.12, 2.0);
   sheetWas = s;
   float id = floor(s), own = fract(sin(id * 12.9898 + 4.1) * 43758.5453);
   // Each sheet has tongues of its own.
@@ -92,7 +94,8 @@ float shape(Fire f, out float heat, inout float tall, out float leap) {
   if (f.h > min(tip, 1.5 * top)) return 0.0;
   float u = f.h / max(tip, 0.05);
   float sheets = (sheetsTo(s + 0.5 * wide) - sheetsTo(s - 0.5 * wide)) / wide;
-  sheets = mix(sheets, max(sheets, 0.7), f.far);
+  // Some fire is left between two sheets; from far away they are one band.
+  sheets = max(sheets, mix(0.22, 0.7, f.far));
   float body = (1.0 - smoothstep(0.55, 1.0, u)) * (0.55 + 0.45 * smoothstep(0.25, 0.7, n.x)) * f.here * mix(0.3, 1.0, rim);
   heat = clamp(1.02 - 0.62 * u + 0.5 * (n.x - 0.5), 0.15, 1.1) * (0.86 + 0.14 * f.hot) * (0.80 + 0.20 * f.lead);
   return 1.25 * body * sheets;
