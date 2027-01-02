@@ -11,6 +11,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../e2e/fixtures';
 import {
   acceptNotice,
+  animationsDone,
   armPopupWatch,
   expectStillPlaying,
   jumpWithPopover,
@@ -683,6 +684,8 @@ test.describe('with a mouse', () => {
 
   /** Holds the left button from the start of the words to another point, and gives the words that are then marked. */
   async function dragged(page: Page, words: Locator, to?: { x: number; y: number }): Promise<string> {
+    await expect(words).toBeVisible();
+    await animationsDone(page);
     await page.evaluate(() => getSelection()?.removeAllRanges());
     const box = (await words.boundingBox())!;
     const end = to ?? { x: box.x + box.width - 3, y: box.y + box.height - 3 };
@@ -700,7 +703,7 @@ test.describe('with a mouse', () => {
     const onMap = { x: scene.x + scene.width * 0.5, y: scene.y + scene.height * 0.3 };
     expect(await dragged(page, page.getByTestId('fire-panel').locator('.hint').first(), onMap), 'from a panel').toBe('');
     await page.getByTestId('fire-panel').getByRole('button', { name: 'Close tool' }).click();
-    expect(await dragged(page, page.getByTestId('tab-help'), onMap), 'from a button').toBe('');
+    expect(await dragged(page, page.getByTestId('play'), onMap), 'from a button').toBe('');
 
     await page.getByTestId('tab-help').click();
     const step = page.locator('#panel-help .howto li').first();
