@@ -15,6 +15,11 @@ const GATHERED = 3;
 /** Steps for the smoke beyond the model (J5). */
 const LONG_STEPS = 28;
 
+/** Where the walk through the flames starts in each pixel, as a part of a step. With the long steps of the lighter styles the pattern of
+ * G4 would show as dots. There four rays side by side start at four parts of a step, and volumeOver takes the mean of just these four. */
+const START_FINE = 'float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));';
+const START_FOUR = 'ivec2 four = ivec2(gl_FragCoord.xy) & 1; float jitter = (four.x == 0 ? (four.y == 0 ? 0.5 : 3.5) : (four.y == 0 ? 2.5 : 1.5)) / 4.0;';
+
 /** What both walks read and share: the smoke in the whole picture (smokeFrag) and the flames with the smoke over the front (flameFrag). */
 const SHARED = /* glsl */ `
 ${VIEW_GLSL}
@@ -290,7 +295,7 @@ void main() {
   vec2 full = (floor(gl_FragCoord.xy) + 0.5) / uLowSize;
   float dist;
   vec3 rd = viewRay(full, texelFetch(uDepth, ivec2(full * uFullSize), 0).r, dist), ro = uCameraPlace;
-  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  ${style === 'g4' ? START_FINE : START_FOUR}
   vec3 light = vec3(0.0), through = vec3(1.0), hold = vec3(1.0);
 
   // The smoke of the ray, from its own picture.
@@ -395,6 +400,7 @@ export const OVER_GLSL = /* glsl */ `
 uniform sampler2D uVolume;
 uniform vec2 uVolumeSize;
 uniform vec2 uVolumeFull;
+uniform bool uVolumeFour;        // four rays side by side belong together (START_FOUR)
 uniform bool uShadeOn;
 uniform float uShadeSun;         // part of the daylight that comes straight from the sun
 float volumeDist(vec2 uv) { float d; viewRay(uv, texelFetch(uDepth, ivec2(uv * uVolumeFull), 0).r, d); return d; }
@@ -414,10 +420,10 @@ vec3 volumeOver(vec3 c, vec2 uv, float dist) {
     sum = textureLod(uVolume, uv, 0.0);
     float lit = smoothstep(0.03, 0.12, sum.r - sum.b);
     if (lit > 0.0) {
-      vec2 px = 0.75 / uVolumeSize, py = vec2(px.x, -px.y);
+      vec2 px = (uVolumeFour ? 0.5 : 0.75) / uVolumeSize, py = vec2(px.x, -px.y);
       vec4 wide = 0.25 * (textureLod(uVolume, uv - px, 0.0) + textureLod(uVolume, uv + px, 0.0) + textureLod(uVolume, uv - py, 0.0) + textureLod(uVolume, uv + py, 0.0));
       // Where the two differ much there is a flame or an edge, not the pattern: that stays sharp.
-      sum = mix(sum, wide, lit * (1.0 - smoothstep(0.08, 0.24, abs(wide.g - sum.g) + abs(wide.a - sum.a))));
+      sum = mix(sum, wide, uVolumeFour ? lit : lit * (1.0 - smoothstep(0.08, 0.24, abs(wide.g - sum.g) + abs(wide.a - sum.a))));
     }
   } else {
     for (int i = 0; i < 4; i++) sum += w[i] * texelFetch(uVolume, ivec2(clamp(base + vec2(float(i & 1), float(i >> 1)), vec2(0.0), uVolumeSize - 1.0)), 0);

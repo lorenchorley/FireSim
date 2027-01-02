@@ -69,7 +69,7 @@ export class VolumeLook implements Look {
     }; // prettier-ignore
     this.compose = {
       glsl: [SMOKE_READ, OVER_GLSL],
-      uniforms: { uVolume: v(this.target.texture), uVolumeSize: v(new THREE.Vector2(1, 1)), uVolumeFull: v(new THREE.Vector2(1, 1)), uShadeOn: v(false), uShadeSun: v(0) },
+      uniforms: { uVolume: v(this.target.texture), uVolumeSize: v(new THREE.Vector2(1, 1)), uVolumeFull: v(new THREE.Vector2(1, 1)), uVolumeFour: v(false), uShadeOn: v(false), uShadeSun: v(0) },
       surface: 'volumeShade',
       over: 'volumeOver',
     };
@@ -156,6 +156,7 @@ export class VolumeLook implements Look {
     this.u.uSteps!.value = Math.round(detail.steps * work.steps);
     this.u.uStride!.value = DETAIL[0]!.steps / (detail.steps * work.steps);
     uShadeOn!.value = smokeNow;
+    this.compose.uniforms.uVolumeFour!.value = this.drawnFlames !== 'g4';
     // It takes up to 28 steps more for each ray: only at the finest level.
     this.goOn(inside.sampler?.ambient ?? [0, 0], smokeNow && detail === DETAIL[0]);
     const sun = inside.smoke.uniforms.uSunI!.value as number;
