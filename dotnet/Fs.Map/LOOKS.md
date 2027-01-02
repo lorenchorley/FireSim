@@ -618,12 +618,13 @@ It moves places, it never changes a colour. What stands before the hot air stays
 | From which side it looks: from where the wind of the run comes, so the smoke goes away from the eye | How high: 250 m over the front, 300 m beside it, higher where a hill or a cliff stands between |
 
 - **It draws nothing.** The smoke and its gaps are those of the map. So it flies over coloured layers too.
-- **The rest is needed:** the map places its trees anew only after the camera has stood still for 0.35 s.
+- **It stays at the fire.** Burning places that follow each other within 300 m are one front. The flight stays at the front where it is while that burns, and begins at the longest one. It does not rest in a gap longer than a leg: it crosses it at once. Measured on `katoomba3-standard-4h` at minutes 60, 120, 130 and 140 (40 rests each): no rest is more than 46 m from the burning edge; before this rule up to 251 m.
+- **The rest is needed:** the map places its trees anew only after the camera has stood still for 0.35 s, and only when it has gone about 250 m since the last time. In a flight of 47 s this happened twice. The change cannot be seen in the pictures. It takes one longer frame, at the end of a rest or as the next leg starts: 36 and 134 ms of processor time in the container, which was busy with other work. Not yet measured on a real computer.
 - **A hand on the map** stops the flight; it goes on 10 s later. "Fly to the fire", the top view and eye level stop it as well.
 - **Wind in the plants (H18, G18)** goes on during the flight. At this height there are no flying leaves and no puffs of dust; ribbons are seen up to 700 m.
 - **Less motion** (a setting of the system): one still place over the front, no flight. **Nothing burns:** the camera does not move.
 
-**Flashing (rule 4).** Checked near the front at minute 24, with the 33 looks that were built on 27 December 2026 (commit 5df30323): 28 pictures at 12 per second, 480 x 270, in 16 x 9 blocks. A swing is a change of light of 10 % or more. The limit is 3 flashes (6 swings) in a second. Most swings in a second in one block: 1 by day, 2 at night; 2 with the heat camera (commit 0f15d665, before G5 and K1, which it covers). Saturated red was not checked on its own.
+**Flashing (rule 4).** Checked on 2 January 2027 with all 41 looks on (commit 51660690), 480 x 270, in 16 x 9 blocks. A swing is a change of light of 10 % or more. The limit is 3 flashes (6 swings) in a second. Most swings in a second in one block, at 24 pictures per second: 2 near the front at minute 24 by day, 1 at night, 2 with the heat camera, 1 at the wind change (minute 130). In a flight of J18 of 47 s (12 pictures per second): 2. Saturated red: no block of any picture has it. Faster flicker than half the number of pictures cannot be seen by this check.
 
 **Cost of G6 and G20.** Measured on the owner's computer (Intel Arc 140T) at 1024 x 576, commit 1521b285: G20 adds 0.8 ms to the joining, G6 0.3 to 0.8 ms to the smaller pictures. Together 1.1 to 1.9 ms in every view and detail; the limit is 3 ms at 0.78 million pixels. Both are on from *Balanced*.
 
